@@ -24,7 +24,7 @@ def baseline(w, stats, kind):
     return np.broadcast_to(last[:, None], w.target_y.shape)
 
 
-def score(w: Windows, pred, stats, official=False):
+def score(w: Windows, pred, stats, official=False, *, evaluator_std=None):
     """Independent hierarchy: equal windows per signal, signals per shot, then shots."""
     if not np.isfinite(pred).all() or pred.shape != w.target_y.shape:
         raise ValueError("Invalid prediction")
@@ -38,6 +38,17 @@ def score(w: Windows, pred, stats, official=False):
         "per_shot": dict(zip(map(str, shots), per_shot.tolist())),
         "mean_shot_rmse": rmse.mean(0).tolist(),
     }
+    if evaluator_std is not None:
+        # Portable campaign: the pinned upstream evaluator uses random-split scales.
+        scales = np.asarray(evaluator_std)
+        if official or scales.shape != (2,) or not np.all(np.isfinite(scales) & (scales > 0)):
+            raise ValueError("Invalid evaluator scales or ambiguous scorer")
+        values = (rmse / scales).mean(-1)
+        result.update(
+            temporal_scale_nrmse=result["nrmse"],
+            nrmse=float(values.mean()),
+            per_shot=dict(zip(map(str, shots), values.tolist(), strict=True)),
+        )
     if official:
         from tokop.data.tokamark import upstream_scores
 

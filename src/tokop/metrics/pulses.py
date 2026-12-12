@@ -117,22 +117,24 @@ def select(dataset, i, shot, coords, label, onset, cfg):
     return "selected", (window, history)
 
 
-def scan(study, cfg):
-    hashes = json.loads((ROOT / "data/manifest.json").read_text())["store_sha256"]
-    dataset = loader(study.ids)
+def scan_shots(ids, campaigns, hashes, cfg):
+    dataset = loader(ids)
     dataset.test_mode = False
-    campaigns = dict(zip(study.windows.shot_id, study.windows.campaign, strict=True))
     eligible = defaultdict(list)
     reasons = defaultdict(Counter)
     subjects = defaultdict(set)
     widths = defaultdict(set)
     missing = 0
-    for i, sid in enumerate(study.ids):
+    for i, sid in enumerate(ids):
+        if i % 250 == 0:
+            print(f"Screening NBI {i}/{len(ids)}", flush=True)
         if store_digest(RAW / f"{sid}.zarr") != hashes[str(sid)]:
             raise ValueError(f"Shot {sid} differs from training audit")
+        if dataset.get_shot_id(idx=i) != sid:
+            raise ValueError("Unexpected upstream shot order")
         shot = dataset.base[i]
         power = shot["summary-power_nbi"]
-        if not len(power["time"]):
+        if not len(power["time"]) or not np.isfinite(power["values"]).any():
             missing += 1
             continue
         np.testing.assert_allclose(np.diff(power["time"]), 0.00025, atol=1e-7)
@@ -160,7 +162,13 @@ def scan(study, cfg):
         }
         for kind in ("isolated", "sustained", "other")
     }
-    return eligible, {"shots": len(study.ids), "missing_nbi": missing, "screen": counts}
+    return eligible, {"shots": len(ids), "missing_nbi": missing, "screen": counts}
+
+
+def scan(study, cfg):
+    hashes = json.loads((ROOT / "data/manifest.json").read_text())["store_sha256"]
+    campaigns = dict(zip(study.windows.shot_id, study.windows.campaign, strict=True))
+    return scan_shots(study.ids, campaigns, hashes, cfg)
 
 
 def evaluate_events(study, pairs, cfg):

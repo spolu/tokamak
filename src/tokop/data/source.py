@@ -179,7 +179,11 @@ def acquire(ids, limit):
     budget = CacheBudget(limit)
     print(f"Fetching {len(ids)} train/val stores, task arrays only", flush=True)
     with ThreadPoolExecutor(max_workers=8) as pool:
-        hashes = dict(zip(ids, pool.map(lambda s: fetch_shot(s, budget), ids), strict=True))
+        hashes = {}
+        for sid, value in zip(ids, pool.map(lambda s: fetch_shot(s, budget), ids), strict=True):
+            hashes[sid] = value
+            if len(hashes) % 100 == 0 or len(hashes) == len(ids):
+                print(f"Cached {len(hashes)}/{len(ids)} stores, {budget.used / 1e6:.1f} MB", flush=True)
     # Pin the actual selected v1 objects, not just the archive inventory.
     for experiment in ("pilot", "validation100", "scale1000"):
         snapshot = Path("artifacts") / experiment / "manifest.json"

@@ -1,0 +1,500 @@
+{
+  "benchmark": "807b6be7733d3a1653bfb76a3b592f7c8372ab15",
+  "manifest_sha256": "c55714913caa4b526dbc0481c9a78cc86ffc7055dab81dd74e7d7b7a11104a12",
+  "stores_sha256": "c12cbbbe28715dccebfb9669a34c17333a288a521549973e8007021e5c6bac5e",
+  "stats": {
+    "thomson_scattering-t_e": {
+      "dt": 0.005,
+      "values_shape": [
+        120
+      ],
+      "mean": 436.41018310844277,
+      "std": 312.84458292826343
+    },
+    "thomson_scattering-n_e": {
+      "dt": 0.005,
+      "values_shape": [
+        120
+      ],
+      "mean": 2.1712989538738057e+19,
+      "std": 1.2921363040503128e+19
+    },
+    "pulse_schedule-i_plasma": {
+      "dt": 0.00025,
+      "values_shape": [
+        1
+      ],
+      "mean": 497891.10691717,
+      "std": 266229.6971160915
+    },
+    "pulse_schedule-n_e_line": {
+      "dt": 0.00025,
+      "values_shape": [
+        1
+      ],
+      "mean": 5.138038194934974e+19,
+      "std": 5.527938388483798e+19
+    },
+    "summary-power_nbi": {
+      "dt": 0.00025,
+      "values_shape": [
+        1
+      ],
+      "mean": 624941.0221748302,
+      "std": 1019175.1116536206
+    },
+    "gas_injection-total_injected": {
+      "dt": 0.00025,
+      "values_shape": [
+        1
+      ],
+      "mean": 2.6609162501224016e+21,
+      "std": 2.499566443825939e+21
+    }
+  },
+  "evaluator_std": [
+    311.2860515210259,
+    1.2774294747300338e+19
+  ],
+  "selection_ids": [
+    23290,
+    17162,
+    24428,
+    14911,
+    16352,
+    21315,
+    14977,
+    21260,
+    22346,
+    20500,
+    20803,
+    23630,
+    14501,
+    18671,
+    18807,
+    18476,
+    13379,
+    25315,
+    18549,
+    14169,
+    25176,
+    16948,
+    12007,
+    13122,
+    23812,
+    17068,
+    20105,
+    24929,
+    24708,
+    20610,
+    17915,
+    12701,
+    22310,
+    12180,
+    13439,
+    12910,
+    16035,
+    13115,
+    12726,
+    21506,
+    12846,
+    14396,
+    15203,
+    13975,
+    15563,
+    14589,
+    22783,
+    16267,
+    21263,
+    13974,
+    15442,
+    16927,
+    24698,
+    17074,
+    23826,
+    15340,
+    25260,
+    14054,
+    15673,
+    21897,
+    18579,
+    12705,
+    18026,
+    14024,
+    24765,
+    16296,
+    15019,
+    12056,
+    24011,
+    12479,
+    20769,
+    15898,
+    15893,
+    17866,
+    24386,
+    25086,
+    12533,
+    15868,
+    25287,
+    12851,
+    17875,
+    20696,
+    15994,
+    24302,
+    14343,
+    21485,
+    15334,
+    25288,
+    12554,
+    24212,
+    18812,
+    15258,
+    25141,
+    15113,
+    16770,
+    13017,
+    21870,
+    22191,
+    25030,
+    18609
+  ],
+  "train_shots": 5641,
+  "train_windows": 56410,
+  "cache_bytes": 1120082324,
+  "unit_counts": {
+    "thomson_scattering-t_e": {
+      "eV": 6998
+    },
+    "thomson_scattering-n_e": {
+      "u * a": 2748,
+      "1 / m ** 3": 4250
+    },
+    "pulse_schedule-i_plasma": {
+      "A": 6975,
+      "absent": 23
+    },
+    "pulse_schedule-n_e_line": {
+      "1 / m ** 2": 6975,
+      "absent": 23
+    },
+    "summary-power_nbi": {
+      "W": 6964,
+      "absent": 34
+    },
+    "gas_injection-total_injected": {
+      "absent": 1266,
+      "count": 5732
+    }
+  },
+  "eligible_windows": {
+    "train": 2061019,
+    "val": 499560
+  },
+  "selection": {
+    "upstream_persistence": 0.7774667937655048,
+    "persistence": 0.7774667937655048,
+    "abs_difference": 0.0,
+    "mean": 1.0574281159786059,
+    "val_shots": 100,
+    "val_windows": 1000
+  },
+  "report": {
+    "upstream_persistence": 0.790041577737114,
+    "persistence": 0.790041577737114,
+    "abs_difference": 0.0,
+    "mean": 1.071767508820677,
+    "val_shots": 1257,
+    "val_windows": 12570
+  },
+  "protocol_sha256": "785afb72f99052d98593ed9da3cc5737a1f1a62244b031438c9ba32e0b62f4f7",
+  "pulses": {
+    "selection": {
+      "shots": 100,
+      "missing_nbi": 0,
+      "screen": {
+        "isolated": {
+          "candidate_shots": 2,
+          "on_duration_ms": [
+            24.25,
+            30.5
+          ],
+          "events": {
+            "invalid_baseline": 1,
+            "selected": 1
+          },
+          "ambiguous": 0,
+          "scorable_shots": 1
+        },
+        "sustained": {
+          "candidate_shots": 53,
+          "on_duration_ms": [
+            50.0
+          ],
+          "events": {
+            "invalid_baseline": 41,
+            "selected": 7,
+            "unaligned_or_short": 4,
+            "incomplete_controls": 1
+          },
+          "ambiguous": 1,
+          "scorable_shots": 6
+        },
+        "other": {
+          "candidate_shots": 1,
+          "on_duration_ms": [
+            48.5
+          ],
+          "events": {
+            "excluded_shape_or_repeat": 1
+          }
+        }
+      }
+    },
+    "report": {
+      "shots": 1257,
+      "missing_nbi": 9,
+      "screen": {
+        "isolated": {
+          "candidate_shots": 18,
+          "on_duration_ms": [
+            5.0,
+            6.75,
+            8.0,
+            8.75,
+            9.25,
+            9.5,
+            13.25,
+            13.5,
+            18.0,
+            19.75,
+            22.75,
+            23.75,
+            25.0,
+            30.0,
+            33.5,
+            35.0
+          ],
+          "events": {
+            "unaligned_or_short": 6,
+            "selected": 2,
+            "invalid_baseline": 7,
+            "incomplete_controls": 4
+          },
+          "ambiguous": 0,
+          "scorable_shots": 2
+        },
+        "sustained": {
+          "candidate_shots": 610,
+          "on_duration_ms": [
+            50.0
+          ],
+          "events": {
+            "invalid_baseline": 438,
+            "selected": 74,
+            "unaligned_or_short": 92,
+            "incomplete_controls": 6
+          },
+          "ambiguous": 2,
+          "scorable_shots": 72
+        },
+        "other": {
+          "candidate_shots": 24,
+          "on_duration_ms": [
+            5.25,
+            5.75,
+            6.75,
+            7.75,
+            8.0,
+            8.5,
+            10.25,
+            11.5,
+            16.5,
+            18.5,
+            21.75,
+            24.25,
+            35.75,
+            36.25,
+            38.25,
+            38.75,
+            40.0,
+            40.5,
+            42.0,
+            42.5,
+            46.25,
+            49.0
+          ],
+          "events": {
+            "excluded_shape_or_repeat": 26
+          }
+        }
+      }
+    },
+    "train": {
+      "shots": 5641,
+      "missing_nbi": 27,
+      "screen": {
+        "isolated": {
+          "candidate_shots": 95,
+          "on_duration_ms": [
+            5.0,
+            5.25,
+            5.5,
+            5.75,
+            6.0,
+            6.25,
+            6.75,
+            7.25,
+            7.75,
+            8.5,
+            8.75,
+            9.0,
+            9.25,
+            9.5,
+            12.25,
+            13.75,
+            14.25,
+            16.25,
+            16.75,
+            17.25,
+            17.5,
+            18.75,
+            19.0,
+            19.25,
+            19.5,
+            20.75,
+            21.75,
+            22.0,
+            22.75,
+            23.0,
+            23.5,
+            23.75,
+            24.0,
+            24.25,
+            24.5,
+            25.0,
+            25.75,
+            27.25,
+            27.5,
+            27.75,
+            28.0,
+            28.75,
+            30.0,
+            30.75,
+            31.25,
+            31.75,
+            32.0,
+            32.5,
+            32.75,
+            33.75,
+            34.0,
+            34.25,
+            34.75
+          ],
+          "events": {
+            "invalid_baseline": 55,
+            "unaligned_or_short": 17,
+            "incomplete_controls": 17,
+            "selected": 7
+          },
+          "ambiguous": 1,
+          "scorable_shots": 6
+        },
+        "sustained": {
+          "candidate_shots": 2723,
+          "on_duration_ms": [
+            50.0
+          ],
+          "events": {
+            "selected": 299,
+            "invalid_baseline": 2031,
+            "unaligned_or_short": 364,
+            "incomplete_controls": 31
+          },
+          "ambiguous": 18,
+          "scorable_shots": 281
+        },
+        "other": {
+          "candidate_shots": 91,
+          "on_duration_ms": [
+            5.25,
+            5.75,
+            6.0,
+            6.25,
+            7.0,
+            7.25,
+            7.75,
+            8.25,
+            8.5,
+            9.0,
+            9.25,
+            9.5,
+            10.5,
+            10.75,
+            11.0,
+            11.25,
+            12.0,
+            12.25,
+            12.75,
+            13.0,
+            13.25,
+            14.0,
+            14.5,
+            15.25,
+            15.75,
+            16.0,
+            16.25,
+            17.0,
+            17.25,
+            18.0,
+            18.25,
+            20.0,
+            21.0,
+            21.5,
+            21.75,
+            22.0,
+            23.75,
+            24.5,
+            25.25,
+            26.75,
+            28.0,
+            28.75,
+            29.5,
+            36.0,
+            36.25,
+            36.5,
+            36.75,
+            37.5,
+            38.0,
+            38.25,
+            40.75,
+            41.0,
+            41.25,
+            44.0,
+            44.25,
+            45.0,
+            45.25,
+            46.0,
+            46.5,
+            47.0,
+            47.25,
+            47.75,
+            48.5,
+            49.0,
+            49.25,
+            49.5,
+            49.75
+          ],
+          "events": {
+            "excluded_shape_or_repeat": 97
+          }
+        }
+      }
+    }
+  },
+  "sha256": {
+    "train.npz": "7edf06c3f5debb740f41e2017812a9520901efc97c13396742e3fcf3fa062287",
+    "val.npz": "6483e84ca70577eeb57c322450331dc7e50334f1a8c0dc6395844d8bfa8a4ebb",
+    "isolated.npz": "24d1833dba400df9d9336272a8a0bebfe28d181498bddf10d0ecd84781135598",
+    "sustained.npz": "edd23686e4fbb55accf4dba150ee3913a4d3b31af1cfe92c62742193f700ea31"
+  }
+}

@@ -92,7 +92,9 @@ def verify_stores(ids):
 
     table = pd.read_csv(UPSTREAM / STATS_FILE).set_index(["shot_id", "variable"])
     units = {name: Counter() for name in PROFILES + CONTROLS}
-    for sid in ids:
+    for index, sid in enumerate(ids):
+        if index % 250 == 0:
+            print(f"Verifying stores {index}/{len(ids)}", flush=True)
         store = zarr.open_consolidated(RAW / f"{sid}.zarr", mode="r")
         for name, counts in units.items():
             ref = table.loc[(sid, name), :]
@@ -165,6 +167,8 @@ def extract(ids, campaigns, limit):
     dataset = loader(ids)
     batches, coverage = [], {}
     for i, sid in enumerate(ids):
+        if i % 250 == 0:
+            print(f"Extracting windows {i}/{len(ids)}", flush=True)
         rows = list(dataset._process_shot(shot_idx=i, filled_test_mode=False))
         coverage[sid] = len(rows)
         if rows:
@@ -263,14 +267,17 @@ def describe(w):
     }
 
 
-def audit(train_shots, val_shots, limit_gb, *, destination=DATA):
+def audit(train_shots, val_shots, limit_gb, *, destination=DATA, full=False):
     upstream(fetch=True)
     manifest = inventory()
     print(
         f"v1: {manifest['archive_bytes']} bytes across {len(manifest['batches'])} tar files", flush=True
     )
     splits, campaigns = membership()
-    if not (1 <= train_shots <= 1000 and 1 <= val_shots <= 100):
+    if full:
+        if destination.resolve() == DATA.resolve() or (train_shots, val_shots) != (5641, 1357):
+            raise ValueError("Full cohort must use a separate audit directory")
+    elif not (1 <= train_shots <= 1000 and 1 <= val_shots <= 100):
         raise ValueError("Pilot only: 1–1000 train shots, 1–100 validation shots")
     train, val = splits["train"][:train_shots], splits["val"][:val_shots]
     start = time.perf_counter()

@@ -11,6 +11,7 @@ from tokop.data.source import DATA, digest
 from tokop.data.tokamark import audit, parity, prepared
 from tokop.data.windows import disjoint
 from tokop.metrics.scores import baseline, paired, score
+from tokop.models.operator import ABLATIONS
 from tokop.run import inputs, load_model, predict, record, save_json
 
 # Match training budget and actuator protocol within a seed.
@@ -25,6 +26,9 @@ CONTRASTS = (
     ("attention", "persistence"),
     ("fno", "persistence"),
     ("fno", "attention"),
+    *(("fno", name) for name in ABLATIONS),
+    ("smooth", "local"),
+    ("dilated", "local"),
 )
 
 

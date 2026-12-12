@@ -5,11 +5,11 @@ from torch.nn import functional as F
 from tokop.data.manufactured import STATS, fixture
 from tokop.data.windows import PROFILES, features, normalization
 from tokop.metrics.scores import masked_loss
-from tokop.models.operator import Fourier, Operator, interpolation
+from tokop.models.operator import ABLATIONS, Fourier, Operator, interpolation, smooth_inputs
 from tokop.run import build_model
 
 
-@pytest.mark.parametrize("kind", ["fno", "local", "attention", "cnn_lstm"])
+@pytest.mark.parametrize("kind", ["fno", "local", "attention", "cnn_lstm", *ABLATIONS])
 def test_rollout_gradient(kind):
     w = fixture(2)
     model = build_model(kind)
@@ -52,6 +52,38 @@ def test_spectral_axis_and_reflected_endpoints():
     fourier[:, 12:] = 0
     expected = F.gelu(torch.fft.irfft(fourier, dim=1)[:, 8:-8])
     torch.testing.assert_close(block(x), expected)
+
+
+def test_fixed_filter_respects_missing_cells_and_constants():
+    x = torch.full((2, 120, 2), 3.0)
+    mask = torch.ones_like(x)
+    mask[0, 10:60, 1] = 0
+    mask[1] = 0
+    x[mask == 0] = 99
+    torch.testing.assert_close(smooth_inputs(x, mask), 3 * mask)
+    x[0, 0, 0] += 100
+    y = smooth_inputs(x, mask)
+    assert 3 < y[0, 1, 0] < y[0, 0, 0] < x[0, 0, 0]
+    torch.testing.assert_close(y[0, :, 1], 3 * mask[0, :, 1])
+
+
+def test_control_receptive_fields():
+    tensors = features(fixture(1), STATS, "benchmark_replay")
+    x, *rest = tensors
+    for name, radius in (("pointwise", 0), ("local", 4), ("dilated", 15)):
+        model = Operator(name)
+        x.requires_grad_()
+        y = model(x, *rest)[0, 0, 60, 0]
+        grad = torch.autograd.grad(y, x)[0][0, :, 0]
+        # Compare on the uniform grid; suppress float roundoff from native-grid projection.
+        reach = (grad.abs() > 1e-7).nonzero().flatten()
+        assert (reach.min(), reach.max()) == (60 - radius, 60 + radius)
+
+
+@pytest.mark.parametrize("kind,modes", [("pointwise", 0), ("fno1", 1), ("fno4", 4), ("fno24", 24)])
+def test_mode_count(kind, modes):
+    model = Operator(kind)
+    assert sum(p.numel() for p in model.parameters()) == 8082 + 8192 * modes
 
 
 def test_irregular_grid():

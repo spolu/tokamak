@@ -5,14 +5,31 @@ import torch.nn.functional as F
 from torch import nn
 
 WIDTH = 32
+MODES = {"pointwise": 0, "fno1": 1, "fno4": 4, "fno": 12, "fno24": 24}
+ABLATIONS = ("dilated", "smooth", "pointwise", "fno1", "fno4", "fno24")
+
+
+def smooth_inputs(x, mask):
+    """Fixed 12-mode Fejér filter. Reflect edges and normalize by observed mass."""
+    n = x.size(1)
+    both = torch.cat((x * mask, mask), -1)
+    # Even extension makes this a cosine low-pass, without edge-to-edge wrap.
+    signal = torch.cat((both, both.flip(1)), 1)
+    freq = torch.fft.rfft(signal, dim=1)[:, :12]
+    weights = 1 - torch.arange(12, device=x.device, dtype=x.dtype) / 12
+    filtered = torch.fft.irfft(freq * weights[None, :, None], n=2 * n, dim=1)[:, :n]
+    value, mass = filtered.chunk(2, -1)
+    return mask * value / mass.clamp_min(1e-6)
 
 
 class Local(nn.Module):
     """Three-point nonperiodic stencil, conditioned on position via the lift."""
 
-    def __init__(self):
+    def __init__(self, dilation=1):
         super().__init__()
-        self.stencil = nn.Conv1d(WIDTH, 192, 3, padding=1, padding_mode="replicate")
+        self.stencil = nn.Conv1d(
+            WIDTH, 192, 3, padding=dilation, dilation=dilation, padding_mode="replicate"
+        )
         self.project = nn.Linear(192, WIDTH)
 
     def forward(self, x):
@@ -21,15 +38,21 @@ class Local(nn.Module):
 
 
 class Fourier(nn.Module):
-    def __init__(self):
+    def __init__(self, modes=12):
         super().__init__()
         self.pointwise = nn.Linear(WIDTH, WIDTH)
-        self.spectral = nn.Parameter(torch.randn(12, WIDTH, WIDTH, 2) / WIDTH**0.5)
+        self.modes = modes
+        if modes:
+            self.spectral = nn.Parameter(torch.randn(modes, WIDTH, WIDTH, 2) / WIDTH**0.5)
 
     def forward(self, x):
+        if not self.modes:
+            return F.gelu(self.pointwise(x))
         padded = F.pad(x.transpose(1, 2), (8, 8), mode="reflect").transpose(1, 2)
         spectrum = torch.fft.rfft(padded, dim=1)
-        low = torch.einsum("bmi,mio->bmo", spectrum[:, :12], torch.view_as_complex(self.spectral))
+        low = torch.einsum(
+            "bmi,mio->bmo", spectrum[:, : self.modes], torch.view_as_complex(self.spectral)
+        )
         # irfft zero-pads omitted modes given explicit n.
         mixed = torch.fft.irfft(low, n=padded.shape[1], dim=1)[:, 8:-8]
         return F.gelu(self.pointwise(x) + mixed)
@@ -56,10 +79,15 @@ class Attention(nn.Module):
 class Step(nn.Module):
     def __init__(self, kind):
         super().__init__()
-        block = {"local": Local, "fno": Fourier, "attention": Attention}[kind]
         self.controls = nn.Sequential(nn.Linear(20 * 8, 16), nn.GELU())
         self.lift = nn.Linear(2 + 2 + 1 + 32, WIDTH)
-        self.mix = nn.Sequential(*(block() for _ in range(4)))
+        if kind in MODES:
+            self.mix = nn.Sequential(*(Fourier(MODES[kind]) for _ in range(4)))
+        elif kind == "dilated":
+            self.mix = nn.Sequential(*(Local(d) for d in (1, 2, 4, 8)))
+        else:
+            block = {"local": Local, "smooth": Local, "attention": Attention}[kind]
+            self.mix = nn.Sequential(*(block() for _ in range(4)))
 
     def encode(self, trace):
         segments = self.controls(trace.reshape(-1, 11, 20 * 8))
@@ -90,12 +118,15 @@ def interpolation(src, dst):
 class Operator(nn.Module):
     def __init__(self, kind="local"):
         super().__init__()
+        self.smooth = kind == "smooth"
         self.step = Step(kind)
         self.change = nn.Linear(WIDTH, 2)
         nn.init.zeros_(self.change.bias)
 
     def forward(self, initial, mask, trace, coords):
         # Same grid and projection for every mixer. Only interpolate inputs and predicted changes.
+        if self.smooth:
+            initial = smooth_inputs(initial, mask)
         native = (coords - coords[:, :1]) / (coords[:, -1:] - coords[:, :1])
         grid = torch.linspace(0, 1, 120, device=coords.device, dtype=coords.dtype).expand_as(coords)
         lift, observe = interpolation(native, grid), interpolation(grid, native)

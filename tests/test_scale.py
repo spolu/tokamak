@@ -25,6 +25,15 @@ def test_parallel_dispatch_isolated_and_in_seed_order(tmp_path, monkeypatch):
     assert len(list(tmp_path.iterdir())) == len(scale.SEEDS) * len(scale.MODELS)
 
 
+def test_ablation_dispatch_does_not_retrain_references(tmp_path, monkeypatch):
+    monkeypatch.setattr(scale, "fit_job", _probe_job)
+    assert tuple(scale.trained_seeds(tmp_path, {}, {}, 1, scale.ABLATIONS)) == scale.SEEDS
+    assert {f.name for f in tmp_path.iterdir()} == {
+        f"{name}-{seed}" for name in scale.ABLATIONS for seed in scale.SEEDS
+    }
+    assert not set(scale.ABLATIONS).intersection(scale.MODELS)
+
+
 def test_fit_rejects_changed_audit_and_reuses_completed_job(tmp_path, monkeypatch):
     selection = {"val_sha256": "original"}
     monkeypatch.setattr(scale, "training_data", lambda root: (None, None, {}, selection))

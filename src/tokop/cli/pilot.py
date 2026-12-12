@@ -116,6 +116,9 @@ def register(commands):
         default=1,
         help="Concurrent CPU fits; --threads applies per fit",
     )
+    p.add_argument(
+        "--ablations", action="store_true", help="Compare mixer controls to frozen 1,000-shot fits"
+    )
     p.set_defaults(run=scale)
 
     p = commands.add_parser("report")
@@ -132,7 +135,7 @@ def rescore(args):
 def scale(args):
     from tokop.cli.scale import run_sweep
 
-    run_sweep(RUNS / "scale1000", jobs=args.jobs)
+    run_sweep(RUNS / "scale1000", jobs=args.jobs, ablations=args.ablations)
 
 
 def report(args):

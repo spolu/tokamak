@@ -8,7 +8,19 @@ from tokop.data.windows import features
 from tokop.metrics.error_maps import diagnostic_groups, mean_cell_rmse
 from tokop.metrics.pulses import RULES, arrival, band, beam_events, compare, outcomes
 from tokop.metrics.sensitivity import distance_scores, most_observed, temperature_columns
+from tokop.metrics.study import mode_checks
 from tokop.models.operator import Operator
+
+
+def test_mode_checks_nest_seeds_in_shots():
+    replicates = {}
+    for seed, value in ((17, 0.2), (18, 0.4)):
+        added = {k: {"1": 0.4, "2": 0.4} for k in ("local", "dilated", "fno1", "fno24")}
+        added["fno4"] = {"2": value, "1": value}
+        replicates[seed] = {"added": added}
+    result = mode_checks(replicates)["fno4 minus dilated"]
+    assert result["n_shots"] == 2
+    assert result["ci95"] == pytest.approx([-0.1, -0.1])
 
 
 def test_cell_map_weights_shots_not_windows():

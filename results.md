@@ -1,6 +1,30 @@
 # CPU results — temporal validation only
 
-## 1,000 training shots · three seeds
+## Mixer controls · 1,000 training shots · three seeds
+
+**24 modes gave the lowest replay NRMSE: 0.45200. Four modes captured 86% of the 12-mode improvement over local with 62% fewer parameters than 12 modes.** The strongest evidence favors learning spatial variation across the profile. A global average, wider stencil or fixed low-pass filter alone did not reproduce the gain.
+
+| Mixer | Parameters | Seed 17 | Seed 18 | Seed 19 | Mean ↓ | Observed origins only |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local | 103,058 | 0.47124 | 0.47781 | 0.47017 | 0.47307 | 0.33639 |
+| Local + fixed smoothing | 103,058 | 0.47770 | 0.47579 | 0.48069 | 0.47806 | 0.34006 |
+| Dilated local | 103,058 | 0.46813 | 0.46632 | 0.46453 | 0.46633 | 0.32648 |
+| Pointwise (no spectral branch) | 8,082 | 0.49365 | 0.49113 | 0.49256 | 0.49245 | 0.35907 |
+| Fourier 1 (DC only) | 16,274 | 0.47710 | 0.47985 | 0.47706 | 0.47800 | 0.33997 |
+| Fourier 4 | 40,850 | 0.45531 | 0.45801 | 0.45762 | 0.45698 | 0.31556 |
+| Fourier 12 | 106,386 | 0.45472 | 0.45715 | **0.45118** | 0.45435 | 0.31268 |
+| Fourier 24 | 204,690 | **0.45335** | **0.45046** | 0.45219 | **0.45200** | **0.31040** |
+
+Same inputs, splits, width, optimizer, rollout and 10-epoch budget as the four-model sweep below. Reused the original local and Fourier-12 fits; their per-shot scores reproduced within 10⁻⁶. All comparisons are exploratory, including four-mode contrasts added after seed 17. Intervals resample shots, not seeds, and do not adjust for multiple comparisons.
+
+- **Spatial reach helps, but does not close the gap.** Dilations 1/2/4/8 expand the latent stencil radius from 4 to 15 per step. This recovers 36% of the 12-mode advantage over local. Fourier 12 still beats dilation by 0.01198 [0.00832, 0.01555]. Smoothing the input once makes local worse by 0.00498 [0.00292, 0.00702]; the filter also smooths the skip connection, so this does not rule out other denoisers.
+- **The largest mode-count gain comes from adding nonconstant modes.** Four beats DC alone by 0.02103 [0.01846, 0.02362] and beats dilated local by 0.00935 [0.00671, 0.01199] despite having fewer parameters. DC mixes the spatial average of learned features, not just the raw profile mean.
+- **Extra modes yield smaller gains.** Twelve beats four by 0.00263 [0.00028, 0.00484]. Twenty-four beats twelve by 0.00235 [0.00080, 0.00396] on average, but loses on seed 19. Mode count also changes capacity. The 24-mode model has 1.92× as many parameters as 12; this is not a fixed-capacity comparison.
+- **The signals differ.** Going from four to twelve improves mean shot density RMSE by 0.090 × 10¹⁸ release units without a clear temperature gain. Going from twelve to 24 improves temperature by 1.34 eV [0.70, 1.98] overall and 2.36 eV at 50 ms, without a clear density gain. These are native-unit slices, not the official score.
+
+[Scores and intervals](artifacts/scale1000/ablations/summary.json) · [Per shot](artifacts/scale1000/ablations/per_shot.json) · [Fits and curves](artifacts/scale1000/ablations/fits.json) · [Slices](artifacts/scale1000/ablations/errors.json) · [Error maps](artifacts/scale1000/ablations/error_maps.png)
+
+## Original four-model sweep · 1,000 training shots · three seeds
 
 **Fourier won the four-model replay comparison in every seed.** It reduced NRMSE by 4.0% relative to local and 2.0% relative to CNN+LSTM. The comparison covers ten leads, not just the final frame. No official test evaluation.
 
@@ -22,7 +46,7 @@
 
 Average seed-specific scores within shot, then bootstrap paired whole shots 10,000 times. Intervals describe shot sampling, not seed or model-selection uncertainty. [Scores](artifacts/scale1000/summary.json) · [Per shot](artifacts/scale1000/per_shot.json) · [Fits, hashes and curves](artifacts/scale1000/fits.json) · [Audit](artifacts/scale1000/manifest.json)
 
-### Where Fourier gains
+### Where Fourier 12 gains
 
 Exploratory [diagnostics](artifacts/scale1000/errors.json). Pool valid measurements within each shot, then average per-seed RMSE within shot and weight shots equally. Intervals are pointwise. Density remains in native release units.
 
@@ -43,9 +67,11 @@ For each shot, take the earliest sampled origin with maximal temperature coverag
 | Attention | 0.00471 | 0.00134 | 0.00319 |
 | Fourier | 0.03581 | 0.00455 | 0.00586 |
 
-Fourier responds to nearby **and** distant inputs. At 50 ms its distant sensitivity exceeds attention by 0.00266 [0.00245, 0.00289]. Local's latent stencil reaches at most 40 channels by then. Central differences (±1 eV at one measured probe per shot) agree with off-diagonal derivatives to <0.6% relative L2 for every fit. These [checks](artifacts/scale1000/sensitivity.json) show model dependence, not that distant inputs caused the score gain or that heat traveled between probes.
+Fourier responds to nearby **and** distant inputs. At 50 ms its distant sensitivity exceeds attention by 0.00266 [0.00245, 0.00289]. Local's latent stencil reaches at most 40 channels by then. Central differences (±1 eV at one measured probe per shot, float64 to avoid cancellation) agree with off-diagonal derivatives to <0.02% relative L2 for every checked fit. These [checks](artifacts/scale1000/sensitivity.json) show model dependence, not that distant inputs caused the score gain or that heat traveled between probes.
 
 ![Absolute temperature sensitivity on the diagnostic grid](artifacts/scale1000/sensitivity.png)
+
+In the [control models](artifacts/scale1000/ablations/sensitivity.json), distant sensitivity at 50 ms increases with mode count: **0.00148 → 0.00382 → 0.00586 → 0.00724** for 1, 4, 12 and 24 modes. Dilation can span the whole grid by 50 ms but shows only 0.000011 mean distant sensitivity. Sensitivity alone does not rank the models: DC responds more than dilation at long range but forecasts worse. [Control sensitivity maps](artifacts/scale1000/ablations/sensitivity.png).
 
 ### Can we test heat propagation?
 

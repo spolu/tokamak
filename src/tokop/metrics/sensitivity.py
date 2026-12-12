@@ -1,6 +1,7 @@
 """Temperature-to-temperature sensitivities at observed native inputs; no future profiles."""
 
 import argparse
+import copy
 import time
 
 import numpy as np
@@ -8,7 +9,7 @@ import torch
 
 from tokop.data.windows import PROFILES, features, normalization
 from tokop.metrics.scores import paired
-from tokop.metrics.study import MIXERS, OUT, SEEDS, Study
+from tokop.metrics.study import MIXERS, SEEDS, Study
 from tokop.run import save_json
 
 SOURCES = np.arange(5, 120, 10)
@@ -54,7 +55,10 @@ def finite_check(model, tensors, jac, w, std, batch_size):
     eligible = np.isfinite(values) & (values > 1.0)
     idx = np.flatnonzero(eligible.any(1))
     probe = np.where(eligible, distances, np.inf)[idx].argmin(1)
-    x, *rest = tensors
+    # Tiny far-field responses can be below single-precision cancellation noise.
+    # Preserve the float32-trained weights; only promote the central difference.
+    model = copy.deepcopy(model).double()
+    x, *rest = (t.double() for t in tensors)
     delta = torch.zeros_like(x)
     delta[idx, SOURCES[probe], 0] = 1 / std
 
@@ -72,6 +76,7 @@ def finite_check(model, tensors, jac, w, std, batch_size):
     err = np.where(off_diag, observed - expected, 0.0)
     return {
         "shots": len(idx),
+        "fd_precision": "float64",
         "off_diagonal_relative_l2": float(np.linalg.norm(err) / np.linalg.norm(expected * off_diag)),
         "far_mean_abs_fd": np.abs(observed)[
             np.broadcast_to(DISTANCE[probe, None, :] > 40, observed.shape)
@@ -94,15 +99,17 @@ def distance_scores(jac, valid, region):
     return (np.abs(jac) * support[:, :, None, :]).sum((1, 3)) / count[:, None]
 
 
-def plot(maps):
+def plot(maps, out):
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
 
-    fig, axes = plt.subplots(3, 3, figsize=(11, 8), sharex=True, sharey=True, layout="constrained")
-    for row, name in enumerate(MIXERS):
+    fig, axes = plt.subplots(
+        len(maps), 3, figsize=(11, 8 * len(maps) / 3), sharex=True, sharey=True, layout="constrained"
+    )
+    for row, name in enumerate(maps):
         for col, t in enumerate((0, 4, 9)):
             ax = axes[row, col]
             array = np.ma.masked_where(DISTANCE == 0, maps[name][:, t]).T
@@ -120,16 +127,18 @@ def plot(maps):
                 ax.set_title(f"{5 * (t + 1)} ms")
             if col == 0:
                 ax.set_ylabel(name + " · output channel")
-            if row == 2:
+            if row == len(maps) - 1:
                 ax.set_xlabel("Input probe channel")
     fig.suptitle("Mean |∂ predicted temperature / ∂ input temperature| · self terms omitted")
     fig.colorbar(im, ax=axes, label="eV/eV · floor 10⁻⁶")
-    fig.savefig(OUT / "sensitivity.png", dpi=150)
+    fig.savefig(out / "sensitivity.png", dpi=150)
     plt.close(fig)
 
 
-def analyze(batch_size):
-    study = Study()
+def analyze(batch_size, *, ablations=False):
+    study = Study(ablations=ablations)
+    # Omit the zero-mode case: no intentional off-diagonal path for the relative FD check.
+    names = ("dilated", "smooth", "fno1", "fno4", "fno", "fno24") if ablations else MIXERS
     w = most_observed(study.windows)
     valid = w.profile_x_mask[:, SOURCES, 0]
     tensors = features(w, study.stats, "benchmark_replay")
@@ -142,7 +151,7 @@ def analyze(batch_size):
         "origins": dict(zip(map(str, w.shot_id), w.window_index.tolist(), strict=True)),
         "models": {},
     }
-    for name in MIXERS:
+    for name in names:
         checks = []
         magnitude = []
         for seed in SEEDS:
@@ -167,17 +176,22 @@ def analyze(batch_size):
     def final(k):
         return dict(zip(map(str, w.shot_id), far[k][:, -1].tolist(), strict=True))
 
-    for name in ("attention", "fno"):
-        for ref in ("attention", "local") if name == "fno" else ("local",):
-            diff = paired(final(name), final(ref))
-            result["models"][name][f"far_50ms_minus_{ref}"] = {k: diff[k] for k in ("delta", "ci95")}
-    save_json(OUT / "sensitivity.json", result)
-    plot(maps)
+    contrasts = (
+        [(name, "fno") for name in names if name != "fno"]
+        if ablations
+        else [("attention", "local"), ("fno", "local"), ("fno", "attention")]
+    )
+    for name, ref in contrasts:
+        diff = paired(final(name), final(ref))
+        result["models"][name][f"far_50ms_minus_{ref}"] = {k: diff[k] for k in ("delta", "ci95")}
+    save_json(study.out / "sensitivity.json", result)
+    plot(maps, study.out)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--batch-size", type=int, default=12)
+    p.add_argument("--ablations", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(2)
-    analyze(args.batch_size)
+    analyze(args.batch_size, ablations=args.ablations)

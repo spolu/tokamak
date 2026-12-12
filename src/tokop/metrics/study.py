@@ -11,6 +11,7 @@ from tokop.data.source import digest
 from tokop.data.tokamark import prepared
 from tokop.data.windows import disjoint
 from tokop.metrics.diagnostics import load_predictions
+from tokop.metrics.scores import paired
 from tokop.models.operator import ABLATIONS
 from tokop.run import load_model, save_json
 
@@ -85,6 +86,20 @@ class Study:
         return pred
 
 
+def mode_checks(replicates):
+    """Exploratory: can the smallest non-DC spectral model beat wider local controls?"""
+    scores = [seed["added"] for seed in replicates.values()]
+    ids = scores[0]["fno4"]
+
+    def mean(name):
+        return {sid: float(np.mean([s[name][sid] for s in scores])) for sid in ids}
+
+    return {
+        f"fno4 minus {name}": paired(mean("fno4"), mean(name))
+        for name in ("local", "dilated", "fno1", "fno24")
+    }
+
+
 def snapshot(ablations):
     """Check all seeds before publishing aggregate scores, source hashes and fit curves."""
     study = Study(ablations=ablations)
@@ -133,6 +148,8 @@ def snapshot(ablations):
         for k in ("all", "added", "observed_added")
     ):
         raise ValueError("Stale sweep summary")
+    if ablations:
+        summary["exploratory_mode_checks_added"] = mode_checks(replicates)
     first = study.selection[SEEDS[0]]
     save_json(
         study.out / "summary.json",

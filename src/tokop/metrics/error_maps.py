@@ -1,11 +1,14 @@
 """Post-hoc native diagnostic errors, with seeds nested within each shot."""
 
+import argparse
+
 import numpy as np
 
 from tokop.data.windows import CONTROLS, PROFILES
 from tokop.metrics.scores import baseline, paired
 from tokop.metrics.slices import groups, shot_rmse
-from tokop.metrics.study import MODELS, OUT, SEEDS, Study
+from tokop.metrics.study import MODELS, SEEDS, Study
+from tokop.models.operator import ABLATIONS
 from tokop.run import save_json
 
 COMPARATORS = ("local", "attention", "cnn_lstm")
@@ -38,7 +41,7 @@ def mean_cell_rmse(squared, inverse, count):
     return rmse.sum(0) / (count > 0).sum(0).clip(min=1)
 
 
-def plot(maps, coverage, coords):
+def plot(maps, coverage, coords, comparators, out):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -47,10 +50,10 @@ def plot(maps, coverage, coords):
 
     fig, axes = plt.subplots(2, 3, figsize=(12, 6), layout="constrained", sharex=True, sharey=True)
     for j, unit in enumerate(("eV", "10¹⁸ release units")):
-        diffs = [(maps["fno"] - maps[m])[..., j].T / (1e18 if j else 1) for m in COMPARATORS]
+        diffs = [(maps["fno"] - maps[m])[..., j].T / (1e18 if j else 1) for m in comparators]
         visible = coverage[..., j].T >= 10
         scale = np.percentile(np.abs(np.stack(diffs)[:, visible]), 98)
-        for col, (name, diff) in enumerate(zip(COMPARATORS, diffs, strict=True)):
+        for col, (name, diff) in enumerate(zip(comparators, diffs, strict=True)):
             ax = axes[j, col]
             ax.set_facecolor("#dddddd")
             im = ax.pcolormesh(
@@ -71,12 +74,14 @@ def plot(maps, coverage, coords):
             im, ax=axes[j], label=f"{('Temperature', 'Density')[j]} Δ RMSE ({unit})", extend="both"
         )
     fig.suptitle("Mean shot RMSE · blue favors Fourier · grey <10 shots · 84 shots, 3 seeds")
-    fig.savefig(OUT / "error_maps.png", dpi=160)
+    fig.savefig(out / "error_maps.png", dpi=160)
     plt.close(fig)
 
 
-def analyze():
-    study = Study()
+def analyze(*, ablations=False):
+    study = Study(ablations=ablations)
+    models = (*ABLATIONS, "local", "fno") if ablations else MODELS
+    panels = ("dilated", "smooth", "fno4") if ablations else COMPARATORS
     w = study.windows
     if not np.allclose(w.channel_coords, w.channel_coords[0]):
         raise ValueError("Cannot pool different diagnostic grids")
@@ -88,7 +93,7 @@ def analyze():
     slices = dict(diagnostic_groups(w))
     scores = {key: [{}, {}] for key in slices}
     maps = {}
-    for name in (*MODELS, "persistence"):
+    for name in (*models, "persistence"):
         cells = []
         for seed in SEEDS if name != "persistence" else (None,):
             pred = study.predictions(seed, name) if seed else baseline(w, study.stats, name)
@@ -111,15 +116,19 @@ def analyze():
             stats = {"shots": len(mean["fno"]), "valid": int(valid[..., j].sum())}
             if stats["shots"]:
                 stats["rmse"] = {name: float(np.mean(list(v.values()))) for name, v in mean.items()}
-                for name in COMPARATORS:
+                for name in models:
+                    if name == "fno":
+                        continue
                     diff = paired(mean["fno"], mean[name])
                     stats[f"fno minus {name}"] = {k: diff[k] for k in ("delta", "ci95")}
             row[signal] = stats
         result["groups"][key] = row
-    save_json(OUT / "errors.json", result)
-    plot(maps, coverage, w.channel_coords[0])
-    print("Saved error maps and paired estimates to", OUT)
+    save_json(study.out / "errors.json", result)
+    plot(maps, coverage, w.channel_coords[0], panels, study.out)
+    print("Saved error maps and paired estimates to", study.out)
 
 
 if __name__ == "__main__":
-    analyze()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ablations", action="store_true")
+    analyze(ablations=parser.parse_args().ablations)

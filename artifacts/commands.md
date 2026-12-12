@@ -62,6 +62,8 @@ python -m tokop.metrics.sensitivity
 python -m tokop.metrics.pulses
 tail -f "$root/ablations/training.log"  # Ctrl-C after "CPU sweep complete"
 python -m tokop.metrics.study --ablations
+python -m tokop.metrics.error_maps --ablations
+python -m tokop.metrics.sensitivity --ablations
 pytest -q
 ruff check src tests
 ```

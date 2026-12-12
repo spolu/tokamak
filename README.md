@@ -2,6 +2,14 @@
 
 TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [CPU results](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
 
+## Motivation
+
+Do Fourier and attention operators forecast MAST profiles better than local stencils? **Better forecasts alone don’t prove nonlocal heat transport.** Global models can fill gaps in sparse measurements. Even local diffusion is simple in Fourier space: short wavelengths decay fastest.
+
+The physics question: **at fixed local conditions and gradients, does radial heat flux depend on the plasma farther away?** Turbulence spreading or cascades of instabilities could couple distant regions.
+
+A test: predict when a temperature rise reaches a distant radius after short, intense versus long, weak heating pulses. Match initial profiles and injected energy, account for where heat is deposited, then compare against calibrated local transport models.
+
 ## Run locally
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) and Git:
@@ -61,6 +69,8 @@ python -m tokop.metrics.sensitivity
 python -m tokop.metrics.pulses
 python -m tokop.cli --threads 4 scale --jobs 5 --ablations
 python -m tokop.metrics.study --ablations
+python -m tokop.metrics.error_maps --ablations
+python -m tokop.metrics.sensitivity --ablations
 ```
 
 - `study` checks cohort IDs, score parity, budgets, checkpoint hashes and seed aggregation. It writes scores, training curves and fit details to `artifacts/scale1000/` or its `ablations/` subdirectory. Raw predictions stay under `artifacts/runs/scale1000/`.

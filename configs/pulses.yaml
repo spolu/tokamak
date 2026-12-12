@@ -1,0 +1,21 @@
+# Freeze before screening unsampled portions of the 84 validation shots. Exploratory, not prospective.
+cohort: scale1000_added_validation
+power_threshold_W: 100000
+quiet_before_ms: 30
+min_on_ms: 5
+max_isolated_ms: 35
+follow_ms: 50
+# Off before onset; when isolated, off through +50 ms. Sustained power through +50 ms is separate.
+# Require all four 220-sample actuator traces. First eligible event per shot and type, before reading outcomes.
+assumed_core_R_m: 0.90  # reference only; deposition and flux-surface distances unavailable
+test_R_m: 1.15
+half_band_m: 0.02
+min_channels: 3  # median across this fixed diagnostic band
+baseline_frames: 6  # consecutive valid frames up to and including the last pre-onset observation
+threshold_sd: 3
+sensitivity_sd: [2, 4]
+consecutive: 2
+min_shots: 10
+# Score all ten complete post-onset frames or mark ambiguous. Arrival = first of two above threshold.
+# Score absolute timing error only for joint arrivals. Report misses, false alarms and signed peak errors.
+# Require >=10 distinct eligible shots and >=10 joint arrivals for any timing comparison.

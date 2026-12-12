@@ -1,0 +1,10 @@
+.venv/
+.cache/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+artifacts/runs/
+artifacts/manufactured/
+artifacts/mast/

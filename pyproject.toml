@@ -1,0 +1,20 @@
+[project]
+name = "tokop"
+version = "0.1.0"
+description = "MAST task 3-1 profile forecasting pilot"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch>=2.6,<2.12", "numpy>=2", "pyyaml", "matplotlib", "psutil",
+  "requests", "pandas>=2.2,<3", "scipy", "xarray>=2026.4.0", "zarr==3.1.5",
+  "s3fs==2025.3.0", "fsspec==2025.3.0",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 105

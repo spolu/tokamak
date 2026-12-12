@@ -1,0 +1,7 @@
+protocol: benchmark_replay
+batch_size: 64
+learning_rate: 0.001
+clip_norm: 1.0
+epochs: 10
+patience: 8
+zero_actuators: false

@@ -1,0 +1,61 @@
+# tokop — MAST profile forecasting
+
+TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [First CPU run](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
+
+## Run locally
+
+From the repository root, with [uv](https://docs.astral.sh/uv/) and Git:
+
+```sh
+uv sync --locked
+source .venv/bin/activate
+python -m tokop.cli smoke --fixture manufactured --device cpu
+pytest -q
+```
+
+After installation, smoke needs neither network nor benchmark checkout. It writes an analytic diffusion fit, pulse plot, learned checkpoint, predictions and scores under `artifacts/manufactured/`. These are **not MAST results**. The real-data integration test skips until audit completes.
+
+### First real run
+
+```sh
+python -m tokop.cli audit --task 3-1 --split temporal --cache-limit-gb 50 --train-shots 100 --val-shots 16
+python -m tokop.cli baseline --model persistence --split val
+python -m tokop.cli baseline --model mean --split val
+python -m tokop.cli --threads 6 train --config configs/cpu.yaml --model attention --train-shots 100 --seed 17
+ckpt=artifacts/runs/attention-100-17-benchmark_replay/best.pt
+python -m tokop.cli --threads 6 evaluate --checkpoint "$ckpt" --split val
+python -m tokop.cli --threads 6 predict --checkpoint "$ckpt" --inputs artifacts/mast/val.npz --output artifacts/mast/forecast.npz
+python -m tokop.cli report --runs artifacts/runs
+```
+
+Other models: `local`, `fno`, `cnn_lstm`. Add `--zero-actuators` at training to remove all four control streams and their masks. Change `protocol` in YAML to `command_only` to mask all actuator samples at or after the upstream cut: no future schedule version has been verified as available in advance. The default `benchmark_replay` includes realized future traces. Never compare the protocols as if they were the same task.
+
+- `audit` checks the pinned archive inventory, clones the pinned benchmark under `.cache/`, and mirrors only selected arrays from the benchmark's public v1 S3 endpoint. It never needs a full tarball. It verifies sizes, means and missing counts against the pinned per-shot stats, plus store hashes for this pilot. A checksum or persistence mismatch stops the comparison.
+- Pilot membership: both target signals present in the upstream shot statistics, neither excluded by the temporal outlier file. Filter first, then shuffle sorted IDs separately in each split (seed 17). Select a prefix, up to 10 evenly spaced eligible upstream windows per shot including endpoints. Keep sparse observations. No test shot arrays downloaded. The CLI intentionally exposes validation only.
+- `artifacts/mast/` holds the active train and validation NPZ files and provenance. `artifacts/runs/<run>/` holds model weights, curves, metrics, example plots and per-shot predictions. Audit replaces the active cohort; retraining the same run name replaces its outputs. Move prior runs aside before changing validation cohorts. Raw data and checkpoints stay local.
+- `configs/cpu.yaml`: 10 epochs. `configs/pilot.yaml`: up to 50, patience 8. Both use batch 64, AdamW at 0.001, gradient norm cap 1, equal per-signal masked MSE and minimum upstream validation NRMSE. For a larger pilot, repeat audit and train with `--train-shots 1000`. Use `--device cuda` on a CUDA host; only CPU verified. Reassess timing and the design's GPU budget before scaling.
+
+### Input contract
+
+`predict` needs only a checkpoint and an NPZ with these arrays (N windows). Extra fields, including labels, are not loaded. Use NaN for missing observations, seconds for all timestamps.
+
+| Key | Shape | Meaning |
+| --- | --- | --- |
+| `t0` | N | upstream window cut |
+| `profile_t`, `profile_x` | N × 2, N × 120 × 2 | observation times, [Tₑ, nₑ] in release units |
+| `actuator_t`, `actuator_x` | N × 220 × 4 | 20 past + 200 replay samples, spacing 0.25 ms |
+| `channel_coords` | N × 120 | increasing Thomson major radius in m |
+
+Actuator order: plasma-current setpoint (A), line-density setpoint (m⁻²), recorded NBI power (W), integrated total gas (count, not a rate). Output `prediction` is N × 10 × 120 × 2, in native order and units. Leads are relative to the profile timestamp, not necessarily the cut. Density units are inconsistent in the source; see [audit notes](results.md).
+
+### Models and scoring
+
+- Track A: one shared step repeated ten times without teacher forcing. Encode the 20-sample history and each 20-sample step plus validity masks. Lift state, initial masks, position and controls to width 32. Four mixer blocks, linear change head. All operators share a uniform latent grid; linearly interpolate inputs and predicted changes only. The audited radius grid is already uniform. No interpolation of labels.
+- Local: three-point replicated-edge stencils, radius 4 per step, 40 over ten steps on the latent grid. Fourier: 8 reflected cells on either side, radial rFFT, 12 complex modes (98,304 real spectral parameters), inverse and crop. Attention: single head with learned relative-position bias. Direct control: CNN encoder and actuator-driven LSTM decoder, matched pilot parameters and update budget, **not** the published checkpoint.
+- Track B: manufactured 64-cell volumes and specified per-cell sources and outer losses only. `physics/balance.py` updates cell inventories with signed total face rates, shared donor limiting and zero axis flow. `models/shell.py` supplies learned face rates. No measured shell geometry, deposition or transport claim.
+- Training and persistence fallback use temporal train moments. The pinned upstream evaluator uses default **random-split standard deviations** inside `aggregate_windows_metrics`, even for temporal membership. We preserve that behavior for parity and report `temporal_scale_nrmse` separately. No random-split shots are substituted. The upstream mean branch reads an uninitialized local; we apply its temporal-mean formula and use its unmodified scorer. The persistence check calls the upstream evaluation loop on the **same task windows**, not the standalone script's different input selection.
+- Window MSE ignores missing labels; take the square root of mean window MSE per signal and shot, divide by the signal scale, average signals then shots. Report pairs identical validation shots and resamples whole-shot differences 10,000 times. Per-channel, lead and change RMSE pool valid observations, not shot averages. Change requires a valid initial and target reading at that channel.
+
+### Provenance
+
+Rousseau et al., [TokaMark](https://arxiv.org/abs/2602.10132v3), based on FAIR-MAST (UKAEA). [Data card](https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1) · [benchmark](https://github.com/UKAEA-IBM-STFC-Fusion-FMs/tokamark) · [reference models](https://github.com/UKAEA-IBM-STFC-Fusion-FMs/tokamark_baseline) · [versions, hashes, licenses](artifacts/pilot/manifest.json). The archive card lists CC BY 4.0; some MAST metadata lists CC BY-SA 4.0. No upstream data, code or weights are redistributed here.

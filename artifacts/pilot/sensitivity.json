@@ -1,0 +1,140 @@
+{
+  "attention-100-17-benchmark_replay": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.41103940663589444,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": -0.16053570405551504,
+      "ci95": [
+        -0.21261275219894676,
+        -0.11857101228467479
+      ],
+      "worse_shots": []
+    },
+    "windows_lost_to_persistence": 17,
+    "worst_window_delta": 0.30505182163034933,
+    "worst_shot": 14911,
+    "worst_window": 245
+  },
+  "cnn_lstm-100-17-benchmark_replay": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.44949646575374086,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": -0.1220786449376686,
+      "ci95": [
+        -0.18997678983641153,
+        -0.06588237230872145
+      ],
+      "worse_shots": [
+        "20803"
+      ]
+    },
+    "windows_lost_to_persistence": 44,
+    "worst_window_delta": 0.4574061971279505,
+    "worst_shot": 16352,
+    "worst_window": 313
+  },
+  "fno-100-17-benchmark_replay": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.4155205323528991,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": -0.15605457833851039,
+      "ci95": [
+        -0.19756035655163792,
+        -0.1196389057600891
+      ],
+      "worse_shots": []
+    },
+    "windows_lost_to_persistence": 19,
+    "worst_window_delta": 0.2259828121447097,
+    "worst_shot": 14911,
+    "worst_window": 245
+  },
+  "fno-100-17-benchmark_replay-zero": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.4315481726978249,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": -0.1400269379935845,
+      "ci95": [
+        -0.18302216370307198,
+        -0.10340362501898324
+      ],
+      "worse_shots": []
+    },
+    "windows_lost_to_persistence": 22,
+    "worst_window_delta": 0.29517061367358727,
+    "worst_shot": 21260,
+    "worst_window": 198
+  },
+  "local-100-17-benchmark_replay": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.4205450802026629,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": -0.1510300304887466,
+      "ci95": [
+        -0.2094186240908502,
+        -0.10318015004488709
+      ],
+      "worse_shots": []
+    },
+    "windows_lost_to_persistence": 20,
+    "worst_window_delta": 0.29680676943848905,
+    "worst_shot": 14911,
+    "worst_window": 245
+  },
+  "mean": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.968758935708241,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": 0.3971838250168315,
+      "ci95": [
+        0.3267138565457454,
+        0.45810691446995966
+      ],
+      "worse_shots": [
+        "14501",
+        "14911",
+        "14977",
+        "16352",
+        "17162",
+        "18476",
+        "18671",
+        "18807",
+        "20500",
+        "20803",
+        "21260",
+        "21315",
+        "22346",
+        "23290",
+        "23630",
+        "24428"
+      ]
+    },
+    "windows_lost_to_persistence": 128,
+    "worst_window_delta": 1.4351876682470681,
+    "worst_shot": 16352,
+    "worst_window": 313
+  },
+  "persistence": {
+    "observed_input_windows": 133,
+    "observed_input_nrmse": 0.5715751106914095,
+    "observed_vs_persistence": {
+      "n_shots": 16,
+      "delta": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "worse_shots": []
+    },
+    "windows_lost_to_persistence": 0,
+    "worst_window_delta": 0.0,
+    "worst_shot": 23290,
+    "worst_window": 53
+  }
+}

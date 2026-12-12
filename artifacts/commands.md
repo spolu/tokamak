@@ -1,0 +1,35 @@
+# Local run log
+
+Equivalent commands from the repository root, in execution order. The first audit used the Python adapter before the CLI was wired up. No jobs remain running.
+
+```sh
+git init -b main
+uv sync --python 3.12
+source .venv/bin/activate
+python -m tokop.cli smoke --fixture manufactured --device cpu
+python -m tokop.cli audit --train-shots 1 --val-shots 16 --cache-limit-gb 50
+python -m tokop.cli audit --train-shots 100 --val-shots 16 --cache-limit-gb 50
+for model in persistence mean; do
+  python -m tokop.cli baseline --model "$model" --split val
+done
+for model in cnn_lstm local fno attention; do
+  python -m tokop.cli --threads 6 train --config configs/cpu.yaml --model "$model" --train-shots 100 --seed 17
+done
+python -m tokop.cli --threads 6 train --config configs/cpu.yaml --model fno --train-shots 100 --seed 17 --zero-actuators
+# Repeat with full per-array verification; same train/val digests.
+python -m tokop.cli audit --task 3-1 --split temporal --train-shots 100 --val-shots 16 --cache-limit-gb 50
+python -m tokop.cli report --runs artifacts/runs
+python - <<'PY'
+import numpy as np
+from tokop.data.windows import ForecastInputs
+with np.load("artifacts/mast/val.npz") as w:
+    np.savez_compressed("artifacts/mast/inputs.npz", **vars(ForecastInputs.from_mapping(w)))
+PY
+ckpt=artifacts/runs/attention-100-17-benchmark_replay/best.pt
+python -m tokop.cli --threads 6 evaluate --checkpoint "$ckpt" --split val
+python -m tokop.cli --threads 6 predict --checkpoint "$ckpt" --inputs artifacts/mast/inputs.npz --output artifacts/mast/attention.npz
+pytest -q
+ruff check src tests
+```
+
+The tracked `artifacts/pilot/` snapshot contains aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.

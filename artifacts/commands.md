@@ -49,4 +49,21 @@ The initial serial run kept seed 17. Four additional CPU workers (four threads e
 python -m tokop.cli --threads 4 scale --jobs 4
 ```
 
-The tracked `artifacts/pilot/` snapshot contains aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.
+After all three seeds finished, start the separate six-control sweep. Five CPU workers, four threads each. Frozen diagnostics can run alongside it.
+
+```sh
+root=artifacts/runs/scale1000
+mkdir -p "$root/ablations"
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 VECLIB_MAXIMUM_THREADS=4 nohup .venv/bin/python -u -m tokop.cli --threads 4 scale --jobs 5 --ablations >"$root/ablations/training.log" 2>&1 </dev/null &
+echo $! >"$root/ablations/pid"
+python -m tokop.metrics.study
+python -m tokop.metrics.error_maps
+python -m tokop.metrics.sensitivity
+python -m tokop.metrics.pulses
+tail -f "$root/ablations/training.log"  # Ctrl-C after "CPU sweep complete"
+python -m tokop.metrics.study --ablations
+pytest -q
+ruff check src tests
+```
+
+The tracked snapshots contain aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.

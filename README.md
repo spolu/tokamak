@@ -50,6 +50,24 @@ python -m tokop.cli --threads 4 scale --jobs 4
 - The sweep audits 1,000 train / 100 validation shots separately, checks nesting, selects epochs on the original 16, then scores the 100 and the added 84. Each seed writes predictions and paired differences under `artifacts/runs/scale1000/seed-<seed>/`. The top-level `summary.json` updates after each seed. It averages scores within shot across completed seeds **before** the paired bootstrap. Rerunning skips completed fits and restarts an interrupted fit. A lock prevents duplicate sweeps.
 - `python -m tokop.metrics.slices --runs artifacts/runs/scale1000/seed-17 --data artifacts/runs/scale1000/data` repeats the exploratory diagnostics after that seed finishes.
 
+### Mixer controls and diagnostics
+
+Start from the completed three-seed sweep. Keep its fits and the original audit in place.
+
+```sh
+python -m tokop.metrics.study
+python -m tokop.metrics.error_maps
+python -m tokop.metrics.sensitivity
+python -m tokop.metrics.pulses
+python -m tokop.cli --threads 4 scale --jobs 5 --ablations
+python -m tokop.metrics.study --ablations
+```
+
+- `study` checks cohort IDs, score parity, budgets, checkpoint hashes and seed aggregation. It writes scores, training curves and fit details to `artifacts/scale1000/` or its `ablations/` subdirectory. Raw predictions stay under `artifacts/runs/scale1000/`.
+- `error_maps` pools valid errors **within each shot**, averages seed RMSEs, then weights shots equally. The fixed-support check requires the same channel at the origin and all ten targets. These exploratory slices differ from official NRMSE.
+- `sensitivity` differentiates ten replay forecasts with respect to 12 input temperature probes, checks ±1 eV perturbations and plots absolute derivatives. `pulses` scans full cached NBI traces for just the 84 added validation shots using [fixed rules](configs/pulses.yaml). Neither measures physical transport.
+- `--ablations` reuses the 12-mode and local checkpoints. It trains six controls × three seeds under the same 10-epoch budget. `dilated` uses stencil dilations 1, 2, 4 and 8. `smooth` low-passes the initial input (including the residual skip) once, using a fixed 12-mode Fejér filter on an even extension. It divides by filtered observation mass and restores the original mask. Both match local's parameter count. `pointwise`, `fno1`, `fno4`, `fno24` change the learned spectral branch to 0, 1, 4 or 24 modes at fixed width, **not** fixed parameter count. The one-mode case retains DC only.
+
 ### Input contract
 
 `predict` needs only a checkpoint and an NPZ with these arrays (N windows). Extra fields, including labels, are not loaded. Use NaN for missing observations, seconds for all timestamps.

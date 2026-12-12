@@ -1,5 +1,58 @@
 # CPU results — temporal validation only
 
+## 1,000 training shots · three seeds
+
+**Fourier won the four-model replay comparison in every seed.** It reduced NRMSE by 4.0% relative to local and 2.0% relative to CNN+LSTM. The comparison covers ten leads, not just the final frame. No official test evaluation.
+
+| Upstream NRMSE ↓ | Seed 17 | Seed 18 | Seed 19 | Mean | Observed origins only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Persistence | 0.78927 | 0.78927 | 0.78927 | 0.78927 | 0.51783 |
+| Local | 0.47124 | 0.47781 | 0.47017 | 0.47307 | 0.33639 |
+| Attention | 0.46703 | 0.46399 | 0.46588 | 0.46563 | 0.32246 |
+| Direct CNN+LSTM | 0.46293 | 0.46272 | 0.46506 | 0.46357 | 0.32701 |
+| Fourier (12 modes) | 0.45472 | 0.45715 | 0.45118 | **0.45435** | **0.31268** |
+
+10,000 training windows, 10 epochs, 1,570 updates per fit. The original 16 validation shots select checkpoints. The other 84 contribute 840 scoring windows; 666 have at least one initial profile measurement. Upstream persistence difference **0**. Recorded future controls enter the models. The same 84 shots informed earlier development, so these are validation estimates, not an independent replication.
+
+| Fourier minus | Mean Δ NRMSE | Paired 95% interval | Shots won |
+| --- | ---: | ---: | ---: |
+| Local | −0.01872 | [−0.02273, −0.01460] | 72/84 |
+| Attention | −0.01128 | [−0.01481, −0.00774] | 63/84 |
+| CNN+LSTM | −0.00922 | [−0.01344, −0.00500] | 60/84 |
+
+Average seed-specific scores within shot, then bootstrap paired whole shots 10,000 times. Intervals describe shot sampling, not seed or model-selection uncertainty. [Scores](artifacts/scale1000/summary.json) · [Per shot](artifacts/scale1000/per_shot.json) · [Fits, hashes and curves](artifacts/scale1000/fits.json) · [Audit](artifacts/scale1000/manifest.json)
+
+### Where Fourier gains
+
+Exploratory [diagnostics](artifacts/scale1000/errors.json). Pool valid measurements within each shot, then average per-seed RMSE within shot and weight shots equally. Intervals are pointwise. Density remains in native release units.
+
+- **Lead:** Fourier beats local on both signals at 10–50 ms. At 50 ms the differences are −5.85 eV [−8.35, −3.27] and −0.596 × 10¹⁸ density units. CNN+LSTM does better than Fourier on 50 ms temperature alone (132.90 vs 134.60 eV).
+- **Missingness matters:** at 5 ms, Fourier minus local is +1.55 eV [−0.42, +3.86] and +0.12 × 10¹⁸ density units. Requiring the same channel at the origin and all ten leads (54,859 window-channel pairs, 83 shots) changes the temperature contrast to −1.55 eV at 5 ms and −7.53 eV at 50 ms. Density ties at 5 ms on this support. Only 13 windows have both profiles fully observed at the origin; 174 have neither.
+- **Change:** on 581,928 paired observations per signal, temperature change RMSE falls from 97.41 to 91.30 eV vs local (Δ −6.12 [−8.03, −4.13]); persistence scores 131.12 eV. The largest gain vs local is in the middle diagnostic third, R = 0.70–1.09 m. These are not flux surfaces.
+- **Recorded NBI:** temperature RMSE drops 7.01 eV vs local during transitions (134 windows, 57 shots) and 4.00 eV in steady periods (503 windows, 80 shots). Compare the range of eleven 5 ms mean powers: ≥500 kW vs <100 kW, complete traces only. The groups overlap by shot and differ in operating conditions.
+
+![Fourier minus each comparator by lead and major radius](artifacts/scale1000/error_maps.png)
+
+### What the forecasts depend on
+
+For each shot, take the earliest sampled origin with maximal temperature coverage. Compute temperature-to-temperature derivatives from 12 evenly spaced probes to all 120 outputs, holding controls, masks and density fixed. Only perturb measured inputs. Average magnitudes, not signed gradients.
+
+| Mean absolute derivative (eV/eV) | 1–4 channels, 50 ms | >40 channels, 5 ms | >40 channels, 50 ms |
+| --- | ---: | ---: | ---: |
+| Local | 0.03118 | 0 | ≈0 |
+| Attention | 0.00471 | 0.00134 | 0.00319 |
+| Fourier | 0.03581 | 0.00455 | 0.00586 |
+
+Fourier responds to nearby **and** distant inputs. At 50 ms its distant sensitivity exceeds attention by 0.00266 [0.00245, 0.00289]. Local's latent stencil reaches at most 40 channels by then. Central differences (±1 eV at one measured probe per shot) agree with off-diagonal derivatives to <0.6% relative L2 for every fit. These [checks](artifacts/scale1000/sensitivity.json) show model dependence, not that distant inputs caused the score gain or that heat traveled between probes.
+
+![Absolute temperature sensitivity on the diagnostic grid](artifacts/scale1000/sensitivity.png)
+
+### Can we test heat propagation?
+
+**Insufficient real events.** We fixed the [screen](configs/pulses.yaml) before searching full NBI traces on the 84 shots. Require 30 ms below 100 kW, 5–35 ms above, then off through +50 ms. Require four complete actuator traces and six valid pre-onset temperature frames at R = 1.15 ± 0.02 m. Arrival requires two consecutive 5 ms frames above baseline mean + 3 sample SD.
+
+Only two isolated pulses passed the power screen (24.25 and 30.5 ms). One lacked a valid baseline. The remaining shot's largest excursion occurred in the final frame, so decay is unobserved. Of 44 sustained starts, five passed eligibility, four had complete outcomes and two crossed threshold. Neither group meets the ten-shot minimum. [Screening, misses, false alarms and peak errors](artifacts/scale1000/pulses.json) are descriptive only. No timing comparison, matched energy pair, deposition estimate or predict-first claim.
+
 ## Frozen-checkpoint extension: 84 new validation shots
 
 **Both global mixers beat local on the added shots.** This is evidence for better 50 ms replay forecasting for these fits, not proof of nonlocal transport. The 100-shot column includes the original 16 checkpoint-selection shots. The 84-shot column excludes them.
@@ -30,8 +83,6 @@ Exploratory diagnostics only. For each slice, pool valid errors within a shot, t
 
 [Shot scores](artifacts/validation100/per_shot.json) · [Paired intervals and checkpoint hashes](artifacts/validation100/summary.json) · [Slices](artifacts/validation100/slices.json) · [Audit](artifacts/validation100/manifest.json)
 
-**Scale check:** [1,000-shot audit](artifacts/scale1000/manifest.json) passed, 10,000 training windows and the same 1,000 validation windows. The separate CPU sweep uses seeds 17/18/19, not the frozen checkpoints above. Its results are not included here.
-
 ## Original 16-shot pilot
 
 **Learning helped on this subset. Global mixing remains inconclusive.** Attention minus local: −0.01187 NRMSE, paired whole-shot bootstrap 95% interval [−0.02253, +0.00194]. Fourier minus local: −0.00292 [−0.02054, +0.01664]. Keep the local model as the reference. These are replay forecasts, not evidence for nonlocal transport.
@@ -54,7 +105,7 @@ Attention minus direct: −0.02943 [−0.05395, −0.00331]. Fourier minus its z
 
 ![Validation curves, ranked failures and lead errors](artifacts/pilot/diagnostics.png)
 
-## Checks and limitations
+## Original pilot checks and limitations
 
 - The pinned temporal membership filter gives 5,641 / 1,357 / 2,004 shots. Selected 10 windows per shot from 36,677 train and 6,707 validation candidates. Upstream persistence **0.7154929944431121**, absolute difference **0** on identical IDs. Temporal-scale persistence 0.70961. See [scoring convention](README.md#models-and-scoring).
 - One real example: train shot 12724, window 23. One 120 × 2 profile, 220 × 4 controls, 10 × 120 × 2 targets. Thomson major radius 0.30–1.49 m. Per signal: 810,439 valid training targets and 124,406 validation targets. Temperature in eV. Density metadata says m⁻³ on 74 stores, `u * a` on 42. Retained native density values without rescaling; SI interpretation remains provisional. Integrated gas absent on 23 stores; masked, never integrated again.

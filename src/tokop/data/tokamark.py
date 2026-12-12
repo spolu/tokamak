@@ -263,7 +263,7 @@ def describe(w):
     }
 
 
-def audit(train_shots, val_shots, limit_gb):
+def audit(train_shots, val_shots, limit_gb, *, destination=DATA):
     upstream(fetch=True)
     manifest = inventory()
     print(
@@ -284,11 +284,11 @@ def audit(train_shots, val_shots, limit_gb):
     )
     start = time.perf_counter()
     manifest["verified_store_units"] = verify_stores(train + val)
-    DATA.mkdir(parents=True, exist_ok=True)
+    destination.mkdir(parents=True, exist_ok=True)
     for split, ids in [("train", train), ("val", val)]:
         w, coverage = extract(ids, campaigns, 10)
         print(split, len(w.shot_id), "windows;", len(set(w.shot_id)), "shots", flush=True)
-        path = DATA / f"{split}.npz"
+        path = destination / f"{split}.npz"
         w.save(path)
         manifest[split + "_audit"] = {
             "eligible_windows": coverage,
@@ -297,14 +297,14 @@ def audit(train_shots, val_shots, limit_gb):
         }
     manifest["preprocessing_seconds"] = time.perf_counter() - start
     manifest["parity"] = parity(w)
-    save_json(DATA / "manifest.json", manifest)
+    save_json(destination / "manifest.json", manifest)
     print(manifest["parity"], flush=True)
 
 
-def prepared(split):
+def prepared(split, *, source=DATA):
     upstream()
-    m = json.loads((DATA / "manifest.json").read_text())
-    path = DATA / f"{split}.npz"
+    m = json.loads((source / "manifest.json").read_text())
+    path = source / f"{split}.npz"
     if not (m["parity"]["abs_difference"] < 1e-4 and m[split + "_audit"]["sha256"] == digest(path)):
         raise RuntimeError("Re-run audit before comparing models")
     cohort = {

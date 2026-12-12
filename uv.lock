@@ -982,6 +982,7 @@ name = "tokop"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "filelock" },
     { name = "fsspec" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -1004,6 +1005,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "filelock" },
     { name = "fsspec", specifier = "==2025.3.0" },
     { name = "matplotlib" },
     { name = "numpy", specifier = ">=2" },

@@ -181,10 +181,11 @@ def acquire(ids, limit):
     with ThreadPoolExecutor(max_workers=8) as pool:
         hashes = dict(zip(ids, pool.map(lambda s: fetch_shot(s, budget), ids), strict=True))
     # Pin the actual selected v1 objects, not just the archive inventory.
-    snapshot = Path("artifacts/pilot/manifest.json")
-    if snapshot.exists():
-        known = json.loads(snapshot.read_text())["store_sha256"]
-        for sid, value in hashes.items():
-            if str(sid) in known and known[str(sid)] != value:
-                raise RuntimeError(f"Store checksum differs from recorded pilot: {sid}")
+    for experiment in ("pilot", "validation100", "scale1000"):
+        snapshot = Path("artifacts") / experiment / "manifest.json"
+        if snapshot.exists():
+            known = json.loads(snapshot.read_text())["store_sha256"]
+            for sid, value in hashes.items():
+                if str(sid) in known and known[str(sid)] != value:
+                    raise RuntimeError(f"Store checksum differs from {experiment}: {sid}")
     return {"store_sha256": hashes, "cache_bytes": budget.used}

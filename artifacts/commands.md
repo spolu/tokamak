@@ -1,6 +1,6 @@
 # Local run log
 
-Equivalent commands from the repository root, in execution order. The first audit used the Python adapter before the CLI was wired up. No jobs remain running.
+Equivalent commands from the repository root, in execution order. The first audit used the Python adapter before the CLI was wired up.
 
 ```sh
 git init -b main
@@ -30,6 +30,17 @@ python -m tokop.cli --threads 6 evaluate --checkpoint "$ckpt" --split val
 python -m tokop.cli --threads 6 predict --checkpoint "$ckpt" --inputs artifacts/mast/inputs.npz --output artifacts/mast/attention.npz
 pytest -q
 ruff check src tests
+
+# Follow-up: same pilot checkpoints, 84 more validation shots, no fitting.
+python -m tokop.cli --threads 6 rescore --val-shots 100
+python -m tokop.metrics.slices
+
+# Isolated CPU sweep. The worker also runs the 1,000-shot audit if not already cached.
+root=artifacts/runs/scale1000
+mkdir -p "$root"
+CUDA_VISIBLE_DEVICES='' nohup .venv/bin/python -u -m tokop.cli --threads 6 scale >"$root/training.log" 2>&1 </dev/null &
+echo $! >"$root/pid"
+tail -f "$root/training.log"
 ```
 
 The tracked `artifacts/pilot/` snapshot contains aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.

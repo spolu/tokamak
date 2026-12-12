@@ -1,6 +1,6 @@
 # tokop — MAST profile forecasting
 
-TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [First CPU run](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
+TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [CPU results](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
 
 ## Run locally
 
@@ -34,6 +34,20 @@ Other models: `local`, `fno`, `cnn_lstm`. Add `--zero-actuators` at training to 
 - Pilot membership: both target signals present in the upstream shot statistics, neither excluded by the temporal outlier file. Filter first, then shuffle sorted IDs separately in each split (seed 17). Select a prefix, up to 10 evenly spaced eligible upstream windows per shot including endpoints. Keep sparse observations. No test shot arrays downloaded. The CLI intentionally exposes validation only.
 - `artifacts/mast/` holds the active train and validation NPZ files and provenance. `artifacts/runs/<run>/` holds model weights, curves, metrics, example plots and per-shot predictions. Audit replaces the active cohort; retraining the same run name replaces its outputs. Move prior runs aside before changing validation cohorts. Raw data and checkpoints stay local.
 - `configs/cpu.yaml`: 10 epochs. `configs/pilot.yaml`: up to 50, patience 8. Both use batch 64, AdamW at 0.001, gradient norm cap 1, equal per-signal masked MSE and minimum upstream validation NRMSE. For a larger pilot, repeat audit and train with `--train-shots 1000`. Use `--device cuda` on a CUDA host; only CPU verified. Reassess timing and the design's GPU budget before scaling.
+
+### Expanded validation and CPU sweep
+
+Keep the original 100/16 audit active. Reproduce the five pilot fits using the [command log](artifacts/commands.md), then:
+
+```sh
+python -m tokop.cli --threads 6 rescore --val-shots 100
+python -m tokop.metrics.slices
+python -m tokop.cli --threads 6 scale
+```
+
+- `rescore` freezes seed 17 checkpoints, rechecks all original windows and their shot scores, and scores the nested validation prefix separately under `artifacts/rescore-100/`. The `added` comparison excludes all 16 shots used for checkpoint selection; `observed_added` also excludes windows with no observed input profile.
+- `scale` runs four models × seeds 17/18/19 sequentially on CPU. It audits 1,000 train / 100 validation shots separately, checks nesting, selects epochs on the original 16, then scores the 100 and the added 84. Each seed writes predictions and paired differences under `artifacts/runs/scale1000/seed-<seed>/`. The top-level `summary.json` updates after each seed. It averages scores within shot across completed seeds **before** the paired bootstrap. Rerunning skips completed fits and restarts an interrupted fit. A lock prevents duplicate sweeps.
+- `python -m tokop.metrics.slices --runs artifacts/runs/scale1000/seed-17 --data artifacts/runs/scale1000/data` repeats the exploratory diagnostics after that seed finishes.
 
 ### Input contract
 

@@ -103,9 +103,29 @@ def register(commands):
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.set_defaults(run=validate)
 
+    p = commands.add_parser("rescore", help="Expand pilot validation on CPU without refitting")
+    p.add_argument("--val-shots", type=int, default=100)
+    p.add_argument("--runs", type=Path, default=RUNS)
+    p.set_defaults(run=rescore)
+
+    p = commands.add_parser("scale", help="Run or resume the 1,000-shot CPU experiment")
+    p.set_defaults(run=scale)
+
     p = commands.add_parser("report")
     p.add_argument("--runs", type=Path, default=RUNS)
     p.set_defaults(run=report)
+
+
+def rescore(args):
+    from tokop.cli.rescore import expand
+
+    expand(args.runs, args.val_shots)
+
+
+def scale(args):
+    from tokop.cli.scale import run_sweep
+
+    run_sweep(RUNS / "scale1000")
 
 
 def report(args):

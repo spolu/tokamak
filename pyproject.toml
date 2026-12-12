@@ -5,7 +5,7 @@ description = "MAST task 3-1 profile forecasting pilot"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "torch>=2.6,<2.12", "numpy>=2", "pyyaml", "matplotlib", "psutil",
-  "requests", "pandas>=2.2,<3", "scipy", "xarray>=2026.4.0", "zarr==3.1.5",
+  "requests", "filelock", "pandas>=2.2,<3", "scipy", "xarray>=2026.4.0", "zarr==3.1.5",
   "s3fs==2025.3.0", "fsspec==2025.3.0",
 ]
 

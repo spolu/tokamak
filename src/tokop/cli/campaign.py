@@ -38,6 +38,10 @@ def settings(path):
         raise ValueError("Invalid replay training configuration")
     if not seeds or len(set(seeds)) != len(seeds) or not all(type(s) is int and s >= 0 for s in seeds):
         raise ValueError("Expected distinct integer seeds")
+    if "replication" in cfg:
+        plan = cfg["replication"]
+        if not (0 < plan["target_train_hours"] < 12 and max(seeds) <= plan["last_seed"]):
+            raise ValueError("Invalid replication plan")
     if models.get("local", {}).get("kind") != "local" or "persistence" in models:
         raise ValueError("Require local reference and reserve persistence for the baseline")
     for name, spec in models.items():
@@ -278,8 +282,25 @@ def execute(args, cfg, budget, *, device="cuda"):
     )
     persist["pulses"] = pulse_scores(cases, stats, train_cfg, device)
     atomic_json(OUT / "persistence.json", persist)
-    by_seed = []
-    for seed in cfg["seeds"]:
+    by_seed, completed = [], []
+    train_seconds = 0.0
+    plan = cfg.get("replication", {})
+    target = plan.get("target_train_hours", 0) * 3600
+    last = max(cfg["seeds"])
+    extra = range(last + 1, plan.get("last_seed", last) + 1)
+    for seed in [*cfg["seeds"], *extra]:
+        if seed in extra:
+            # Decide solely from training time of complete rounds, never from report scores.
+            if train_seconds >= target:
+                break
+            estimates = {
+                f"{name}-{seed}": remaining(OUT / f"{name}-{seed}", profiles[name], train_cfg)
+                for name in cfg["models"]
+            }
+            budget.approve(estimates)
+            print(
+                f"Additional matched round {seed}: {sum(estimates.values()):.0f}s projected", flush=True
+            )
         rows = {"persistence": persist}
         for name in cfg["models"]:
             key = f"{name}-{seed}"
@@ -300,11 +321,19 @@ def execute(args, cfg, budget, *, device="cuda"):
                 budget.select("setup")
             estimates[key] = 0
             rows[name] = row
+            curve = json.loads((path / "curve.json").read_text())
+            train_seconds += sum(epoch["train_seconds"] for epoch in curve)
             print(key, "report NRMSE", row["report"]["nrmse"], flush=True)
         by_seed.append(rows)
+        completed.append(seed)
         summary = aggregate(by_seed, list(cfg["models"]))
-        atomic_json(OUT / "summary.json", {"seeds": cfg["seeds"][: len(by_seed)], **summary})
+        atomic_json(
+            OUT / "summary.json", {"seeds": completed, "train_seconds": train_seconds, **summary}
+        )
+        print(f"Finished {len(completed)} rounds; {train_seconds / 3600:.3f} training hours", flush=True)
         print("Report NRMSE", summary["report"]["nrmse"], flush=True)
+    if train_seconds < target:
+        raise RuntimeError("Training target not reached within configured seed limit")
     print("Campaign complete", flush=True)
 
 
@@ -327,6 +356,8 @@ def run(args):
         raise RuntimeError("No CUDA device; use campaign --check for offline CPU preflight")
     torch.set_float32_matmul_precision("highest")
     torch.backends.cudnn.allow_tf32 = False
+    # Select a kernel before the first fixed-shape Conv1d; the H100 heuristic is slow.
+    torch.backends.cudnn.benchmark = True
     OUT.mkdir(parents=True, exist_ok=True)
     with FileLock(OUT / "campaign.lock", timeout=0):
         revision = sha256()
@@ -341,6 +372,7 @@ def run(args):
             "torch": str(torch.__version__),
             "cuda": torch.version.cuda,
             "precision": "float32",
+            "cudnn_benchmark": torch.backends.cudnn.benchmark,
         }
         path = OUT / "campaign.json"
         if path.exists() and json.loads(path.read_text()) != metadata:

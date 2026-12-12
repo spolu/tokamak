@@ -80,7 +80,7 @@ def aggregate(by_seed, names):
     contrasts = [(name, ref) for name in names for ref in ("local", "persistence") if name != ref]
     contrasts += [
         (a, b)
-        for a, b in (("fno24", "fno12"), ("wide24", "fno24"), ("wide48", "wide24"))
+        for a, b in (("fno24", "fno12"), ("wide24", "fno24"), ("wide48", "wide24"), ("xl48", "wide48"))
         if a in names and b in names
     ]
     results = {}

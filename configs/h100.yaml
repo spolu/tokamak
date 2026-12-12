@@ -1,5 +1,7 @@
 # Single GPU, one fit at a time. Fixed before the expanded validation comparison.
-seeds: [17, 18, 19]
+seeds: [17, 18, 19, 20, 21, 22, 23, 24]
+# If early stopping shortens the sweep, admit one extra matched round at a time.
+replication: {target_train_hours: 6, last_seed: 40}
 training:
   protocol: benchmark_replay
   zero_actuators: false
@@ -14,3 +16,4 @@ models:
   fno24: {kind: fno, width: 32, depth: 4, modes: 24}
   wide24: {kind: fno, width: 64, depth: 4, modes: 24}
   wide48: {kind: fno, width: 64, depth: 4, modes: 48}
+  xl48: {kind: fno, width: 256, depth: 4, modes: 48}

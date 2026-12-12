@@ -21,7 +21,9 @@ CONFIG = Path("configs/h100.yaml")
 
 def test_frozen_campaign_models_and_legacy_defaults():
     cfg = campaign.settings(CONFIG)
-    expected = [103058, 106386, 204690, 808210, 1594642]
+    expected = [103058, 106386, 204690, 808210, 1594642, 25441810]
+    assert cfg["seeds"] == list(range(17, 25))
+    assert cfg["replication"] == {"target_train_hours": 6, "last_seed": 40}
     for name, count in zip(cfg["models"], expected, strict=True):
         kind, trial = campaign.trial_config(cfg, name)
         model = Operator(kind, **trial["architecture"])
@@ -132,7 +134,8 @@ def test_resume_preserves_training_and_prediction_contract(tmp_path):
 def test_end_to_end_dry_campaign_and_completed_fit_reuse(tmp_path, monkeypatch):
     cfg = campaign.settings(CONFIG)
     cfg.update(
-        seeds=[17, 18],
+        seeds=[17],
+        replication={"target_train_hours": 6, "last_seed": 20},
         models={
             "local": {"kind": "local", "width": 4, "depth": 1},
             "fno24": {"kind": "fno", "width": 4, "depth": 1, "modes": 4},
@@ -159,6 +162,16 @@ def test_end_to_end_dry_campaign_and_completed_fit_reuse(tmp_path, monkeypatch):
     monkeypatch.setattr(
         campaign, "profile", lambda *args: {"epoch_estimate_s": 1, "report_estimate_s": 1}
     )
+    # Each complete pair contributes 3 h of simulated epoch time. Only one extra round fits the goal.
+    original = campaign.train_fit
+
+    def timed_fit(path, *args):
+        original(path, *args)
+        curve = json.loads((path / "curve.json").read_text())
+        curve[0]["train_seconds"] = 5400
+        campaign.atomic_json(path / "curve.json", curve)
+
+    monkeypatch.setattr(campaign, "train_fit", timed_fit)
     args = Namespace(profile=True)
     b = budget.Budget(tmp_path / "budget.json")
     campaign.execute(args, cfg, b, device="cpu")
@@ -167,6 +180,8 @@ def test_end_to_end_dry_campaign_and_completed_fit_reuse(tmp_path, monkeypatch):
     campaign.execute(args, cfg, b, device="cpu")
     summary = json.loads((tmp_path / "summary.json").read_text())
     assert summary["seeds"] == [17, 18]
+    assert summary["train_seconds"] == 6 * 3600
+    assert not (tmp_path / "local-19").exists()
     assert summary["report"]["paired"]["fno24 minus local"]["n_shots"] == 2
     assert (
         summary["pulses"]["isolated"]["3sd"]["fno24 minus local"]["arrival_errors_ms"]["status"]

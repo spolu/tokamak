@@ -37,6 +37,18 @@ def smoke(args):
     )
 
 
+def prepare(args):
+    from tokop.data.full import prepare as prepare_data
+
+    prepare_data()
+
+
+def campaign(args):
+    from tokop.cli.campaign import run
+
+    run(args)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="tokop")
     parser.add_argument("--threads", type=int, default=4)
@@ -48,6 +60,14 @@ def main():
     from tokop.cli.pilot import register
 
     register(commands)
+    p = commands.add_parser("prepare", help="Prepare all train/validation shots for the full campaign")
+    p.set_defaults(run=prepare)
+    p = commands.add_parser("campaign", help="Profile, budget-check and run the full validation sweep")
+    p.add_argument("--config", type=Path, default=Path("configs/h100.yaml"))
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Offline CPU preflight only")
+    mode.add_argument("--profile", action="store_true", help="Measure CUDA budget only")
+    p.set_defaults(run=campaign)
     args = parser.parse_args()
     torch.set_num_threads(args.threads)
     args.run(args)

@@ -25,12 +25,12 @@ def smooth_inputs(x, mask):
 class Local(nn.Module):
     """Three-point nonperiodic stencil, conditioned on position via the lift."""
 
-    def __init__(self, dilation=1):
+    def __init__(self, dilation=1, width=WIDTH):
         super().__init__()
         self.stencil = nn.Conv1d(
-            WIDTH, 192, 3, padding=dilation, dilation=dilation, padding_mode="replicate"
+            width, 6 * width, 3, padding=dilation, dilation=dilation, padding_mode="replicate"
         )
-        self.project = nn.Linear(192, WIDTH)
+        self.project = nn.Linear(6 * width, width)
 
     def forward(self, x):
         mixed = self.stencil(x.transpose(1, 2)).transpose(1, 2)
@@ -38,12 +38,14 @@ class Local(nn.Module):
 
 
 class Fourier(nn.Module):
-    def __init__(self, modes=12):
+    def __init__(self, modes=12, width=WIDTH):
         super().__init__()
-        self.pointwise = nn.Linear(WIDTH, WIDTH)
+        if type(modes) is not int or not 0 <= modes <= 69:
+            raise ValueError("Expected 0–69 modes for a 136-cell real FFT")
+        self.pointwise = nn.Linear(width, width)
         self.modes = modes
         if modes:
-            self.spectral = nn.Parameter(torch.randn(modes, WIDTH, WIDTH, 2) / WIDTH**0.5)
+            self.spectral = nn.Parameter(torch.randn(modes, width, width, 2) / width**0.5)
 
     def forward(self, x):
         if not self.modes:
@@ -59,12 +61,12 @@ class Fourier(nn.Module):
 
 
 class Attention(nn.Module):
-    def __init__(self):
+    def __init__(self, width=WIDTH):
         super().__init__()
-        self.qkv = nn.Linear(WIDTH, WIDTH * 3)
-        self.out = nn.Linear(WIDTH, WIDTH)
+        self.qkv = nn.Linear(width, width * 3)
+        self.out = nn.Linear(width, width)
         self.bias = nn.Parameter(torch.zeros(239))
-        self.ff = nn.Sequential(nn.Linear(WIDTH, 320), nn.GELU(), nn.Linear(320, WIDTH))
+        self.ff = nn.Sequential(nn.Linear(width, 10 * width), nn.GELU(), nn.Linear(10 * width, width))
 
     def forward(self, x):
         q, k, v = self.qkv(x).chunk(3, -1)
@@ -77,17 +79,20 @@ class Attention(nn.Module):
 
 
 class Step(nn.Module):
-    def __init__(self, kind):
+    def __init__(self, kind, width=WIDTH, depth=4, modes=None):
         super().__init__()
+        if modes is not None and kind != "fno":
+            raise ValueError("Only fno accepts an explicit mode count")
         self.controls = nn.Sequential(nn.Linear(20 * 8, 16), nn.GELU())
-        self.lift = nn.Linear(2 + 2 + 1 + 32, WIDTH)
+        self.lift = nn.Linear(2 + 2 + 1 + 32, width)
         if kind in MODES:
-            self.mix = nn.Sequential(*(Fourier(MODES[kind]) for _ in range(4)))
+            n = MODES[kind] if modes is None else modes
+            self.mix = nn.Sequential(*(Fourier(n, width) for _ in range(depth)))
         elif kind == "dilated":
-            self.mix = nn.Sequential(*(Local(d) for d in (1, 2, 4, 8)))
+            self.mix = nn.Sequential(*(Local(2**i, width) for i in range(depth)))
         else:
             block = {"local": Local, "smooth": Local, "attention": Attention}[kind]
-            self.mix = nn.Sequential(*(block() for _ in range(4)))
+            self.mix = nn.Sequential(*(block(width=width) for _ in range(depth)))
 
     def encode(self, trace):
         segments = self.controls(trace.reshape(-1, 11, 20 * 8))
@@ -116,11 +121,17 @@ def interpolation(src, dst):
 
 
 class Operator(nn.Module):
-    def __init__(self, kind="local"):
+    def __init__(self, kind="local", *, width=WIDTH, depth=4, modes=None):
         super().__init__()
+        if (
+            type(width) is not int
+            or type(depth) is not int
+            or not (1 <= width <= 512 and 1 <= depth <= 16)
+        ):
+            raise ValueError("Expected width 1–512 and depth 1–16")
         self.smooth = kind == "smooth"
-        self.step = Step(kind)
-        self.change = nn.Linear(WIDTH, 2)
+        self.step = Step(kind, width, depth, modes)
+        self.change = nn.Linear(width, 2)
         nn.init.zeros_(self.change.bias)
 
     def forward(self, initial, mask, trace, coords):

@@ -10,6 +10,10 @@ The physics question: **at fixed local conditions and gradients, does radial hea
 
 A test: predict when a temperature rise reaches a distant radius after short, intense versus long, weak heating pulses. Match initial profiles and injected energy, account for where heat is deposited, then compare against calibrated local transport models.
 
+## Full training and validation on one H100
+
+[H100 runbook and pulse counts](H100.md) · [Frozen campaign](configs/h100.yaml) · [Full data audit](artifacts/full/audit.json). Prepare locally with `uv run --locked python -m tokop.cli prepare`, validate with `uv run --locked python -m tokop.cli campaign --check`, then build the private archive with `uv run --locked python scripts/bundle.py`. On the GPU host, extract it and run `bash scripts/h100.sh`. The runner measures CUDA throughput and checks time caps before starting the sweep. The first 100 validation shots select epochs; only the rest enter the new comparison. The official test split stays sealed.
+
 ## Run locally
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) and Git:
@@ -41,7 +45,7 @@ Other models: `local`, `fno`, `cnn_lstm`. Add `--zero-actuators` at training to 
 - `audit` checks the pinned archive inventory, clones the pinned benchmark under `.cache/`, and mirrors only selected arrays from the benchmark's public v1 S3 endpoint. It never needs a full tarball. It verifies sizes, means and missing counts against the pinned per-shot stats, plus store hashes for this pilot. A checksum or persistence mismatch stops the comparison.
 - Pilot membership: both target signals present in the upstream shot statistics, neither excluded by the temporal outlier file. Filter first, then shuffle sorted IDs separately in each split (seed 17). Select a prefix, up to 10 evenly spaced eligible upstream windows per shot including endpoints. Keep sparse observations. No test shot arrays downloaded. The CLI intentionally exposes validation only.
 - `artifacts/mast/` holds the active train and validation NPZ files and provenance. `artifacts/runs/<run>/` holds model weights, curves, metrics, example plots and per-shot predictions. Audit replaces the active cohort; retraining the same run name replaces its outputs. Move prior runs aside before changing validation cohorts. Raw data and checkpoints stay local.
-- `configs/cpu.yaml`: 10 epochs. `configs/pilot.yaml`: up to 50, patience 8. Both use batch 64, AdamW at 0.001, gradient norm cap 1, equal per-signal masked MSE and minimum upstream validation NRMSE. For a larger pilot, repeat audit and train with `--train-shots 1000`. Use `--device cuda` on a CUDA host; only CPU verified. Reassess timing and the design's GPU budget before scaling.
+- `configs/cpu.yaml`: 10 epochs. `configs/pilot.yaml`: up to 50, patience 8. Both use batch 64, AdamW at 0.001, gradient norm cap 1, equal per-signal masked MSE and minimum upstream validation NRMSE. For a larger pilot, repeat audit and train with `--train-shots 1000`. The pilot also supports `--device cuda`; only CPU execution verified locally. Reassess timing and the design's GPU budget before scaling.
 
 ### Expanded validation and CPU sweep
 

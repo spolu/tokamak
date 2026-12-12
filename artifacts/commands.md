@@ -68,4 +68,16 @@ pytest -q
 ruff check src tests
 ```
 
+Full temporal train/validation preparation, separate from both earlier cohorts. On the first run the cache was prefilled in the background (validation first); `prepare` also fetches missing stores itself.
+
+```sh
+root=artifacts/runs/full
+mkdir -p "$root"
+uv run --locked python -u -m tokop.cli prepare >"$root/prepare.log" 2>&1
+uv run --locked python -m tokop.cli campaign --check
+uv run --locked python scripts/bundle.py
+```
+
+See the [H100 runbook](../H100.md) for private transfer and GPU commands. Packaging or a CPU check is not a GPU run.
+
 The tracked snapshots contain aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.

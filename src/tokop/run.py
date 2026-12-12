@@ -33,25 +33,36 @@ def predict(model, tensors, stats, batch_size, device):
     return torch.cat(forecast).numpy() * std + mean
 
 
-def build_model(name):
+def build_model(name, architecture=None):
     if name == "cnn_lstm":
+        if architecture:
+            raise ValueError("CNN+LSTM uses its fixed pilot architecture")
         from tokop.models.direct import Direct
 
         return Direct()
-    return Operator(name)
+    return Operator(name, **(architecture or {}))
 
 
 def load_model(checkpoint, device):
     ckpt = torch.load(checkpoint, map_location=device, weights_only=True)
-    model = build_model(ckpt["model"]).to(device)
+    model = build_model(ckpt["model"], ckpt["config"].get("architecture")).to(device)
     model.load_state_dict(ckpt["weights"])
     return model, ckpt
+
+
+def update(model, optimizer, batch, target, clip_norm):
+    optimizer.zero_grad(set_to_none=True)
+    loss = masked_loss(model(*batch), target)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), clip_norm, error_if_nonfinite=True)
+    optimizer.step()
+    return loss.item()  # Synchronizes CUDA; also used by the budget probe.
 
 
 def fit(train, val, stats, cfg, out, *, model_name, seed, device, cohort):
     torch.manual_seed(seed)
     generator = torch.Generator().manual_seed(seed)
-    model = build_model(model_name).to(device)
+    model = build_model(model_name, cfg.get("architecture")).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"])
     mean, std = normalization(stats, PROFILES)
     train_x, val_x = inputs(train, stats, cfg), inputs(val, stats, cfg)
@@ -79,13 +90,8 @@ def fit(train, val, stats, cfg, out, *, model_name, seed, device, cohort):
         losses = []
         for idx in torch.randperm(len(target), generator=generator).split(batch_size):
             step_start = time.perf_counter()
-            optimizer.zero_grad(set_to_none=True)
-            pred = model(*(t[idx].to(device) for t in train_x))
-            loss = masked_loss(pred, target[idx].to(device))
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["clip_norm"], error_if_nonfinite=True)
-            optimizer.step()
-            losses.append(loss.item())
+            batch = [t[idx].to(device) for t in train_x]
+            losses.append(update(model, optimizer, batch, target[idx].to(device), cfg["clip_norm"]))
             # loss.item() synchronizes the device. Time full batches only.
             if len(idx) == batch_size:
                 updates.append(time.perf_counter() - step_start)

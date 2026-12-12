@@ -43,12 +43,12 @@ def added_windows(original, expanded):
     return new
 
 
-def comparison(scores):
+def comparison(scores, contrasts=CONTRASTS):
     return {
         "nrmse": {key: float(np.mean(list(per_shot.values()))) for key, per_shot in scores.items()},
         "paired": {
             f"{a} minus {b}": paired(scores[a], scores[b])
-            for a, b in CONTRASTS
+            for a, b in contrasts
             if a in scores and b in scores
         },
     }

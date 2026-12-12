@@ -11,7 +11,7 @@ import torch
 import yaml
 from filelock import FileLock
 
-from tokop.cli.rescore import added_windows, comparison, frozen_models, score_expansion
+from tokop.cli.rescore import CONTRASTS, added_windows, comparison, frozen_models, score_expansion
 from tokop.data.tokamark import audit, prepared
 from tokop.data.windows import disjoint
 from tokop.models.operator import ABLATIONS
@@ -21,7 +21,7 @@ SEEDS = (17, 18, 19)
 MODELS = ("cnn_lstm", "fno", "attention", "local")
 
 
-def average_seeds(replicates):
+def average_seeds(replicates, contrasts=CONTRASTS):
     """Average within each shot before bootstrapping. Report seed variation separately."""
     first = replicates[0]
     for replica in replicates[1:]:
@@ -33,7 +33,7 @@ def average_seeds(replicates):
         values = np.array([[replica[model][sid] for sid in shots] for replica in replicates])
         means[model] = dict(zip(shots, values.mean(0).tolist(), strict=True))
         scores[model] = values.mean(1).tolist()
-    return {**comparison(means), "nrmse_by_seed": scores}
+    return {**comparison(means, contrasts), "nrmse_by_seed": scores}
 
 
 def train_once(out, train, val, selection, stats, config, seed, name):

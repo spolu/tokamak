@@ -1,0 +1,16 @@
+# Single GPU, one fit at a time. Fixed before the expanded validation comparison.
+seeds: [17, 18, 19]
+training:
+  protocol: benchmark_replay
+  zero_actuators: false
+  batch_size: 256
+  learning_rate: 0.001
+  clip_norm: 1.0
+  epochs: 50
+  patience: 8
+models:
+  local: {kind: local, width: 32, depth: 4}
+  fno12: {kind: fno, width: 32, depth: 4, modes: 12}
+  fno24: {kind: fno, width: 32, depth: 4, modes: 24}
+  wide24: {kind: fno, width: 64, depth: 4, modes: 24}
+  wide48: {kind: fno, width: 64, depth: 4, modes: 48}

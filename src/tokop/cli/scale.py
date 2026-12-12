@@ -1,9 +1,13 @@
 """Matched CPU runs. Only the original 16 shots select epochs; score the expansion afterwards."""
 
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import torch
 import yaml
 from filelock import FileLock
 
@@ -44,35 +48,83 @@ def train_once(out, train, val, selection, stats, config, seed, name):
     save_json(marker, params)
 
 
-def run_sweep(root: Path):
+@lru_cache(maxsize=1)
+def training_data(root):
+    # Load once per process. Never pickle the full training set or send expanded validation to workers.
+    train, _, cohort = prepared("train", source=root / "data")
+    val, stats, pilot = prepared("val")
+    return train, val, stats, {**cohort, "val_sha256": pilot["val_sha256"]}
+
+
+def init_worker(threads):
+    torch.set_num_threads(threads)
+    torch.set_num_interop_threads(1)
+
+
+def fit_job(root, selection, config, seed, name):
+    key = f"{name}-1000-{seed}-benchmark_replay"
+    with FileLock(root / "workers" / f"{key}.lock"):
+        train, val, stats, actual = training_data(root)
+        if selection != actual:
+            raise ValueError("Worker data differs from validated cohort")
+        train_once(root / "fits" / key, train, val, selection, stats, config, seed, name)
+
+
+def trained_seeds(root, selection, config, jobs):
+    """Only the coordinator evaluates and writes summaries, in reproducible seed order."""
+    if jobs == 1:
+        for seed in SEEDS:
+            for name in MODELS:
+                fit_job(root, selection, config, seed, name)
+            yield seed
+        return
+
+    # Separate interpreters isolate torch.manual_seed and avoid forking threaded PyTorch.
+    with ProcessPoolExecutor(
+        max_workers=jobs,
+        mp_context=multiprocessing.get_context("spawn"),
+        initializer=init_worker,
+        initargs=(torch.get_num_threads(),),
+    ) as pool:
+        # Schedule long fits first to avoid leaving one local model running alone at the end.
+        pending = {
+            (seed, name): pool.submit(fit_job, root, selection, config, seed, name)
+            for name in reversed(MODELS)
+            for seed in SEEDS
+        }
+        for seed in SEEDS:
+            for name in MODELS:
+                pending[seed, name].result()
+            yield seed
+
+
+def run_sweep(root: Path, *, jobs=1):
     root.mkdir(parents=True, exist_ok=True)
     with FileLock(root / "sweep.lock", timeout=0):
-        run_locked(root)
+        run_locked(root, jobs)
 
 
-def run_locked(root):
+def run_locked(root, jobs):
+    training_data.cache_clear()
     original_train, _, _ = prepared("train")
-    original_val, stats, pilot = prepared("val")
-    if len(set(original_train.shot_id)) != 100 or len(set(original_val.shot_id)) != 16:
+    pilot_val, _, _ = prepared("val")
+    if len(set(original_train.shot_id)) != 100 or len(set(pilot_val.shot_id)) != 16:
         raise ValueError("Keep the 100-train / 16-validation pilot as the active audit")
     data = root / "data"
     if not (data / "manifest.json").exists():
         audit(1000, 100, 50, destination=data)
-    train, _, _ = prepared("train", source=data)
+    train, original_val, stats, selection = training_data(root)
     val, _, cohort = prepared("val", source=data)
     if len(set(train.shot_id)) != 1000 or len(set(val.shot_id)) != 100:
         raise ValueError("Incomplete expanded cohort")
     disjoint(train.shot_id, val.shot_id)
     added_windows(original_train, train)
     added_windows(original_val, val)
-    selection = {**cohort, "val_sha256": pilot["val_sha256"]}
     config = yaml.safe_load(Path("configs/cpu.yaml").read_text())
     fits = root / "fits"
     replicates = []
-    for seed in SEEDS:
-        for name in MODELS:
-            out = fits / f"{name}-1000-{seed}-benchmark_replay"
-            train_once(out, train, original_val, selection, stats, config, seed, name)
+    print(f"CPU sweep: {jobs} fit worker(s), {torch.get_num_threads()} torch threads each", flush=True)
+    for seed in trained_seeds(root, selection, config, jobs):
         models = frozen_models(fits, selection, stats, 1000, seed=seed, labels=MODELS)
         dest = root / f"seed-{seed}"
         score_expansion(original_val, val, selection, cohort, stats, models, dest)

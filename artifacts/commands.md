@@ -43,4 +43,10 @@ echo $! >"$root/pid"
 tail -f "$root/training.log"
 ```
 
+The initial serial run kept seed 17. Four additional CPU workers (four threads each) staged the other seeds' fits under `$root/workers/` and moved completed fits into `$root/fits/` for the original coordinator to reuse. For a fresh parallel run or a restart after stopping all workers, use the built-in pool instead:
+
+```sh
+python -m tokop.cli --threads 4 scale --jobs 4
+```
+
 The tracked `artifacts/pilot/` snapshot contains aggregate outputs, per-shot scores and hashes only. Weights, raw signals, per-window labels and predictions stay in ignored directories. The upstream checkout, archive inventory and S3 arrays require network access on the first audit.

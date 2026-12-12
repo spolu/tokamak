@@ -102,7 +102,10 @@ def fit(train, val, stats, cfg, out, *, model_name, seed, device, cohort):
                 "val_seconds": time.perf_counter() - val_start,
             }
         )
-        print(f"epoch {epoch}: loss {np.mean(losses):.5f}, val NRMSE {err:.6f}", flush=True)
+        print(
+            f"{model_name} seed={seed} epoch {epoch}: loss {np.mean(losses):.5f}, val NRMSE {err:.6f}",
+            flush=True,
+        )
         save_json(out / "curve.json", curve)
         if err < best:
             best, last = err, epoch

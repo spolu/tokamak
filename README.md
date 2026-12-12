@@ -42,11 +42,12 @@ Keep the original 100/16 audit active. Reproduce the five pilot fits using the [
 ```sh
 python -m tokop.cli --threads 6 rescore --val-shots 100
 python -m tokop.metrics.slices
-python -m tokop.cli --threads 6 scale
+python -m tokop.cli --threads 4 scale --jobs 4
 ```
 
 - `rescore` freezes seed 17 checkpoints, rechecks all original windows and their shot scores, and scores the nested validation prefix separately under `artifacts/rescore-100/`. The `added` comparison excludes all 16 shots used for checkpoint selection; `observed_added` also excludes windows with no observed input profile.
-- `scale` runs four models × seeds 17/18/19 sequentially on CPU. It audits 1,000 train / 100 validation shots separately, checks nesting, selects epochs on the original 16, then scores the 100 and the added 84. Each seed writes predictions and paired differences under `artifacts/runs/scale1000/seed-<seed>/`. The top-level `summary.json` updates after each seed. It averages scores within shot across completed seeds **before** the paired bootstrap. Rerunning skips completed fits and restarts an interrupted fit. A lock prevents duplicate sweeps.
+- `scale` runs four models × seeds 17/18/19 on CPU. `--jobs` sets concurrent fits (1–5, default 1), `--threads` controls PyTorch threads per fit. Start with four workers × four threads on a 16-core host. Each worker loads its own data and needs several GB of RAM. Compare total throughput, not individual epoch speed. The coordinator alone scores each completed seed and updates the summary.
+- The sweep audits 1,000 train / 100 validation shots separately, checks nesting, selects epochs on the original 16, then scores the 100 and the added 84. Each seed writes predictions and paired differences under `artifacts/runs/scale1000/seed-<seed>/`. The top-level `summary.json` updates after each seed. It averages scores within shot across completed seeds **before** the paired bootstrap. Rerunning skips completed fits and restarts an interrupted fit. A lock prevents duplicate sweeps.
 - `python -m tokop.metrics.slices --runs artifacts/runs/scale1000/seed-17 --data artifacts/runs/scale1000/data` repeats the exploratory diagnostics after that seed finishes.
 
 ### Input contract

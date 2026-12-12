@@ -109,6 +109,13 @@ def register(commands):
     p.set_defaults(run=rescore)
 
     p = commands.add_parser("scale", help="Run or resume the 1,000-shot CPU experiment")
+    p.add_argument(
+        "--jobs",
+        type=int,
+        choices=range(1, 6),
+        default=1,
+        help="Concurrent CPU fits; --threads applies per fit",
+    )
     p.set_defaults(run=scale)
 
     p = commands.add_parser("report")
@@ -125,7 +132,7 @@ def rescore(args):
 def scale(args):
     from tokop.cli.scale import run_sweep
 
-    run_sweep(RUNS / "scale1000")
+    run_sweep(RUNS / "scale1000", jobs=args.jobs)
 
 
 def report(args):

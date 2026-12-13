@@ -1,5 +1,5 @@
 % Compile from the repository root: tectonic report/mast-forecasting.tex
-% The two figure PDFs are versioned; scripts/paper_figures.py regenerates them.
+% The three figure PDFs are versioned; scripts/paper_figures.py regenerates them.
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=17.5mm,top=14.5mm,bottom=15mm]{geometry}
 \usepackage{fontspec,xcolor,booktabs,amsmath,graphicx}
@@ -58,7 +58,7 @@
 \pdfbookmark[1]{Abstract}{abstract}
 {\centering\bfseries\fontsize{11.3}{13}\selectfont Abstract\par}\vspace{4pt}
 \fontsize{10.2}{13.1}\selectfont
-Can the full radial profile improve short-term plasma forecasts? We trained local and Fourier operators on 5,641 discharges from the Mega Ampere Spherical Tokamak (MAST) and evaluated ten seeds on 1,257 separate validation discharges. Relative to a similarly sized stencil, a Fourier operator reduced normalized root mean square error by 2.04\% with recorded actuator trajectories and 2.62\% with only pre-cut samples. At 0.81 million parameters, dilation closed 64\% of the gap to Fourier mixing. The largest Fourier model reduced replay error by 3.96\% versus the narrow stencil. Across 72 sustained neutral beam starts, it reduced peak temperature-rise error from 91.6 to 58.7\,eV at the reference radius but did not resolve an arrival-time gain. A five-seed comparison traced most of the peak gain from future records to beam power. Spatial context helped without future inputs, but forecasting skill does not identify a transport law.
+Can the full radial profile improve short-term plasma forecasts? We trained local and Fourier operators on 5,641 discharges from the Mega Ampere Spherical Tokamak (MAST) and evaluated ten seeds on 1,257 separate validation discharges. Relative to a similarly sized stencil, a Fourier operator reduced normalized root mean square error by 2.04\% with recorded actuator trajectories and 2.62\% with only pre-cut samples. At 0.81 million parameters, dilation closed 64\% of the gap to Fourier mixing. The largest Fourier model reduced replay error by 3.96\% versus the narrow stencil. Across 72 sustained neutral beam starts, it reduced peak temperature-rise error from 91.6 to 58.7\,eV at the reference radius but did not resolve an arrival-time gain. In a five-seed past-only screen with longer histories and magnetic data, a GRU with Fourier mixing had the lowest mean error. Spatial attention versus Fourier mixing remained unresolved. Forecasting skill does not identify a transport law.
 \end{minipage}
 \end{center}
 \vspace{1pt}
@@ -82,7 +82,7 @@ Each 5\,ms step applies the same learned change operator to the predicted state.
 \begin{equation}
  \hat x_{j+1}=\hat x_j+F_\theta(\hat x_j,m,R,u_j),\quad \hat x_0=x_0 .
 \end{equation}
-Here $m$ is the initial observation mask and $u_j$ encodes the actuator history and step segment. The state rolls forward ten times without teacher forcing. Four three-point stencil blocks see up to four grid cells on each side per step, or forty over the rollout. A Fourier neural operator (FNO) instead mixes retained radial frequencies with learned complex matrices and a parallel pointwise map. It reflects eight cells at either edge before transforming. Model suffixes give the number of retained modes.
+Here $m$ is the initial observation mask and $u_j$ encodes the actuator history and step segment. The state rolls forward ten times without teacher forcing. Four three-point stencil blocks see up to four grid cells on each side per step, or forty over the rollout. A Fourier neural operator (FNO) instead mixes retained radial frequencies with learned complex matrices and a parallel pointwise map. It reflects eight cells at either edge before transforming. Fourier model suffixes give the retained mode count.
 
 \para{Scoring}Let $E_{swq}$ denote mean squared error over valid channels and leads in shot $s$, window $w$, signal $q$. With $W_s$ windows and benchmark scale $\sigma_q$, the shot score is
 \begin{equation}
@@ -366,5 +366,106 @@ All & 0.44462 & 0.43446 & 0.42973 & 94.7 & 74.3 & 64.7 & 0.8 / 2.4\\
 }
 \vspace{10pt}
 \capline{Reproduction}{\link{\repo/blob/147cca5/artifacts/followup/01-capacity.md}{Matched controls}, \link{\repo/blob/147cca5/artifacts/followup/02-heating.md}{six-model heating maps}, \link{\repo/blob/2c3aae9/artifacts/next/06-actuator-information.md}{actuator contrasts}. The two stages used 6.54 and 4.03 H100 runner hours.}
+\endpage
+\newpage
+\running{MAST \quad / \quad M-1: direct past-only forecasts}
+\sect{C}{Does spatial attention improve on Fourier mixing?}
+\cols{
+\para{Matched experiment}We gave four models the same ten 5\,ms Thomson frames, trailing magnetic and current measurements, and strictly pre-cut actuator samples. We kept the original windows even when history was incomplete. Up to 115 sensor means came from trailing 5\,ms bins. Each required at least half the nominal samples. No equilibrium labels or label masks entered the forecast.
+
+Each of four blocks mixes time at each radius, space at each time and features at each token. A stacks the available prefix, B uses a forward gated recurrent unit (GRU) and C and D use causal temporal attention. A--C mix space with 12 Fourier modes; D uses spatial attention. Only C versus D isolates that choice.
+}{
+\para{Forecast and supervision}All models use width 120, pre-normalization, gated mixer outputs and pointwise SwiGLU layers. The attention blocks use query and key normalization and rotary positions. A shared head predicts all ten leads in parallel, as changes from the last retained values. Only B is recurrent, and only over input frames.
+
+We trained with forecast loss plus a quarter each of the hidden-reading and equilibrium losses (Appendix D). Clean selection NRMSE chose the checkpoint. We matched window order and corruption by seed. Before fitting, H100 timings limited the comparison to past-only actuators, seeds 17--21, at most 30 epochs and patience eight. This is exploratory validation.
+}
+\vspace{9pt}
+\capline{Table 7}{Five matched seeds, 1,257 report shots. Full history requires at least one observation per signal at each input frame (8,646 windows; 1,244 shots). Wide24 is an archived one-frame past-only reference. Time is the median of 100 synchronized H100 training updates at batch size 256.}
+\vspace{4pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Model & Temporal / spatial & Parameters & NRMSE $\pm$ SD & Observed & Full history & ms/update\\
+\midrule
+Wide24 & One frame / Fourier & 808\,210 & $0.44352\pm0.00126$ & 0.30699 & -- & --\\
+A & Stack / Fourier & 844\,848 & $0.41472\pm0.00096$ & 0.28269 & 0.27538 & 107.9\\
+B & GRU / Fourier & 842\,928 & $\mathbf{0.41176}\pm0.00208$ & 0.28010 & 0.27289 & 194.3\\
+C & Attention / Fourier & 843\,120 & $0.41518\pm0.00492$ & 0.28246 & 0.27520 & 220.7\\
+D & Attention / attention & 843\,312 & $0.41620\pm0.00227$ & 0.28289 & 0.27579 & 290.2\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{11pt}
+\includegraphics[width=\linewidth]{spatial-comparison.pdf}\par
+\vspace{2pt}
+\capline{Figure 3}{Negative values favor spatial attention (D); positive values favor Fourier mixing (C). (a) D won three seeds, but its two losses were larger. (b) Paired 95\% intervals from 10,000 resamples of whole discharges after averaging seed errors within discharge. These intervals condition on the trained fits. The last two rows split windows by the first target's timestamp relative to the actuator cut. Horizontal scales differ.}
+\vspace{10pt}
+\cols{
+\para{Primary result}We required both a paired interval excluding zero and at least four seed wins in the same direction. D minus C was $+0.00102$ [$+0.00028$, $+0.00178$], but C won only two seeds. The comparison is \textbf{unresolved}, not evidence of equivalence. The observed-origin and full-history intervals each include zero.
+
+The first target preceded the cut in 3,897 windows. In the other 8,673, D minus C was $+0.00123$ [$+0.00029$, $+0.00220$]. Pre-cut information does not imply real-time availability.
+}{
+\para{Secondary comparisons}B beat A on five seeds and C on four. B minus A was $-0.00296$ [$-0.00378$, $-0.00216$], and C minus B was $+0.00342$ [$+0.00261$, $+0.00424$]. C minus A was inconclusive at $+0.00046$ [$-0.00014$, $+0.00108$].
+
+All four beat Wide24 on all five seeds. B cut its mean profile error by 7.16\% but lost on 192 shots. At 50\,ms, temperature RMSE fell from 158.0 to 149.1\,eV. History, sensors, losses and the forecast head all changed. This does not isolate a GRU effect.
+}
+\endpage
+\newpage
+\running{MAST \quad / \quad M-1: reconstruction and heating}
+\sect{D}{Recovering missing readings is not the same as forecasting}
+\cols{
+\para{Masked measurements}We left half the windows clean in expectation. Otherwise we hid points, a radial band or sensor family, or an entire frame. We hid Thomson pairs and removed availability before computing ages, interpolation and forecast anchors. No reconstruction saw later frames.
+}{
+\para{Independent panels}Five panels each hid 2.07--2.13 million finite readings. We averaged standardized RMSE per family over discharges, then panels. Last-retained used prior readings or training means. We interpolated over retained radii in the same frame and used last-retained for empty frames.
+}
+\vspace{9pt}
+\capline{Table 8}{D reduced temperature and density error by 8.2\% and 5.2\% versus interpolation, winning five and four panels. All models beat last-retained on average in all eight sensor families. Errors use training scales.}
+\vspace{3pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Hidden reading & Last-retained & Interpolation & A & B & C & D\\
+\midrule
+Temperature & 0.5620 & 0.2430 & 0.2410 & 0.2415 & 0.2401 & 0.2232\\
+Density & 0.5006 & 0.1806 & 0.1842 & 0.1801 & 0.1832 & 0.1712\\
+Flux loops & 0.3640 & -- & 0.1434 & 0.1390 & 0.1358 & 0.1368\\
+Plasma current & 0.3105 & -- & 0.1223 & 0.1092 & 0.1073 & 0.1107\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{10pt}
+\cols{
+\sub{Magnetic equilibrium from clean inputs}
+The models predicted axis-referenced poloidal flux on a $65\times65$ grid, axis location and signed boundary flux span. We fixed a rank-256 basis using only the first 20 training discharges. Loss weights were 50\% field, 25\% gradient and 25\% geometry, including boundary landmarks. Missing labels removed that loss, never a forecast window.
+}{
+\sub{Checking geometry without a true boundary}
+We used the outermost closed contour at predicted span enclosing the predicted axis. No true landmark helped choose a contour. The training mean and a ridge regression on current-bin sensor means and masks used 42,002 labeled training origins. We scored clean outputs on 9,438 labeled validation origins in 1,248 discharges.
+}
+\vspace{8pt}
+\capline{Table 9}{Relative $L_2$ errors for flux and gradient. We took medians within shots, averaged over seeds and took the median over shots. Closure uses all labeled predictions. Boundary distances use 3,569 origins in 1,200 shots where every method and seed succeeded.}
+\vspace{3pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Method & Field & Gradient & Axis (cm) & Closed contour & Boundary (cm)\\
+\midrule
+Training mean & 24.10\% & 43.76\% & 6.43 & 100.0\% & 8.45\\
+Sensor ridge & 3.36\% & 3.09\% & 1.51 & 74.0\% & 1.57\\
+A & 3.50\% & 5.68\% & 1.08 & 76.7\% & 2.07\\
+B & 3.27\% & 5.56\% & 1.04 & 80.3\% & 1.66\\
+C & 3.10\% & 4.90\% & 1.01 & 73.1\% & 1.96\\
+D & 3.26\% & 4.94\% & 1.07 & 68.1\% & 2.00\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{9pt}
+\cols{
+\para{Limits}C had the smallest field and axis errors. Ridge had the smallest gradient error and boundary error on common successes. Even B failed to close 9,294 of 47,190 origin--seed predictions. The constant mean always closed but had poor geometry. Agreement with archived EFIT does not establish physical truth or supply a reliable boundary for every forecast.
+
+\para{Heating}On the 72 sustained starts from Section 4, peak MAE was 145.9, 149.6, 142.9 and 139.6\,eV for A--D. B missed 17.0 of 67 observed arrivals per seed, versus 14.2 for past-only Wide24. Its peak difference versus Wide24 was $-1.2$ [$-9.9$, $+7.1$]\,eV.
+}{
+\para{Secondary event contrast}D reduced peak MAE by 3.3\,eV [0.5, 6.1] versus C. D missed 12.8 arrivals versus 15.0 for C; each averaged one false alarm. On 45 common detections, arrival MAE fell from 7.69 to 6.71\,ms. The difference was $-0.98$ [$-1.69$, $-0.29$]\,ms. Differences at two and four SDs also favored D, on 57 and 31 shots.
+
+These exploratory intervals do not adjust for multiple comparisons. Timing depends on which starts both models detect. Sub-frame mean differences at 5\,ms cadence do not measure heat velocity. All four models underestimated peak heating.
+}
+\vspace{10pt}
+\capline{Reproduction}{\link{\repo/blob/2c2ca71/artifacts/m/M-1-final-results.md}{Results and verification}, \link{\repo/blob/2c2ca71/M_EXPERIMENTS.md}{design}, \link{\repo/blob/2c2ca71/artifacts/m/README.md}{data and scoring}. All 20 fits completed, totaling 577 epochs and 127,517 updates. Four H100s used 8.446 aggregate hours including acquisition, profiling and release. No test evaluation.}
 \endpage
 \end{document}

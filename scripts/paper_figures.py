@@ -215,7 +215,73 @@ def response():
     save(fig, "heating-response.pdf")
 
 
+def spatial_comparison():
+    """Keep variability between trained seeds separate from shot bootstrap intervals."""
+    results = read(Path("artifacts/m/M-1-scores.json"))
+    contrasts = results["paired"]
+    seeds = results["seeds"]
+    assert seeds == list(range(17, 22))
+    values = np.array(contrasts["report"]["D-C"]["delta_by_seed"])
+    np.testing.assert_allclose(
+        values,
+        np.subtract(*(results["models"][k]["report"]["by_seed"] for k in ("D", "C"))),
+        rtol=0,
+        atol=1e-12,
+    )
+    fig, (left, right) = plt.subplots(1, 2, figsize=(6.93, 2.1))
+    fig.subplots_adjust(left=0.068, right=0.976, bottom=0.228, top=0.847, wspace=0.61)
+    title(left, "a", "Matched training seeds")
+    title(right, "b", "Paired shot intervals")
+    for ax in (left, right):
+        ax.axvline(0, color=GRAY, lw=0.8, ls=(0, (3, 2)))
+        ax.grid(axis="x", lw=0.4, color="#d8e0e6")
+        ax.tick_params(axis="y", length=0, pad=4)
+        ax.spines["left"].set_visible(False)
+        ax.set_xlabel("D − C, thousandths of NRMSE")
+    for y, v in enumerate(1000 * values):
+        color = BLUE if v < 0 else RED
+        left.plot([0, v], [y, y], color=color, lw=1.6)
+        left.scatter(v, y, s=23, facecolor=color, edgecolor="white", linewidth=0.5, zorder=3)
+    left.set(
+        yticks=range(5),
+        yticklabels=seeds,
+        xlim=(-8.75, 8.75),
+        xticks=[-8, -4, 0, 4, 8],
+        ylim=(4.6, -0.6),
+    )
+    labels = {
+        "report": "All windows",
+        "observed": "Observed origin",
+        "complete": "Full history",
+        "before_cut": "First before cut",
+        "at_or_after_cut": "First at/after cut",
+    }
+    for i, metric in enumerate(labels):
+        pair = contrasts[metric]["D-C"]
+        x = 1000 * pair["delta"]
+        lo, hi = np.array(pair["ci95"]) * 1000
+        right.errorbar(
+            x,
+            i,
+            xerr=[[x - lo], [hi - x]],
+            color=INK if i == 0 else BLUE,
+            capsize=2.3,
+            fmt="D" if i == 0 else "o",
+            markersize=4,
+            lw=1.1,
+        )
+    right.set(
+        yticks=range(5),
+        yticklabels=list(labels.values()),
+        xlim=(-1.1, 2.45),
+        xticks=[-1, 0, 1, 2],
+        ylim=(4.6, -0.6),
+    )
+    save(fig, "spatial-comparison.pdf")
+
+
 if __name__ == "__main__":
     style()
     leads()
     response()
+    spatial_comparison()

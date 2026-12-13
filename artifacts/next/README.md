@@ -8,6 +8,8 @@
 
 ## 06–07 · Information available at the prediction cut
 
+[06 · Which actuator records help?](06-actuator-information.md) · [Scores and intervals](06-scores.json) · [Curves](06-curves.json). Completed all 45 fits and verified 30 archived endpoints, seeds 17–21. The peer GPU and public IP have been released. No memory screen launched.
+
 [Plan](../../configs/information.yaml) · [Actuator controls](06-inputs.json) · [Profile histories](07-history.json). These are input checks, not fitted results. No official test arrays. Use the existing verified train/validation task cache and the full campaign's prepared data. Do **not** regenerate the reference campaign.
 
 ```sh

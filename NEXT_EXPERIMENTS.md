@@ -13,7 +13,7 @@
 | 3 | Does the gain survive removing future actuators? | **Complete.** [Ten-seed report](artifacts/followup/03-past-only.md). FNO12 beat Local by 2.62% without future traces; peak MAE rose from 74.3 to 166.6 eV. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
-| 6 | Which actuator information matters? | **45/45 retrieved.** [Inputs](artifacts/next/06-inputs.json) checked; offline verification against 30 reused endpoints in progress. |
+| 6 | Which actuator information matters? | **Complete.** [Five-seed screen](artifacts/next/06-actuator-information.md): target records gave the larger all-window profile gain. Adding beam alone cut Wide24 peak MAE from 150.8 to 61.0 eV. |
 | 7 | Can more diagnostic history replace global mixing? | **Paused.** [Histories recovered](artifacts/next/07-history.json); no training. |
 | 8 | What is special about the Fourier basis? | **Paused.** [Basis audit](artifacts/next/08-bases.json) and CPU preflight passed. No GPU run. |
 | 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
@@ -100,6 +100,8 @@ Use the existing four-block operators: three-point stencils with dilations `(1,1
 Retrain Local, FNO12 and Wide24 with the same past inputs plus (i) future recorded beam power only, (ii) current and line-density targets only, or (iii) all except beam power. Compare with the same seeds from past-only and full replay. Mask excluded availability flags as well as values. Test invariance to perturbations and check that admitted samples still affect the features. Compare the incremental value of beam information both alone and conditional on other signals. Report paired profile errors, sustained peak/timing, misses and the change in Fourier minus Local. No causal or live-command claim.
 
 [Development plan](configs/information.yaml): five matched seeds, nine new arms. Compare beam vs past, targets vs past, all except beam vs targets (increment from gas), and full vs all except beam. The same contrasts apply to each model and to Fourier-minus-Local. The two endpoints come from the original replay and Experiment 3, restricted to seeds 17–21.
+
+**Result.** Both Fourier models beat Local on all five seeds under every information restriction. Adding the beam record to targets and gas reduced Wide24 peak error by 79.7 eV [62.9, 95.8] and arrival error by 2.87 ms [1.62, 4.13] on 45 common detections. No causal inference. [Scores](artifacts/next/06-scores.json) · [Curves](artifacts/next/06-curves.json).
 
 ## 7. Temporal memory versus spatial context
 

@@ -1,0 +1,65 @@
+{
+  "training_shots": 100,
+  "windows": 1000,
+  "sample_windows": 32,
+  "supported_sensor_columns": 111,
+  "unique_supported_maps": 5496,
+  "labeled_origins": 715,
+  "code": {
+    "m_model": "8cea34d06e140ee9a037b174dfc45603529921d1e299e74b9aa380ee731cf220",
+    "m_objective": "b35748158f59eb621ee906ca10e7eb73bdb95f2112d894a434297d18badbfe45",
+    "m_payload": "fdb002e28ad40c081270e31d4ea3ae489780f54dd9915cbafc3ee13839ab6ca6",
+    "m_batches": "a2f6eb8fdbd2e62dd7abc0f0e29660b0c223dd0b5be2100d42964751b6304d26",
+    "m_smoke": "4e1cbc407d414d9bc20ce08a0ec53c0c869f011d11956d4806b096ba869d3b74"
+  },
+  "checks": {
+    "A-P": {
+      "parameters": 844848,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "A-PF": {
+      "parameters": 844848,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "B-P": {
+      "parameters": 842928,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "B-PF": {
+      "parameters": 842928,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "C-P": {
+      "parameters": 843120,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "C-PF": {
+      "parameters": 843120,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "D-P": {
+      "parameters": 843312,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    },
+    "D-PF": {
+      "parameters": 843312,
+      "finite_gradients": true,
+      "positive_loss_terms": true,
+      "checked_prefixes": 8
+    }
+  }
+}

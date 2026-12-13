@@ -12,7 +12,7 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 ## Full training and validation on one H100
 
-[Four-page research report (PDF, interim)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Four follow-up protocols](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md)
+[Research report (PDF, interim)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Live experiment tracker](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md) · [Energy audit](artifacts/next/05-energy-balance.md)
 
 [H100 runbook and pulse counts](H100.md) · [Frozen campaign](configs/h100.yaml) · [Full data audit](artifacts/full/audit.json). Prepare locally with `uv run --locked python -m tokop.cli prepare`, validate with `uv run --locked python -m tokop.cli campaign --check`, then build the private archive with `uv run --locked python scripts/bundle.py`. On the GPU host, extract it and run `bash scripts/h100.sh`. The runner profiles six models up to 25.44M parameters and checks time caps before starting the sweep. Eight matched seeds plus extra complete rounds if needed target six hours of training within a 12-hour budget. The first 100 validation shots select epochs; only the rest enter the new comparison. The official test split stays sealed.
 

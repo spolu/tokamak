@@ -1,0 +1,35 @@
+{
+  "audit_sha256": "4accfaf676b63c09cbffd9b9d98d76c78211e876acdcff5a7070164b27e2ba37",
+  "verified_arrays": 3200,
+  "geometry_feasibility_only": true,
+  "posthoc_nbi_label": {
+    "blank": {
+      "shots": 68,
+      "supported": 65,
+      "intervals": 2436,
+      "raw_max_per_shot_range": [
+        1183302.125,
+        4127208.75
+      ],
+      "shot_medians_kj": {
+        "nbi_kj": 95.15519767187509,
+        "static_proxy_kj": 110.46990233464606,
+        "dynamic_proxy_kj": 113.62341413829807
+      }
+    },
+    "MW": {
+      "shots": 12,
+      "supported": 12,
+      "intervals": 343,
+      "raw_max_per_shot_range": [
+        732387.125,
+        3791641.0
+      ],
+      "shot_medians_kj": {
+        "nbi_kj": 90.64509783984383,
+        "static_proxy_kj": 111.33574796257133,
+        "dynamic_proxy_kj": 118.78916497726463
+      }
+    }
+  }
+}

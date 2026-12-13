@@ -6,7 +6,7 @@ All comparisons are exploratory on the temporal **validation** partition. The fi
 
 ## Research report
 
-The [four-page PDF](../../report/mast-forecasting.pdf) distinguishes the ten-seed reference campaign from interim comparisons. The capacity snapshot uses the first four fully paired rounds (17–20); the past-only snapshot uses seed 17 for Local and FNO12. The two snapshots are descriptive, not stopping criteria. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. Both figure PDFs are included. With the private artifacts and four-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
+The [research PDF](../../report/mast-forecasting.pdf) distinguishes the ten-seed reference campaign from interim comparisons. The capacity snapshot uses the first four fully paired rounds (17–20); the past-only snapshot uses seed 17 for Local and FNO12. The two snapshots are descriptive, not stopping criteria. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. Both figure PDFs are included. With the private artifacts and four-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
 
 ## Before the follow-ups
 
@@ -25,6 +25,7 @@ uv run --locked pytest -q
 - `03-actuators.json` records the release metadata and masks. The name `command_only` means **strictly before the cut**, not access to a future schedule. Two interventions change withheld values and missingness. Prediction checks supplement full feature checks. They do not prove availability on a live machine.
 - The first radial pass reconstructs histories and compares the 1.15 m band with the frozen event scorer; the four-model maps are private until the controls finish.
 - [04 · Conservative closures](04-conservative-closures.md) separates the [physical data gate](04-readiness.json) from [manufactured law recovery](04-manufactured.json). The MAST closure fit stops at the data gate.
+- [05 · Energy reconstruction](../next/05-energy-balance.md) tests that gate on a separate training-only sample. Appendix A reports the supported inventory, branch discrepancy and missing inputs. [Audit](../next/05-energy.json) · [Independent Zarr verification](../next/05-verification.json).
 
 ## Paid H100 work
 

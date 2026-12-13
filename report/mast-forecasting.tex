@@ -214,7 +214,7 @@ Distant modulation & $31.5\%$ & $6.0\times10^{-10}$\\
 \vspace{4pt}
 The wrong closure produced a scaled profile RMSE of just 0.00692 despite a 31.5\% energy-flow error. This synthetic score is not the benchmark NRMSE.
 
-We did not fit a MAST closure. Time-aligned geometry, shell volumes, fueling, electron heating deposition and losses lack independent validation. Density units are inconsistent in 2,748 of 6,998 stores. Injected beam power cannot substitute for deposited electron heat.
+We did not fit a MAST closure. Density units are ambiguous in 2,748 of 6,998 stores. Appendix A reconstructs electron energy on a training subset. The maps pass internal checks, but pressure differs between branches and electron heating and losses remain unconstrained.
 }
 \vspace{13pt}
 \sect{7}{Discussion and next steps}
@@ -234,5 +234,70 @@ We did not fit a MAST closure. Time-aligned geometry, shell volumes, fueling, el
 \refitem{3}{Z. Li et al. Fourier neural operator for parametric partial differential equations. \textit{ICLR} (2021). \link{https://arxiv.org/abs/2010.08895}{arXiv:2010.08895}.}
 \refitem{4}{C. Rousseau et al. TokaMark: A comprehensive benchmark for MAST tokamak plasma models (2026). \link{https://arxiv.org/abs/2602.10132v3}{arXiv:2602.10132v3}.}
 }
+\endpage
+\newpage
+\running{Local and Fourier operators in MAST \quad / \quad Training-only physics audit}
+\sect{A}{Electron energy and the limits of a power balance}
+\cols{
+\para{Question}Can archived signals constrain the sources and losses in Section 6? Catalogue flags identified 1,248 training shots with nine signals. We used the first 20 in frozen order for development and audited the next 80 without replacements. This favors well-instrumented discharges.
+
+\sub{From Thomson profiles to volume}
+We normalized poloidal flux $\psi_N$ to zero at the axis and one at the median flux on the last closed flux surface (LCFS). On 5,436 of 8,115 frames we checked both midplane crossings at 90, 95 and 100\% flux. The other 2,679 lacked a magnetic axis.
+
+All 80 shots contributed maps. Across shots the 90th percentile of the median maximum landmark error was 0.00121 in $\psi_N$, below the 0.01 limit. This checks internal consistency, not accuracy against an independent instrument.
+
+We used nominal laser heights of 15\,mm for ATM and 14.5\,mm for AYC above the midplane [5,6]. All 80 stores specified density in m$^{-3}$ and temperature in eV. We formed $p_e=e n_e T_e$, converting eV to joules. Archived pressure divided by this product gave 1.00485 above 1\,Pa. The archived field lacks physical units and cannot establish calibration.
+}{
+\para{Conditional electron inventory}We treated outboard pressure as constant on each magnetic surface and integrated inside the moving LCFS:
+
+\begin{equation}
+ W_e(t)=\tfrac{3}{2}\int_{\mathrm{LCFS}(t)}
+ p_e(\psi_N,t)\,2\pi R\,dR\,dZ .
+\end{equation}
+We required 12 positive samples spanning 0.05 to 0.90 in $\psi_N$, with gaps $\leq0.125$. We interpolated linearly, holding endpoints fixed beyond support (4.25\% of volume). Coverage excluded 1,487 frames and gaps 161. From 3,788 frames on 79 shots we obtained $W_e=15.99$\,kJ [13.61, 18.76] and volume 7.96\,m$^3$ [7.77, 8.11]. These 95\% intervals describe shot variation, not calibration uncertainty.
+
+\sub{A test of the surface assumption}
+On 2,218 frames from 63 shots, both branches covered a median 69.6\% of volume. Integrating their absolute pressure difference over that volume and dividing by the integral of their mean gave \textbf{19.6\%} [17.2, 21.0]. Geometry, diagnostics or physical variation could explain the discrepancy.
+
+Using the preceding equilibrium changed $W_e$ by 2.47\% in absolute relative terms. Moving the chord to $Z=0$ changed it by 0.66\%, coarser quadrature by 0.16\% and tapering edge pressure to zero by 0.063\%.
+}
+\vspace{12pt}\ruleline\vspace{9pt}
+\cols{
+\sub{Global accounting over 50 ms}
+We retained 2,779 of 7,315 overlapping intervals on 77 shots. Of the rest, 4,505 lacked an inventory endpoint and 31 lacked complete power traces. We interpolated loop voltage onto the 0.25\,ms grid and integrated by trapezoids.
+
+\vspace{3pt}
+\capline{Table 4}{Medians of shot medians in kJ. Each interval below uses 10,000 whole-shot resamples. Components need not add.}
+\vspace{2pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Quantity & Median & 95\% interval\\
+\midrule
+Electron energy change & 5.76 & [4.56, 6.46]\\
+Diamagnetic change & 13.91 & [11.20, 16.43]\\
+Injected beam energy & 94.95 & [91.70, 98.80]\\
+Radiated energy & 10.52 & [9.76, 11.94]\\
+Integrated $I_p V_{\rm static}$ & 40.59 & [37.73, 47.58]\\
+Integrated $I_p V_{\rm dynamic}$ & 44.41 & [41.53, 47.47]\\
+Absolute paired difference$^*$ & 5.82 & [5.43, 6.71]\\
+\bottomrule
+\end{tabular*}\par}
+\capline{*}{Between integrated voltage products, before aggregation.}
+}{
+\sub{Why we stop here}
+The median diamagnetic energy (\textit{whmd}) was 119.23\,kJ. Its difference from $W_e$ is neither a loss nor an ion energy estimate. The ion diagnostic measures carbon, not bulk ions.
+
+The two electrical proxies differ by about as much as the electron inventory changes (Table 4). Neither isolates resistive heat. Recorded beam power does not establish absorption or deposition. All units fields specify watts; dropping 12 conflicting labels changed the median beam integral to 95.16\,kJ.
+
+Without independent constraints on heating, exchange, fueling and losses, an adjustable shell source could hide a wrong flux law. The maps justify testing magnetic coordinates with separate branches, subject to latency and projection checks. They do not validate a physical closure.
+}
+\vspace{11pt}\ruleline\vspace{6pt}
+{\fontsize{8.8}{11.2}\selectfont\setlength{\parskip}{2pt}
+\refitem{5}{A. Kirk et al. A comparison of H-mode pedestal characteristics in MAST as a function of magnetic configuration and ELM type. \textit{Plasma Phys. Control. Fusion} \textbf{51}, 065016 (2009), \link{https://scientific-publications.ukaea.uk/wp-content/uploads/Published/PPCFVOL51p065016.pdf}{Sec. 2}.}
+\refitem{6}{R. Scannell et al. A 130 point Nd:YAG Thomson scattering diagnostic on MAST. \textit{Rev. Sci. Instrum.} \textbf{81}, 10D520 (2010), \link{https://doi.org/10.1063/1.3460628}{Sec. II}.}
+}
+\vspace{5pt}
+\capline{Reproduction}{\link{\repo/tree/3a35cbf}{Frozen audit}, \link{\repo/blob/main/artifacts/next/05-energy-balance.md}{methods, exclusions and sensitivity checks}. An independent Zarr decode reproduced all 3,200 arrays.}
 \endpage
 \end{document}

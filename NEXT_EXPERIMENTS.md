@@ -8,11 +8,11 @@
 | 2 | Does heating timing improve across radius? | **In progress.** Ten-seed reference maps verified. Add both matched stencils after 1. |
 | 3 | Does the gain survive removing future actuators? | **Running.** [Input audit](artifacts/followup/03-actuators.json) passed. H100 #2 retraining. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
-| 5 | Can we reconstruct MAST electron energy and constrain a balance? | **In progress.** Cached all 100 flagged training shots. Set geometry gates on 20 development shots before the other 80. |
+| 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
 | 6 | Which actuator information matters? | **Queued** on #2 after 3 and the probe. |
 | 7 | Can more diagnostic history replace global mixing? | **Queued** on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
-| 9 | Does coordinate choice change the comparison? | **Gated** by the geometry checks in 5. |
+| 9 | Does coordinate choice change the comparison? | **Feasibility gate passed.** 80/80 internally consistent maps; 19.6% pressure disagreement on overlapping branches. Check latency, support and projection before fitting. |
 | 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 

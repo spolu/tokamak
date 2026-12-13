@@ -1,0 +1,890 @@
+{
+  "catalog_sha256": "58efcdef6364a70fd3866cb55b02274b3920ffda312efcbc4f3c83b181b53431",
+  "manifest_sha256": "c55714913caa4b526dbc0481c9a78cc86ffc7055dab81dd74e7d7b7a11104a12",
+  "data_sha256": "265d285b9967af40503fc78839782bcd311b2a09e3b990520e15b2c2e3742a22",
+  "code": {
+    "energy_data": "e7de7dda49aaf64adc8d6398987295156be40ba1d6b7c4b2ef5988c2eeaa505c",
+    "energy_geometry": "e0ba44becb8dc358eabd40a19ad1b91b5e3d79446df2f583e01f8894a2cc9219",
+    "energy_audit": "85efc6ae64b147d164c13483fd6d6ec751474236f348329bb749140ae956afcb"
+  },
+  "development": {
+    "counts": {
+      "shots": 20,
+      "frames": 2046,
+      "intervals": 1846,
+      "AYC": 4,
+      "shots_carbon_outlier": 20,
+      "pressure_pairs": 133704,
+      "frame_drop_missing_axis": 667,
+      "mapped": 1379,
+      "frame_drop_chord_span": 495,
+      "frame_drop_chord_gap": 41,
+      "inventories": 843,
+      "support_we_kj": 843,
+      "support_volume_m3": 843,
+      "support_quad_relative_error": 843,
+      "support_unbracketed_volume": 843,
+      "support_edge_zero_relative": 843,
+      "support_nearest_relative": 843,
+      "support_coarse_relative": 842,
+      "support_midplane_relative": 841,
+      "support_branch_volume": 426,
+      "support_branch_l1_relative": 426,
+      "with_dia": 843,
+      "support_lag_5ms_relative": 822,
+      "interval_drop_inventory": 1242,
+      "paired_intervals": 597,
+      "negative_beam_intervals": 94,
+      "negative_rad_intervals": 68,
+      "shots_mapped": 20,
+      "shots_inventories": 20,
+      "shots_paired_intervals": 17,
+      "ATM": 16,
+      "interval_drop_missing_power": 7
+    },
+    "shot_medians": {
+      "abs_iv_difference_kj": {
+        "shots": 17,
+        "p10": 3.98387663938383,
+        "median": 6.441595708519799,
+        "p90": 11.447898579238135,
+        "median_ci": [
+          5.238521928534464,
+          9.519104473526376
+        ]
+      },
+      "boundary_p95": {
+        "shots": 20,
+        "p10": 0.0008553155078343614,
+        "median": 0.0009449566184889179,
+        "p90": 0.0010016314587347696,
+        "median_ci": [
+          0.0009034999168311464,
+          0.0009551206770006315
+        ]
+      },
+      "branch_l1_relative": {
+        "shots": 14,
+        "p10": 0.12475081453641591,
+        "median": 0.22181879079696015,
+        "p90": 0.2684143115558241,
+        "median_ci": [
+          0.16484956683799964,
+          0.25384044129297995
+        ]
+      },
+      "branch_volume": {
+        "shots": 14,
+        "p10": 0.5746949855384602,
+        "median": 0.6857548634641015,
+        "p90": 0.8191811887865336,
+        "median_ci": [
+          0.5963720341392498,
+          0.7571485030575138
+        ]
+      },
+      "carbon_outside_0_10000_eV": {
+        "shots": 20,
+        "p10": 0.34601606889204545,
+        "median": 0.4733283902391975,
+        "p90": 0.6026632808097884,
+        "median_ci": [
+          0.43039045196566994,
+          0.5319235671589311
+        ]
+      },
+      "coarse_relative": {
+        "shots": 20,
+        "p10": 0.0012421074191518277,
+        "median": 0.001401732162425201,
+        "p90": 0.0027147126838495215,
+        "median_ci": [
+          0.0012837913020271874,
+          0.0018558846379846672
+        ]
+      },
+      "delta_dia_kj": {
+        "shots": 17,
+        "p10": 4.7086015625,
+        "median": 13.226890625,
+        "p90": 35.26103125,
+        "median_ci": [
+          8.8436015625,
+          28.403484375
+        ]
+      },
+      "delta_we_kj": {
+        "shots": 17,
+        "p10": 2.394346849080667,
+        "median": 6.710031580812997,
+        "p90": 10.098216214081768,
+        "median_ci": [
+          4.983205426099737,
+          8.115256488781569
+        ]
+      },
+      "dia_kj": {
+        "shots": 20,
+        "p10": 13.85815302734375,
+        "median": 122.8575390625,
+        "p90": 163.40217343750004,
+        "median_ci": [
+          94.854974609375,
+          132.41333984375
+        ]
+      },
+      "dynamic_iv_kj": {
+        "shots": 17,
+        "p10": 25.319676225150822,
+        "median": 44.5559250776454,
+        "p90": 75.23066035974507,
+        "median_ci": [
+          38.401072192047906,
+          64.62067395512396
+        ]
+      },
+      "dynamic_proxy_kj": {
+        "shots": 17,
+        "p10": 76.4948454569513,
+        "median": 112.40275567139551,
+        "p90": 179.6290693166142,
+        "median_ci": [
+          96.31012120214055,
+          170.2880341290905
+        ]
+      },
+      "edge_zero_relative": {
+        "shots": 20,
+        "p10": 0.00013993172885197193,
+        "median": 0.0005430814969010489,
+        "p90": 0.0010596721564633377,
+        "median_ci": [
+          0.00023942326394110758,
+          0.0007927350424426216
+        ]
+      },
+      "lag_5ms_relative": {
+        "shots": 20,
+        "p10": 0.012864398211756611,
+        "median": 0.02078791775982003,
+        "p90": 0.09216918824800961,
+        "median_ci": [
+          0.016228365697256303,
+          0.02975104854014929
+        ]
+      },
+      "midplane_relative": {
+        "shots": 20,
+        "p10": 0.005135993820077689,
+        "median": 0.006541313492255896,
+        "p90": 0.020454499032023447,
+        "median_ci": [
+          0.005748816457991829,
+          0.007086147699782996
+        ]
+      },
+      "nbi_kj": {
+        "shots": 17,
+        "p10": 49.856826685544604,
+        "median": 98.04866957812509,
+        "p90": 167.22218088750014,
+        "median_ci": [
+          81.87572564167127,
+          158.50968292187514
+        ]
+      },
+      "nearest_relative": {
+        "shots": 20,
+        "p10": 0.0002463198876061001,
+        "median": 0.0003520636995111015,
+        "p90": 0.0007089584850219379,
+        "median_ci": [
+          0.0002911609083189881,
+          0.0003910056391460137
+        ]
+      },
+      "negative_beam_fraction": {
+        "shots": 17,
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.003980099502487565,
+        "median_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "negative_rad_fraction": {
+        "shots": 17,
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "median_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "pressure_absolute_relative": {
+        "shots": 20,
+        "p10": 0.004338122905075159,
+        "median": 0.00512881103235685,
+        "p90": 0.005944298727280861,
+        "median_ci": [
+          0.00490006871512455,
+          0.005419298009041784
+        ]
+      },
+      "pressure_p90_absolute_relative": {
+        "shots": 20,
+        "p10": 0.007689158597408412,
+        "median": 0.02462475520376095,
+        "p90": 0.035368205597892124,
+        "median_ci": [
+          0.021532569563859544,
+          0.030639195964903082
+        ]
+      },
+      "pressure_ratio": {
+        "shots": 20,
+        "p10": 1.0043303310375449,
+        "median": 1.004754853944963,
+        "p90": 1.0051416632082288,
+        "median_ci": [
+          1.0045687643970238,
+          1.0050199639472206
+        ]
+      },
+      "quad_relative_error": {
+        "shots": 20,
+        "p10": 0.0007089244745660473,
+        "median": 0.0008499439126872232,
+        "p90": 0.0011311647691755857,
+        "median_ci": [
+          0.0007794735445806056,
+          0.0009598722814705418
+        ]
+      },
+      "rad_kj": {
+        "shots": 17,
+        "p10": 7.812880061621097,
+        "median": 10.07213849218751,
+        "p90": 16.407615914843767,
+        "median_ci": [
+          9.256803113281258,
+          14.746926474609387
+        ]
+      },
+      "static_iv_kj": {
+        "shots": 17,
+        "p10": 23.59352000078816,
+        "median": 46.374605838241635,
+        "p90": 68.16799522416822,
+        "median_ci": [
+          31.632449577797175,
+          63.508425222168235
+        ]
+      },
+      "static_proxy_kj": {
+        "shots": 17,
+        "p10": 82.87661857073843,
+        "median": 113.13101736464654,
+        "p90": 177.9106116747869,
+        "median_ci": [
+          97.82167723692959,
+          170.76075598451928
+        ]
+      },
+      "surface_check_max": {
+        "shots": 20,
+        "p10": 0.0008618681201460366,
+        "median": 0.0009697755280874132,
+        "p90": 0.0012183883580789592,
+        "median_ci": [
+          0.0009343403001046413,
+          0.0010183206146262835
+        ]
+      },
+      "unbracketed_volume": {
+        "shots": 20,
+        "p10": 0.02750879926333342,
+        "median": 0.038926125751065424,
+        "p90": 0.05175495747065141,
+        "median_ci": [
+          0.03582123057085551,
+          0.04441363892553436
+        ]
+      },
+      "volume_m3": {
+        "shots": 20,
+        "p10": 2.666085203048137,
+        "median": 8.130906267678526,
+        "p90": 8.610037972543886,
+        "median_ci": [
+          7.770850254853906,
+          8.4276761267779
+        ]
+      },
+      "we_kj": {
+        "shots": 20,
+        "p10": 1.3442439202233645,
+        "median": 17.13251000168546,
+        "p90": 37.43654698171231,
+        "median_ci": [
+          9.494360995265325,
+          21.36634535100672
+        ]
+      },
+      "we_over_dia": {
+        "shots": 20,
+        "p10": 0.07228317362617306,
+        "median": 0.14752896911246574,
+        "p90": 0.21081897986607903,
+        "median_ci": [
+          0.12886964768822484,
+          0.1734648763169764
+        ]
+      }
+    },
+    "metadata": {
+      "equilibrium/time": {
+        " | s | ": 20
+      },
+      "equilibrium/psi": {
+        "EFM_PSI(R,Z) | Wb / rad | psi(r,z)": 20
+      },
+      "equilibrium/major_radius": {
+        " | m | r-coordinates of computa": 20
+      },
+      "equilibrium/z": {
+        " | m | z-coordinates of computa": 20
+      },
+      "equilibrium/magnetic_axis_r": {
+        "EFM_MAGNETIC_AXIS_R | m | Radius of Magnetic Axis": 20
+      },
+      "equilibrium/magnetic_axis_z": {
+        "EFM_MAGNETIC_AXIS_Z | m | Height of Magnetic Axis": 20
+      },
+      "equilibrium/lcfs_r": {
+        "EFM_LCFS(R)_(C) | m | r-coords of separatrix": 20
+      },
+      "equilibrium/lcfs_z": {
+        "EFM_LCFS(Z)_(C) | m | z-coords of separatrix": 20
+      },
+      "equilibrium/rpsi100_in": {
+        "EFM_R(PSI100)_IN | m | i/b Rad of lcfs at Mid": 20
+      },
+      "equilibrium/rpsi100_out": {
+        "EFM_R(PSI100)_OUT | m | o/b Rad of lcfs at Mid": 20
+      },
+      "equilibrium/rpsi95_in": {
+        "EFM_R(PSI95)_IN | m | i/b Rad of 95%Psi at Mid": 20
+      },
+      "equilibrium/rpsi95_out": {
+        "EFM_R(PSI95)_OUT | m | o/b Rad of 95%Psi at Mid": 20
+      },
+      "equilibrium/rpsi90_in": {
+        "EFM_R(PSI90)_IN | m | i/b Rad of 90%Psi at Mid": 20
+      },
+      "equilibrium/rpsi90_out": {
+        "EFM_R(PSI90)_OUT | m | o/b Rad of 90%Psi at Mid": 20
+      },
+      "equilibrium/whmd": {
+        "EFM_WPLASMD | J | Plasma Diamagnetic Energ": 20
+      },
+      "equilibrium/vloop_static": {
+        "ESM_V_LOOP_STATIC | V | static V_loop": 20
+      },
+      "equilibrium/vloop_dynamic": {
+        "ESM_V_LOOP_DYNAMIC | V | dynamic V_loop": 20
+      },
+      "equilibrium/li": {
+        "EFM_LI |  | Plasma Inductance": 20
+      },
+      "equilibrium/elongation": {
+        "EFM_ELONGATION |  | Elongation": 20
+      },
+      "equilibrium/minor_radius": {
+        "EFM_MINOR_RADIUS | m | Minor Radius": 20
+      },
+      "thomson_scattering/time": {
+        " | s | ": 20
+      },
+      "thomson_scattering/major_radius": {
+        " | m | major radius": 20
+      },
+      "thomson_scattering/t_e": {
+        "AYC_TE | eV | electron temperature": 4,
+        "ATM_TE | eV | electron temperature": 16
+      },
+      "thomson_scattering/n_e": {
+        "AYC_NE | 1 / m ** 3 | electron density": 4,
+        "ATM_NE | 1 / m ** 3 | electron density": 16
+      },
+      "thomson_scattering/p_e": {
+        "AYC_PE | u * a | electron pressure": 4,
+        "ATM_PE | u * a | electron pressure": 16
+      },
+      "summary/time": {
+        " | s | ": 20
+      },
+      "summary/ip": {
+        "AMC_PLASMA CURRENT | A | Plasma Current": 20
+      },
+      "summary/power_nbi": {
+        "ANB_TOT_SUM_POWER | W |  ": 16,
+        "ANB_TOT_SUM_POWER | W | MW": 4
+      },
+      "summary/power_radiated": {
+        "ABM_PRAD_POL | W | P_Rad_Pol": 20
+      },
+      "charge_exchange/time": {
+        " | s | ": 20
+      },
+      "charge_exchange/major_radius": {
+        " | m | ": 20
+      },
+      "charge_exchange/t_i": {
+        "ACT_SS_TEMPERATURE | eV | Carbon temperature": 20
+      }
+    }
+  },
+  "audit": {
+    "counts": {
+      "shots": 80,
+      "frames": 8115,
+      "intervals": 7315,
+      "AYC": 22,
+      "shots_carbon_outlier": 80,
+      "pressure_pairs": 535472,
+      "frame_drop_missing_axis": 2679,
+      "mapped": 5436,
+      "frame_drop_chord_gap": 161,
+      "inventories": 3788,
+      "support_we_kj": 3788,
+      "support_volume_m3": 3788,
+      "support_quad_relative_error": 3788,
+      "support_unbracketed_volume": 3788,
+      "support_edge_zero_relative": 3788,
+      "support_nearest_relative": 3788,
+      "support_coarse_relative": 3785,
+      "support_midplane_relative": 3777,
+      "support_lag_5ms_relative": 3713,
+      "with_dia": 3788,
+      "support_branch_volume": 2218,
+      "support_branch_l1_relative": 2218,
+      "frame_drop_chord_span": 1487,
+      "interval_drop_inventory": 4505,
+      "paired_intervals": 2779,
+      "negative_beam_intervals": 440,
+      "negative_rad_intervals": 587,
+      "shots_mapped": 80,
+      "shots_inventories": 79,
+      "shots_paired_intervals": 77,
+      "ATM": 58,
+      "interval_drop_missing_power": 31
+    },
+    "shot_medians": {
+      "abs_iv_difference_kj": {
+        "shots": 77,
+        "p10": 3.3443382192952193,
+        "median": 5.821702462367639,
+        "p90": 12.421089443369159,
+        "median_ci": [
+          5.427540864466101,
+          6.7053107156141
+        ]
+      },
+      "boundary_p95": {
+        "shots": 80,
+        "p10": 0.000863574243820454,
+        "median": 0.0009273167621418276,
+        "p90": 0.0010242091481522041,
+        "median_ci": [
+          0.0009141853685359857,
+          0.0009559386403360508
+        ]
+      },
+      "branch_l1_relative": {
+        "shots": 63,
+        "p10": 0.127066406292773,
+        "median": 0.19588437574364226,
+        "p90": 0.26228313157439026,
+        "median_ci": [
+          0.17242967148441218,
+          0.20980940974145182
+        ]
+      },
+      "branch_volume": {
+        "shots": 63,
+        "p10": 0.5611054160348139,
+        "median": 0.69622381288896,
+        "p90": 0.8437364288086443,
+        "median_ci": [
+          0.6770484222369482,
+          0.7330379417784081
+        ]
+      },
+      "carbon_outside_0_10000_eV": {
+        "shots": 80,
+        "p10": 0.33480305330634275,
+        "median": 0.4737288228581461,
+        "p90": 0.6682882085020244,
+        "median_ci": [
+          0.4454985119047619,
+          0.5070633561643836
+        ]
+      },
+      "coarse_relative": {
+        "shots": 79,
+        "p10": 0.0012299632221445922,
+        "median": 0.001568967623403028,
+        "p90": 0.0029567848099896214,
+        "median_ci": [
+          0.0014561962398454975,
+          0.001724384970392956
+        ]
+      },
+      "delta_dia_kj": {
+        "shots": 77,
+        "p10": 3.319884375,
+        "median": 13.914408203125,
+        "p90": 33.3904705078125,
+        "median_ci": [
+          11.199390625,
+          16.427798828125
+        ]
+      },
+      "delta_we_kj": {
+        "shots": 77,
+        "p10": 1.4061023514745,
+        "median": 5.761361712091844,
+        "p90": 8.778308973130537,
+        "median_ci": [
+          4.556878421747514,
+          6.458279973034079
+        ]
+      },
+      "dia_kj": {
+        "shots": 79,
+        "p10": 39.31589414062501,
+        "median": 119.2273984375,
+        "p90": 156.88632343750004,
+        "median_ci": [
+          109.63429687499999,
+          125.56376171874999
+        ]
+      },
+      "dynamic_iv_kj": {
+        "shots": 77,
+        "p10": 30.496834496004897,
+        "median": 44.41046498724466,
+        "p90": 65.77189140217429,
+        "median_ci": [
+          41.534311172462,
+          47.46885168145811
+        ]
+      },
+      "dynamic_proxy_kj": {
+        "shots": 77,
+        "p10": 34.513758866356525,
+        "median": 113.62341413829807,
+        "p90": 179.32727182495918,
+        "median_ci": [
+          110.14215462803179,
+          127.17333217775136
+        ]
+      },
+      "edge_zero_relative": {
+        "shots": 79,
+        "p10": 0.00019745038740086595,
+        "median": 0.0006302291475868138,
+        "p90": 0.0017898480073976432,
+        "median_ci": [
+          0.0004865428799604721,
+          0.0008971223118244831
+        ]
+      },
+      "lag_5ms_relative": {
+        "shots": 79,
+        "p10": 0.012795695127802365,
+        "median": 0.02472524857655367,
+        "p90": 0.06056878029684592,
+        "median_ci": [
+          0.02056048518495457,
+          0.027390361921121154
+        ]
+      },
+      "midplane_relative": {
+        "shots": 78,
+        "p10": 0.005072388714532428,
+        "median": 0.0065729948730642584,
+        "p90": 0.013746322309724852,
+        "median_ci": [
+          0.006151293877778852,
+          0.006860085783086889
+        ]
+      },
+      "nbi_kj": {
+        "shots": 77,
+        "p10": 16.674284780311854,
+        "median": 94.94917200000008,
+        "p90": 166.44606209375016,
+        "median_ci": [
+          91.69864360937507,
+          98.80425671875008
+        ]
+      },
+      "nearest_relative": {
+        "shots": 79,
+        "p10": 0.0002717520326832812,
+        "median": 0.0003648759442786975,
+        "p90": 0.0005579264127413942,
+        "median_ci": [
+          0.0003175342933502967,
+          0.00039280219106896386
+        ]
+      },
+      "negative_beam_fraction": {
+        "shots": 77,
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.1542288557213933,
+        "median_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "negative_rad_fraction": {
+        "shots": 77,
+        "p10": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "median_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "pressure_absolute_relative": {
+        "shots": 80,
+        "p10": 0.0043159799710351,
+        "median": 0.00515104101758862,
+        "p90": 0.005915067627441118,
+        "median_ci": [
+          0.0049505589352459856,
+          0.0054014036924572295
+        ]
+      },
+      "pressure_p90_absolute_relative": {
+        "shots": 80,
+        "p10": 0.006604957973191935,
+        "median": 0.021560474995272833,
+        "p90": 0.03070470334969098,
+        "median_ci": [
+          0.020438109256471604,
+          0.022965514998658492
+        ]
+      },
+      "pressure_ratio": {
+        "shots": 80,
+        "p10": 1.0043062164080256,
+        "median": 1.004849584823443,
+        "p90": 1.005461839818127,
+        "median_ci": [
+          1.0046114653189808,
+          1.0049953522964477
+        ]
+      },
+      "quad_relative_error": {
+        "shots": 79,
+        "p10": 0.0006381128747348086,
+        "median": 0.0008179081679736688,
+        "p90": 0.0011716995845929559,
+        "median_ci": [
+          0.0007535462005185956,
+          0.0008870181275967282
+        ]
+      },
+      "rad_kj": {
+        "shots": 77,
+        "p10": 5.159496442382817,
+        "median": 10.519945442382822,
+        "p90": 15.904717833593768,
+        "median_ci": [
+          9.75906743737794,
+          11.942112539062512
+        ]
+      },
+      "static_iv_kj": {
+        "shots": 77,
+        "p10": 28.857624961128607,
+        "median": 40.58782309922085,
+        "p90": 64.42134744184203,
+        "median_ci": [
+          37.731890355049956,
+          47.57922727236734
+        ]
+      },
+      "static_proxy_kj": {
+        "shots": 77,
+        "p10": 39.66499655774974,
+        "median": 110.46990233464606,
+        "p90": 179.491802186639,
+        "median_ci": [
+          105.79578766877891,
+          119.98551467977947
+        ]
+      },
+      "surface_check_max": {
+        "shots": 80,
+        "p10": 0.0008566298888527557,
+        "median": 0.0010102153733940467,
+        "p90": 0.0012132217342099628,
+        "median_ci": [
+          0.0009820935947405518,
+          0.001048238527436407
+        ]
+      },
+      "unbracketed_volume": {
+        "shots": 79,
+        "p10": 0.03277942829843661,
+        "median": 0.042464374756970624,
+        "p90": 0.05312470796755527,
+        "median_ci": [
+          0.04009287837707256,
+          0.04450782278026074
+        ]
+      },
+      "volume_m3": {
+        "shots": 79,
+        "p10": 5.280196431412297,
+        "median": 7.961752714387691,
+        "p90": 8.638083404758923,
+        "median_ci": [
+          7.773484955374653,
+          8.113467354272588
+        ]
+      },
+      "we_kj": {
+        "shots": 79,
+        "p10": 4.614147275431064,
+        "median": 15.990380377318674,
+        "p90": 25.205734484968016,
+        "median_ci": [
+          13.607961127811524,
+          18.758069622023257
+        ]
+      },
+      "we_over_dia": {
+        "shots": 79,
+        "p10": 0.0752588661636017,
+        "median": 0.14115162032263462,
+        "p90": 0.20475232331101983,
+        "median_ci": [
+          0.12798269212209434,
+          0.15828284174794774
+        ]
+      }
+    },
+    "metadata": {
+      "equilibrium/time": {
+        " | s | ": 80
+      },
+      "equilibrium/psi": {
+        "EFM_PSI(R,Z) | Wb / rad | psi(r,z)": 80
+      },
+      "equilibrium/major_radius": {
+        " | m | r-coordinates of computa": 80
+      },
+      "equilibrium/z": {
+        " | m | z-coordinates of computa": 80
+      },
+      "equilibrium/magnetic_axis_r": {
+        "EFM_MAGNETIC_AXIS_R | m | Radius of Magnetic Axis": 80
+      },
+      "equilibrium/magnetic_axis_z": {
+        "EFM_MAGNETIC_AXIS_Z | m | Height of Magnetic Axis": 80
+      },
+      "equilibrium/lcfs_r": {
+        "EFM_LCFS(R)_(C) | m | r-coords of separatrix": 80
+      },
+      "equilibrium/lcfs_z": {
+        "EFM_LCFS(Z)_(C) | m | z-coords of separatrix": 80
+      },
+      "equilibrium/rpsi100_in": {
+        "EFM_R(PSI100)_IN | m | i/b Rad of lcfs at Mid": 80
+      },
+      "equilibrium/rpsi100_out": {
+        "EFM_R(PSI100)_OUT | m | o/b Rad of lcfs at Mid": 80
+      },
+      "equilibrium/rpsi95_in": {
+        "EFM_R(PSI95)_IN | m | i/b Rad of 95%Psi at Mid": 80
+      },
+      "equilibrium/rpsi95_out": {
+        "EFM_R(PSI95)_OUT | m | o/b Rad of 95%Psi at Mid": 80
+      },
+      "equilibrium/rpsi90_in": {
+        "EFM_R(PSI90)_IN | m | i/b Rad of 90%Psi at Mid": 80
+      },
+      "equilibrium/rpsi90_out": {
+        "EFM_R(PSI90)_OUT | m | o/b Rad of 90%Psi at Mid": 80
+      },
+      "equilibrium/whmd": {
+        "EFM_WPLASMD | J | Plasma Diamagnetic Energ": 80
+      },
+      "equilibrium/vloop_static": {
+        "ESM_V_LOOP_STATIC | V | static V_loop": 80
+      },
+      "equilibrium/vloop_dynamic": {
+        "ESM_V_LOOP_DYNAMIC | V | dynamic V_loop": 80
+      },
+      "equilibrium/li": {
+        "EFM_LI |  | Plasma Inductance": 80
+      },
+      "equilibrium/elongation": {
+        "EFM_ELONGATION |  | Elongation": 80
+      },
+      "equilibrium/minor_radius": {
+        "EFM_MINOR_RADIUS | m | Minor Radius": 80
+      },
+      "thomson_scattering/time": {
+        " | s | ": 80
+      },
+      "thomson_scattering/major_radius": {
+        " | m | major radius": 80
+      },
+      "thomson_scattering/t_e": {
+        "AYC_TE | eV | electron temperature": 22,
+        "ATM_TE | eV | electron temperature": 58
+      },
+      "thomson_scattering/n_e": {
+        "AYC_NE | 1 / m ** 3 | electron density": 22,
+        "ATM_NE | 1 / m ** 3 | electron density": 58
+      },
+      "thomson_scattering/p_e": {
+        "AYC_PE | u * a | electron pressure": 22,
+        "ATM_PE | u * a | electron pressure": 58
+      },
+      "summary/time": {
+        " | s | ": 80
+      },
+      "summary/ip": {
+        "AMC_PLASMA CURRENT | A | Plasma Current": 80
+      },
+      "summary/power_nbi": {
+        "ANB_TOT_SUM_POWER | W |  ": 68,
+        "ANB_TOT_SUM_POWER | W | MW": 12
+      },
+      "summary/power_radiated": {
+        "ABM_PRAD_POL | W | P_Rad_Pol": 80
+      },
+      "charge_exchange/time": {
+        " | s | ": 80
+      },
+      "charge_exchange/major_radius": {
+        " | m | ": 80
+      },
+      "charge_exchange/t_i": {
+        "ACT_SS_TEMPERATURE | eV | Carbon temperature": 80
+      }
+    }
+  }
+}

@@ -177,19 +177,17 @@ class Trajectory(NamedTuple):
 def advance(initial, faces, sources):
     """Right-face rates including edge, zero axis. All requested rates fixed before integration.
 
-    A donor funds both outward transfers and sinks together, retaining at least
-    20% each step. Limit a signed face once, not independently per recipient.
+    Limit each donor's combined transfers and sinks over the entire horizon
+    to 80% of initial stock, without borrowing future inflows. Incoming edge
+    transfers have no internal donor. One scale per shell and conserved species.
     """
-    state = initial
-    history = []
-    for right, source in zip(faces.unbind(1), sources.unbind(1), strict=True):
-        left = F.pad(right[:, :-1], (0, 0, 1, 0))
-        demand = right.relu() + (-left).relu() + (-source).relu()
-        factor = (0.8 * state / (DT * demand).clamp_min(1e-20)).clamp_max(1)
-        neighbor = F.pad(factor[:, 1:], (0, 0, 0, 1), value=1)
-        actual = right * torch.where(right >= 0, factor, neighbor)
-        net = source * torch.where(source < 0, factor, 1.0)
-        all_faces = F.pad(actual, (0, 0, 1, 0))
-        state = state + DT * (net - all_faces.diff(dim=1))
-        history.append((state, all_faces, net, factor))
-    return Trajectory(*(torch.stack(v, 1) for v in zip(*history, strict=True)))
+    left = F.pad(faces[:, :, :-1], (0, 0, 1, 0))
+    demand = faces.relu() + (-left).relu() + (-sources).relu()
+    requested = DT * demand.sum(1, keepdim=True)
+    factor = (0.8 * initial[:, None] / requested.clamp_min(1e-20)).clamp_max(1)
+    neighbor = F.pad(factor[:, :, 1:], (0, 0, 0, 1), value=1)
+    actual = faces * torch.where(faces >= 0, factor, neighbor)
+    net = sources * torch.where(sources < 0, factor, 1.0)
+    all_faces = F.pad(actual, (0, 0, 1, 0))
+    state = initial[:, None] + DT * (net - all_faces.diff(dim=2)).cumsum(1)
+    return Trajectory(state, all_faces, net, factor)

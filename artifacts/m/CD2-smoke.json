@@ -1,0 +1,110 @@
+{
+  "software": {
+    "scripts/cd_data.py": "941e5322252b50460971b3a0de5b0f813d7431c2cedf3473631f2b14fed9e81d",
+    "scripts/cd_physics.py": "ac97cdd969a99918b5b535cdf262a4152aeda19b3a68a9b6712434304e204f1a",
+    "scripts/cd_model.py": "1fa81f86189ade0c5cd1e1be946083038248c9ea346c3969f5ae4994a6e97a49",
+    "scripts/cd_smoke.py": "98fe80321b0bebbcf8f0bfe291abe04ea0289cc96c0809fccb31cd3ae8f78fd4"
+  },
+  "metadata": "75983c8d066587f775e109fe4d8e16768120b226a412664d1dd15a51a209d446",
+  "pilot_windows": 1000,
+  "sample_windows": 32,
+  "seed": 17,
+  "checks": {
+    "C2.0": {
+      "parameters": 3030480,
+      "checked_windows": 8,
+      "post_update_confined_windows": 0,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.0": {
+      "parameters": 3030864,
+      "checked_windows": 8,
+      "post_update_confined_windows": 0,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "C2.2": {
+      "parameters": 3030480,
+      "checked_windows": 8,
+      "post_update_confined_windows": 0,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.2": {
+      "parameters": 3030864,
+      "checked_windows": 8,
+      "post_update_confined_windows": 0,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "C2.3": {
+      "parameters": 3040848,
+      "checked_windows": 8,
+      "post_update_confined_windows": 8,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.3": {
+      "parameters": 3041232,
+      "checked_windows": 8,
+      "post_update_confined_windows": 8,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "C2.1": {
+      "parameters": 3041312,
+      "checked_windows": 8,
+      "post_update_confined_windows": 6,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.1": {
+      "parameters": 3041696,
+      "checked_windows": 8,
+      "post_update_confined_windows": 7,
+      "post_update_shell_windows": 0,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "C2.4": {
+      "parameters": 3056866,
+      "checked_windows": 32,
+      "post_update_confined_windows": 17,
+      "post_update_shell_windows": 4,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.4": {
+      "parameters": 3057250,
+      "checked_windows": 32,
+      "post_update_confined_windows": 24,
+      "post_update_shell_windows": 16,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "C2.5": {
+      "parameters": 3056930,
+      "checked_windows": 32,
+      "post_update_confined_windows": 17,
+      "post_update_shell_windows": 4,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    },
+    "D2.5": {
+      "parameters": 3057314,
+      "checked_windows": 32,
+      "post_update_confined_windows": 24,
+      "post_update_shell_windows": 16,
+      "positive_objective_terms": true,
+      "finite_gradients": true
+    }
+  }
+}

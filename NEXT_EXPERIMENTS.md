@@ -4,7 +4,7 @@
 
 **Original series paused after 1A and 6.** Both hosts stopped and protected, public IPs released, artifacts retrieved. No further original-series launches.
 
-## Active: [C2 and D2](M_EXPERIMENTS.md) · preparing six paired stages
+## Active: [C2 and D2](M_EXPERIMENTS.md) · [six paired stages frozen](artifacts/m/CD2-protocol.md)
 
 Both families map ten Thomson frames and trailing magnetics to ten parallel 5 ms leads using past-only actuators. Each of six width-192 blocks mixes time with causal attention, then space with **C: grouped Fourier** or **D: self-attention**, then applies a pointwise SwiGLU. Keep the same masking, reconstruction and forecast tasks. Compare each new stage with its immediate predecessor, not suffix order.
 

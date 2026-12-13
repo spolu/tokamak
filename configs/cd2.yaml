@@ -1,0 +1,18 @@
+# Six independent paired stages. Additions are cumulative; each fit starts from scratch.
+stages: [0, 2, 3, 1, 4, 5]
+families: [C, D]
+seeds: [17, 18, 19, 20, 21]
+contract: P
+inputs: configs/m1.yaml
+reference: configs/h100.yaml
+stage_seconds: 43200
+fit_seconds: 7200
+nodes: 4
+setup_seconds_per_node: 1800
+epoch_ceiling: [30, 5]  # descending integers, largest common admitted length
+batch: 256
+patience: 8
+learning_rate: 0.001
+gradient_clip: 1.0
+profile: {warmup: 5, updates: 100, quantile: 0.95, epoch_margin: 1.15}
+bootstrap: {seed: 17, draws: 10000}

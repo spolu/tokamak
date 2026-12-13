@@ -10,6 +10,34 @@ M-1 tested the architecture comparison under past-only actuators. The replay abl
 
 [Full report](artifacts/m/M-1-final-results.md) · [Paired scores](artifacts/m/M-1-scores.json) · [Reconstruction](artifacts/m/M-1-reconstruction.json) · [Reproduction and accounting](artifacts/m/README.md). No M-2–M-4 training or test evaluation.
 
+## Next focus: C2 and D2
+
+**Keep both spatial mixers.** C had lower mean profile and equilibrium field errors. D had lower hidden Thomson errors and fewer missed heating arrivals. The M-1 decision does not justify dropping either. Keep A and B as frozen references; B's 0.41176 is the best M-1 mean, not a capacity-matched control for the larger models.
+
+| Proposed scale-only pair | Shared backbone | Spatial mixer | Stored parameters |
+|---|---|---|---:|
+| C2 | 6 blocks, width 192, causal attention (6 heads × 32), SwiGLU 256 | Fourier, 6 groups × 12 modes | 3,030,480 |
+| D2 | Same | Self-attention, 6 heads × 32 | 3,030,864 |
+
+Counts use the [M-1 modules](scripts/m_model.py) with the proposed dimensions, unchanged input and output heads and no new physics parameters. Each spatial mixer has 4d² matrix weights per block before the common pointwise path. D2 has 384 extra Q/K normalization scales; C2 has 36,864 inactive imaginary DC weights. Recount each implementation and profile both before admission. Matching weights does not match cost.
+
+### Paired physics experiments
+
+First compare **scale alone** against the corresponding M-1 models. Then add one intervention at a time to **both** branches. Compare each step with its predecessor, not just with M-1.
+
+| Step | Shared change to C2 and D2 | What to check |
+|---|---|---|
+| Scale only | Keep M-1 inputs, losses, direct decoder and past-only contract. | Does capacity alone improve forecasts? |
+| Magnetic geometry | Add axis stationarity and axis-referenced flux consistency to equilibrium supervision. Derive the poloidal field from predicted flux. | Field and gradient errors, axis distance, contour failures and boundary distance on common successes. |
+| Flux-surface context | From each model's causal prefix after block 2, estimate normalized flux along the chord. Give the last four blocks the same feature construction: predicted flux coordinate, branch and a gated summary of tokens on nearby surfaces. Retain the native radial path. | Do opposite-branch measurements help without forcing equal profiles? Use only predicted geometry to gate; bypass the added path on invalid predictions. |
+| Thermodynamic state | Decode positive electron density and thermal energy density on supported units. Derive temperature and pressure; distinguish latent state from noisy observations. | Native profile errors and positivity, with explicit fallback coverage. |
+| Conservative transport | Subject to geometry and unit checks, apply the M-3 shell decoder below to both. Keep global access when predicting shared face flows. | Exact manufactured balances, positive inventories, explicit source and edge terms, and all-window skill including fallback. |
+| Transport prior | Optionally split energy flow into a nonnegative-diffusivity conductive term and a signed learned residual. | Compare with unrestricted flows; do not identify the residual as measured nonlocal heat transport. |
+
+The basic geometry experiment does **not** give D alone a flux-distance attention bias. A D-specific bias or C-specific spectral remapping would be a separate ablation. Keep each historical prefix causal. True EFIT maps, label availability and convergence remain supervision only.
+
+For each proposed pair, match seeds 17–21, window order, eviction panels, selection rule and epoch ceiling. Report D − C, each model's change from the prior step, and **(D − C) after − (D − C) before** on the same shots. A negative interaction means D benefited more relative to C. Use the M-1 paired-shot procedure and report seed spread, throughput, memory, heating and reconstruction separately. These comparisons are exploratory. This is a design, not a new allocation or permission to spend the unused M-1 budget.
+
 ## M-1 · Four architectures, two information contracts
 
 | Arm | How each radius reads its history | How radii communicate | What it tests |
@@ -42,7 +70,7 @@ A 95% paired interval wholly below zero and D winning ≥4/5 seeds favors D; the
 
 ## What to beat
 
-Mean validation NRMSE ↓, **seeds 17–21 only**, 1,257 report shots and 12,570 windows. These are averages of the archived individual fits, not the ten-seed means in the paper. No M model has been fitted.
+Mean validation NRMSE ↓, **seeds 17–21 only**, 1,257 report shots and 12,570 windows. These are averages of the archived individual fits, not the ten-seed means in the paper. These are pre-M-1 references.
 
 | Frozen model | Parameters | Past-only | Replay |
 |---|---:|---:|---:|
@@ -127,8 +155,8 @@ The [probe](scripts/m_profile.py) discards all disposable models. For each confi
 
 [Admission order](scripts/m_budget.py): 40 fits × 50 epochs, then 20 P-only fits × 50. If even the complete 20-fit P comparison would exceed the caps, use the largest feasible common P-only epoch ceiling in **40, 30, 20, 15, 10, 5**, with unchanged patience and all five seeds per arm. Otherwise stop. Any reduced ceiling is a budget-limited screen, not a 50-epoch comparison. Freeze and report the decision before fitting. Do not add fits selected from observed results.
 
-## Conditional next steps, not included in the 40 fits
+## Conditional studies, separate from the completed M-1 fits
 
-- **M-2 · Which supervision helped?** At P, hold C's architecture fixed. Compare forecast only, forecast with eviction only, plus evicted-value reconstruction, then plus equilibrium supervision (reuse M-1C). This separates augmentation from learning to reconstruct. M-1 alone cannot attribute a gain to either loss.
+- **M-2 · Which supervision helped?** Under P, run the same ablation within C and within D at original size. Compare forecast only, forecast with eviction only, plus evicted-value reconstruction, then plus equilibrium supervision (reuse M-1C and M-1D). This separates augmentation from learning to reconstruct. M-1 alone cannot attribute a gain to either loss.
 - **M-3 · Conservative shell decoder.** Only after useful magnetic reconstruction. Compare to the direct head using the same inputs. Map the model's origin flux to 64 cells in square-root normalized flux, freeze geometry over 50 ms, share the shell state across branches but keep branch-specific observation residuals ([19.6% pressure disagreement](artifacts/next/05-energy-balance.md)). Compute positive volumes with 2πR dR dZ. Predict all interval rates in parallel and cumulatively sum shared face differences plus explicit sources for count N and electron energy E. Impose zero axis flux, open edge, conservative positivity and exact internal cancellation. Recover nₑ=N/V and Tₑ=2E/(3eN). Never equate injected beam power to absorbed heat. Use direct fallback outside supported geometry or units, reporting coverage. Check manufactured balances before real data. Effective rates are not identified physical transport.
-- **M-4 · Scaling.** With architecture and objectives fixed before fitting, target **0.106, 0.32, 0.81, 3.2, 12.8 and 25.44 million** parameters. Count actual weights, reuse the matched M-1 point, and plot error versus both size and H100 time. Use PF for the XL48 replay comparison. There is no archived past-only XL48. Each size remains subject to resource admission; do not assume a 25M attention model costs the same as XL48.
+- **M-4 · Scaling.** Beyond the proposed C2/D2 pair, a wider sweep could compare both families with fixed objectives at **0.106, 0.32, 0.81, 3.2, 12.8 and 25.44 million** parameters. Count actual weights, reuse the matched M-1 point, and plot error versus both size and H100 time. Use PF for the XL48 replay comparison. There is no archived past-only XL48. Each size remains subject to resource admission; do not assume a 25M attention model costs the same as XL48.

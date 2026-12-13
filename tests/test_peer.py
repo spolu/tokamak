@@ -70,3 +70,64 @@ def test_peer_software_bundle_excludes_data_and_credentials(peer):
         files = archive.getnames()
     assert {"scripts/followup_peer.py", "scripts/probe_capacity.py", "uv.lock"} <= set(files)
     assert not any(n.endswith((".npz", ".pt", ".npy")) or ".cache" in n for n in files)
+
+
+def test_handoff_requires_verified_files_and_complete_ledger(peer, tmp_path, monkeypatch):
+    import relay_peer as relay
+
+    keys = relay.expected(
+        {
+            "plan": {
+                "stages": {"past": ["pastlocal", "pastfno12", "pastwide24"]},
+                "seeds": list(range(17, 27)),
+            }
+        }
+    )
+    assert len(set(keys)) == 30
+    ledger = {"setup": 25, **dict.fromkeys(keys, 320)}
+    relay.check_ledger(ledger, keys)
+    with pytest.raises(ValueError, match="stage ledger"):
+        relay.check_ledger(ledger, keys[:-1])
+    with pytest.raises(ValueError, match="fit accounting"):
+        relay.check_ledger({**ledger, keys[0]: 7201}, keys)
+    monkeypatch.setattr(relay, "ROOT", tmp_path)
+    monkeypatch.setattr(relay, "PEER", tmp_path / "peer")
+    (tmp_path / "campaign").mkdir()
+    src = relay.PEER / "campaign" / keys[0]
+    src.mkdir(parents=True)
+    for n in relay.FILES:
+        (src / n).write_bytes(n.encode())
+    (src / "scores.json").write_text(
+        json.dumps(
+            {
+                "prediction_sha256": relay.sha(src / "pred.npy"),
+                "checkpoint_sha256": relay.sha(src / "best.pt"),
+            }
+        )
+    )
+    events = []
+    monkeypatch.setattr(relay, "transfer", lambda *a: events.append("copied"))
+    monkeypatch.setattr(relay, "command", lambda *a: events.append("verified"))
+    relay.install(None, keys[0])
+    assert events == ["copied", "verified"]
+    dst = relay.ROOT / "campaign" / keys[0]
+    assert relay.check_fit(dst) == relay.check_fit(src)
+    (src / "best.pt").write_bytes(b"bad")
+    with pytest.raises(ValueError, match="changed fit"):
+        relay.install(None, keys[0])
+    assert len(events) == 2
+
+
+def test_peer_scoring_cannot_substitute_another_campaign(peer, tmp_path):
+    import followup_scores as fs
+
+    (tmp_path / "campaign.json").write_text("{}")
+    with pytest.raises(ValueError, match="Peer must match"):
+        fs.verify_inputs("A", tmp_path)
+    with pytest.MonkeyPatch.context() as mp:
+        other = tmp_path / "original"
+        other.mkdir()
+        (other / "campaign.json").write_text('{"different":true}')
+        mp.setattr(fs, "NEW", other)
+        with pytest.raises(ValueError, match="Peer must match"):
+            fs.verify_inputs("past", tmp_path)

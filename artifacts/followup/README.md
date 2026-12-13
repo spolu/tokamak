@@ -24,11 +24,17 @@ uv run --locked pytest -q
 
 ## Paid H100 work
 
-The follow-up allocation was authorized separately from the completed campaign. Keep that ledger intact. Each follow-up stage retains a 12 h runner guard and 2 h/fit guard; add the stage ledgers for follow-up runner time, not the cloud bill. No limit changes within a stage. Stage A fits the 91-wide ordinary and dilated controls. The past-only stage retrains Local, FNO12 and Wide24. Each uses ten matched seeds, identical update order per seed/epoch and the same early stopping rule, **not** necessarily equal realized epoch counts. Use one job at a time.
+The follow-up allocation was authorized separately from the completed campaign. Keep that ledger intact. Each follow-up stage retains a 12 h runner guard and 2 h/fit guard; add the stage ledgers for follow-up runner time, not the cloud bill. No limit changes within a stage. Stage A fits the 91-wide ordinary and dilated controls. The past-only stage retrains Local, FNO12 and Wide24. Each uses ten matched seeds, identical update order per seed/epoch and the same early stopping rule, **not** necessarily equal realized epoch counts. Run one job per GPU.
 
 `scripts/scw_followup.py launch` is specific to the authorized persistent node and **starts billable compute**. It reuses the original environment and a read-only-by-convention link to the audited arrays, with separate working directory, systemd unit and output paths. Redirect its stdout/stderr to `artifacts/runs/followup/monitor.log`. After the fresh `lease.json` appears, independently run `scripts/scw_followup.py guard` against that lease. Keep the controller host online. The controller mirrors completed fits, checks digests and releases the node including the temporary IP. The guard checks lease identity before any fallback stop. Verify with `python3 scripts/scw_h100.py status`.
 
-Stage B is conditional. **Only after the first allocation is released**, the same launch and guard with `--gate` use a separate short profiling lease and logs under `artifacts/runs/followup/gate/`. This runs `probe_capacity.py` only. It tests full-batch width-512 stencils, with five warmup and 100 measured synchronized updates, validation, peak allocation and checkpoint I/O. Probe weights are discarded. Do not mix the probe with training. The gate does not auto-admit new fits.
+### Two-host execution
+
+The run started on one H100. After four matched Stage A rounds, a second H100 took the 30 past-only fits. The primary kept training the remaining Stage A controls. No architecture, seed, data or stopping rule changed.
+
+- `python3 scripts/scw_peer.py launch` **starts billable compute** on a separately provisioned peer with its own server, disk, host alias and lease. It verifies the new host key against the provider fingerprint, installs the locked environment and transfers only the audited train, validation and event inputs. Both hosts must produce the same campaign fingerprint. Keep the peer log at `artifacts/runs/followup/peer/monitor.log`; the peer watchdog starts automatically. Check with `python3 scripts/scw_peer.py status`.
+- Once both fingerprints exist, `python3 scripts/relay_peer.py` relays only verified complete past-only fits via the controller. A staging directory, checksums and atomic rename keep incomplete results out of the primary runner's resume path. A boundary guard stops the original service if Stage A finishes before handoff. On success the primary rechecks hashes and skips training every imported fit. The peer ledger transfers intact before the primary's replay of the admission checks. **Do not add the two copies of the past-stage ledger**; the final primary copy includes the peer's time. Count distinct model–seed pairs, not lines across the two logs.
+- The peer runs `probe_capacity.py` after past-only training. Stage B is conditional: profile full-batch width-512 stencils with five warmup and 100 measured synchronized updates, validation, peak allocation and checkpoint I/O. Discard probe weights. No automatic fit admission. Peer results and accounting: `peer/campaign/probe{,-budget}.json`. On **single-host** runs only, the separate `--gate` launch and guard after primary shutdown substitute for this probe. Never run both.
 
 ## After each matched stage
 
@@ -38,7 +44,7 @@ uv run --locked python scripts/followup_scores.py A
 uv run --locked python scripts/radial_response.py stencil91 dilated91
 uv run --locked python scripts/response_report.py --with-controls
 # After all 30 past-only fits have copied and verified:
-uv run --locked python scripts/followup_scores.py past
+uv run --locked python scripts/followup_scores.py past --peer  # omit --peer for a single-host run
 ```
 
 The scorer rejects incomplete stages, mismatched data/software, incorrect seed/protocol, changed checkpoint or prediction bytes, and rescore disagreements. It checks fitted past-only predictions under perturbation. For each contrast, it averages errors within shots across seeds, then bootstraps paired shots 10,000 times. Four-arm contrasts are (past Fourier − past Local) − (replay Fourier − replay Local) on the same shots. The timing cohort requires detections by truth and every included model and seed; fewer than ten joint arrivals means no timing estimate. Original profile scores use stored CUDA predictions. The separate 72-window sustained profile scores use CPU checkpoint inference. No response maps use future masks as inputs.

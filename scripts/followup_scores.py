@@ -26,9 +26,13 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def verify_inputs(stage):
+def verify_inputs(stage, source=NEW):
+    if source != NEW and (
+        stage != "past" or digest(source / "campaign.json") != digest(NEW / "campaign.json")
+    ):
+        raise ValueError("Peer must match the primary campaign and only supply the past stage")
     replay = read(ORIGINAL / "campaign.json")
-    new = read(NEW / "campaign.json")
+    new = read(source / "campaign.json")
     audit = digest(REPORT / "audit.json")
     old = read(PUBLIC / "reference.json")
     assert old["summary_sha256"] == digest(ORIGINAL / "summary.json")
@@ -47,7 +51,7 @@ def verify_inputs(stage):
     assert new["software"] == h.hexdigest()
     for key in ("gpu", "torch", "cuda", "precision", "cudnn_benchmark"):
         assert replay[key] == new[key], key
-    assert f"Stage finished {stage}" in (PRIVATE / "campaign.log").read_text().splitlines()
+    assert f"Stage finished {stage}" in (source.parent / "campaign.log").read_text().splitlines()
 
 
 def contrasts(stage):
@@ -114,9 +118,9 @@ def sustained(row, model, cfg, w, history, audit):
     return scores
 
 
-def fit(name, seed, trial, data):
+def fit(name, seed, trial, data, source=NEW):
     audit, selection, report, cases = data
-    path = (NEW if name in PLAN["arms"] else ORIGINAL) / f"{name}-{seed}"
+    path = (source if name in PLAN["arms"] else ORIGINAL) / f"{name}-{seed}"
     row = read(path / "scores.json")
     curve = read(path / "curve.json")
     for file, field in [("best.pt", "checkpoint_sha256"), ("pred.npy", "prediction_sha256")]:
@@ -212,9 +216,10 @@ def compare(rows, pairs):
     return tables
 
 
-def main(stage):
+def main(stage, *, peer=False):
     torch.set_num_threads(5)
-    verify_inputs(stage)
+    source = PRIVATE / "peer/campaign" if peer else NEW
+    verify_inputs(stage, source)
     plan, arms = settings()
     trials = campaign.settings(Path(plan["reference"]))
     pairs = contrasts(stage)
@@ -227,21 +232,22 @@ def main(stage):
         "stage": stage,
         "models": {},
         "audit_sha256": digest(REPORT / "audit.json"),
-        "campaign_sha256": digest(NEW / "campaign.json"),
+        "campaign_sha256": digest(source / "campaign.json"),
+        "training_host": "peer" if peer else "primary",
         "original_sha256": digest(ORIGINAL / "campaign.json"),
     }
     rows = {}
     prefix = "01" if stage == "A" else "03"
     for name in names:
         trial = arms[name] if name in arms else campaign.trial_config(trials, name)
-        group = rows[name] = [fit(name, seed, trial, data) for seed in SEEDS]
+        group = rows[name] = [fit(name, seed, trial, data, source) for seed in SEEDS]
         print("Verified", name, len(group), flush=True)
-        path, suffix = (NEW, "-" + stage) if name in arms else (ORIGINAL, "")
+        path, suffix = (source, "-" + stage) if name in arms else (ORIGINAL, "")
         profile = read(path / f"profile{suffix}.json")["profiles"][name]
         used = read(path / f"budget{suffix}.json")
         result["models"][name] = summarize(group, profile, [used[f"{name}-{s}"] for s in SEEDS])
     result["paired"] = compare(rows, pairs)
-    result["stage_seconds"] = sum(read(NEW / f"budget-{stage}.json").values())
+    result["stage_seconds"] = sum(read(source / f"budget-{stage}.json").values())
     result["observed_windows"] = int(report.profile_x_mask.any((1, 2)).sum())
     save_json(
         PRIVATE / f"{prefix}-per-shot.json",
@@ -264,4 +270,10 @@ def main(stage):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["A", "past"])
-    main(parser.parse_args().stage)
+    parser.add_argument(
+        "--peer",
+        action="store_true",
+        help="Use original past-stage timings, ledger and scores from the second H100",
+    )
+    args = parser.parse_args()
+    main(args.stage, peer=args.peer)

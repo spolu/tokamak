@@ -20,6 +20,20 @@ def test_reject_incomplete_runs(scores):
         scores.summary({"A": [{}] * 5, "B": [{}] * 5, "C": [{}] * 5, "D": [{}] * 4})
 
 
+@pytest.mark.parametrize(
+    ("ci", "d", "expected"),
+    [
+        ((-3, -1), [-2, -1, -1, 0, -1], "D"),
+        ((1, 2), [1, 2, 3, 1, -1], "C"),
+        ((0, 2), [1, 1, 1, 1, 1], "unresolved"),
+        ((-1, 1), [-1, -1, -1, -1, -1], "unresolved"),
+        ((1, 2), [2, 2, 2, -1, -1], "unresolved"),
+    ],
+)
+def test_primary_paired_rule(scores, ci, d, expected):
+    assert scores.primary({"ci95": ci, "delta_by_seed": d}) == expected
+
+
 def test_panel_only_scores_known_evictions(scores, tmp_path):
     class Sample:
         inputs = SimpleNamespace(profiles=torch.ones(2, 10, 120, 2), sensors=torch.ones(2, 10, 115))

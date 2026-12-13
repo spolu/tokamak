@@ -12,6 +12,7 @@ import m_profile as p
 import m_shard as shard
 import numpy as np
 import torch
+from m_objective import Masks
 from screen_scores import pulse
 
 from tokop.cli.budget import atomic_json
@@ -45,6 +46,12 @@ def verify_plan(final):
     if plan != shard.assignment(profiles, plan["review"]["used_seconds"], len(spec["nodes"]), 900):
         raise ValueError("Wrong admission")
     book = budget.ledger()
+    if (
+        fingerprint != "956e0e8bf83d826acee5260e4c30cda22fc3d01f72ba9fffc98f749e5b51095d"
+        or len(book["leases"]) != 5
+        or sum(r["phase"] == "profile" for r in book["leases"]) != 1
+    ):
+        raise ValueError("Unexpected allocation history")
     if budget.charged(book) > budget.TOTAL:
         raise ValueError("Aggregate limit")
     if final and (
@@ -98,6 +105,22 @@ def resume_check(path, meta, row, model):
         )
     ):
         raise ValueError("Restart state mismatch")
+    optimizer = state["optimizer"]
+    (group,) = optimizer["param_groups"]
+    if (
+        group["lr"] != 0.001
+        or set(optimizer["state"]) != set(group["params"])
+        or set(state["weights"]) != set(model.state_dict())
+        or set(state["best_weights"]) != set(model.state_dict())
+    ):
+        raise ValueError("Incomplete optimizer or weights")
+    for idx, param in zip(group["params"], model.parameters(), strict=True):
+        values = optimizer["state"][idx]
+        if values["step"].item() != 221 * len(curve) or any(
+            values[k].shape != param.shape or not torch.isfinite(values[k]).all()
+            for k in ("exp_avg", "exp_avg_sq")
+        ):
+            raise ValueError("Bad AdamW state")
     for k, v in model.state_dict().items():
         torch.testing.assert_close(v, state["best_weights"][k], rtol=0, atol=0)
         if not torch.isfinite(state["weights"][k]).all():
@@ -105,7 +128,8 @@ def resume_check(path, meta, row, model):
     return curve
 
 
-def panel_check(path, report):
+@torch.no_grad()
+def panel_check(path, report, model=None):
     aux = torch.load(path / "panel.pt", map_location="cpu", weights_only=True)
     identity = hashlib.sha256()
     n = len(report)
@@ -125,6 +149,20 @@ def panel_check(path, report):
         not torch.isfinite(aux[k]).all() for k in ("profiles", "sensors", "field_codes")
     ):
         raise ValueError("Invalid panel outputs")
+    if model is not None:
+        # CUDA's RNG differs from CPU's: replay the archived masks, never redraw them here.
+        sample = slice(0, 32)
+        x = report.inputs.take(sample)
+        masks = Masks(aux["profile_mask"][sample], aux["sensor_mask"][sample])
+        clean = model(*x)
+        corrupted = model(*x.apply(masks))
+        torch.testing.assert_close(clean.equilibrium, aux["field_codes"][sample], rtol=1e-4, atol=1e-4)
+        for key in ("profiles", "sensors"):
+            keep = getattr(masks, key) & getattr(x, key).isfinite()
+            pred = getattr(corrupted, key)[keep]
+            if not len(pred):
+                raise ValueError("Empty corruption replay")
+            torch.testing.assert_close(pred, aux[key][: len(pred)], rtol=1e-4, atol=1e-4)
     return identity.hexdigest()
 
 
@@ -154,7 +192,7 @@ def check_one(entry, audit, windows, data, cases, complete):
     row.update(
         curve=curve,
         fitted_mask_check=32,
-        panel_sha256=panel_check(path, data["report"]),
+        panel_sha256=panel_check(path, data["report"], model),
         elapsed=elapsed,
     )
     p.smoke.invariants(model, data["selection"].inputs.take(slice(0, 32)))
@@ -172,9 +210,18 @@ def check_one(entry, audit, windows, data, cases, complete):
     metrics = profile_scores(w, audit["stats"], audit["evaluator_std"], pred)
     if any(row[k] != v for k, v in metrics.items()):
         raise ValueError("Profile scores not reproduced")
-    row["complete"] = score(
-        w.take(complete), pred[complete], audit["stats"], evaluator_std=audit["evaluator_std"]
-    )
+    earlier = w.target_t[:, 0, 0] - w.t0 < -1e-8
+    if earlier.sum() != 3897 or len(earlier) != 12570:
+        raise ValueError("Unexpected cut alignment")
+    for label, subset in (
+        ("complete", complete),
+        ("before_cut", earlier),
+        ("at_or_after_cut", ~earlier),
+    ):
+        row[label] = score(
+            w.take(subset), pred[subset], audit["stats"], evaluator_std=audit["evaluator_std"]
+        )
+        row[label]["windows"] = int(subset.sum())
     row["pulses"] = {}
     start = len(pred)
     error = 0.0
@@ -239,34 +286,103 @@ def verify(seeds):
     return rows
 
 
+def primary(contrast):
+    low, high = contrast["ci95"]
+    d = np.asarray(contrast["delta_by_seed"])
+    if d.shape != (5,) or not np.isfinite(d).all() or not np.isfinite([low, high]).all() or high < low:
+        raise ValueError("Invalid matched contrast")
+    if high < 0 and (d < 0).sum() >= 4:
+        return "D"
+    if low > 0 and (d > 0).sum() >= 4:
+        return "C"
+    return "unresolved"
+
+
+def historical(rows):
+    # Same five seeds, same profile support. Not an architecture-only comparison.
+    ready = ref.read(ref.PRIVATE / "past.ready")
+    if any(digest(ref.PUBLIC / k) != v for k, v in ready.items()):
+        raise ValueError("Changed historical references")
+    archive = ref.read(ref.PUBLIC / "03-scores.json")
+    indices = [archive["seeds"].index(s) for s in range(17, 22)]
+    old = ref.read(ref.PRIVATE / "03-per-shot.json")
+    results = {}
+    for metric in ("report", "observed"):
+        maps = {name: [r[metric]["per_shot"] for r in group] for name, group in rows.items()}
+        for name in ("pastlocal", "pastfno12", "pastwide24"):
+            maps[name] = [old[name][i][metric] for i in indices]
+            expected = archive["models"][name][metric]["by_seed"]
+            np.testing.assert_allclose(
+                [np.mean(list(x.values())) for x in maps[name]],
+                [expected[i] for i in indices],
+                rtol=0,
+                atol=1e-12,
+            )
+        results[metric] = {
+            arm + "-" + base: ref.comparison((arm, base), maps)
+            for arm in rows
+            for base in ("pastlocal", "pastfno12", "pastwide24")
+        }
+    return results
+
+
 def summary(rows):
     n = len(rows["A"])
-    if n != 5 or any(len(group) != n for group in rows.values()):
+    if set(rows) != set("ABCD") or n != 5 or any(len(group) != n for group in rows.values()):
         raise ValueError("Five matched seeds required")
-    models = {
-        name: ref.summarize(group, None, [r["elapsed"] for r in group]) for name, group in rows.items()
-    }
-    paired = ref.compare(rows, PAIRS)
-    maps = {}
+    profiles = p.b.read(p.ROOT / "profile.json")
+    models = {}
     for name, group in rows.items():
-        complete = [r["complete"]["nrmse"] for r in group]
-        item = models[name]
-        item["complete"] = {
-            "shots": len(group[0]["complete"]["per_shot"]),
-            "by_seed": complete,
-            "mean": float(np.mean(complete)),
-            "sd": float(np.std(complete, ddof=1)),
+        if [(r["meta"]["name"], r["meta"]["seed"]) for r in group] != [
+            (name + "-P", s) for s in range(17, 22)
+        ]:
+            raise ValueError("Unmatched fit order")
+        profile = profiles[name + "-P"]
+        info = {
+            k: profile[k]
+            for k in (
+                "parameters",
+                "microbatch",
+                "median_s",
+                "p95_s",
+                "peak_allocated_bytes",
+                "validation_s",
+            )
         }
+        models[name] = ref.summarize(group, info, [r["elapsed"] for r in group])
+    paired = ref.compare(rows, PAIRS)
+    for metric in ("complete", "before_cut", "at_or_after_cut"):
+        maps = {}
+        for name, group in rows.items():
+            maps[name] = [r[metric]["per_shot"] for r in group]
+            values = [r[metric]["nrmse"] for r in group]
+            models[name][metric] = {
+                "shots": len(maps[name][0]),
+                "windows": group[0][metric]["windows"],
+                "by_seed": values,
+                "mean": float(np.mean(values)),
+                "sd": float(np.std(values, ddof=1)),
+            }
+        paired[metric] = {"-".join(pair): ref.comparison(pair, maps) for pair in PAIRS}
+    for name, group in rows.items():
+        item = models[name]
+        item["inference_and_panel_seconds"] = [r["inference_and_panel_seconds"] for r in group]
+        item["auxiliary_sha256"] = [r["auxiliary_sha256"] for r in group]
         item["max_event_replay_std"] = max(r["max_replay_std"] for r in group)
         item["isolated_peak_eV"] = [r["pulses"]["isolated"]["3sd"]["peak_mae_eV"] for r in group]
-        maps[name] = [r["complete"]["per_shot"] for r in group]
-    paired["complete"] = {"-".join(pair): ref.comparison(pair, maps) for pair in PAIRS}
+    book = budget.ledger()
     return {
         "seeds": list(range(17, 22)),
         "plan_sha256": digest(PLAN),
         "models": models,
         "paired": paired,
-        "aggregate_seconds": budget.charged(budget.ledger()),
+        "decision": primary(paired["report"]["D-C"]),
+        "historical": historical(rows),
+        "acquisition_seconds": book["acquisition"]["seconds"],
+        "allocation_seconds": [
+            {k: r[k] for k in ("node", "phase", "elapsed", "reserved")} for r in book["leases"]
+        ],
+        "aggregate_seconds": budget.charged(book),
     }
 
 

@@ -1,162 +1,186 @@
-# M · Maximal neural models for MAST
+# M · Physics-informed neural models for MAST
 
-**M-1 complete · 13 December 2026.** The first comparison was **M-1C versus M-1D**: with temporal attention fixed, does a Fourier operator or spatial attention better predict the plasma? Keep **A** (stacked history) and **B** (GRU) as baselines. Only B is recurrent, and only while reading observations. All four forecast ten leads in parallel. This supersedes the [earlier recurrent proposal](https://github.com/spolu/tokamak/blob/5e5b552/M_EXPERIMENTS.md).
+**Next question:** can a modestly larger Transformer use magnetic connectivity and conservation laws to improve 50 ms forecasts of electron temperature and density?
 
-M-1 tested the architecture comparison under past-only actuators. The replay ablation did not fit the budget. The [M-0 pilot](artifacts/m/M-0-pilot.md) and [full training gate](artifacts/m/M-0-full-audit.md) passed. Joint support reached 41,279 of 55,410 nonpilot training origins. M-0 is complete. [All eight probes passed](artifacts/m/M-1-profile-admission.md); the aggregate budget admits **20 P-only fits, all four arms, seeds 17–21, at most 30 epochs**. [All 20 fits verified](artifacts/m/M-1-final-results.md). Four dedicated H100s released, 8.446 aggregate hours charged including acquisition. PF remains deferred. The original matrix below describes the design, not an instruction to start 40 fits. [Original follow-ups](NEXT_EXPERIMENTS.md) are paused; both hosts released. Later M stages are proposals, not automatic launches.
-
-## M-1 · Decision
-
-**Unresolved.** D minus C was +0.00102 [+0.00028, +0.00178] NRMSE. Fourier (C) had lower mean error; spatial attention (D) won three seeds. Neither reached four wins. B (GRU + Fourier) had the lowest mean, 0.41176, down 7.16% from past-only Wide24 with different inputs, losses and forecast design. D had the lowest evicted Thomson errors. No model reliably closed a predicted boundary at every labeled origin: B reached 80.3%, C 73.1%, D 68.1%. Ridge still had the lowest gradient error. These results do not justify assuming usable geometry on every shot.
-
-[Full report](artifacts/m/M-1-final-results.md) · [Paired scores](artifacts/m/M-1-scores.json) · [Reconstruction](artifacts/m/M-1-reconstruction.json) · [Reproduction and accounting](artifacts/m/README.md). No M-2–M-4 training or test evaluation.
+Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **Design only.** No new allocation, training or test evaluation.
 
 ## Next focus: C2 and D2
 
-**Keep both spatial mixers.** C had lower mean profile and equilibrium field errors. D had lower hidden Thomson errors and fewer missed heating arrivals. The M-1 decision does not justify dropping either. Keep A and B as frozen references; B's 0.41176 is the best M-1 mean, not a capacity-matched control for the larger models.
+### Scale first
 
-| Proposed scale-only pair | Shared backbone | Spatial mixer | Stored parameters |
-|---|---|---|---:|
-| C2 | 6 blocks, width 192, causal attention (6 heads × 32), SwiGLU 256 | Fourier, 6 groups × 12 modes | 3,030,480 |
-| D2 | Same | Self-attention, 6 heads × 32 | 3,030,864 |
+| Component | D1 (M-1D) | D2.0 |
+|---|---:|---:|
+| Stored parameters | 843,312 | 3,030,864 |
+| Transformer blocks | 4 | 6 |
+| Width | 120 | 192 |
+| Attention heads × head dimension | 5 × 24 | 6 × 32 |
+| SwiGLU hidden width | 160 | 256 |
+| History / forecast frames | 10 / 10 | 10 / 10 |
 
-Counts use the [M-1 modules](scripts/m_model.py) with the proposed dimensions, unchanged input and output heads and no new physics parameters. Each spatial mixer has 4d² matrix weights per block before the common pointwise path. D2 has 384 extra Q/K normalization scales; C2 has 36,864 inactive imaginary DC weights. Recount each implementation and profile both before admission. Matching weights does not match cost.
+Keep pre-RMSNorm, Q/K normalization, separate temporal and radial RoPE, sigmoid mixer gates and bias-free projections. Each block mixes time causally at each radius, space at each time, then features pointwise. Predict all ten leads in parallel.
 
-### Paired physics experiments
+**C2.0** uses the same dimensions, except the spatial mixer uses six Fourier groups and 12 modes. With unchanged [M-1 heads](scripts/m_model.py), C2.0 has 3,030,480 stored parameters, including 36,864 inactive imaginary DC weights. D2.0 has 384 extra Q/K normalization scales. These counts exclude new physics modules. Recount and profile each variant; equal size does not mean equal cost.
 
-First compare **scale alone** against the corresponding M-1 models. Then add one intervention at a time to **both** branches. Compare each step with its predecessor, not just with M-1.
+### Target architecture
 
-| Step | Shared change to C2 and D2 | What to check |
+~~~text
+Thomson history + trailing magnetic measurements
+                      │
+              Observation encoder
+                      │
+              Causal blocks 1–2 ─────► Predicted equilibrium at each prefix
+                      │                  ψ, axis, signed span, closed boundary
+                      │                              │
+                      ▼                              ▼
+                Blocks 3–6 ◄──────────── Flux coordinate, branch, confidence
+                      │
+                      ├───────────────► Recover evicted measurements
+                      │
+                      ▼
+       Origin state + past-only actuator context
+                      │
+              Ten parallel lead queries
+                      │
+        ┌─────────────┴────────────────────┐
+        ▼                                  ▼
+  Particle and energy flows          Direct profile head
+  + sources and edge terms           (baseline / fallback)
+        │                                  │
+  Conservative shell update                │
+        └─────────────┬────────────────────┘
+                      ▼
+       Observation decoder → Tₑ, nₑ at 120 native radii
+~~~
+
+The diagram shows the full proposal. D2.0 and C2.0 retain the original direct decoder. Add each change separately so its effect can be measured.
+
+### Experiment order
+
+The suffix identifies the intervention, not the execution order. Each row builds on the previous paired row.
+
+| Stage | Shared change to D2 and C2 | Question |
 |---|---|---|
-| Scale only | Keep M-1 inputs, losses, direct decoder and past-only contract. | Does capacity alone improve forecasts? |
-| Magnetic geometry | Add axis stationarity and axis-referenced flux consistency to equilibrium supervision. Derive the poloidal field from predicted flux. | Field and gradient errors, axis distance, contour failures and boundary distance on common successes. |
-| Flux-surface context | From each model's causal prefix after block 2, estimate normalized flux along the chord. Give the last four blocks the same feature construction: predicted flux coordinate, branch and a gated summary of tokens on nearby surfaces. Retain the native radial path. | Do opposite-branch measurements help without forcing equal profiles? Use only predicted geometry to gate; bypass the added path on invalid predictions. |
-| Thermodynamic state | Decode positive electron density and thermal energy density on supported units. Derive temperature and pressure; distinguish latent state from noisy observations. | Native profile errors and positivity, with explicit fallback coverage. |
-| Conservative transport | Subject to geometry and unit checks, apply the M-3 shell decoder below to both. Keep global access when predicting shared face flows. | Exact manufactured balances, positive inventories, explicit source and edge terms, and all-window skill including fallback. |
-| Transport prior | Optionally split energy flow into a nonnegative-diffusivity conductive term and a signed learned residual. | Compare with unrestricted flows; do not identify the residual as measured nonlocal heat transport. |
+| D2.0 / C2.0 | Scale only; keep M-1 inputs, losses and decoder | Does capacity alone improve forecasts? |
+| D2.2 / C2.2 | Constrain the predicted magnetic geometry | Do field, axis and boundary estimates improve? |
+| D2.3 / C2.3 | Add predicted flux-surface context | Does magnetic connectivity help beyond radial distance? |
+| D2.1 / C2.1 | Decode a positive thermodynamic state | Does coupling temperature and density improve native forecasts? |
+| D2.4 / C2.4 | Replace direct changes with conservative shell updates where supported | Do balance constraints help across **all** windows, including fallback? |
+| D2.5 / C2.5 | Add a conductive component and a signed residual | Does a diffusion prior improve on unrestricted flows? |
 
-The basic geometry experiment does **not** give D alone a flux-distance attention bias. A D-specific bias or C-specific spectral remapping would be a separate ablation. Keep each historical prefix causal. True EFIT maps, label availability and convergence remain supervision only.
+Test the **D2-specific attention bias** separately against D2.3 with the same geometry features and no logit bias. Do not mix this change into the paired C2/D2 comparison.
 
-For each proposed pair, match seeds 17–21, window order, eviction panels, selection rule and epoch ceiling. Report D − C, each model's change from the prior step, and **(D − C) after − (D − C) before** on the same shots. A negative interaction means D benefited more relative to C. Use the M-1 paired-shot procedure and report seed spread, throughput, memory, heating and reconstruction separately. These comparisons are exploratory. This is a design, not a new allocation or permission to spend the unused M-1 budget.
+## Physical rules and how to encode them
 
-## M-1 · Four architectures, two information contracts
+### A. Thermodynamics — hard identities on the latent state
 
-| Arm | How each radius reads its history | How radii communicate | What it tests |
-|---|---|---|---|
-| **A** | Stack the ten ordered slots; feed-forward projection | Fourier | Is a fixed history enough? |
-| **B** | Shared forward GRU over the ten slots | Fourier | Is gated memory better than a fixed history? |
-| **C** | Causal temporal self-attention | Fourier | Does learned temporal weighting improve on A and B? |
-| **D** | Same causal temporal self-attention | Spatial self-attention | Does spatial attention improve on Fourier at fixed temporal architecture? |
+Predict electron density $n_e$ and electron thermal energy density $u_e$ jointly. Use scaled softplus outputs with small positive floors. On calibrated data, derive pressure and temperature rather than predicting four independent quantities:
 
-Run every row separately under both contracts from [Experiment 03](artifacts/followup/03-past-only.md):
+$$
+p_e = n_e k_B T_e = \frac{2}{3}u_e,
+\qquad T_e[\mathrm{eV}] = \frac{2u_e}{3e\,n_e}.
+$$
 
-- **P (primary):** only pre-cut values and availability of the four task actuators (current and line-density targets, beam power and gas injection), up to 20 samples per trace.
-- **PF (replay):** the same past plus the 200 recorded samples at or after the cut. For lead k expose only the first k 20-sample blocks, never later ones. This is conditional on the realized trace, not a proposed command.
+Here $T_e$ in the first identity is in kelvin; $e$ converts eV to joules in the second. Use SI density and energy density. Keep diagnostic noise and branch-specific residuals in the observation decoder. Do not clamp noisy labels or treat unverified density units as SI.
 
-No future profiles or magnetic observations in either contract. Supply actuators to the forecast head only, never the history or reconstruction heads. Historical measured plasma and coil currents are sensors, not the current target. P follows the archived cutoff for comparability; 3,897 of 12,570 first targets precede that cutoff, so P is not a real-time guarantee. Report these windows separately.
+### B. Conservation — hard accounting, learned flows
 
-**4 arms × 2 contracts × 5 seeds (17–21) = 40 fits.** PF − P isolates access to future records given the past. It does not isolate the value of the past itself. No-actuator and future-only contracts are deferred; 06 separately tests individual actuator groups. No GRU inside C or D, no recurrent forecast, and no separate hidden-state rollout.
+Where predicted geometry and units support it, divide the confined plasma into 64 shells in $\rho=\sqrt{\psi_N}$. Compute positive volumes $V_i$ by integrating $2\pi R\,dR\,dZ$. Initialize electron count $N_i=n_{e,i}V_i$ and thermal energy $U_i=u_{e,i}V_i$ from the estimated origin state.
+
+For each 5 ms interval predict outward particle and energy flow rates $\Gamma,Q$ at shell faces, and net source rates $S^N,S^E$ per shell:
+
+$$
+\begin{aligned}
+N_i^{t+1} &= N_i^t + \Delta t\,(\Gamma_{i-1/2}^t-\Gamma_{i+1/2}^t+S_i^{N,t}),\\
+U_i^{t+1} &= U_i^t + \Delta t\,(Q_{i-1/2}^t-Q_{i+1/2}^t+S_i^{E,t}).
+\end{aligned}
+$$
+
+- Predict each internal face **once**. Its two contributions cancel exactly in the global balance. Set axis flow to zero and model outer-boundary exchange explicitly.
+- Keep heating, fueling, exchange and losses distinct from internal redistribution. Limit outgoing transfers consistently on both sides of each face to preserve positive inventories; never repair a balance by clipping one shell after the update.
+- Recover $n_e=N/V$ and $u_e=U/V$, then decode to native observations. Start with fixed origin volumes as a **50 ms approximation**, not a law. Moving shells require consistent moving-boundary and work terms.
+
+**Local accounting does not require local transport.** The Transformer can use the entire plasma to predict each face flow. Unknown sources can mimic redistribution, so balance alone cannot identify physical heat flux. See the [energy audit](artifacts/next/05-energy-balance.md).
+
+### C. Magnetic geometry — exact field construction, soft equilibrium constraints
+
+Predict axis-referenced poloidal flux $\psi(R,Z)$ on the 65 × 65 grid, magnetic axis and signed axis-to-boundary span. Derive the axisymmetric poloidal field from one scalar:
+
+$$
+B_R=-\frac{1}{R}\partial_Z\psi,\qquad
+B_Z=\frac{1}{R}\partial_R\psi.
+$$
+
+This enforces zero poloidal divergence in the continuum. Use compatible discrete derivatives and test the discrete identity. It does not reconstruct the toroidal field.
+
+- Penalize nonzero flux and gradient at the predicted axis in the axis-referenced gauge. Encourage nested surfaces only in the supported confined region.
+- Extract the outermost closed contour at the predicted span enclosing the predicted axis. Count failures. Never use a true boundary to pick a contour.
+- D1 closed a contour on only **68.1%** of labeled origin–seed predictions. Use predicted geometry confidence, retain the native radial path, and fall back to the direct head on invalid geometry or unsupported units. Report coverage and fallback error. **True EFIT maps, convergence and label availability are supervision only**, never inputs, routing signals or selection criteria.
+
+A later soft check could use the Grad–Shafranov residual $\Delta^*\psi+\mu_0R^2p'(\psi)+F(\psi)F'(\psi)$, with $F=RB_\phi$. Do not enforce it with electron pressure substituted for total pressure, unknown current profiles or unverified static equilibrium.
+
+### D. Magnetic-surface-aware attention — a learnable spatial prior
+
+Points far apart on the Thomson chord can lie on the same magnetic surface:
+
+~~~text
+Inboard      A ─── B ─── axis ─── C ─── D      Outboard
+             └─────┼──────────────┼─────┘      A ↔ D
+                   └──────────────┘            B ↔ C
+~~~
+
+After block 2, use each causal prefix's predicted flux to compute $\psi_N=(\psi-\psi_{\rm axis})/(\psi_{\rm edge}-\psi_{\rm axis})$ along the chord. For both models, supply blocks 3–6 with $\rho$, the inboard/outboard branch and a gated summary of nearby flux surfaces. Bypass unsupported points. Share a shell state but allow distinct observation residuals: the audit found [19.6% pressure disagreement between branches](artifacts/next/05-energy-balance.md).
+
+For the D2-only ablation, add a bias to **spatial** attention logits before softmax:
+
+$$
+\ell_{ij}^{h}=\frac{q_i^h\cdot k_j^h}{\sqrt{d_h}}+b_h(R_i,R_j,\rho_i,\rho_j).
+$$
+
+| Heads | Bias | Purpose |
+|---|---|---|
+| 1–2 | $-\alpha_h(R_i-R_j)^2$ | Favor nearby physical positions |
+| 3–4 | $-\beta_h(\rho_i-\rho_j)^2$ | Connect nearby surfaces, including opposite branches |
+| 5–6 | Zero | Preserve unrestricted global attention |
+
+Learn nonnegative strengths instead of imposing hard masks. Turn off the flux bias when either coordinate is unreliable. Do not force equal profiles on opposite branches.
+
+### E. Transport regularity — a soft diffusion prior
+
+For the optional transport stage, split the electron heat flux density into conductive and learned components:
+
+$$
+q_e=-n_e\chi_e\nabla(k_BT_e)+q_{\rm learned},
+\qquad \chi_e=\operatorname{softplus}(f_\theta(x)).
+$$
+
+Integrate the normal component over the face to obtain a power, distinct from flux density. Allow signed residual energy transport and signed particle convection, including inward pinch. Regularize coefficients weakly across time and neighboring shells while preserving sharp gradients and transport barriers. Compare against unrestricted flows. A learned residual is **not** evidence of nonlocal transport.
+
+### F. Temporal evolution — one trajectory, no forecast feedback
+
+Keep attention causal in time, including the geometry and recovery heads. Missing diagnostics do not imply missing plasma: retain a latent state, validity masks and measurement ages. Predict ten interval rates in parallel, then accumulate their increments from one estimated initial state. No lead reads a future observation or a previous predicted profile. Test weak temporal regularization rather than forbidding fast transients.
+
+### Assumptions to avoid
+
+Do not require monotone radial temperature, strictly downhill heat flow, exclusively diffusive transport, identical inboard and outboard profiles, constant total electron energy, complete absorption of injected beam power or stationary equilibrium throughout the forecast.
+
+## Evaluation and release gates
+
+- **Inputs and training.** Keep ten Thomson frames (−45 to 0 ms), trailing 5 ms magnetic summaries, and only pre-cut actuator values and masks in the forecast head. Retain all windows. Keep the three M-1 objectives: $L=L_{\rm forecast}+0.25L_{\rm evicted}+0.25L_{\rm equilibrium}$. Freeze new penalties and fallback rules before scoring.
+- **Checks before fitting.** Verify prefix causality, invariance to hidden values and masks, EFIT isolation, finite all-missing behavior and restart parity. Before shell fitting, test manufactured balances, shared-face cancellation, source and boundary signs, positivity and geometry failures. Profile timing, peak memory and checkpoint I/O before any new admission. The unused M-1 budget is not authorization.
+- **Matched comparisons.** Use seeds 17–21, identical windows, batch order, eviction panels, optimizer, selection rule and epoch ceiling. Compare scale-only models with their own M-1 predecessors. At each paired stage report D − C, each change from the prior stage and **(D − C) after − (D − C) before**. A negative interaction favors D. Report parameters, training time, throughput, memory and failures.
+- **Forecasts.** Keep 5,641 training, 100 selection and 1,257 report shots. Select by clean profile NRMSE. Average seed errors within shot, then bootstrap paired whole shots 10,000 times. Report 95% intervals, seed SD and wins, lead and change errors, observed-origin and full-history subsets. Separate the 3,897 windows whose first target precedes the actuator cut; past-only does not guarantee real-time availability.
+- **Heating and reconstruction.** Keep the 72 sustained starts separate from two isolated pulses. Report peak errors, misses, false alarms and timing on at least ten common detections across all compared seeds. Score evicted readings, field and gradient error, axis and boundary distances, closure failures and fallback coverage separately. No official test evaluation.
+
+## M-1 · Decision
+
+[All 20 past-only fits verified](artifacts/m/M-1-final-results.md) · [Scores](artifacts/m/M-1-scores.json) · [Reconstruction](artifacts/m/M-1-reconstruction.json) · [Reproduction and accounting](artifacts/m/README.md). All four H100s released; 8.446 aggregate hours used. A and B remain frozen references. Replay was deferred. The 2,004 test shots remain sealed.
 
 ### Comparisons fixed before fitting
 
-| Priority | Candidate minus reference, lower is better | Interpretation |
-|---|---|---|
-| Primary | D − C under P | Spatial attention versus Fourier, without future traces |
-| Secondary | C − A, C − B, B − A under P | Attention, gated memory and fixed history with the same spatial operator |
-| Replay | Repeat those four contrasts under PF | Do conclusions depend on the input contract? |
-| Information | PF − P for each arm; (D − C) under PF minus (D − C) under P | Does access to future actuators change the spatial ranking? |
-| Historical | Each M arm versus Wide24 under the same contract; versus XL48 under PF | End-to-end improvement, **not** an isolated architecture effect |
-
-A 95% paired interval wholly below zero and D winning ≥4/5 seeds favors D; the symmetric result favors C. Otherwise call the comparison unresolved. Report cost and throughput even if scores tie. No best-seed selection. Secondary intervals are exploratory. This is not a full factorial of all temporal and spatial mixers: only C versus D isolates the spatial choice.
-
-## What to beat
-
-Mean validation NRMSE ↓, **seeds 17–21 only**, 1,257 report shots and 12,570 windows. These are averages of the archived individual fits, not the ten-seed means in the paper. These are pre-M-1 references.
-
-| Frozen model | Parameters | Past-only | Replay |
-|---|---:|---:|---:|
-| Local | 103,058 | 0.45957 | 0.44462 |
-| FNO12 | 106,386 | 0.44820 | 0.43446 |
-| Wide24 | 808,210 | **0.44352** | **0.42973** |
-| XL48 | 25,441,810 | not run | **0.42654** |
-
-[Past-only results](artifacts/followup/03-past-only.md) · [Original campaign](report/mast-forecasting.pdf). XL48's ten-seed replay mean was 0.42617. Beating the five-seed XL48 score with a smaller model would be interesting, but extra history, magnetic sensors and supervision all change the problem. The architecture comparison below uses an **equal-information** control. No comparison of past-only M against replay XL48 will be called a matched win.
-
-[75 more lines in file. Use offset=17 to continue.]
-
-## Shared model and training task
-
-### Observations and reconstruction targets
-
-- Use ten released Thomson frames at −45,…,0 ms relative to the archived input profile. Retain all 120 native radii, both signals, masks, age of each last retained measurement and coordinate. Left-pad unavailable slots. Never discard an origin. Only 8,646 report windows have both signals somewhere in every frame; 10,177 have an observed origin. [History audit](artifacts/next/07-history.json).
-- For each frame, take trailing 5 ms summaries of flux loops, three poloidal probe groups, saddle voltages, coil currents, solenoid current and measured plasma current. Take one causal mean per sensor and its validity mask. No interpolation from later samples. Use the [pinned TokaMark 1-3 fields](https://github.com/UKAEA-IBM-STFC-Fusion-FMs/tokamark/blob/807b6be7733d3a1653bfb76a3b592f7c8372ab15/src/tokamark/tasks_configs/group_1_reconstruction/task_1-3.yaml) but retain task 3-1 membership. Missing sensors stay masked; never substitute later values.
-- At each historical prefix reconstruct the axis-referenced poloidal flux field ψ(R,Z), magnetic axis and signed axis-to-boundary flux span. Compare the planned 16×16 cosine expansion to a 256-vector basis learned only from the first 20 training shots. Keep the 65×65 grid. Derive the last closed flux surface (LCFS) as a closed contour enclosing the axis. In the Wb/rad convention, derive B_R = −(∂ψ/∂Z)/R and B_Z = (∂ψ/∂R)/R from the same scalar. This constrains poloidal-field divergence; it is not full magnetic-field reconstruction.
-- **EFIT is supervision only.** True maps, convergence, label availability and geometry never enter features, routing or example selection. Apply magnetic losses only where valid. The [09 audit](artifacts/next/09-flux-coordinates.md) established projection feasibility, not timely delivery of EFIT. Reconstructing the present from measured diagnostics avoids assuming such delivery.
-
-### The same direct forecast head
-
-Lift observations to **[10 times × 120 positions × 120 features]**. Interpolate values and masks to the uniform radial grid without using withheld values. Broadcast an encoding of the magnetic summaries, add time embeddings, then apply four residual blocks. Each block contains a temporal mixer at each position, a spatial mixer at each time, and a pointwise feed-forward layer. Use pre-RMSNorm, bias-free projections, two-branch SwiGLU (160 hidden units), per-head query/key RMS normalization before RoPE, and PyTorch scaled dot-product attention. Apply rotary phases separately in 5 ms time steps and uniform radial cells, not on a flattened spacetime index. Use sigmoid output gates (five gates per token from the normalized input) on **all** temporal and spatial mixer branches, including the baselines. This is a headwise adaptation, not a copy of the full elementwise Qwen3.5 gate. Keep the pointwise spatial path outside the gate. No learned gate can expose later observations. No grouped-query cache, MoE or recurrent linear attention: our sequences are 10 and 120 tokens, not long language contexts.
-
-Design references, pinned implementations: [Qwen3.5 full attention and gated MLP](https://github.com/huggingface/transformers/blob/70d0fc7446415764ff5161cdc45bfe3d8a7995a2/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L845-L909) and [OLMo 3 normalization and attention](https://github.com/huggingface/transformers/blob/70d0fc7446415764ff5161cdc45bfe3d8a7995a2/src/transformers/models/olmo3/modeling_olmo3.py#L158-L234). These choices are hypotheses at MAST scale, not evidence from a plasma benchmark.
-
-The final history slice feeds ten **parallel** lead queries. Each combines the local representation, a learned lead embedding, an encoding of the pre-cut actuator block and the mean of encoded admitted replay blocks through that lead (zero for P). A shared pointwise head predicts changes from the last retained measurement, falling back to training means where absent. Decode to native channels. No forecast reads an earlier prediction or its target. A separate prefix readout reconstructs the evicted profiles; pool over radius to reconstruct magnetic sensors and equilibrium.
-
-### Capacity match
-
-Aim within 5% of Wide24's 808,210 stored parameters. [Implemented models](scripts/m_model.py) · [CPU checks](tests/test_m_model.py). The shared pointwise path sits outside the gate. Five sigmoid gates modulate attention heads before output projection; other branches gate five equal feature groups.
-
-| Component | Proposed implementation at width d = 120 | Matrix weights per block |
-|---|---|---:|
-| Temporal A | Right-mask later slots for each prefix; flatten 10d → 44 → d | 58,080 |
-| Temporal B | GRU input 120, hidden 80, projected to 120; reset each window | 57,600 |
-| Temporal C/D | Five attention heads × 24 features; causal mask | 57,600 |
-| Spatial A/B/C | Six channel groups, 12 complex Fourier modes, eight reflected cells per end; dense pointwise path | 72,000 |
-| Spatial D | Five-head attention over the 120 positions plus the same dense pointwise path | 72,000 |
-| Shared feed-forward | Two d → 160 projections, SiLU product, 160 → d | 57,600 |
-
-Grouping makes the spectral weights 2 × 12 × d²/6 = 4d², matching attention's query, key, value and output projections without narrowing D. The grouped operator is not identical to the archived dense FNO. Imaginary DC contributes 9,600 inactive parameters across four spectral blocks. Report that difference. Both space mixers see radial position; D has no periodic wrap. Masking must give finite outputs even for entirely missing frames.
-
-With bias-free matrices, 13 RMSNorm scales, shared gate design, Q/K scales for attention, 10 time embeddings, 7 profile features, 115 sensor means and masks, 2 profile outputs, 115 sensor outputs and 259 equilibrium outputs, the verified stored counts are **844,848 (A), 842,928 (B), 843,120 (C), 843,312 (D)**. This budgets a shared 160→16 actuator encoder, eight-dimensional lead embeddings and a 160→64→2 forecast head. The shared weights match across A–D for a given seed; the temporal weights match between C and D and the spectral weights match across A–C. In the spectral arms the inactive imaginary DC weights have exactly zero gradients. P also masks the 16 replay-context features; its first head layer has 1,024 zero-input weights in every arm. CPU tests check causal isolation of profile, sensor and field reconstructions, no future actuator use in P, no later replay blocks in earlier PF leads, finite all-missing behavior and full backward gradients.
-
-### Two objectives for every arm
-
-1. **Forecast:** predict ten pairs of native Tₑ and nₑ profiles at 5, 10,…,50 ms. Average training-standardized masked squared errors equally across variables and leads.
-2. **Reconstruct:** recover withheld historical measurements and the contemporaneous magnetic equilibrium. Each prefix can use only its retained present and past. A masks later stack slots, B runs forward, and C/D use causal attention.
-
-Start with **L = L_forecast + 0.25 L_evicted + 0.25 L_equilibrium**. Normalize each term on its own observed support. Equalize temperature, density and magnetic sensor families in the evicted loss. For equilibrium use 50% flux-map error, 25% spatial-gradient error and 25% axis/span/boundary error, standardized with training statistics. Use true LCFS landmarks only inside the loss. Missing labels omit the corresponding term, not the example. Choose checkpoints by clean profile NRMSE.
-
-**Random eviction:** leave half the training windows clean. In the other half, draw uniformly among (i) hiding 25% of observed points, pairing Thomson signals, (ii) removing a 12–24-channel band or a magnetic sensor family, and (iii) hiding an entire history frame, including possible loss of the newest. Hide values and availability *before* imputation, age features, interpolation, pooling and skip connections. Never treat naturally missing values as known. Redraw deterministically by seed, epoch and window, sharing masks across arms. Evaluate clean forecasts and an independent frozen corruption panel. Do not mask forecast labels.
-
-## M-0 gate fixed before the 80-shot audit
-
-[Plan](configs/m1.yaml). Use the first 20 training shots in manifest order for development, the next 80 for an engineering audit, without replacement. The 16×16 cosine approximation lost about 32% of gradient norm in relative L2 on the development frames despite only 2.3% median field error. Freeze a rank-256 uncentered SVD basis on **development only**, compare both on the next 80, and require a median within-shot relative error (then median across shots) ≤5% for field and ≤10% for gradients with physical grid spacing. These are projection floors, not predictive accuracy.
-
-On the archived ten origins per shot require ≥40% of origins and ≥70% of shots with at least one jointly usable origin: valid Experiment 05 flux map including the six landmarks, plus ≥80 of the canonical 115 sensor means. Require ≥50% finite nominal samples per sensor in each trailing (t−5 ms,t] bin, using nanosecond ticks. Align by channel names, not array index. Preserve all forecast windows even when auxiliary labels are absent. Repeat the support and representation gates on the remaining training shots before validating. No use of official test stores.
-
-## Validation and release gates
-
-1. **M-0, input audit.** The pinned availability catalogue flags all eight input fields plus ψ on 5,342/5,641 training and 1,286/1,357 validation shots. Flags are not usable-window counts. First inspect training-only samples for sensor identity, units, cadence, finite values, flux sign, axis and boundary validity. Quantify the finite-basis reconstruction floor. Freeze preprocessing before validation. Acquire only required signals. Audit absence by campaign and report joint support. If magnetic reconstruction is infeasible, report the failure before changing the comparison.
-2. **Leakage and parity.** Reproduce the archived partition, persistence and reference scores. Alter withheld values and masks, future diagnostics, all EFIT targets and forbidden actuators; permitted forecasts must stay unchanged. Perturb later history and verify earlier reconstructions are invariant. Under PF, change later actuator blocks and verify earlier leads are unchanged. Test all-missing inputs, gradients, direct output layout and checkpoint restart.
-3. **Hardware.** Use up to four dedicated M nodes, not the original two. First profile all eight configurations on one H100: five warmups, 100 synchronized updates, validation, initialized checkpoint write/read and peak memory. Require effective batch 256; if necessary verify gradient accumulation before admission. Preserve 2 h/fit and **12 aggregate runner hours for M-1 across nodes**, including setup and profiling, not 12 hours per node. If 40 fits exceed the limit, first consider the complete 20-fit P comparison and record the revised plan before training. Do not trim by scores. Shard unique arm–contract–seed keys, rotate assignments across hosts, reserve budgets centrally, verify all artifacts and release idle nodes.
-4. **Matched optimization.** Keep 5,641 training shots, 100 selection shots and 1,257 report shots, ten windows each. Fit transforms on training observations only. AdamW, learning rate 0.001, gradient norm cap 1, float32, up to 50 epochs, patience eight. Share window order and masks. Record actual updates, elapsed time, memory, latency and failures. The 2,004 temporal test shots stay sealed.
-5. **Scoring.** Use benchmark NRMSE with pinned evaluator scales. Average seed-specific errors within shot, then perform 10,000 paired whole-shot resamples. Report 95% intervals, seed SD, wins, sample counts, observed-origin and full-history sensitivities, lead errors and jointly observed changes. Score the same 72 sustained starts for peak MAE, misses, false alarms and joint arrival timing (≥10 common detections across all compared seeds). Keep isolated events separate.
-6. **Reconstruction.** Compare against last-observed and spatial interpolation for evicted samples; training-mean and regularized linear sensor-to-field estimates for magnetics. Report flux and gradient errors, axis and LCFS distances in cm and closed-contour success rate. Count failed contours explicitly. Improved agreement with EFIT is not independent validation of physical truth.
+M-1 required a paired 95% interval excluding zero and at least four of five seed wins in the same direction. D − C was +0.00102 [+0.00028, +0.00178] NRMSE. C had lower mean error; D won three seeds. **Unresolved, not equivalent.** B (GRU + Fourier) had the lowest mean, 0.41176. D had the lowest hidden Thomson errors and fewer missed heating arrivals than C.
 
 ### Auxiliary evaluation details (fixed before reconstruction scoring)
 
-- Score all finite evicted readings across the ten prefixes, using saved epoch-zero masks matched across arms within seed. For each family, compute RMSE on training-standardized errors within shot, then average over shots with support. Report each panel's sample counts. Last-retained uses earlier values of the same channel, else the training mean. For Thomson only, interpolate linearly over retained radii in that frame with nearest endpoint extension and last-retained fallback on empty frames. Magnetic sensor index is not a spatial coordinate.
-- Score clean equilibrium outputs at every **labeled origin** (9,438 report windows), without imposing extra sensor eligibility. For the two references use the 42,002 labeled training origins. Predict 256 physical basis coefficients plus axis and signed span by their mean or ridge regression on standardized current-bin readings and masks. Minimize mean squared residual plus 0.0001 times squared slopes, with an unpenalized intercept. No validation tuning. Full historical inputs are available to the neural models, not the references.
-- Use relative L2 errors on the full map and physical-spacing gradient, and Euclidean axis error. Select the outermost closed contour at predicted signed span enclosing the predicted axis, never using target geometry for extraction. Report symmetric mean nearest-segment distance between predicted and target boundary polygons in cm, plus failures separately. Compare distances only on common successes. Take medians within discharge, average seed statistics within discharge, then take the median over discharges. These diagnostics are descriptive, not selection criteria.
+Use the [frozen scoring definitions](https://github.com/spolu/tokamak/blob/2c2ca71/M_EXPERIMENTS.md#auxiliary-evaluation-details-fixed-before-reconstruction-scoring). Score only deliberately hidden finite readings against last-retained and interpolation references. Compare clean magnetic outputs against training-mean and ridge references on all labeled origins. Report boundary distances only on common successes, alongside failures.
 
-### Timing-only admission rule (before any M-1 GPU probe)
-
-Charge the controller's actual elapsed time for every dedicated allocation, including acquisition, setup, profiling and teardown. Do not double-count the nested worker ledgers. Reserve future allocations centrally before requesting GPUs. Budget at least 600 s per planned training node outside fit projections for provisioning, data transfer, preflight and release, and retain any additional launch margin when assigning shards. Reject a plan that cannot be scheduled inside the remaining 43,200 s or that projects more than 7,200 s for any fit.
-
-The [probe](scripts/m_profile.py) discards all disposable models. For each configuration, measure 5 warmups and 100 timed, synchronized AdamW updates at batch 256. On out-of-memory only, restart the probe with microbatches 128, 64, 32, then 16, retaining the effective loss denominators. Record p95 time, one selection pass, the epoch mask/permutation cost, optimizer checkpoint write and read, exact post-reload prediction agreement and peak allocation. Project each epoch as 1.15 × (221 × p95 + selection + sampling + max(1 s, twice checkpoint write)). Add 60 s, read time and two report-sized inference passes per fit. Do not rank probe scores.
-
-[Admission order](scripts/m_budget.py): 40 fits × 50 epochs, then 20 P-only fits × 50. If even the complete 20-fit P comparison would exceed the caps, use the largest feasible common P-only epoch ceiling in **40, 30, 20, 15, 10, 5**, with unchanged patience and all five seeds per arm. Otherwise stop. Any reduced ceiling is a budget-limited screen, not a 50-epoch comparison. Freeze and report the decision before fitting. Do not add fits selected from observed results.
-
-## Conditional studies, separate from the completed M-1 fits
-
-- **M-2 · Which supervision helped?** Under P, run the same ablation within C and within D at original size. Compare forecast only, forecast with eviction only, plus evicted-value reconstruction, then plus equilibrium supervision (reuse M-1C and M-1D). This separates augmentation from learning to reconstruct. M-1 alone cannot attribute a gain to either loss.
-- **M-3 · Conservative shell decoder.** Only after useful magnetic reconstruction. Compare to the direct head using the same inputs. Map the model's origin flux to 64 cells in square-root normalized flux, freeze geometry over 50 ms, share the shell state across branches but keep branch-specific observation residuals ([19.6% pressure disagreement](artifacts/next/05-energy-balance.md)). Compute positive volumes with 2πR dR dZ. Predict all interval rates in parallel and cumulatively sum shared face differences plus explicit sources for count N and electron energy E. Impose zero axis flux, open edge, conservative positivity and exact internal cancellation. Recover nₑ=N/V and Tₑ=2E/(3eN). Never equate injected beam power to absorbed heat. Use direct fallback outside supported geometry or units, reporting coverage. Check manufactured balances before real data. Effective rates are not identified physical transport.
-- **M-4 · Scaling.** Beyond the proposed C2/D2 pair, a wider sweep could compare both families with fixed objectives at **0.106, 0.32, 0.81, 3.2, 12.8 and 25.44 million** parameters. Count actual weights, reuse the matched M-1 point, and plot error versus both size and H100 time. Use PF for the XL48 replay comparison. There is no archived past-only XL48. Each size remains subject to resource admission; do not assume a 25M attention model costs the same as XL48.
+[Original M-1 protocol](https://github.com/spolu/tokamak/blob/2c2ca71/M_EXPERIMENTS.md) · [M-0 audit](artifacts/m/M-0-full-audit.md) · [Experiment register](NEXT_EXPERIMENTS.md) · [Paper](report/mast-forecasting.pdf)

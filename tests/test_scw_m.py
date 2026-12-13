@@ -84,6 +84,76 @@ def test_private_transfer_hashes_checked_before_gate(ctrl, monkeypatch):
         stage.wait_for_import(seed)
 
 
+def test_tune_backoff_and_plateau(ctrl):
+    tune = ctrl.stage.tune
+    assert tune(16, 120, None, {}, 64) == (32, 64)
+    assert tune(32, 220, 120, {}, 64) == (64, 64)
+    assert tune(64, 225, 220, {}, 64) == (32, 32)
+    assert tune(32, 240, 120, {"429": 1}, 64) == (16, 16)
+    assert tune(8, 60, None, {"network": 1}, 8) == (8, 8)
+
+
+def test_resume_and_recovered_retries(ctrl, monkeypatch):
+    stage = ctrl.stage
+    monkeypatch.setattr(stage.m, "CACHE", ctrl.LOCAL)
+    (ctrl.LOCAL / "1.zip").touch()
+    (ctrl.LOCAL / "2.tmp").touch()
+    seen = []
+
+    def fetch(sid, limit):
+        seen.append(sid)
+        if sid == 3:
+            policy = stage.source._local.session.get_adapter("https://").max_retries
+            assert policy.total == 3
+            assert policy.increment("GET", "https://example.org/", error=OSError()).total == 2
+
+    monkeypatch.setattr(stage.m, "fetch", fetch)
+    assert stage.prefetch(range(1, 202), {"sizes": {}}) == 8
+    assert sorted(seen) == list(range(2, 202))
+
+
+def test_count_recovered_throttling_without_changing_http_policy(ctrl):
+    from concurrent.futures import ThreadPoolExecutor
+    from queue import SimpleQueue
+
+    from urllib3.response import HTTPResponse
+
+    stage = ctrl.stage
+    events = SimpleQueue()
+
+    def simulate():
+        stage.observe_retries(events)
+        with stage.source._local.session as session:
+            retry = session.get_adapter("https://").max_retries
+            response = HTTPResponse(status=429, headers={"Retry-After": "30"})
+            retry = retry.increment("GET", "https://example.org/", response=response)
+            assert retry.get_retry_after(response) == 30
+            assert retry.total == 2 and retry.respect_retry_after_header
+            retry.increment("GET", "https://example.org/", response=HTTPResponse(status=503))
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(simulate).result()
+    assert [events.get_nowait(), events.get_nowait()] == ["429", "503"]
+
+
+def test_failed_training_gate_blocks_validation_prefetch(ctrl, monkeypatch):
+    stage = ctrl.stage
+    monkeypatch.setattr(stage.m, "PRIVATE", ctrl.LOCAL)
+    monkeypatch.setattr(stage.m, "PUBLIC", ctrl.LOCAL)
+    monkeypatch.setattr(stage, "ROOT", ctrl.LOCAL)
+    monkeypatch.setattr(stage, "upstream", lambda fetch: None)
+    monkeypatch.setattr(stage.m, "manifest", lambda: {"train": [1], "val": [2]})
+    monkeypatch.setattr(stage, "validate_seed", lambda seed, manifest: manifest["train"])
+    monkeypatch.setattr(stage, "wait_for_import", lambda seed: None)
+    fetched = []
+    monkeypatch.setattr(stage, "prefetch", lambda ids, seed, **kw: fetched.extend(ids))
+    for name in ("seed", "sources-train", "M-0-audit", "M-0-training"):
+        put(ctrl.LOCAL / f"{name}.json", {"passed": name == "M-0-audit"})
+    with pytest.raises(ValueError, match="before opening validation"):
+        stage.run()
+    assert fetched == [1]
+
+
 def test_budget_held_across_restarts(ctrl):
     held = ctrl.reserve()
     assert held[0]["reserved"] == 7200

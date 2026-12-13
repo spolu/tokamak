@@ -3,15 +3,21 @@
 import json
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
+from queue import SimpleQueue
 
 import m_data as m
 import m_payload
 import m_zero
+import requests
 from filelock import FileLock
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from tokop.cli.budget import atomic_json
+from tokop.data import source
 from tokop.data.source import digest, upstream
 
 ROOT = m.PRIVATE / "acquisition"
@@ -42,39 +48,94 @@ def validate_seed(seed, manifest):
     return [sid for sid in manifest["train"] if str(sid) not in seed["hashes"]]
 
 
-def prefetch(todo, seed):
+def observe_retries(events):
+    # Same per-thread session and backoff as source.read_remote. Include recovered HTTP failures.
+    class CountedRetry(Retry):
+        def increment(self, method=None, url=None, response=None, *args, **kwargs):
+            events.put(str(response.status) if response is not None else "network")
+            return super().increment(method, url, response, *args, **kwargs)
+
+    session = requests.Session()
+    policy = CountedRetry(total=3, backoff_factor=0.5, status_forcelist=(429, 500, 502, 503, 504))
+    session.mount("https://", HTTPAdapter(max_retries=policy))
+    source._local.session = session
+
+
+def tune(workers, rate, previous, retries, ceiling):
+    if retries:
+        workers = max(8, workers // 2)
+        return workers, workers
+    if previous and rate < 1.15 * previous:
+        # Keep the cheaper setting if doubling concurrency brought little benefit.
+        workers = max(8, workers // 2)
+        return workers, workers
+    return min(ceiling, 2 * workers), ceiling
+
+
+def prefetch(todo, seed, *, stage="train", ceiling=64):
     limit = m.Limit()
     already = {p.stem for p in m.CACHE.glob("*.zip")}
     limit.reserve(sum(n for k, n in seed["sizes"].items() if k not in already))
-    log(
-        "Direct training acquisition", len(todo), "to check;", len(seed["hashes"]), "imported separately"
-    )
-    successful = failures = 0
+    missing = [sid for sid in todo if str(sid) not in already]
+    log(stage, "to download", len(missing), "already cached", len(todo) - len(missing))
+    if not missing:
+        return ceiling
+    workers = min(16, ceiling)
+    events = SimpleQueue()
+    previous = None
+    finished = failures = sample = 0
     start = time.monotonic()
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        jobs = {pool.submit(m.fetch, sid, limit): sid for sid in todo}
-        for job in as_completed(jobs):
-            try:
-                job.result()
-                successful += 1
-            except OSError as exc:
-                log("Transient failure", jobs[job], str(exc)[:160])
-                failures += 1
-                if failures >= 8:
-                    for pending in jobs:
-                        pending.cancel()
-                    raise
-            if successful in (1, 10) or (successful + failures) % 50 == 0:
+    with ThreadPoolExecutor(
+        max_workers=ceiling, initializer=observe_retries, initargs=(events,)
+    ) as pool:
+        pending = {}
+        while finished < len(missing):
+            while len(pending) < workers and finished + len(pending) < len(missing):
+                sid = missing[finished + len(pending)]
+                pending[pool.submit(m.fetch, sid, limit)] = sid
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            retries = Counter()
+            while not events.empty():
+                retries[events.get()] += 1
+            for job in done:
+                sid = pending.pop(job)
+                try:
+                    job.result()
+                except OSError as exc:
+                    log("Transient failure", sid, str(exc)[:160])
+                    failures += 1
+                    retries["failed"] += 1
+                    if failures >= 8:
+                        raise
+            finished += len(done)
+            sample += len(done)
+            if sample >= workers * 8 or retries or finished == len(missing):
+                elapsed = time.monotonic() - start
+                rate = 60 * sample / elapsed
                 log(
-                    "Training cache",
-                    successful,
-                    "retries pending",
+                    stage,
+                    finished,
+                    "of",
+                    len(missing),
+                    "workers",
+                    workers,
+                    "shots/min",
+                    round(rate, 1),
+                    "HTTP retries",
+                    dict(retries),
+                    "failed",
                     failures,
-                    "elapsed",
-                    round(time.monotonic() - start, 1),
-                    "s",
                 )
-    return failures
+                if finished == len(missing):
+                    break
+                new, ceiling = tune(workers, rate, previous, retries, ceiling)
+                previous = rate if new > workers else None
+                if workers != new:
+                    log("Adjusting concurrency", workers, "->", new)
+                workers = new
+                start = time.monotonic()
+                sample = 0
+    return workers
 
 
 def wait_for_import(seed):
@@ -130,7 +191,7 @@ def run():
     manifest = m.manifest()
     todo = validate_seed(seed, manifest)
     with FileLock(m.PRIVATE / "fetch.lock", timeout=0):
-        prefetch(todo, seed)
+        workers = prefetch(todo, seed)
         wait_for_import(seed)
         if not (m.PRIVATE / "sources-train.json").exists():
             m.run("train")
@@ -141,6 +202,7 @@ def run():
     log("Training support passed. Starting validation acquisition.")
     with FileLock(m.PRIVATE / "fetch.lock", timeout=0):
         if not (m.PRIVATE / "sources-validation.json").exists():
+            prefetch(m.members(manifest, "validation"), seed, stage="validation", ceiling=workers)
             m.run("validation")
     log("Building payloads")
     with FileLock(m.PRIVATE / "payload.lock", timeout=0):

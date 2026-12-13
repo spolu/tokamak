@@ -33,6 +33,8 @@ tail -f artifacts/runs/m/training/launch-*/m*/monitor.log
 
 [First matched seed](M-1-first-round.md) · interim only. The [independent scorer](../../scripts/m_scores.py) checks all five files, restores the selected model, verifies the seed-specific panels and replays all 74 event forecasts on CPU. It needs the local history and benchmark archives plus hash-checked copies of the compact validation payloads and training transform, not the new raw data. Run with `--check-seed 17` for one complete seed or without flags only after all four shards close. The final seed-averaged analysis uses whole shots for uncertainty.
 
+For magnetic references, [m_linear.py](../../scripts/m_linear.py) reads only the training payload and its verified transforms. On the data host, redirect its binary stdout to private storage (`payload/train/linear-moments.npz` under the M run root). Verify stderr's SHA-256 before loading. We recovered just 907,038 bytes of sufficient statistics from 42,002 labeled origins using one low-priority CPU thread, no extra allocation. Digest: `33e71a6c21e7398f8ef982aec3c8ac75a1bb33fbcb42a194cc0146ad7182c610`. The 5,641-shot magnetic archive stays on the data host. See [evaluation rules](../../M_EXPERIMENTS.md#auxiliary-evaluation-details-fixed-before-reconstruction-scoring).
+
 [Training and evaluation](../../scripts/m_fit.py) use separate clean forecasts, clean field codes and a fixed evicted-observation panel. Hashes cover the best and latest checkpoints, curve, forecasts and panel. Selection scores in the logs are not evaluation results. Never launch another controller for a sealed plan.
 
 ## Acquisition on Scaleway

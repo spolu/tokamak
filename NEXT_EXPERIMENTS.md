@@ -9,10 +9,10 @@
 | 3 | Does the gain survive removing future actuators? | **Complete.** [Ten-seed report](artifacts/followup/03-past-only.md). FNO12 beat Local by 2.62% without future traces; peak MAE rose from 74.3 to 166.6 eV. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
-| 6 | Which actuator information matters? | **Ready for profiling.** [Five masks](artifacts/next/06-inputs.json), 30 verified endpoint fits and 45 new fits subject to the budget gate on #2. |
+| 6 | Which actuator information matters? | **Running.** [Input checks](artifacts/next/06-inputs.json) passed; 30 verified endpoints reused. H100 #2 admitted 45 fits after profiling (6.47 h projected). |
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
-| 9 | Does coordinate choice change the comparison? | **Feasibility gate passed.** 80/80 internally consistent maps; 19.6% pressure disagreement on overlapping branches. Check latency, support and projection before fitting. |
+| 9 | Does coordinate choice change the comparison? | **Projection audit.** 80/80 internally consistent maps in 05; 19.6% pressure disagreement on overlapping branches. No fit without an availability contract. |
 | 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 
@@ -110,6 +110,10 @@ Match the small Fourier model against a cosine basis, learned low-rank mixing, f
 ## 9. Magnetic flux coordinates
 
 Audit equilibrium coverage and the diagnostic plane first. Use only equilibrium information available by the cut. Handle the two branches explicitly; a Thomson channel is not a flux shell. Check round-trip projection error, masking and sensitivity to equilibrium age. Retrain local and Fourier models on exactly the same shots and windows in both coordinate systems, always scoring native channels. If geometry fails validation, report the failure rather than substituting a channel index. Estimate the paired difference between architecture contrasts in the two representations.
+
+**Projection gate, before the 80-shot analysis.** Reuse the 20 development and 80 audit shots from 05 and the same ten sampled training origins per shot. No validation or forecast labels. Compare a geometry snapshot one 5 ms frame before the input profile with snapshots at the profile and 10 ms earlier. These are timestamp lags, not verified delivery latencies. Split the diagnostic chord at its sampled flux minimum. Keep inboard and outboard values and masks separate; never average them. Reject disconnected chords, negative normalized flux below −0.02, folded or duplicate coordinates, and branches with fewer than 12 measured samples per variable. Clip small negative flux to zero before testing monotonicity. Resample each branch to 60 nodes in R or square-root normalized flux and back, applying the same masked linear interpolation rule. Score both reconstructions on common observed native channels, scaled by the training standard deviations. Average the two variable RMSEs per origin, take medians within each discharge, then summarize across discharges. Measure paired projection discrepancy as the absolute difference in the two errors per origin.
+
+Require ≥50 audit shots and ≥50% of all 800 windows usable at the primary lag. Require median shot-level channel retention ≥85% of measured inputs, median normalized round-trip error ≤0.05 for each grid, and 90th percentile absolute paired discrepancy ≤0.02. Report one- and two-frame lag sensitivity and all exclusions. These engineering tolerances screen for substantial projection distortion; they cannot establish physical accuracy or prove that a smaller forecast difference is meaningful. A passed projection gate alone cannot establish what equilibrium was available when the forecast was made. Without as-of evidence, stop before training and document the distinction.
 
 ## 10. Regime generalization
 

@@ -58,7 +58,7 @@
 \pdfbookmark[1]{Abstract}{abstract}
 {\centering\bfseries\fontsize{11.3}{13}\selectfont Abstract\par}\vspace{4pt}
 \fontsize{10.2}{13.1}\selectfont
-Does access to the full radial profile improve short-term forecasts of a tokamak plasma? We compared local stencils and Fourier neural operators on discharges from the Mega Ampere Spherical Tokamak (MAST). We trained on 5,641 discharges and evaluated ten random seeds on 1,257 separate validation discharges. Given the recorded actuator trajectory, a Fourier operator reduced normalized root mean square error by 2.04\% relative to a local model of similar size. The largest Fourier model reduced it by 3.96\%. Across 72 sustained neutral beam starts, the latter model reduced mean absolute error in peak temperature rise from 91.6 to 58.7\,eV at the reference radius. The corresponding change in arrival-time error was $-0.12$\,ms (95\% interval $-1.02$ to $+0.76$\,ms). Fourier mixing improved excursion forecasts under replay but did not identify a transport law.
+Can the full radial profile improve short-term plasma forecasts? We trained local and Fourier operators on 5,641 discharges from the Mega Ampere Spherical Tokamak (MAST) and evaluated ten seeds on 1,257 separate validation discharges. Relative to a similarly sized stencil, a Fourier operator reduced normalized root mean square error by 2.04\% with recorded actuator trajectories and 2.62\% with only pre-cut samples. The largest Fourier model reduced replay error by 3.96\%. Across 72 sustained neutral beam starts, it reduced peak temperature-rise error from 91.6 to 58.7\,eV at the reference radius but did not resolve an arrival-time gain. Removing future traces more than doubled peak error for the smaller Fourier operator. Spatial context helped without future inputs, but forecasting skill does not identify a transport law.
 \end{minipage}
 \end{center}
 \vspace{1pt}
@@ -180,15 +180,18 @@ Sixteen bands had at least ten joint detections. Five intervals favored XL48 at 
 \running{Local and Fourier operators in MAST \quad / \quad Interpretation and outlook}
 \cols{
 \sect{5}{What is known at forecast time?}
-Replay includes four signals from 5\,ms before the cut to 49.75\,ms after it. The control system supplies plasma current and line-integrated density targets, but the release does not show which future targets were known at the cut. Beam power is a recorded total. Injected gas is a cumulative count, not a rate.
+Replay spans $-5$ to $+49.75$\,ms around the cut. The archive does not establish when future current and line-density targets became known. Beam power is a recorded total. Gas is an integrated count.
 
 \sub{Past-only comparison}
-We masked all actuator values and availability flags at or after the cut. The last admitted sample is 0.25\,ms earlier. Changing withheld values and missingness left features unchanged in every training and validation window. Predictions also remained identical on 256 selection windows for each architecture.
+We retrained three models on seeds 17--26, masking values and availability flags at and after the cut. Perturbing withheld entries left features unchanged in all windows and predictions unchanged in checks of all 30 fitted models.
 
-We are retraining Local, FNO12 and Wide24. For the near-equal-size pair on seed 17, NRMSE rose from 0.44683 to 0.45937 for Local and from 0.43283 to 0.44475 for FNO12. Peak MAE rose from 93.8 to 188.2\,eV and from 66.0 to 142.5\,eV, respectively. Fourier retained an advantage on this seed, but both models depended strongly on the future trace for peak prediction. Replication is in progress.
+Past-only NRMSE was 0.46047 for Local, 0.44840 for FNO12 and 0.44390 for Wide24. All three worsened on every seed. Yet FNO12 beat Local on all ten: $-0.01208$ [$-0.01348$, $-0.01067$]. Its advantage grew by 0.00302 [0.00197, 0.00407] relative to replay. It persisted on observed origins ($-0.01518$).
 
-\sub{Two timing qualifications}
-The benchmark rounds each diagnostic window to its native sampling grid. The first target lies within 2\,ms of the actuator cut and precedes it in 3,897 of 12,570 windows. Forecast lead is measured from the initial profile, not from the end of actuator availability. The heating cohort also uses realized beam onset for retrospective selection. Past-only evaluation is therefore not a live scheduling experiment.
+\sub{Heating depends on future information}
+Peak MAE rose from 91.6 to 176.2\,eV for Local, 74.3 to 166.6 for FNO12 and 64.5 to 149.1 for Wide24. Without future actuators, FNO12 minus Local was $-9.6$ [$-23.9$, $+3.7$]\,eV. FNO12 missed 15.5 of 67 observed arrivals per seed, versus 0.5 in replay. Neither Fourier model resolved a timing gain over past-only Local.
+
+\sub{Not a prospective scheduling test}
+Grid alignment puts the first target within 2\,ms of the cut and before it in 3,897 of 12,570 windows. Leads start at the input profile. We selected heating events using realized onsets, not proposed commands.
 }{
 \sect{6}{Can profiles identify a closure?}
 A Fourier basis can represent local diffusion. Equally, a local rule can transmit information through repeated steps. Forecast accuracy alone cannot distinguish the two physical mechanisms.
@@ -219,7 +222,7 @@ We did not fit a MAST closure. Density units are ambiguous in 2,748 of 6,998 sto
 \vspace{13pt}
 \sect{7}{Discussion and next steps}
 \cols{
-\para{Disentangle information and reach}Complete the ten-seed matched controls. Estimate how removing future inputs changes Fourier minus Local error on the same shots, for both profiles and sustained starts. If dilation closes the gap, the case for global mixing weakens. If the gain requires future values, restrict the claim to replay.
+\para{Disentangle information and reach}The profile advantage survived removal of future actuator records. We next separate beam power from control targets and gas, and test whether a longer profile history reduces the need for spatial context. Matched dilated stencils test how much spatial reach explains.
 }{
 \para{Test generalization}Freeze the model, actuator protocol and event rules before opening the temporal test split. Score all eligible events, including misses. A prospective pulse comparison would additionally require timestamped commands, independent heating estimates and a predicted timing difference large enough to resolve at 5\,ms cadence.
 }

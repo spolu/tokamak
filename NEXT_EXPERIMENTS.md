@@ -6,7 +6,7 @@
 |---|---|---|
 | 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** Matched 0.81M controls on H100 #1; 25M feasibility probe on #2 after 3. |
 | 2 | Does heating timing improve across radius? | **In progress.** Ten-seed reference maps verified. Add both matched stencils after 1. |
-| 3 | Does the gain survive removing future actuators? | **Running.** [Input audit](artifacts/followup/03-actuators.json) passed. H100 #2 retraining. |
+| 3 | Does the gain survive removing future actuators? | **Complete.** [Ten-seed report](artifacts/followup/03-past-only.md). FNO12 beat Local by 2.62% without future traces; peak MAE rose from 74.3 to 166.6 eV. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
 | 6 | Which actuator information matters? | **Inputs audited.** [Five masks](artifacts/next/06-inputs.json); 45 proposed fits on #2 after 3 and the probe. |

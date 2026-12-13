@@ -4,6 +4,10 @@
 
 All comparisons are exploratory on the temporal **validation** partition. The first 100 validation shots select epochs; the other 1,257 supply report scores. No official test arrays. Private inputs, shot-level scores, checkpoints, recovered baseline frames and predictions stay under the ignored `artifacts/runs/` tree.
 
+## Research report
+
+The [four-page PDF](../../report/mast-forecasting.pdf) distinguishes the ten-seed reference campaign from interim comparisons. The capacity snapshot uses the first four fully paired rounds (17–20); the past-only snapshot uses seed 17 for Local and FNO12. The two snapshots are descriptive, not stopping criteria. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. Both figure PDFs are included. With the private artifacts and four-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
+
 ## Before the follow-ups
 
 From the repository root, use the existing audited `artifacts/runs/full/data/` and completed `artifacts/runs/full/campaign/`. The latter contains seeds 17–26 for six replay architectures. Do **not** relaunch the original campaign. For the offline checks, the pinned benchmark checkout and 6,998 train/validation task stores must also be present. See [H100 setup](../../H100.md).

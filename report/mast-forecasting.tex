@@ -1,162 +1,238 @@
-% Standalone two-page note. Compile with: tectonic report/mast-forecasting.tex
-% Alternative: XeLaTeX with TeX Gyre Pagella, TeX Gyre Heros and TikZ.
-% Source: artifacts/runs/full/campaign/{campaign,summary,profile,budget}.json and
-% <model>-<seed>/scores.json, seeds 17--26. Only aggregate values appear here.
+% Compile from the repository root: tectonic report/mast-forecasting.tex
+% The two figure PDFs are versioned; scripts/paper_figures.py regenerates them.
 \documentclass[10pt,a4paper]{article}
-\usepackage[margin=19mm,top=15mm,bottom=15mm]{geometry}
-\usepackage{fontspec,xcolor,tikz,booktabs,amsmath}
+\usepackage[margin=17.5mm,top=14.5mm,bottom=15mm]{geometry}
+\usepackage{fontspec,xcolor,booktabs,amsmath,graphicx}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={Forecasting MAST plasma profiles over 50 ms},
-  pdfsubject={Local and Fourier operators on TokaMark 3-1, temporal validation},
-  pdfkeywords={MAST, plasma, Fourier neural operator, TokaMark, heating response}}
-\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
-  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\hypersetup{pdftitle={Local and Fourier operators for 50 ms forecasts of electron temperature and density in MAST},
+ pdfsubject={Exploratory temporal validation on TokaMark 3-1},
+ pdfkeywords={MAST, temperature, density, neural operator, neutral beam injection, TokaMark}}
 \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
-  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\definecolor{ink}{HTML}{142E43}
-\definecolor{teal}{HTML}{00756F}
-\definecolor{copper}{HTML}{AE4C21}
-\definecolor{slate}{HTML}{496172}
-\definecolor{hair}{HTML}{CBD9DE}
-\definecolor{pale}{HTML}{EBF5F3}
+ ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+ ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\definecolor{ink}{HTML}{18262F}
+\definecolor{accent}{HTML}{006373}
+\definecolor{muted}{HTML}{455766}
+\definecolor{hair}{HTML}{A8B5BD}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{0pt}
 \setlength{\emergencystretch}{1.2em}
-\newcommand{\sans}[2]{\sffamily\fontsize{#1}{#2}\selectfont}
-\newcommand{\head}[1]{%
-  {\sans{8.5}{10}\bfseries\color{teal}\rule{14pt}{6.25pt}\hspace{6pt}MAST\quad / \quad PLASMA PROFILE FORECASTING%
-  \hfill\color{slate}TECHNICAL REPORT\quad / \quad #1}\par
-  \vspace{5pt}{\color{hair}\hrule height .65pt}\vspace{10pt}}
-\newcommand{\foot}[1]{\par\vfill
-  {\color{hair}\hrule height .65pt}\vspace{3pt}
-  {\sans{8}{10}\color{slate}TokaMark 3-1\quad / \quad Temporal validation
-  \hfill\textbf{#1\enspace / \enspace 2}}\par}
-\newcommand{\heading}[1]{\par\vspace{7pt}{\sans{14}{16}\bfseries #1\par}\nobreak}
-\newcommand{\labeltext}[1]{{\sffamily\bfseries\color{teal}#1}}
-\newcommand{\captiontext}[1]{\par{\sans{8.5}{11}\color{slate}#1\par}}
-\newcommand{\thd}[1]{{\color{slate}\bfseries #1}}
-\newcommand{\callout}[1]{\par\begingroup\setlength{\fboxsep}{9pt}%
-  \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\fontsize{10.7}{13.9}\selectfont #1}}\par\endgroup}
-% Dot and 95% paired interval: 1000 * (NRMSE_local - NRMSE_model).
-\newcommand{\gain}[4]{%
-  \begin{tikzpicture}[x=5.1pt,y=1pt,baseline=-2.3pt]
-    \path[use as bounding box] (-1,-5) rectangle (21,5);
-    \foreach \x in {0,5,10,15,20}{\draw[hair,line width=.55pt](\x,-8.6)--(\x,8.6);}
-    \draw[#4,line width=1.5pt,line cap=round] (#2,0)--(#3,0);
-    \fill[#4] (#1,0) circle[radius=2.65pt];
-  \end{tikzpicture}}
-\newcommand{\gainaxis}{%
-  \begin{tikzpicture}[x=5.1pt,y=1pt,baseline=-2.3pt]
-    \path[use as bounding box] (-1,-5) rectangle (21,5);
-    \foreach \x in {0,5,10,15,20}{\node[inner sep=0pt,text=slate,font=\sans{7.5}{8}] at (\x,0){\x};}
-  \end{tikzpicture}}
-% Per-lead curves: 100 * (1 - mean RMSE_model / mean RMSE_local).
-% For each seed, pool valid targets across report windows and native channels.
-\newcommand{\leadplot}[3]{%
-  \begin{tikzpicture}[x=21.5pt,y=7pt,font=\sans{8}{9},line cap=round,line join=round]
-    \path[use as bounding box] (-1.05,-5.7) rectangle (9.55,13.3);
-    \node[anchor=west,inner sep=0pt,font=\sans{10}{12}\bfseries] at (-.94,12.2){#1};
-    \foreach \yy in {-2,0,2,4,6,8,10}{
-      \draw[hair,line width=.4pt] (0,\yy)--(9,\yy);
-      \node[anchor=east,text=slate,inner sep=2pt] at (-.08,\yy){$\yy$};}
-    \draw[slate,line width=.75pt] (0,0)--(9,0);
-    \foreach \xx/\lab in {0/5,1/10,3/20,5/30,7/40,9/50}
-      \node[text=slate,inner sep=0pt] at (\xx,-3.35){\lab};
-    \node[text=slate,inner sep=0pt] at (4.5,-5.1){Forecast lead (ms)};
-    \draw[copper,line width=1.1pt,dash pattern=on 3pt off 2pt]
-      plot[mark=*,mark size=1.45pt] coordinates {#2};
-    \draw[teal,line width=1.65pt] plot[mark=*,mark size=1.8pt] coordinates {#3};
-  \end{tikzpicture}}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\newcommand{\sfsize}[2]{\sffamily\fontsize{#1}{#2}\selectfont}
+\newcommand{\ruleline}{\par{\color{hair}\hrule height .55pt}}
+\newcommand{\running}[1]{%
+ {\sfsize{8.2}{10}\bfseries\color{accent}tokop\quad\textbar\quad
+ \color{muted}TECHNICAL REPORT\hfill\mdseries #1\par}\vspace{5pt}\ruleline\vspace{12pt}}
+\def\endpage{\par\vfill\ruleline\vspace{4pt}%
+ {\sfsize{8.2}{10}\color{muted}\href{https://github.com/spolu/tokamak}{github.com/spolu/tokamak}%
+ \hfill MAST profile forecasting\qquad\textbf{\thepage}\par}}
+\newcommand{\sect}[2]{\par\pdfbookmark[1]{#1. #2}{sec#1}{\fontsize{13.4}{16}\selectfont\bfseries #1.\enspace #2\par}\vspace{4pt}}
+\newcommand{\sub}[1]{\par\vspace{4pt}{\bfseries #1\par}\nobreak}
+\newcommand{\para}[1]{\textit{#1.}\enspace}
+\newcommand{\capline}[2]{\par{\sfsize{8.65}{11.2}\color{muted}\textbf{\color{ink}#1.}\enspace #2\par}}
+\newcommand{\tabstyle}{\sfsize{9.1}{11.2}\renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{0pt}}
+\newcommand{\cols}[2]{\par\noindent\begin{minipage}[t]{.481\linewidth}
+ \fontsize{10.15}{12.9}\selectfont\setlength{\parskip}{4pt}#1\end{minipage}\hfill
+ \begin{minipage}[t]{.481\linewidth}
+ \fontsize{10.15}{12.9}\selectfont\setlength{\parskip}{4pt}#2\end{minipage}\par}
+\newcommand{\link}[2]{\href{#1}{\textcolor{accent}{#2}}}
+\newcommand{\refitem}[2]{\par\noindent\hangindent=19pt\hangafter=1\makebox[19pt][l]{[#1]}#2\par}
+\newcommand{\repo}{https://github.com/spolu/tokamak}
 \begin{document}
-\color{ink}\fontsize{10.6}{13.7}\selectfont
-\head{01}
-{\sans{22}{26}\bfseries Forecasting MAST plasma profiles over 50\,ms\par}
-\vspace{2pt}
-{\fontsize{12}{15.8}\selectfont
-At nearly equal parameter counts, Fourier mixing reduced forecast error by 2.04\% relative to a local stencil. During sustained heating, the largest Fourier model cut peak temperature error by 35.8\%. We found no clear improvement in arrival time.\par}
+\color{ink}
 
-\heading{Experiment}
-We used real discharges from the Mega Ampere Spherical Tokamak (MAST), following the temporal split of TokaMark task 3-1. Given a masked profile of electron temperature and density and four actuator traces, each model predicted ten successive 5\,ms steps on 120 Thomson scattering channels. \textbf{This was replay:} the inputs included recorded actuator values during the forecast period, but no future profiles.
+\running{Plasma physics \quad$\cdot$\quad Machine learning \qquad 13 December 2026}
+\pdfbookmark[0]{MAST profile forecasting}{title}
+\begin{center}
+ {\fontsize{21.4}{25.5}\selectfont\bfseries
+ Local and Fourier operators for 50\,ms forecasts\\
+ of electron temperature and density in MAST\par}
+ \vspace{9pt}
+ {\sfsize{9.4}{11.8}\color{muted}TokaMark task 3-1\enspace $\cdot$ \enspace Temporal validation\enspace $\cdot$ \enspace Interim results\par}
+\end{center}
+\vspace{4pt}
+\begin{center}
+\begin{minipage}{.93\linewidth}
+\pdfbookmark[1]{Abstract}{abstract}
+{\centering\bfseries\fontsize{11.3}{13}\selectfont Abstract\par}\vspace{4pt}
+\fontsize{10.2}{13.1}\selectfont
+Does access to the full radial profile improve short-term forecasts of a tokamak plasma? We compared local stencils and Fourier neural operators on discharges from the Mega Ampere Spherical Tokamak (MAST). We trained on 5,641 discharges and evaluated ten random seeds on 1,257 separate validation discharges. Given the recorded actuator trajectory, a Fourier operator reduced normalized root mean square error by 2.04\% relative to a local model of similar size. The largest Fourier model reduced it by 3.96\%. Across 72 sustained neutral beam starts, the latter model reduced mean absolute error in peak temperature rise from 91.6 to 58.7\,eV at the reference radius. The corresponding change in arrival-time error was $-0.12$\,ms (95\% interval $-1.02$ to $+0.76$\,ms). Fourier mixing improved excursion forecasts under replay but did not identify a transport law.
+\end{minipage}
+\end{center}
+\vspace{1pt}
+{\sfsize{8.7}{11}\color{muted}\textbf{Keywords:}\enspace spherical tokamaks; Thomson scattering; neural operators; autoregressive forecasting; neutral beam heating\par}
+\vspace{8pt}\ruleline\vspace{13pt}
+\cols{
+\vspace{-9pt}\sect{1}{Motivation}
+A temperature rise away from a heating source can reflect transport, the spatial distribution of deposited power, or a change in the plasma as a whole. A three-point stencil cannot directly see a simultaneous change on the far side of the plasma. Does that context matter over ten diagnostic frames?
 
-We sampled ten windows per shot from 5,641 training shots. We used 100 previously inspected validation shots to select checkpoints and reserved the other 1,257 for reporting. We did not open the official test split. Persistence repeated the last profile, using training means for missing readings.
+Data-driven profile forecasting on DIII-D [1] and predict-first experiments on TCV [2] motivate a distinction between two questions. Given the actuator trace that actually occurred, can we recover the subsequent profiles? Given only information available now, can we anticipate those profiles? The first is a replay task. Even success on the second would not by itself predict the effect of a proposed heating schedule.
 
-All six architectures shared inputs, masks, batch order, ten seeds and four mixing blocks per step. Local used three-point radial stencils. Fourier neural operators (FNOs) mixed features at each retained spatial frequency alongside a pointwise transformation.
+We compare a Fourier representation [3] and a learned stencil with the same inputs and rollout. We then ask whether lower profile error translates into better estimates of \emph{when} a temperature excursion begins, not just how high it peaks.
 
-\heading{Validation error across 12,570 forecast windows}
-{\sans{9.5}{11.4}
-\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.4}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrc@{}}
-\toprule
-\thd{Model} & \thd{Width} & \thd{Modes} & \thd{Parameters} & \thd{All} & \thd{Observed} & \thd{Gain vs.\ Local}\\
-\midrule
-Persistence & -- & -- & -- & 0.79004 & 0.53234 & --\\
-Local & 32 & -- & 103\,058 & 0.44376 & 0.31870 & Reference\\
-FNO12 & 32 & 12 & 106\,386 & 0.43471 & 0.30564 & \gain{9.054}{7.572}{10.535}{copper}\\
-FNO24 & 32 & 24 & 204\,690 & 0.43658 & 0.30740 & \gain{7.181}{5.576}{8.748}{slate}\\
-Wide24 & 64 & 24 & 808\,210 & 0.42971 & 0.29968 & \gain{14.047}{12.175}{15.879}{slate}\\
-Wide48 & 64 & 48 & 1\,594\,642 & 0.43279 & 0.30309 & \gain{10.972}{8.915}{13.012}{slate}\\
-\labeltext{XL48} & 256 & 48 & 25\,441\,810 & \labeltext{0.42617} & \labeltext{0.29387} & \gain{17.593}{15.303}{19.810}{teal}\\
-\multicolumn{6}{r}{\color{slate}\fontsize{8}{9}\selectfont NRMSE reduction $\times\,1{,}000$\enspace} & \gainaxis\\[-2pt]
-\bottomrule
-\end{tabular*}\par}
-\captiontext{\textbf{Scores:} normalized root mean square error (NRMSE; lower is better). Observed excludes windows with no measured initial profile. Dots show Local minus model on all windows; bars show paired 95\% intervals. Farther right means lower error.}
+\vspace{6pt}
+\sect{2}{Data and methods}
+\para{Cohort}We used the temporal split of TokaMark v1, task 3-1 [4]. Each discharge (shot) contributed ten uniformly spaced eligible windows. We trained on 56,410 windows. Of 1,357 validation shots, 100 previously inspected shots selected the checkpoint. The remaining 1,257 supplied the reported scores. All 2,004 official test shots remain sealed. Persistence repeats the input profile, filling missing values with training means.
+}{
+\para{Forecast}An input consists of one masked profile each of electron temperature $T_e$ and density $n_e$ on 120 Thomson channels, with major radius $R=0.30$--$1.49$\,m. Four actuator signals are sampled every 0.25\,ms. Replay includes their recorded values over the forecast horizon, never future profiles.
 
-\heading{What the comparison isolates}
-\labeltext{Spatial mixing.} At nearly equal parameter counts, FNO12 beat Local on all ten seeds. The NRMSE reduction was 0.00905 (95\% interval 0.00757--0.01054). Excluding windows with wholly missing profiles increased the gain to 0.01306. The advantage therefore extends beyond filling in missing initial profiles.
+Each 5\,ms step applies the same learned change operator to the predicted state. In normalized units,
+\begin{equation}
+ \hat x_{j+1}=\hat x_j+F_\theta(\hat x_j,m,R,u_j),\quad \hat x_0=x_0 .
+\end{equation}
+Here $m$ is the initial observation mask and $u_j$ encodes the actuator history and step segment. The state rolls forward ten times without teacher forcing. Four three-point stencil blocks see up to four grid cells on each side per step, or forty over the rollout. A Fourier neural operator (FNO) instead mixes retained radial frequencies with learned complex matrices and a parallel pointwise map. It reflects eight cells at either edge before transforming. Model suffixes give the number of retained modes.
 
-\labeltext{Capacity.} XL48 ranked first on every seed, improving on Local by 3.96\%. Increasing width helped at both fixed mode counts. Doubling the mode count at fixed width made scores worse in both comparisons. Wide24 achieved 80\% of XL48's gain over Local using just 3.2\% of its parameters.
-
-\labeltext{Earlier controls.} In a separate pilot with 1,000 training shots and 84 reporting shots, four Fourier modes recovered 86\% of the FNO12 gain over Local. Widening the stencil by dilation recovered 36\%; fixed smoothing made Local worse. Spatial reach helps, but these controls do not explain the entire gain.
-
-\captiontext{\textbf{Scoring.} We normalized each signal's shot RMSE by the benchmark scale, then weighted signals and shots equally. Persistence matched the upstream evaluator exactly. We averaged seeds within shots before 10,000 paired whole-shot bootstrap resamples. Intervals describe shot sampling, not variation across training runs; comparisons are exploratory.}
-\foot{1}
+\para{Scoring}Let $E_{swq}$ denote mean squared error over valid channels and leads in shot $s$, window $w$, signal $q$. With $W_s$ windows and benchmark scale $\sigma_q$, the shot score is
+\begin{equation}
+ L_s=\frac{1}{2}\sum_{q\in\{T_e,n_e\}}\frac{1}{\sigma_q}
+ \sqrt{\frac{1}{W_s}\sum_{w=1}^{W_s}E_{swq}} .
+\end{equation}
+We average $L_s$ over shots. The pinned evaluator's scales differ from the temporal training moments used to normalize inputs. Our persistence scores match the upstream evaluator on both validation partitions.
+}
+\endpage
 \newpage
 
-\head{02}
-{\sans{21}{24}\bfseries Where the forecasts improved\par}
-\vspace{2pt}
-XL48 reduced error for both signals at every forecast lead. At 50\,ms, temperature RMSE fell from 158.2 to 151.4\,eV and density RMSE fell by 9.6\%. On channels measured at both ends of a forecast, temperature-change RMSE fell from 100.5 to 93.1\,eV.
-
-\vspace{4pt}
-{\sans{9}{11}\bfseries Reduction in RMSE relative to Local (\%)\hfill
- \textcolor{copper}{\tikz[baseline=2pt]\draw[copper,dashed,line width=1.15pt] (0,5pt)--(16pt,5pt);\enspace FNO12}
- \qquad\textcolor{teal}{\tikz[baseline=2pt]\draw[teal,line width=1.65pt] (0,5pt)--(16pt,5pt);\enspace XL48}\par}
-\vspace{1pt}{\color{hair}\hrule height .6pt}\vspace{2pt}
-\leadplot{Electron temperature}
-{(0,-0.251) (1,0.606) (2,1.285) (3,1.934) (4,3.007) (5,2.918) (6,3.028) (7,3.530) (8,3.488) (9,2.798)}
-{(0,0.786) (1,1.579) (2,3.138) (3,3.395) (4,5.283) (5,5.497) (6,5.367) (7,6.428) (8,6.076) (9,4.315)}
-\hfill
-\leadplot{Electron density}
-{(0,-2.128) (1,1.531) (2,2.945) (3,4.289) (4,4.747) (5,5.763) (6,5.408) (7,5.984) (8,5.486) (9,5.225)}
-{(0,0.273) (1,5.126) (2,6.922) (3,8.130) (4,9.188) (5,9.749) (6,8.719) (7,9.490) (8,9.797) (9,9.559)}\par
-\captiontext{At each lead, we pooled valid channel errors across report windows, computed RMSE per seed and averaged those RMSEs. Positive values favor Fourier. Unlike the primary score, this diagnostic weights each valid measurement equally.}
-
-\heading{Heating response: magnitude versus timing}
-In 72 shots, neutral beam power stayed below 100\,kW for 30\,ms and then at or above 100\,kW for 50\,ms. At \mbox{$R=1.15\pm0.02$\,m}, we measured the peak rise in median temperature above the six-frame pre-onset mean. Arrival was the first of two consecutive frames exceeding that mean by three baseline standard deviations.
-
-{\sans{9.4}{11.4}
-\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.45}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrcr@{}}
+\running{Local and Fourier operators in MAST \quad / \quad Profile forecasts}
+\sect{3}{Forecast accuracy and model capacity}
+\capline{Table 1}{Temporal validation under recorded-actuator replay. All-window normalized root mean square error (NRMSE) is the primary outcome. SD describes ten training seeds. Observed excludes 2,393 windows with no initial profile measurement. Differences are model minus Local, in thousandths of NRMSE. Brackets give paired 95\% shot-bootstrap intervals.}
+\vspace{5pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-\thd{Model} & \thd{Peak MAE (eV)} & \thd{Peak difference (eV)} & \thd{Joint shots} & \thd{Timing difference (ms)}\\
+Model & Width & Modes & Parameters & NRMSE $\pm$ SD & Observed & $10^3\Delta$ [95\% interval]\\
 \midrule
-Local & 91.56 & Reference & -- & Reference\\
-FNO12 & 74.34 & $-17.22\;[-25.57,-9.08]$ & 64 & $+0.16\;[-0.68,+1.09]$\\
-\labeltext{XL48} & \labeltext{58.75} & $-32.81\;[-45.79,-20.13]$ & 63 & $-0.12\;[-1.02,+0.76]$\\
+Persistence & -- & -- & -- & $0.79004$\hphantom{$\pm 0.00000$} & 0.53234 & --\\
+Local & 32 & -- & 103\,058 & $0.44376\pm 0.00195$ & 0.31870 & Reference\\
+FNO12 & 32 & 12 & 106\,386 & $0.43471\pm 0.00104$ & 0.30564 & $-9.05\;[-10.54,-7.57]$\\
+FNO24 & 32 & 24 & 204\,690 & $0.43658\pm 0.00166$ & 0.30740 & $-7.18\;[-8.75,-5.58]$\\
+Wide24 & 64 & 24 & 808\,210 & $0.42971\pm 0.00100$ & 0.29968 & $-14.05\;[-15.88,-12.17]$\\
+Wide48 & 64 & 48 & 1\,594\,642 & $0.43279\pm 0.00114$ & 0.30309 & $-10.97\;[-13.01,-8.92]$\\
+\textbf{XL48} & 256 & 48 & 25\,441\,810 & $\mathbf{0.42617}\pm 0.00182$ & \textbf{0.29387} & $-17.59\;[-19.81,-15.30]$\\
 \bottomrule
 \end{tabular*}\par}
-\captiontext{Differences in mean absolute error (MAE) are model minus Local, with paired 95\% intervals. Peaks use all 72 shots. Timing requires observed and predicted arrivals for both models and all seeds. Misses and false alarms do not count as zero error.}
+\vspace{13pt}
+\includegraphics[width=\linewidth]{lead-errors.pdf}\par
+\vspace{3pt}
+\capline{Figure 1}{Relative reduction in root mean square error (RMSE) against Local at each nominal forecast lead. Positive values favor Fourier. For this diagnostic we pool valid measurements across channels and windows, calculate RMSE for each seed, then average the RMSEs. Unlike Eq.~(2), this weights individual measurements rather than shots equally.}
+\vspace{12pt}
+\cols{
+\para{Spatial mixing}With 3.2\% more parameters, FNO12 beat Local on all ten seeds. Its NRMSE advantage grew from 0.00905 to 0.01306 on the 10,177 windows with an initial measurement. Missing initial profiles alone cannot explain the gain.
 
-\callout{\labeltext{Peak error fell by 35.8\% with XL48.} On 63 shared arrivals, timing MAE changed from 5.19 to 5.07\,ms at 5\,ms sampling. The interval includes zero, as it did at the two- and four-SD thresholds. Just two isolated pulses qualified, too few to compare.}
+XL48 ranked first on every seed but lost to Local on 296 of 1,257 shots. At 50\,ms it cut temperature RMSE from 158.2 to 151.4\,eV and density RMSE by 9.6\%. On channels measured at both ends, RMSE of temperature changes fell from 100.5 to 93.1\,eV.
 
-\heading{Interpretation and next experiments}
-A Fourier basis can represent purely local diffusion. A temperature rise at one diagnostic radius is not a heat flux. Better replay forecasts do not establish nonlocal transport or predict the effect of an untried heating schedule.
+\sub{Width and spectral resolution}
+Increasing width reduced NRMSE by 0.00687 at 24 modes and 0.00662 at 48 modes. Doubling the number of modes at fixed width \emph{increased} error: by 0.00187 at width 32 and 0.00307 at width 64. Wide24 retained 80\% of the XL48 gain with 3.2\% of its parameters.
 
-\labeltext{Next tests.} First match the parameter counts of the larger Fourier models with ordinary and dilated stencils. Map heating errors across radius and time, then retrain without future measurements. Compare conservative transport models only after validating magnetic geometry, deposition and loss estimates.
+In a 1,000-shot pilot four modes recovered 86\% of the FNO12 gain, but fixed smoothing hurt Local. Smoothing alone does not explain the gain.
+}{
+\para{Capacity controls, interim}Two width-91 stencils have 803,742 parameters each, 0.55\% fewer than Wide24. Dilation factors of 1, 2, 4 and 8 extend the reach from four to fifteen cells on either side per step.
 
+Across the first four matched seeds (17--20), NRMSE was 0.43597 for the ordinary stencil, 0.43234 for the dilated stencil and 0.43004 for Wide24. Dilation closed 61\% of the gap and beat Wide24 on seed 19. Table~1 uses all ten seeds.
+
+\sub{Training and uncertainty}
+The 60 reference fits used AdamW, float32, batch size 256, learning rate 0.001 and a gradient norm cap of one. Runs shared batch order. We kept the best selection NRMSE, stopping after eight epochs without improvement or 50 epochs total.
+
+We averaged errors across seeds within shot before 10,000 paired shot resamples. Intervals capture shot variation, not training variability. Prior validation results informed these exploratory comparisons.
+}
+\endpage
+\newpage
+
+\running{Local and Fourier operators in MAST \quad / \quad Heating response}
+\sect{4}{Temperature excursions after neutral beam injection}
+\cols{
+\para{Events}We required beam power below 100\,kW for 30\,ms, then at or above 100\,kW for 50\,ms. Of 610 candidate shots, 438 lacked a valid baseline, 92 lacked an aligned window, six had incomplete controls and two lacked complete outcomes. This left 72 sustained starts. Only two isolated pulses qualified; we did not pool them with sustained starts.
+}{
+\para{Outcomes}At $R=1.15\pm0.02$\,m, we took the median of at least three valid channels per frame. Peak rise is the largest of ten temperatures minus the mean of six pre-onset frames. Arrival is the first of two consecutive frames exceeding that mean by three sample standard deviations (SD). The first forecast frame fell 0--2\,ms after onset, followed by 5\,ms spacing.
+}
+\vspace{10pt}
+\includegraphics[width=\linewidth]{heating-response.pdf}\par
+\vspace{3pt}
+\capline{Figure 2}{Response to sustained heating. (a) Mean temperature change from the channel-specific pre-onset baseline. (b) Change in mean absolute error (MAE) relative to Local; blue favors XL48. Gray masks 44 of 1,200 cells with fewer than ten shots. (c,d) XL48 minus Local in 5\,cm-spaced bands of half-width 2\,cm. Bars give pointwise paired 95\% intervals. The dashed line marks the reference band. Missing points indicate insufficient support, not zero error.}
+\vspace{12pt}
+\capline{Table 2}{Reference-band comparisons with Local. Peak MAE uses all 72 shots. Arrival MAE differences require detection in the observations and by both models on every seed. Misses and false alarms are mean shot counts per seed, not zero timing errors.}
 \vspace{4pt}
-\captiontext{\textbf{Run details.} 60 fits, seeds 17--26, one NVIDIA H100, 6.23 training hours. AdamW, float32, batch 256, learning rate 0.001, gradient norm cap 1, 50 epochs maximum, patience 8. Code revision \texttt{29e437c}; configuration \texttt{configs/h100.yaml}.}
-\captiontext{\textbf{Data and benchmark.} UKAEA FAIR-MAST; C.~Rousseau et al., \emph{TokaMark: A Comprehensive Benchmark for MAST Tokamak Plasma Models} (2026), \href{https://arxiv.org/abs/2602.10132}{\textcolor{teal}{arXiv:2602.10132}}. \href{https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1}{\textcolor{teal}{TokaMark v1}}, task 3-1. No test shots were used.}
-\foot{2}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Model & Peak MAE (eV) & $\Delta$ peak MAE (eV) & Misses & False alarms & Joint $n$ & $\Delta$ arrival MAE (ms)\\
+\midrule
+Local & 91.56 & Reference & 0.6 & 3.0 & -- & Reference\\
+FNO12 & 74.34 & $-17.22\;[-25.57,-9.08]$ & 0.5 & 2.6 & 64 & $+0.16\;[-0.68,+1.09]$\\
+Wide24 & 64.48 & $-27.08\;[-38.03,-16.49]$ & 1.3 & 2.6 & 62 & $-0.06\;[-0.96,+0.82]$\\
+XL48 & \textbf{58.75} & $-32.81\;[-45.79,-20.13]$ & 0.8 & 2.8 & 63 & $-0.12\;[-1.02,+0.76]$\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{11pt}
+\cols{
+\para{Amplitude}XL48 reduced peak MAE by 35.8\% at the reference band. Its peak MAE was lower than Local’s in all 22 bands with at least ten shots. The gain was strongest late in the forecast near $R=1.15$\,m (Fig.~2b).
+
+The observed maximum fell in the last frame in 37 of 72 shots, compared with 69.3 for XL48 on average. The model often kept predicting a rise after the observed peak. We cannot infer cooling dynamics from these finite-window maxima.
+}{
+\para{Timing}At the reference band, 67 observed traces crossed the threshold. On the 63 joint detections for XL48 and Local, MAE changed from 5.19 to 5.07\,ms. The paired interval included zero at 2, 3 and 4 SD.
+
+Sixteen bands had at least ten joint detections. Five intervals favored XL48 at 3 SD, without correction for scanning radii. These bands share shots. Major radius is not a flux coordinate, and the map does not measure heat velocity.
+}
+\endpage
+\newpage
+
+\running{Local and Fourier operators in MAST \quad / \quad Interpretation and outlook}
+\cols{
+\sect{5}{What is known at forecast time?}
+Replay includes four signals from 5\,ms before the cut to 49.75\,ms after it. The control system supplies plasma current and line-integrated density targets, but the release does not show which future targets were known at the cut. Beam power is a recorded total. Injected gas is a cumulative count, not a rate.
+
+\sub{Past-only comparison}
+We masked all actuator values and availability flags at or after the cut. The last admitted sample is 0.25\,ms earlier. Changing withheld values and missingness left features unchanged in every training and validation window. Predictions also remained identical on 256 selection windows for each architecture.
+
+We are retraining Local, FNO12 and Wide24. For the near-equal-size pair on seed 17, NRMSE rose from 0.44683 to 0.45937 for Local and from 0.43283 to 0.44475 for FNO12. Peak MAE rose from 93.8 to 188.2\,eV and from 66.0 to 142.5\,eV, respectively. Fourier retained an advantage on this seed, but both models depended strongly on the future trace for peak prediction. Replication is in progress.
+
+\sub{Two timing qualifications}
+The benchmark rounds each diagnostic window to its native sampling grid. The first target lies within 2\,ms of the actuator cut and precedes it in 3,897 of 12,570 windows. Forecast lead is measured from the initial profile, not from the end of actuator availability. The heating cohort also uses realized beam onset for retrospective selection. Past-only evaluation is therefore not a live scheduling experiment.
+}{
+\sect{6}{Can profiles identify a closure?}
+A Fourier basis can represent local diffusion. Equally, a local rule can transmit information through repeated steps. Forecast accuracy alone cannot distinguish the two physical mechanisms.
+
+As a separate methods check, we evolved electron count and thermal energy on 64 fixed-volume shells. For inventory $U_i$, each shared internal face flow $J$ enters adjacent shells with opposite signs:
+\begin{equation}
+ U_i^{j+1}=U_i^j+\Delta t\,(J_{i-1/2}^j-J_{i+1/2}^j+S_i^j).
+\end{equation}
+With known net sources $S_i$ and boundary losses, two four-parameter closures modulated the local gradient using either adjacent or distant state. We fitted noiseless profiles, not flows, on 24 trajectories and held out 12 per seed. Balance residuals were below $5\times10^{-16}$ in float64.
+
+\vspace{3pt}
+\capline{Table 3}{Manufactured trajectories only. Relative energy-flow errors (L2 norm), averaged over three seeds.}
+\vspace{1pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Generating law & Local fit & Distant fit\\
+\midrule
+Constant diffusion & $4.6\times10^{-10}$ & $7.3\times10^{-10}$\\
+Distant modulation & $31.5\%$ & $6.0\times10^{-10}$\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{4pt}
+The wrong closure produced a scaled profile RMSE of just 0.00692 despite a 31.5\% energy-flow error. This synthetic score is not the benchmark NRMSE.
+
+We did not fit a MAST closure. Time-aligned geometry, shell volumes, fueling, electron heating deposition and losses lack independent validation. Density units are inconsistent in 2,748 of 6,998 stores. Injected beam power cannot substitute for deposited electron heat.
+}
+\vspace{13pt}
+\sect{7}{Discussion and next steps}
+\cols{
+\para{Disentangle information and reach}Complete the ten-seed matched controls. Estimate how removing future inputs changes Fourier minus Local error on the same shots, for both profiles and sustained starts. If dilation closes the gap, the case for global mixing weakens. If the gain requires future values, restrict the claim to replay.
+}{
+\para{Test generalization}Freeze the model, actuator protocol and event rules before opening the temporal test split. Score all eligible events, including misses. A prospective pulse comparison would additionally require timestamped commands, independent heating estimates and a predicted timing difference large enough to resolve at 5\,ms cadence.
+}
+\vspace{12pt}
+\ruleline\vspace{6pt}
+\capline{Data and code}{UKAEA FAIR-MAST, \link{https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1}{TokaMark v1}; benchmark revision \texttt{807b6be7}. \link{\repo}{Source and run instructions}: reference campaign \texttt{29e437c}, follow-ups \texttt{e8bc4fe}. The \link{\repo/blob/main/NEXT_EXPERIMENTS.md}{experimental plan} specifies the controls, event rules and physical input requirements.}
+\vspace{10pt}
+{\bfseries\fontsize{11}{13}\selectfont References\par}\vspace{3pt}
+{\fontsize{8.8}{11.2}\selectfont\setlength{\parskip}{2pt}
+\refitem{1}{J. Abbate et al. Data-driven profile prediction for DIII-D. \textit{Nuclear Fusion} \textbf{61}, 046027 (2021). \link{https://doi.org/10.1088/1741-4326/abe08d}{doi:10.1088/1741-4326/abe08d}.}
+\refitem{2}{A. M. Wang et al. Learning plasma dynamics and robust rampdown trajectories with predict-first experiments at TCV. \textit{Nature Communications} \textbf{16}, 8877 (2025). \link{https://doi.org/10.1038/s41467-025-63917-x}{doi:10.1038/s41467-025-63917-x}.}
+\refitem{3}{Z. Li et al. Fourier neural operator for parametric partial differential equations. \textit{ICLR} (2021). \link{https://arxiv.org/abs/2010.08895}{arXiv:2010.08895}.}
+\refitem{4}{C. Rousseau et al. TokaMark: A comprehensive benchmark for MAST tokamak plasma models (2026). \link{https://arxiv.org/abs/2602.10132v3}{arXiv:2602.10132v3}.}
+}
+\endpage
 \end{document}

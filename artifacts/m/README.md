@@ -12,9 +12,30 @@ All eight M-1 architecture/actuator combinations passed a disposable one-update 
 
 [M-0 payload support](M-0-payload.json) · [M-1 timing and admission](M-1-profile-admission.md) · [Measurements](M-1-admission.json). Both stages released the first H100 and retained its disk. The 12-hour aggregate limit admits the 20 past-only fits with at most 30 epochs each.
 
-## Active acquisition on Scaleway
+## M-1 · Four-node training
 
-The Mac stopped downloading at 1,178 completed training archives. One dedicated H100 in Paris handles the rest. The controller [scw_m.py](../../scripts/scw_m.py) verifies the new host identity, imports the existing archive set and frozen benchmark inputs over pinned SSH, and starts [m_acquire.py](../../scripts/m_acquire.py) under an unprivileged user. The node downloads the **other 4,463 training archives directly** from the public TokaMark endpoint while the import runs. Only after verifying those inputs and passing the 5,541-shot holdout gate may the node fetch the 1,357 auxiliary validation stores. No validation sensor archive or test store belongs in the import.
+M-1 started on 13 December 2026 at 18:04 CET. Each column below is a single host's sequential queue. All forecasts use past-only actuators. Each row is a matched seed, not a synchronization barrier. [Launch checks and timing](M-1-launch-status.md). The [training controller](../../scripts/scw_m_train.py) seals one assignment only after [direct distribution](../../scripts/m_distribute.py). All workers verified software and data against the profiling host.
+
+| Seed | Node 1 | Node 2 | Node 3 | Node 4 |
+|---:|:---:|:---:|:---:|:---:|
+| 17 | A | B | C | D |
+| 18 | D | A | B | C |
+| 19 | C | D | A | B |
+| 20 | B | C | D | A |
+| 21 | A | B | C | D |
+
+The primary node sent only derived inputs and supervision over a dedicated Scaleway private network via pinned SSH. Each temporary credential allowed only the fixed archive read from the receiving private address. The transfer keys were removed. The three peers did not receive any raw shot stores. The [shared lease ledger](../../scripts/m_budget.py) reserved **11.306 aggregate hours**, including 0.992 hours already charged for M-0 and profiling. Reconcile actual elapsed time after release. Each shard has its own supervisor and independent release guard. The frozen private plan digest is `956e0e8bf83d826acee5260e4c30cda22fc3d01f72ba9fffc98f749e5b51095d`.
+
+```bash
+tail -f artifacts/runs/m/training/node{1,2,3,4}/campaign.log
+tail -f artifacts/runs/m/training/launch-*/m*/monitor.log
+```
+
+[Training and evaluation](../../scripts/m_fit.py) use separate clean forecasts, clean field codes and a fixed evicted-observation panel. Hashes cover the best and latest checkpoints, curve, forecasts and panel. Selection scores in the logs are not evaluation results. Never launch another controller for a sealed plan.
+
+## Acquisition on Scaleway
+
+The Mac stopped downloading at 1,178 completed training archives. One dedicated H100 in Paris handled the rest. The controller [scw_m.py](../../scripts/scw_m.py) verifies the new host identity, imports the existing archive set and frozen benchmark inputs over pinned SSH, and starts [m_acquire.py](../../scripts/m_acquire.py) under an unprivileged user. The node downloads the **other 4,463 training archives directly** from the public TokaMark endpoint while the import runs. Only after verifying those inputs and passing the 5,541-shot holdout gate may the node fetch the 1,357 auxiliary validation stores. No validation sensor archive or test store belongs in the import.
 
 The cloud downloader resumes at completed ZIP boundaries. It switched from 8 fixed workers to 16 with **3,101 training archives already cached** (1,178 imported + 1,923 downloaded directly). Only missing shots enter the timing samples. It tries 32 and then at most 64 concurrent shots, sampling eight completions per worker before each increase. If doubling yields less than 15% extra throughput, it returns to the smaller pool. A detected retry (including a recovered HTTP 429 or 503) or failed shot halves the target down to eight and lowers the ceiling for the rest of the run. Validation inherits at most the final training concurrency after the training gate. The original reader still checks all hashes and writes the cohort indices. The service restart kept the original lease deadline.
 
@@ -31,9 +52,9 @@ The first remaining-training audit stopped on flux-loop metadata without a physi
 
 Two later training archives had absent equilibrium chunks, one midplane landmark and part of one flux volume. After repeated HTTP 404, the controller requires S3 `NoSuchKey`, an exact match between standalone and consolidated array metadata, and Zarr v2 `fill_value: "NaN"` before materializing NaNs for that chunk. Each affected ZIP includes a private `sparse.json` record. Native Zarr 3.1.5 reading those two arrays with their chunks absent reproduced both decoded arrays exactly, including all NaNs. Neither shot was removed. The original geometry checks still reject missing landmarks and incomplete fields. For these sparse stores use the cloud prefetch step before standalone indexing; a plain `m_data.py` run on an empty cache will stop on those 404s.
 
-The working directory is `/srv/tokop/m` on a persistent 120 GB block volume. The controller retrieves logs and aggregate summaries, **not** the new raw archives. Full payloads stay on the node for subsequent checks and in-cloud distribution. A scoped watchdog and two-hour lease bound the acquisition job. The controller charges elapsed time, including setup and transfer, to `artifacts/runs/m/acquisition-ledger.json` against the aggregate 12-hour budget. No automatic training launch. The other three M nodes remain unallocated.
+The working directory is `/srv/tokop/m` on a persistent 120 GB block volume. The controller retrieves logs and aggregate summaries, **not** the new raw archives. Full payloads stay on the node for subsequent checks and in-cloud distribution. A scoped watchdog and two-hour lease bound the acquisition job. The controller charges elapsed time, including setup and transfer, to `artifacts/runs/m/acquisition-ledger.json` against the aggregate 12-hour budget. No automatic training launch. The other three M nodes were not allocated during acquisition.
 
-Check from the controller with `uv run --locked python scripts/scw_m.py status` and `tail -f artifacts/runs/m/acquisition/monitor.log`. During the initial import the monitor samples the remote service log; after handoff `artifacts/runs/m/acquisition/campaign.log` is mirrored as well. Never run two acquisition controllers, or restart the local downloader while this migration is active.
+Check from the controller with `uv run --locked python scripts/scw_m.py status` and `tail -f artifacts/runs/m/acquisition/monitor.log`. During the initial import the monitor samples the remote service log; after handoff `artifacts/runs/m/acquisition/campaign.log` is mirrored as well. Acquisition is complete; do not restart either downloader.
 
 ## Reproduction
 

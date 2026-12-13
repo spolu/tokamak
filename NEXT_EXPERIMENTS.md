@@ -1,6 +1,22 @@
 # Next experiments: what explains the Fourier advantage on MAST?
 
-**Status: proposed, not run.** The completed TokaMark 3-1 replay campaign found lower profile and heating-peak errors with Fourier models, but no resolved improvement in arrival time. The next four experiments separate model capacity, spatial structure, actuator information and transport physics. Start with **1 at 0.81M parameters**. Run **2** on existing checkpoints, without waiting for larger fits.
+**Live register · 13 December 2026.** [Current paper](report/mast-forecasting.pdf) · [Results and reproduction](artifacts/followup/README.md). The reference campaign reduced profile and peak errors under recorded-actuator replay. It did not resolve an arrival-time gain at the reference radius. The official test split remains sealed.
+
+| ID | Question | Status / next decision |
+|---|---|---|
+| 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** Matched 0.81M controls on H100 #1; 25M feasibility probe on #2 after 3. |
+| 2 | Does heating timing improve across radius? | **In progress.** Ten-seed reference maps verified. Add both matched stencils after 1. |
+| 3 | Does the gain survive removing future actuators? | **Running.** [Input audit](artifacts/followup/03-actuators.json) passed. H100 #2 retraining. |
+| 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
+| 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Started.** Training-only catalogue and signal audit on CPU. |
+| 6 | Which actuator information matters? | **Queued** on #2 after 3 and the probe. |
+| 7 | Can more diagnostic history replace global mixing? | **Queued** on #1 after 1. |
+| 8 | What is special about the Fourier basis? | **Queued** after 6. |
+| 9 | Does coordinate choice change the comparison? | **Gated** by the geometry checks in 5. |
+| 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
+| 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
+
+Update the register, paper, and linked evidence at each completed comparison or material data gate. Commit and push verified milestones. Email completed reports and material changes; do not email raw data. Count unique verified model–seed pairs, not copies relayed between hosts.
 
 ## Shared protocol
 
@@ -8,7 +24,7 @@
 - Freeze a new configuration, code/data hashes, model sizes and contrasts before each run. Write new outputs separately; never change the completed H100 campaign or its ledger. Reproduce persistence and the archived reference scores before comparing new fits.
 - Unless explicitly varied below, reuse the [campaign recipe](configs/h100.yaml): seeds 17–26, identical shot windows and batch order, masked inputs, float32, AdamW, effective batch 256, learning rate 0.001, gradient norm cap 1, up to 50 epochs, patience 8, best selection NRMSE. Forecast ten 5 ms steps without teacher forcing. Match optimization steps and report actual wall time and memory separately.
 - Primary profile score: mean shot NRMSE with the pinned TokaMark scales. Also report temperature and density errors by lead, the observed-origin subset, and change errors on channels observed at both endpoints. Average seed-specific errors within shot, then bootstrap paired whole shots 10,000 times. Report 95% intervals, seed spread, sample counts and failures. A negative candidate-minus-reference error favors the candidate. Do not count seeds, pixels or windows as independent shots.
-- No new compute reservation is implied. Before paid training, profile 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Check the cumulative ledger and the 2 h/fit and 12 h total caps; stop for approval before any overrun. If only a subset fits, declare a smaller matched comparison **before** fitting, not after seeing scores.
+- The original campaign ledger stays frozen. Additional compute is authorized on the two existing H100s. Keep cumulative accounting across restarts, 2 h/fit and 12 h/stage runner guards, and automatic release. Measure 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Declare any reduced matched comparison **before** fitting, never by report score. For experiments 6–10 use a fixed five-seed development screen (17–21) unless a stricter resource gate is declared before the first fit. Do not mix five-seed and ten-seed arms in a contrast.
 
 ## 1. Match the capacity of local and Fourier models
 
@@ -61,3 +77,38 @@ Use the existing four-block operators: three-point stencils with dilations `(1,1
 **Checks and decision.** Verify zero flux, known diffusion and transported pulses, finite gradients, positive states and closed/open inventory balance to relative tolerance 10⁻¹⁰ in float64. Test recovery of known local and nonlocal synthetic laws before fitting real data. On MAST, project to measured channels and compare masked forecast errors, heating response, balance residuals and limiter activity under predeclared source and geometry perturbations. Only compare inferred flows with independent measurements or known synthetic truth. Even a robust forecast gain would support a predictive closure, not identify nonlocal heat transport uniquely.
 
 **Deliverable:** data-readiness decision, balance-test results, matched closure comparison if feasible, and a list of unresolved physical ambiguities.
+
+## 5. Reconstruct the MAST energy balance
+
+**First distinguish electron thermal energy, equilibrium diamagnetic energy and the global power balance.** A discrepancy between the first two is not a transport residual. A stored-energy derivative alone does not measure losses.
+
+- Start with the first 100 training shots in the frozen manifest order flagged for all nine catalogue signals (1,248 candidates). Use 20 for implementation checks, then 80 for the time-aligned audit. No outcome-based replacements. Fetch selected auxiliary arrays into an independent cache. Never mutate the benchmark stores. Report all exclusions and units.
+- Check time bases, pressure calibration against $e n_e T_e$ with temperature in eV, magnetic axis, last closed surface and flux mapping at known midplane radii. Derive volume elements by axisymmetric integration inside the boundary. Keep electron inventory estimates conditional on documented units, diagnostic location, radial coverage and time alignment. Evaluate sensitivity to branch choice, interpolation, edge coverage and geometry.
+- Integrate powers over 50 ms intervals rather than differentiating noisy individual frames. Audit the meaning of the two loop voltages, plasma current, total injected beam power, radiation and ion temperature. Never equate injected with absorbed heat, carbon temperature with bulk ion energy, or either loop-voltage product with ohmic heat without accounting for inductive energy. Quantify constrained terms and missing contributions. Do not tune a free source or loss to close the balance.
+- **Decision:** publish inventory and uncertainty diagnostics where supported. Require independent energy, deposition and loss estimates to claim closure. Otherwise publish partial accounting and what remains unidentifiable. Feed only validated geometry into 9 and validated physical inputs into 11.
+
+## 6. Decompose actuator information
+
+Retrain Local, FNO12 and Wide24 with the same past inputs plus (i) future recorded beam power only, (ii) current and line-density targets only, or (iii) all except beam power. Compare with the same seeds from past-only and full replay. Mask excluded availability flags as well as values. Test invariance to perturbations and check that admitted samples still affect the features. Compare the incremental value of beam information both alone and conditional on other signals. Report paired profile errors, sustained peak/timing, misses and the change in Fourier minus Local. No causal or live-command claim.
+
+## 7. Temporal memory versus spatial context
+
+Compare one, three, six and ten consecutive native frames (5, 15, 30 and 50 ms input windows) for Local, dilated and FNO12. Use identical eligible windows across lengths, the same history encoder per channel, no future profiles or post-cut actuators, and fixed masks for unavailable history. Derive support without inspecting outcomes. Verify the newest input against the archived profile and perturb all future samples. Report completeness, missingness and the paired change in the Fourier–Local gap between one and ten frames. A shrinking gap suggests that spatial context substitutes for missing history; persistence of the gap does not prove nonlocal transport.
+
+## 8. Spectral inductive bias
+
+Match the small Fourier model against a cosine basis, learned low-rank mixing, fixed random orthogonal bases, wavelets and multiscale dilated stencils. Hold the input protocol, readout, rollout, boundary treatment where possible, and optimization fixed. Disclose real degrees of freedom, effective spatial rank, parameter counts and runtime. Contrast smooth ordered bases against random and learned bases; distinguish global reach from frequency ordering. Report boundary and lead-specific errors alongside shot scores.
+
+## 9. Magnetic flux coordinates
+
+Audit equilibrium coverage and the diagnostic plane first. Use only equilibrium information available by the cut. Handle the two branches explicitly; a Thomson channel is not a flux shell. Check round-trip projection error, masking and sensitivity to equilibrium age. Retrain local and Fourier models on exactly the same shots and windows in both coordinate systems, always scoring native channels. If geometry fails validation, report the failure rather than substituting a channel index. Estimate the paired difference between architecture contrasts in the two representations.
+
+## 10. Regime generalization
+
+Construct separate development splits within the original training shots for high heating power, high density, unusual current trajectories, magnetic shape and a held-out campaign. Freeze defining variables and thresholds before fitting. Split by shot, exclude proxies based on forecast error, recompute training-only normalizers per split, and reserve disjoint checkpoint-selection shots. Compare Local, Fourier and persistence on identical windows. Report coverage and covariate shifts. Skip unsupported regimes explicitly. These are development stress tests, not official test scores.
+
+## Conditional work
+
+- **11 — Conservative neural transport.** Return to real-shot face-flow learning only if 5 and 9 validate geometry, sources, losses and uncertainties independently.
+- **12 — Simulation transfer.** Consider bounded simulation pretraining only if real-data controls identify a specific generalization deficit and a validated mapping to observations. Compare against identical real-only fine-tuning. No bulk simulation download.
+- **13 — Predict-first heating.** Seek equal-energy schedules with resolvable model disagreement only if the input contract supports proposed commands. Freeze the contrast and timing rules before viewing outcomes. Historical replay is not a prospective shot. No operation of experimental hardware.

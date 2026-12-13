@@ -2,9 +2,15 @@
 
 [Current design](../../M_EXPERIMENTS.md) · [Frozen resource and data gates](../../configs/m1.yaml) · [M-0 pilot](M-0-pilot.md) · [M-1 CPU smoke](M-1-smoke.json)
 
-## Status
+## C2/D2 · Training in progress
 
-**[M-1 final results](M-1-final-results.md) · [Forecast metrics](M-1-scores.json) · [Reconstruction metrics](M-1-reconstruction.json).** All 20 past-only fits verified. GRU + Fourier had the lowest profile NRMSE (0.41176). D minus C was +0.00102 [+0.00028, +0.00178]; D won three seeds. The primary comparison is unresolved by design. All hosts stopped and protected with no public IPs. The official test shots remain sealed.
+[Launch](CD2-launch-status.md) · [Admission](CD2-admission.json) · [Protocol](CD2-protocol.md) · [Configuration](../../configs/cd2.yaml) · [Pilot](CD2-smoke.json). All 60 fits admitted. Frozen worker revision `6e135c6`; separate private root `artifacts/runs/cd2/`, allocation ledger `leases.json` and immutable run plan. Use `tail -F artifacts/runs/cd2/1797194199/train{1,2,3,4}/campaign.log` locally. Never restart a deployed controller to check status.
+
+Offline only, after all ten fits for a given pair and all predecessors have returned: `uv run --locked python scripts/cd_scores.py --through 0` and `uv run --locked python scripts/cd_reconstruction.py --through 0` for scale. Subsequent suffixes: 2, 3, 1, 4, 5. Final review requires all four completion markers, hashes and settled leases. Keep the per-shot files private. The scripts do not start machines, train, or publish.
+
+## M-1 status
+
+**[M-1 final results](M-1-final-results.md) · [Forecast metrics](M-1-scores.json) · [Reconstruction metrics](M-1-reconstruction.json).** All 20 past-only fits verified. GRU + Fourier had the lowest profile NRMSE (0.41176). D minus C was +0.00102 [+0.00028, +0.00178]; D won three seeds. The primary comparison is unresolved by design. The M-1 allocation closed before C2/D2 started. The official test shots remain sealed.
 
 [The full training gate passed](M-0-full-audit.md). [Independent verification](../../scripts/m_verify.py) rehashed all 5,641 training archives, recounted support by campaign and reproduced both SVD quantiles. See [training](M-0-training.json) and [support](M-0-support.json). Only after that data gate did auxiliary validation acquisition start.
 

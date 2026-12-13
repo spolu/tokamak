@@ -2,7 +2,7 @@
 
 **Revised plan · 13 December 2026.** The first comparison is **M-1C versus M-1D**: with temporal attention fixed, does a Fourier operator or spatial attention better predict the plasma? Keep **A** (stacked history) and **B** (GRU) as baselines. Only B is recurrent, and only while reading observations. All four forecast ten leads in parallel. This supersedes the [earlier recurrent proposal](https://github.com/spolu/tokamak/blob/5e5b552/M_EXPERIMENTS.md).
 
-M-1 covers the architecture comparison and actuator ablation. Up to four separate M nodes may be used. No M node has been allocated or model trained at this revision. [Original follow-ups](NEXT_EXPERIMENTS.md) remain paused after their current work. Later M stages are proposals, not automatic launches.
+M-1 covers the architecture comparison and actuator ablation. Up to four separate M nodes may be used. The [M-0 pilot](artifacts/m/M-0-pilot.md) passed. Full training data preparation is underway. No M node has been allocated or model trained at this revision. [Original follow-ups](NEXT_EXPERIMENTS.md) remain paused after their current work. Later M stages are proposals, not automatic launches.
 
 ## M-1 · Four architectures, two information contracts
 
@@ -68,7 +68,7 @@ The final history slice feeds ten **parallel** lead queries. Each combines the l
 
 ### Capacity match
 
-Aim within 5% of Wide24's 808,210 stored parameters. The following is a **design calculation**, not a measured model size. Verify stored and functional counts before training.
+Aim within 5% of Wide24's 808,210 stored parameters. [Implemented models](scripts/m_model.py) · [CPU checks](tests/test_m_model.py). The shared pointwise path sits outside the gate. Five sigmoid gates modulate attention heads before output projection; other branches gate five equal feature groups.
 
 | Component | Proposed implementation at width d = 120 | Matrix weights per block |
 |---|---|---:|
@@ -81,7 +81,7 @@ Aim within 5% of Wide24's 808,210 stored parameters. The following is a **design
 
 Grouping makes the spectral weights 2 × 12 × d²/6 = 4d², matching attention's query, key, value and output projections without narrowing D. The grouped operator is not identical to the archived dense FNO. Imaginary DC contributes 9,600 inactive parameters across four spectral blocks. Report that difference. Both space mixers see radial position; D has no periodic wrap. Masking must give finite outputs even for entirely missing frames.
 
-With bias-free matrices, 13 RMSNorm scales, shared gate design, Q/K scales for attention, 10 time embeddings, 7 profile features, 115 sensor means and masks, 2 profile outputs, 115 sensor outputs and 259 equilibrium outputs, the provisional totals are **844,848 (A), 842,928 (B), 843,120 (C), 843,312 (D)**. This budgets a shared 160→16 actuator encoder, eight-dimensional lead embeddings and a 160→64→2 forecast head. Confirm channel identity across campaigns before fixing the sensor count. Keep C/D width, depth and all non-mixer weights identical at initialization for a given seed.
+With bias-free matrices, 13 RMSNorm scales, shared gate design, Q/K scales for attention, 10 time embeddings, 7 profile features, 115 sensor means and masks, 2 profile outputs, 115 sensor outputs and 259 equilibrium outputs, the verified stored counts are **844,848 (A), 842,928 (B), 843,120 (C), 843,312 (D)**. This budgets a shared 160→16 actuator encoder, eight-dimensional lead embeddings and a 160→64→2 forecast head. The shared weights match across A–D for a given seed; the temporal weights match between C and D and the spectral weights match across A–C. In the spectral arms the inactive imaginary DC weights have exactly zero gradients. P also masks the 16 replay-context features; its first head layer has 1,024 zero-input weights in every arm. CPU tests check causal isolation of profile, sensor and field reconstructions, no future actuator use in P, no later replay blocks in earlier PF leads, finite all-missing behavior and full backward gradients.
 
 ### Two objectives for every arm
 

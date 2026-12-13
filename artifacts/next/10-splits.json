@@ -1,0 +1,735 @@
+{
+  "train_sha256": "7edf06c3f5debb740f41e2017812a9520901efc97c13396742e3fcf3fa062287",
+  "metadata_sha256": "82fd3e4a7a1d925c675a263aad221d66015481dc5f57d5b674310cfce282acc6",
+  "script_sha256": "9e9edf33efc857f3b002a36512bdc9a0df9389ca3f564e2941e9c8ab45bd0381",
+  "train_shots": 5641,
+  "tasks": {
+    "beam": {
+      "threshold": 1682025.5298900437,
+      "eligible": true,
+      "shots": {
+        "fit": 4702,
+        "selection": 100,
+        "control": 250,
+        "shift": 562,
+        "excluded": 27
+      },
+      "descriptors": {
+        "fit": {
+          "beam": {
+            "shots": 4702,
+            "median": 430024.5464082548
+          },
+          "density": {
+            "shots": 4691,
+            "median": 1.9885336995487887e+19
+          },
+          "current": {
+            "shots": 4519,
+            "median": 43374.5
+          },
+          "elongation": {
+            "shots": 4638,
+            "median": 1.7980175338046291
+          },
+          "campaign": {
+            "M5": 1123,
+            "M6": 1688,
+            "M7": 1731,
+            "Unknown": 160
+          }
+        },
+        "selection": {
+          "beam": {
+            "shots": 100,
+            "median": 508853.13386145025
+          },
+          "density": {
+            "shots": 100,
+            "median": 2.0190666018919047e+19
+          },
+          "current": {
+            "shots": 96,
+            "median": 69697.90625
+          },
+          "elongation": {
+            "shots": 98,
+            "median": 1.791583282807294
+          },
+          "campaign": {
+            "M5": 26,
+            "M6": 31,
+            "M7": 38,
+            "Unknown": 5
+          }
+        },
+        "control": {
+          "beam": {
+            "shots": 250,
+            "median": 553843.7579385717
+          },
+          "density": {
+            "shots": 250,
+            "median": 1.9395188065749774e+19
+          },
+          "current": {
+            "shots": 243,
+            "median": 48529.375
+          },
+          "elongation": {
+            "shots": 244,
+            "median": 1.8046379910668295
+          },
+          "campaign": {
+            "M5": 72,
+            "M6": 85,
+            "M7": 86,
+            "Unknown": 7
+          }
+        },
+        "shift": {
+          "beam": {
+            "shots": 562,
+            "median": 1934296.9295183728
+          },
+          "density": {
+            "shots": 562,
+            "median": 2.042750459741447e+19
+          },
+          "current": {
+            "shots": 559,
+            "median": 142999.875
+          },
+          "elongation": {
+            "shots": 558,
+            "median": 1.7861185244234035
+          },
+          "campaign": {
+            "M6": 243,
+            "M7": 264,
+            "Unknown": 55
+          }
+        },
+        "excluded": {
+          "beam": {
+            "shots": 0,
+            "median": null
+          },
+          "density": {
+            "shots": 26,
+            "median": 1.913058409054398e+19
+          },
+          "current": {
+            "shots": 20,
+            "median": 838.9375
+          },
+          "elongation": {
+            "shots": 13,
+            "median": 1.7923073109827543
+          },
+          "campaign": {
+            "M5": 1,
+            "M6": 5,
+            "M7": 21
+          }
+        }
+      },
+      "normalizer_input_counts": {
+        "thomson_scattering-t_e": 3405220,
+        "thomson_scattering-n_e": 3405220,
+        "pulse_schedule-i_plasma": 938200,
+        "pulse_schedule-n_e_line": 938200,
+        "summary-power_nbi": 867475,
+        "gas_injection-total_injected": 756600
+      }
+    },
+    "density": {
+      "threshold": 2.8521438138811216e+19,
+      "eligible": true,
+      "shots": {
+        "fit": 4716,
+        "selection": 100,
+        "control": 250,
+        "shift": 563,
+        "excluded": 12
+      },
+      "descriptors": {
+        "fit": {
+          "beam": {
+            "shots": 4696,
+            "median": 601244.3272568418
+          },
+          "density": {
+            "shots": 4716,
+            "median": 1.9103007069114876e+19
+          },
+          "current": {
+            "shots": 4535,
+            "median": 49025.9375
+          },
+          "elongation": {
+            "shots": 4648,
+            "median": 1.8004663348474845
+          },
+          "campaign": {
+            "M5": 943,
+            "M6": 1792,
+            "M7": 1800,
+            "Unknown": 181
+          }
+        },
+        "selection": {
+          "beam": {
+            "shots": 100,
+            "median": 609762.2920888918
+          },
+          "density": {
+            "shots": 100,
+            "median": 1.937158829582997e+19
+          },
+          "current": {
+            "shots": 96,
+            "median": 82298.3125
+          },
+          "elongation": {
+            "shots": 97,
+            "median": 1.7917766711291143
+          },
+          "campaign": {
+            "M5": 20,
+            "M6": 32,
+            "M7": 43,
+            "Unknown": 5
+          }
+        },
+        "control": {
+          "beam": {
+            "shots": 248,
+            "median": 707236.0648174223
+          },
+          "density": {
+            "shots": 250,
+            "median": 1.858893851931151e+19
+          },
+          "current": {
+            "shots": 242,
+            "median": 50434.1875
+          },
+          "elongation": {
+            "shots": 243,
+            "median": 1.805125404894352
+          },
+          "campaign": {
+            "M5": 62,
+            "M6": 92,
+            "M7": 87,
+            "Unknown": 9
+          }
+        },
+        "shift": {
+          "beam": {
+            "shots": 559,
+            "median": 267287.541853499
+          },
+          "density": {
+            "shots": 563,
+            "median": 3.0533691666402816e+19
+          },
+          "current": {
+            "shots": 559,
+            "median": 62709.9375
+          },
+          "elongation": {
+            "shots": 555,
+            "median": 1.7837097075250414
+          },
+          "campaign": {
+            "M5": 191,
+            "M6": 132,
+            "M7": 208,
+            "Unknown": 32
+          }
+        },
+        "excluded": {
+          "beam": {
+            "shots": 11,
+            "median": -0.0761668858795218
+          },
+          "density": {
+            "shots": 0,
+            "median": null
+          },
+          "current": {
+            "shots": 5,
+            "median": 9714.0625
+          },
+          "elongation": {
+            "shots": 8,
+            "median": 1.7023133627346176
+          },
+          "campaign": {
+            "M5": 6,
+            "M6": 4,
+            "M7": 2
+          }
+        }
+      },
+      "normalizer_input_counts": {
+        "thomson_scattering-t_e": 3452394,
+        "thomson_scattering-n_e": 3452394,
+        "pulse_schedule-i_plasma": 940200,
+        "pulse_schedule-n_e_line": 940200,
+        "summary-power_nbi": 867785,
+        "gas_injection-total_injected": 792200
+      }
+    },
+    "current": {
+      "threshold": 196428.75,
+      "eligible": true,
+      "shots": {
+        "fit": 4534,
+        "selection": 100,
+        "control": 250,
+        "shift": 553,
+        "excluded": 204
+      },
+      "descriptors": {
+        "fit": {
+          "beam": {
+            "shots": 4517,
+            "median": 571821.7904949501
+          },
+          "density": {
+            "shots": 4530,
+            "median": 2.022339160327317e+19
+          },
+          "current": {
+            "shots": 4534,
+            "median": 35946.90625
+          },
+          "elongation": {
+            "shots": 4473,
+            "median": 1.791908404765985
+          },
+          "campaign": {
+            "M5": 979,
+            "M6": 1521,
+            "M7": 1827,
+            "Unknown": 207
+          }
+        },
+        "selection": {
+          "beam": {
+            "shots": 100,
+            "median": 619950.2858595712
+          },
+          "density": {
+            "shots": 100,
+            "median": 2.015891257437382e+19
+          },
+          "current": {
+            "shots": 100,
+            "median": 48223.75
+          },
+          "elongation": {
+            "shots": 98,
+            "median": 1.7771260340558659
+          },
+          "campaign": {
+            "M5": 27,
+            "M6": 23,
+            "M7": 44,
+            "Unknown": 6
+          }
+        },
+        "control": {
+          "beam": {
+            "shots": 249,
+            "median": 649778.9126703755
+          },
+          "density": {
+            "shots": 250,
+            "median": 2.009891956041942e+19
+          },
+          "current": {
+            "shots": 250,
+            "median": 29835.9375
+          },
+          "elongation": {
+            "shots": 245,
+            "median": 1.788498072739107
+          },
+          "campaign": {
+            "M5": 74,
+            "M6": 75,
+            "M7": 91,
+            "Unknown": 10
+          }
+        },
+        "shift": {
+          "beam": {
+            "shots": 551,
+            "median": 620877.3561089016
+          },
+          "density": {
+            "shots": 552,
+            "median": 1.96085562273817e+19
+          },
+          "current": {
+            "shots": 553,
+            "median": 219642.75
+          },
+          "elongation": {
+            "shots": 547,
+            "median": 1.8411488051597888
+          },
+          "campaign": {
+            "M5": 77,
+            "M6": 366,
+            "M7": 109,
+            "Unknown": 1
+          }
+        },
+        "excluded": {
+          "beam": {
+            "shots": 197,
+            "median": 81237.84432551458
+          },
+          "density": {
+            "shots": 197,
+            "median": 1.069225985947872e+19
+          },
+          "current": {
+            "shots": 0,
+            "median": null
+          },
+          "elongation": {
+            "shots": 188,
+            "median": 1.7922100137387003
+          },
+          "campaign": {
+            "M5": 65,
+            "M6": 67,
+            "M7": 69,
+            "Unknown": 3
+          }
+        }
+      },
+      "normalizer_input_counts": {
+        "thomson_scattering-t_e": 3399782,
+        "thomson_scattering-n_e": 3399782,
+        "pulse_schedule-i_plasma": 906800,
+        "pulse_schedule-n_e_line": 906800,
+        "summary-power_nbi": 843395,
+        "gas_injection-total_injected": 744600
+      }
+    },
+    "elongation": {
+      "threshold": 1.8873381158884832,
+      "eligible": true,
+      "shots": {
+        "fit": 4645,
+        "selection": 100,
+        "control": 250,
+        "shift": 556,
+        "excluded": 90
+      },
+      "descriptors": {
+        "fit": {
+          "beam": {
+            "shots": 4634,
+            "median": 543577.6599902424
+          },
+          "density": {
+            "shots": 4637,
+            "median": 2.0186932221485847e+19
+          },
+          "current": {
+            "shots": 4522,
+            "median": 52170.0
+          },
+          "elongation": {
+            "shots": 4645,
+            "median": 1.786231843324808
+          },
+          "campaign": {
+            "M5": 971,
+            "M6": 1686,
+            "M7": 1781,
+            "Unknown": 207
+          }
+        },
+        "selection": {
+          "beam": {
+            "shots": 100,
+            "median": 597107.4394152709
+          },
+          "density": {
+            "shots": 100,
+            "median": 2.028145768712415e+19
+          },
+          "current": {
+            "shots": 97,
+            "median": 78387.375
+          },
+          "elongation": {
+            "shots": 100,
+            "median": 1.785201816966659
+          },
+          "campaign": {
+            "M5": 25,
+            "M6": 29,
+            "M7": 41,
+            "Unknown": 5
+          }
+        },
+        "control": {
+          "beam": {
+            "shots": 249,
+            "median": 649778.9126703755
+          },
+          "density": {
+            "shots": 250,
+            "median": 1.981384656566621e+19
+          },
+          "current": {
+            "shots": 246,
+            "median": 51199.21875
+          },
+          "elongation": {
+            "shots": 250,
+            "median": 1.7818375945661626
+          },
+          "campaign": {
+            "M5": 67,
+            "M6": 85,
+            "M7": 88,
+            "Unknown": 10
+          }
+        },
+        "shift": {
+          "beam": {
+            "shots": 555,
+            "median": 776960.9383989872
+          },
+          "density": {
+            "shots": 556,
+            "median": 1.823114504484749e+19
+          },
+          "current": {
+            "shots": 498,
+            "median": 39772.0
+          },
+          "elongation": {
+            "shots": 556,
+            "median": 1.9108769341358127
+          },
+          "campaign": {
+            "M5": 122,
+            "M6": 225,
+            "M7": 204,
+            "Unknown": 5
+          }
+        },
+        "excluded": {
+          "beam": {
+            "shots": 76,
+            "median": 72648.72013906864
+          },
+          "density": {
+            "shots": 86,
+            "median": 1.8747362893561577e+19
+          },
+          "current": {
+            "shots": 74,
+            "median": 54871.21875
+          },
+          "elongation": {
+            "shots": 0,
+            "median": null
+          },
+          "campaign": {
+            "M5": 37,
+            "M6": 27,
+            "M7": 26
+          }
+        }
+      },
+      "normalizer_input_counts": {
+        "thomson_scattering-t_e": 3421884,
+        "thomson_scattering-n_e": 3421884,
+        "pulse_schedule-i_plasma": 927000,
+        "pulse_schedule-n_e_line": 927000,
+        "summary-power_nbi": 859864,
+        "gas_injection-total_injected": 768800
+      }
+    },
+    "campaign": {
+      "threshold": "M7",
+      "eligible": true,
+      "shots": {
+        "fit": 2924,
+        "selection": 100,
+        "control": 250,
+        "shift": 2140,
+        "excluded": 227
+      },
+      "descriptors": {
+        "fit": {
+          "beam": {
+            "shots": 2918,
+            "median": 321758.61264254816
+          },
+          "density": {
+            "shots": 2915,
+            "median": 1.9885336995487887e+19
+          },
+          "current": {
+            "shots": 2800,
+            "median": 52783.15625
+          },
+          "elongation": {
+            "shots": 2868,
+            "median": 1.806422386242419
+          },
+          "campaign": {
+            "M5": 1082,
+            "M6": 1842
+          }
+        },
+        "selection": {
+          "beam": {
+            "shots": 100,
+            "median": 398866.429741648
+          },
+          "density": {
+            "shots": 100,
+            "median": 2.0217285858870755e+19
+          },
+          "current": {
+            "shots": 97,
+            "median": 47918.125
+          },
+          "elongation": {
+            "shots": 97,
+            "median": 1.80978480269832
+          },
+          "campaign": {
+            "M5": 41,
+            "M6": 59
+          }
+        },
+        "control": {
+          "beam": {
+            "shots": 250,
+            "median": 318076.2478345722
+          },
+          "density": {
+            "shots": 249,
+            "median": 1.939605080490776e+19
+          },
+          "current": {
+            "shots": 245,
+            "median": 60968.0
+          },
+          "elongation": {
+            "shots": 245,
+            "median": 1.7923608294016198
+          },
+          "campaign": {
+            "M5": 99,
+            "M6": 151
+          }
+        },
+        "shift": {
+          "beam": {
+            "shots": 2119,
+            "median": 823059.2657696526
+          },
+          "density": {
+            "shots": 2138,
+            "median": 2.0148709491195027e+19
+          },
+          "current": {
+            "shots": 2071,
+            "median": 43137.25
+          },
+          "elongation": {
+            "shots": 2114,
+            "median": 1.7874441510387533
+          },
+          "campaign": {
+            "M7": 2140
+          }
+        },
+        "excluded": {
+          "beam": {
+            "shots": 227,
+            "median": 1028537.7038919064
+          },
+          "density": {
+            "shots": 227,
+            "median": 1.969924021571362e+19
+          },
+          "current": {
+            "shots": 224,
+            "median": 70976.09375
+          },
+          "elongation": {
+            "shots": 227,
+            "median": 1.6804472555716832
+          },
+          "campaign": {
+            "Unknown": 227
+          }
+        }
+      },
+      "normalizer_input_counts": {
+        "thomson_scattering-t_e": 1959617,
+        "thomson_scattering-n_e": 1959617,
+        "pulse_schedule-i_plasma": 584600,
+        "pulse_schedule-n_e_line": 584600,
+        "summary-power_nbi": 508106,
+        "gas_injection-total_injected": 408400
+      }
+    }
+  },
+  "overlapping_shift_shots": {
+    "beam": {
+      "beam": 562,
+      "density": 39,
+      "current": 85,
+      "elongation": 58,
+      "campaign": 264
+    },
+    "density": {
+      "beam": 39,
+      "density": 563,
+      "current": 34,
+      "elongation": 14,
+      "campaign": 208
+    },
+    "current": {
+      "beam": 85,
+      "density": 34,
+      "current": 553,
+      "elongation": 114,
+      "campaign": 109
+    },
+    "elongation": {
+      "beam": 58,
+      "density": 14,
+      "current": 114,
+      "elongation": 556,
+      "campaign": 204
+    },
+    "campaign": {
+      "beam": 264,
+      "density": 208,
+      "current": 109,
+      "elongation": 204,
+      "campaign": 2140
+    }
+  },
+  "split_sha256": "f0c9c743403fd3444683a27cbacbc299b78697fe3a7e83b635172ff180e0c211"
+}

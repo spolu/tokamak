@@ -34,6 +34,10 @@ The scorer verifies the stage ledger, software and fit hashes, selection epoch, 
 
 [Report](09-flux-coordinates.md) · [Projection checks and exclusions](09-coordinate-checks.json). Run `uv run --locked python scripts/coordinate_audit.py` after 05. The paired resampling checks pass, but the release does not establish that the reconstructed equilibrium was available at the cut. No training admitted.
 
+## 10 · Regime generalization
+
+[Split audit](10-splits.json) · [Frozen definitions](https://github.com/spolu/tokamak/blob/a0080f1/NEXT_EXPERIMENTS.md). Run `uv run --locked python scripts/regime_data.py` with the original training archive and pinned shot-statistics table. The script does not use target profiles. It writes shot assignments and fit-only normalization moments privately to `artifacts/runs/next/regimes/split.json`. The public audit includes aggregated covariates, holdout overlap and hashes. The 50 ms current descriptor uses the first 201 samples of each eligible recorded target segment; it is not measured current. Shot-level descriptors can depend on later events and define retrospective subgroups only. Separate comparisons reuse some of the same discharges. No official test arrays or validation shots enter this work.
+
 ### Execution contract
 
 - Separate GPU stages: `actuator` on the former past-only host, `memory` on the former capacity-control host. Each requires verification of its predecessor, full release of the prior lease, and a distinct guarded launch. No automatic stage chaining. The controller also requires retrieval of the 25M feasibility probe before reusing the past-only host.

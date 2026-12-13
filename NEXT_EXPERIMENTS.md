@@ -13,7 +13,7 @@
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
 | 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
-| 10 | Does the advantage transfer across regimes? | **Defining splits.** Training-only holdouts; no official test access. |
+| 10 | Does the advantage transfer across regimes? | **Splits frozen.** [Audit](artifacts/next/10-splits.json): all five holdouts passed support checks (553–2,140 shifted shots per task). Training pending. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 
 Update the register, paper, and linked evidence at each completed comparison or material data gate. Commit and push verified milestones. Email completed reports and material changes; do not email raw data. Count unique verified model–seed pairs, not copies relayed between hosts.
@@ -127,6 +127,16 @@ Construct separate development splits within the original training shots for hig
 - Magnetic configuration: shot-mean equilibrium elongation from the pinned statistics table. This retrospective descriptor is never an input. No as-of reconstruction is assumed.
 
 In the frozen shuffled manifest order, reserve 100 remaining shots for selection and the next 250 for an in-distribution comparison. Require ≥200 shifted and ≥2,000 fitting shots per task. Fit only on the rest. Recompute moments using finite input profiles and strictly pre-cut actuator values from that fit partition. Compare Local, FNO12 and persistence under past-only inputs with the original evaluator scales, keeping every sampled window. Estimate paired Fourier-minus-Local contrasts in each holdout and their difference with independent resampling of the two disjoint shot sets. Neither metadata nor post-cut actuator values used to assign a regime enter the model. This is a retrospective stress test, not a classifier of forecast-time regimes.
+
+**Support check:** each row also reserves 100 selection and 250 in-distribution control shots. The shift groups are not independent. In particular 264 beam holdouts belong to M7, and no M5 shot meets the high-beam threshold. Interpret each stress test as a joint change in covariates, not an isolated intervention.
+
+| Shift descriptor | Inclusive cut | Fitting shots | Shifted shots | Excluded |
+|---|---:|---:|---:|---:|
+| Mean beam power | 1.682 MW | 4,702 | 562 | 27 |
+| Density, release scale | 2.852 × 10¹⁹ | 4,716 | 563 | 12 |
+| 50 ms current-target change | 196.43 kA | 4,534 | 553 | 204 |
+| Mean elongation | 1.88734 | 4,645 | 556 | 90 |
+| Campaign | M7 | 2,924 | 2,140 | 227 |
 
 ## Conditional work
 

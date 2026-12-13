@@ -2,7 +2,7 @@
 
 **Revised plan · 13 December 2026.** The first comparison is **M-1C versus M-1D**: with temporal attention fixed, does a Fourier operator or spatial attention better predict the plasma? Keep **A** (stacked history) and **B** (GRU) as baselines. Only B is recurrent, and only while reading observations. All four forecast ten leads in parallel. This supersedes the [earlier recurrent proposal](https://github.com/spolu/tokamak/blob/5e5b552/M_EXPERIMENTS.md).
 
-M-1 covers the architecture comparison and actuator ablation. Up to four separate M nodes may be used. The [M-0 pilot](artifacts/m/M-0-pilot.md) passed. Training acquisition and preparation now run directly on a dedicated Scaleway H100. No M campaign fit has started. [Original follow-ups](NEXT_EXPERIMENTS.md) remain paused after their current work. Later M stages are proposals, not automatic launches.
+M-1 covers the architecture comparison and actuator ablation. Up to four separate M nodes may be used. The [M-0 pilot](artifacts/m/M-0-pilot.md) and [full training gate](artifacts/m/M-0-full-audit.md) passed. Joint support reached 41,279 of 55,410 nonpilot training origins. Validation preparation runs on a dedicated Scaleway H100. No M campaign fit has started. [Original follow-ups](NEXT_EXPERIMENTS.md) remain paused after their current work. Later M stages are proposals, not automatic launches.
 
 ## M-1 · Four architectures, two information contracts
 

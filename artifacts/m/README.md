@@ -4,6 +4,8 @@
 
 ## Status
 
+[The full training gate passed](M-0-full-audit.md). [Independent verification](../../scripts/m_verify.py) rehashed all 5,641 training archives, recounted support by campaign and reproduced both SVD quantiles. See [training](M-0-training.json) and [support](M-0-support.json). Only after that data gate did auxiliary validation acquisition start.
+
 The first 20 development and next 80 audit shots are training discharges, selected by manifest order. No validation forecasts or official test shots contributed to these checks. The [development](M-0-development.json) and [audit](M-0-audit.json) estimates measure representation error of known fields, **not** magnetic prediction skill. Both arrays of estimates contain the median and 90th percentile across shot medians in that order. The gradient metric uses the Euclidean norm of the concatenated vertical and radial gradients in physical coordinates. The 256 basis vectors were fixed before measuring the 80-shot cohort.
 
 All eight M-1 architecture/actuator combinations passed a disposable one-update CPU integration check: 1,000 windows from those 100 training shots were assembled, 32 windows sampled with the same order and masks, eight checked after the update for leakage. The payload held 5,496 distinct valid shot–time maps, reused across overlapping histories, and 715 supported origins. Of the 115 sensor slots, 111 had training variation in that pilot. No pilot weights were retained. No loss or evaluation score from that step is used to rank models.

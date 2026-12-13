@@ -1,0 +1,61 @@
+{
+  "training": {
+    "shots": 5641,
+    "bytes": 21622028283,
+    "source_sha256": "14c7d037f12ca76b275bfa53a784750342952336d7a352b32ab487b40864471d",
+    "sparse_shots": 2,
+    "sparse_chunks": {
+      "equilibrium/rpsi90_out": 1,
+      "equilibrium/psi": 1
+    }
+  },
+  "remaining_train": {
+    "all": {
+      "shots": 5541,
+      "origins": 55410,
+      "joint_shots": 5461,
+      "joint": 41279,
+      "supported_sensors": 55320,
+      "valid_fields": 41287,
+      "median_sensors": 108.0
+    },
+    "M5": {
+      "shots": 1198,
+      "origins": 11980,
+      "joint_shots": 1144,
+      "joint": 7102,
+      "supported_sensors": 11976,
+      "valid_fields": 7102,
+      "median_sensors": 108.0
+    },
+    "M6": {
+      "shots": 2022,
+      "origins": 20220,
+      "joint_shots": 2010,
+      "joint": 15766,
+      "supported_sensors": 20215,
+      "valid_fields": 15766,
+      "median_sensors": 107.0
+    },
+    "M7": {
+      "shots": 2099,
+      "origins": 20990,
+      "joint_shots": 2085,
+      "joint": 16629,
+      "supported_sensors": 20909,
+      "valid_fields": 16637,
+      "median_sensors": 111.0
+    },
+    "Unknown": {
+      "shots": 222,
+      "origins": 2220,
+      "joint_shots": 222,
+      "joint": 1782,
+      "supported_sensors": 2220,
+      "valid_fields": 1782,
+      "median_sensors": 106.0
+    }
+  },
+  "gate_sha256": "b860dd01d6a11ca5473a3c049eb8a068b07026e536a50d403adc1fcff46ff0b4",
+  "verifier_sha256": "30912571408ddfe60573c935c75eec48f0ed927b79bbb1c7df08f4721e6e077b"
+}

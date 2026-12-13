@@ -1,0 +1,57 @@
+{
+  "shots": 5541,
+  "joint_shots": 5461,
+  "origins": 55410,
+  "supported_sensors": 55320,
+  "valid_fields": 41287,
+  "joint": 41279,
+  "rejected": {
+    "missing_axis": 11847,
+    "surface_check": 1854,
+    "missing_grid": 360,
+    "boundary": 58,
+    "flux_span": 4
+  },
+  "missing_families": {
+    "magnetics/flux_loop_flux": 8,
+    "magnetics/b_field_pol_probe_ccbv_field": 8,
+    "magnetics/b_field_pol_probe_obr_field": 8,
+    "magnetics/b_field_pol_probe_obv_field": 8,
+    "magnetics/b_field_tor_probe_saddle_voltage": 51,
+    "magnetics/flux_loop_flux:missing_unit": 1,
+    "pf_active/coil_current": 1,
+    "pf_active/solenoid_current": 1
+  },
+  "median_sensors": 108.0,
+  "shots_with_fields": 5462,
+  "svd": {
+    "field": [
+      8.197350829568014e-06,
+      3.232352125112591e-05
+    ],
+    "gradient": [
+      0.00013412745087047743,
+      0.0004926316418169339
+    ]
+  },
+  "cosine": {
+    "field": [
+      0.02331791870945127,
+      0.026431115654900736
+    ],
+    "gradient": [
+      0.31313349402341184,
+      0.3686456938117207
+    ]
+  },
+  "passed": true,
+  "checks": {
+    "plan_sha256": "575eecae1d9552d4929a552ae2ed8c51d57a5edaedfa6537276044e817f63a0a",
+    "schema_sha256": "fc6fccf1f0d84eb58575c48c7da65a04e588a94778f07b600174dcf785878fb7",
+    "basis_sha256": "5ff158a477985437abd29d63cb5b2fb33399c79eff52ad71cec8d7baf1c7b367",
+    "code_sha256": "1dc1dc8851d3ff5303d5b2e56455858b772af4fe61088c6874a7f0f7c246fe5a",
+    "reader_sha256": "c7bce048fc1e6f217dc55be8a4abda19267988353a6e41595eb09333b88d09d9"
+  },
+  "source_sha256": "14c7d037f12ca76b275bfa53a784750342952336d7a352b32ab487b40864471d",
+  "stage": "train"
+}

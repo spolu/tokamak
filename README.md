@@ -1,5 +1,9 @@
 # tokop — MAST profile forecasting
 
+**[Forecasting plasma profiles in MAST (PDF)](report/mast-forecasting.pdf)** · [LaTeX source](report/mast-forecasting.tex) · [Experiment tracker](NEXT_EXPERIMENTS.md) · [C2/D2 plan](M_EXPERIMENTS.md)
+
+The four-page report explains what MAST measures, how much spatial context helps and how recorded beam power changes the heating forecast. It closes with planned tests of magnetic geometry and conservation in Fourier and attention models.
+
 TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [CPU results](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
 
 ## Motivation
@@ -16,7 +20,7 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 ## Original training and validation on one H100
 
-[Research report (PDF)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Live experiment tracker](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md) · [Past-only forecasts](artifacts/followup/03-past-only.md) · [Energy audit](artifacts/next/05-energy-balance.md)
+[Follow-up reports and reproduction](artifacts/followup/README.md) · [Past-only forecasts](artifacts/followup/03-past-only.md) · [Energy audit](artifacts/next/05-energy-balance.md)
 
 [Matched-capacity controls](artifacts/followup/01-capacity.md) · [Radial heating maps](artifacts/followup/02-heating.md) · [Actuator information](artifacts/next/06-actuator-information.md)
 

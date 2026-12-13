@@ -6,7 +6,9 @@ All comparisons are exploratory on the temporal **validation** partition. The fi
 
 ## Research report
 
-The ten-seed capacity and heating reports below supersede the four-seed snapshot. See the [research PDF](../../report/mast-forecasting.pdf) for methods and background. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. The figure PDFs are included. [Appendices C and D](../../report/mast-forecasting.pdf#page=7) cover the separately budgeted [M-1 screen](../m/M-1-final-results.md). With the private artifacts and six-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
+The [four-page report](../../report/mast-forecasting.pdf) covers the dataset, spatial reach, [ten-frame forecasts](../m/M-1-final-results.md), [heating inputs](../next/06-actuator-information.md) and [C2/D2 plan](../../M_EXPERIMENTS.md). Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. The [measurement schematic](../../report/mast-measurements.png) and both figure PDFs are included; no private data are needed to build the report.
+
+To regenerate the two quantitative figures, run `uv run --locked python scripts/paper_figures.py` with the archived 01 scores, 02 native maps and Wide24 reconstructions, sustained windows and 06 actuator fits. Figure 3 shows mean changes, not mean peaks. At each frame we take the median across measured channels in the reference band, subtract the shot's six-frame baseline, then average the 72 shots and five matched seeds. The script checks the per-seed peak errors against the published 06 scores. Use `--supplement` for the [earlier report's](https://github.com/spolu/tokamak/blob/2b10eef/report/mast-forecasting.pdf) three detailed plots.
 
 ## Before the follow-ups
 
@@ -26,7 +28,7 @@ uv run --locked pytest -q
 - [01 · Matched capacity](01-capacity.md): [profiles and contrasts](01-scores.json) · [curves](01-curves.json) · [width-512 gate](01-capacity-gate.json). All 20 width-91 fits retrieved; no width-512 training.
 - [02 · Heating response](02-heating.md): [six-model maps](02-response.png) · [radial scan](02-bands.png) · [intervals and detection counts](02-bands.json). The first radial pass reconstructs histories and compares the 1.15 m band with the frozen event scorer. The second pass adds the controls.
 - [04 · Conservative closures](04-conservative-closures.md) separates the [physical data gate](04-readiness.json) from [manufactured law recovery](04-manufactured.json). The MAST closure fit stops at the data gate.
-- [05 · Energy reconstruction](../next/05-energy-balance.md) tests that gate on a separate training-only sample. Appendix A reports the supported inventory, branch discrepancy and missing inputs. [Audit](../next/05-energy.json) · [Independent Zarr verification](../next/05-verification.json).
+- [05 · Energy reconstruction](../next/05-energy-balance.md) tests that gate on a separate training-only sample. The audit reports the supported inventory, branch discrepancy and missing inputs. [Audit](../next/05-energy.json) · [Independent Zarr verification](../next/05-verification.json).
 
 ## Paid H100 work
 

@@ -64,6 +64,6 @@ uv run --locked python scripts/energy_audit.py
 uv run --locked python scripts/energy_verify.py
 ```
 
-The verifier decoded all 3,200 arrays independently with the Zarr library and checked the reported quantiles. Private inputs and per-shot data stay local. [Aggregate audit](https://github.com/spolu/tokamak/blob/main/artifacts/next/05-energy.json) · [Verification and label sensitivity](https://github.com/spolu/tokamak/blob/main/artifacts/next/05-verification.json) · [Updated paper, Appendix A](https://github.com/spolu/tokamak/blob/main/report/mast-forecasting.pdf).
+The verifier decoded all 3,200 arrays independently with the Zarr library and checked the reported quantiles. Private inputs and per-shot data stay local. [Aggregate audit](https://github.com/spolu/tokamak/blob/main/artifacts/next/05-energy.json) · [Verification and label sensitivity](https://github.com/spolu/tokamak/blob/main/artifacts/next/05-verification.json) · [Detailed energy appendix](https://github.com/spolu/tokamak/blob/2b10eef/report/mast-forecasting.pdf#page=5) · [Current report](https://github.com/spolu/tokamak/blob/main/report/mast-forecasting.pdf).
 
 Nominal chord heights: [Kirk et al., §2 (2009)](https://scientific-publications.ukaea.uk/wp-content/uploads/Published/PPCFVOL51p065016.pdf) and [Scannell et al., §II (2010)](https://scientific-publications.ukaea.uk/wp-content/uploads/Published/RSIVOL81p10d520.pdf). Data: UKAEA FAIR-MAST via TokaMark v1, pinned revision `807b6be7`.

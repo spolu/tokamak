@@ -4,6 +4,8 @@
 
 **Pause after the current runs (13 December, 15:34 CET).** Finish only the existing 1A and 6 campaigns, retrieve their artifacts and release both H100s. Verify and report 1, 2 (analysis of existing fits only) and 6, update the technical paper and send the completed reports. No further experiment, profiling run or compute allocation until explicitly resumed. The protocols below are retained for reference, not a launch queue.
 
+[M-series proposal](M_EXPERIMENTS.md) · M-1: recurrent forecasting, masked reconstruction, magnetic geometry and shell balances, with separate past/future actuator ablations. **Design only; not scheduled.**
+
 | ID | Question | Status / next decision |
 |---|---|---|
 | 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** 0.81M controls on #1. [25M probe](artifacts/followup/01-capacity-gate.json) rejected both larger fits: 7.02–7.17 h each exceeds the 2 h cap. |

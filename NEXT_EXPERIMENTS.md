@@ -4,7 +4,22 @@
 
 **Original series paused after 1A and 6.** Both hosts stopped and protected, public IPs released, artifacts retrieved. No further original-series launches.
 
-**[M-series · M-1 completed](M_EXPERIMENTS.md)** · All four dedicated H100s released. M-0: [full training audit passed](artifacts/m/M-0-full-audit.md), 41,279/55,410 joint origins on 5,461/5,541 nonpilot shots. Acquisition moved to a dedicated Scaleway H100 after 1,178 training archives; all 5,641 training and 1,357 validation archives are now verified there. [Adaptive concurrency](artifacts/m/README.md#acquisition-on-scaleway) raised throughput from 66 to 468 shots/min (8 → 64 workers). M-1: compare C (temporal attention + Fourier) with D (temporal + spatial attention), retaining A (stacked history) and B (GRU) as baselines. Direct 50 ms forecasts, masked reconstruction and magnetic supervision for all. [All eight H100 probes passed](artifacts/m/M-1-profile-admission.md). [20/20 past-only fits verified](artifacts/m/M-1-final-results.md), seeds 17–21, 30-epoch cap. B had the lowest mean (0.41176). C had lower mean error than D but won only two seeds; primary comparison unresolved. 8.446/12 aggregate H100-hours used. [Next design: keep C2 and D2](M_EXPERIMENTS.md#next-focus-c2-and-d2) at ~3M parameters each, then compare matched physics changes. A/B stay archived. No new runs authorized; PF deferred.
+## Active: [C2 and D2](M_EXPERIMENTS.md) · preparing six paired stages
+
+Both families map ten Thomson frames and trailing magnetics to ten parallel 5 ms leads using past-only actuators. Each of six width-192 blocks mixes time with causal attention, then space with **C: grouped Fourier** or **D: self-attention**, then applies a pointwise SwiGLU. Keep the same masking, reconstruction and forecast tasks. Compare each new stage with its immediate predecessor, not suffix order.
+
+| Pair | Cumulative change | Test |
+|---|---|---|
+| C2.0 / D2.0 | Scale to 3.03M weights | Does capacity improve on M-1C/D? |
+| C2.2 / D2.2 | Predict equilibrium after block 2; penalize axis errors | Do field gradients and contour closure improve? |
+| C2.3 / D2.3 | Add gated predicted flux-surface context to blocks 3–6 | Does connecting opposite branches help? |
+| C2.1 / D2.1 | Positive latent density and energy, separate measurement residual | Does thermodynamic coupling help on the native grid? |
+| C2.4 / D2.4 | 64 shells with shared faces, sources and an open edge | Does conservation help including direct fallback? |
+| C2.5 / D2.5 | Conductive power plus signed residual transport | Does the diffusion prior beat unrestricted flow? |
+
+Five matched seeds (17–21) per arm, 60 fits planned. Four M nodes authorized; profile every arm before admitting a common epoch ceiling. Each pair is a separate 12 aggregate H100-hour stage with a 2 h/fit guard. No use of the old ledger. [Rehashed diagnostic metadata](artifacts/m/CD2-inputs.json): 3,431/5,641 training and 819/1,357 validation shots have explicit SI density units. Retain the others on the direct path. No true EFIT input or label-dependent routing. D-only logit bias and replay are outside this run.
+
+**[M-0 and M-1 complete](artifacts/m/M-1-final-results.md)** · 20 verified fits, 8.446 aggregate H100-hours. B had the lowest mean NRMSE (0.41176). C had lower mean error than D but won only two seeds; primary comparison unresolved. A/B stay archived.
 
 | ID | Question | Status / next decision |
 |---|---|---|

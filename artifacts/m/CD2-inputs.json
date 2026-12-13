@@ -1,0 +1,19 @@
+{
+  "diagnostics_sha256": "e11e205cfa177eb6d23ddebec3f55891eef3932185b052a3dade7b230a8f46e2",
+  "manifest_sha256": "c55714913caa4b526dbc0481c9a78cc86ffc7055dab81dd74e7d7b7a11104a12",
+  "code_sha256": "941e5322252b50460971b3a0de5b0f813d7431c2cedf3473631f2b14fed9e81d",
+  "counts": {
+    "train": {
+      "shots": 5641,
+      "calibrated": 3431
+    },
+    "val": {
+      "shots": 1357,
+      "calibrated": 819
+    }
+  },
+  "chord_z_m": {
+    "ATM": 0.015,
+    "AYC": 0.0145
+  }
+}

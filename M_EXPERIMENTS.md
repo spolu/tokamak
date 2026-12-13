@@ -2,7 +2,7 @@
 
 **Next question:** can a modestly larger Transformer use magnetic connectivity and conservation laws to improve 50 ms forecasts of electron temperature and density?
 
-Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **Design only.** No new allocation, training or test evaluation.
+Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **Preparation in progress.** Four dedicated M nodes authorized for the six paired stages below. No replay, D-only ablation or official test evaluation.
 
 ## Next focus: C2 and D2
 

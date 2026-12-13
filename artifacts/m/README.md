@@ -31,6 +31,8 @@ tail -f artifacts/runs/m/training/node{1,2,3,4}/campaign.log
 tail -f artifacts/runs/m/training/launch-*/m*/monitor.log
 ```
 
+[First matched seed](M-1-first-round.md) · interim only. The [independent scorer](../../scripts/m_scores.py) checks all five files, restores the selected model, verifies the seed-specific panels and replays all 74 event forecasts on CPU. It needs the local history and benchmark archives plus hash-checked copies of the compact validation payloads and training transform, not the new raw data. Run with `--check-seed 17` for one complete seed or without flags only after all four shards close. The final seed-averaged analysis uses whole shots for uncertainty.
+
 [Training and evaluation](../../scripts/m_fit.py) use separate clean forecasts, clean field codes and a fixed evicted-observation panel. Hashes cover the best and latest checkpoints, curve, forecasts and panel. Selection scores in the logs are not evaluation results. Never launch another controller for a sealed plan.
 
 ## Acquisition on Scaleway

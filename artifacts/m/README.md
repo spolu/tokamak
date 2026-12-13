@@ -14,6 +14,15 @@ The Mac stopped downloading at 1,178 completed training archives. One dedicated 
 
 The cloud downloader resumes at completed ZIP boundaries. It switched from 8 fixed workers to 16 with **3,101 training archives already cached** (1,178 imported + 1,923 downloaded directly). Only missing shots enter the timing samples. It tries 32 and then at most 64 concurrent shots, sampling eight completions per worker before each increase. If doubling yields less than 15% extra throughput, it returns to the smaller pool. A detected retry (including a recovered HTTP 429 or 503) or failed shot halves the target down to eight and lowers the ceiling for the rest of the run. Validation inherits at most the final training concurrency after the training gate. The original reader still checks all hashes and writes the cohort indices. The service restart kept the original lease deadline.
 
+| Concurrent shots | Training archives in sample | Shots/min |
+|---:|---:|---:|
+| 8 | 1,900 | 65.5 |
+| 16 | 128 | 129.4 |
+| 32 | 256 | 248.1 |
+| 64 | 512 | 467.8 |
+
+These are successive intervals on the same host, not repeated downloads of identical objects. Rates use service elapsed time, excluding imported archives. The first 64-worker sample delivered about 30 MB/s (**7.1×** the initial shot rate). No HTTP retries or failed shots were logged across the three increased-concurrency samples. The initial eight-worker log did not count recovered HTTP retries. Keep the cap at 64 on the shared public endpoint.
+
 The working directory is `/srv/tokop/m` on a persistent 120 GB block volume. The controller retrieves logs and aggregate summaries, **not** the new raw archives. Full payloads stay on the node for subsequent checks and in-cloud distribution. A scoped watchdog and two-hour lease bound the acquisition job. The controller charges elapsed time, including setup and transfer, to `artifacts/runs/m/acquisition-ledger.json` against the aggregate 12-hour budget. No automatic training launch. The other three M nodes remain unallocated.
 
 Check from the controller with `uv run --locked python scripts/scw_m.py status` and `tail -f artifacts/runs/m/acquisition/monitor.log`. During the initial import the monitor samples the remote service log; after handoff `artifacts/runs/m/acquisition/campaign.log` is mirrored as well. Never run two acquisition controllers, or restart the local downloader while this migration is active.

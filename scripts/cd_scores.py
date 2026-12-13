@@ -7,13 +7,14 @@ import os
 import cd_data
 import cd_fit
 import cd_plan as cp
+import cd_screen as screen
 import cd_smoke
 import followup_scores as ref
 import m_fit as fit
 import m_profile as p
 import m_scores as old
 import numpy as np
-import scw_cd as sc
+import scw_cd3 as controller
 import torch
 from screen_scores import pulse
 
@@ -27,60 +28,63 @@ CUTS = ("complete", "before_cut", "at_or_after_cut")
 
 
 def verify_plan(base, final):
-    path = base / "plan.json"
-    spec = p.b.read(path)
-    sha = digest(path)
+    if base != screen.BASE:
+        raise ValueError("Only the three-seed replacement is active")
+    doc = p.b.read(screen.PLAN)
+    spec = screen.amended()
+    sha = digest(screen.PLAN)
     plan = spec["plan"]
-    leases = sc.book()
-    prior = sc.charge([r for r in leases if r["run"] != base.name])
+    leases = p.b.read(controller.BOOK)
     if (
-        spec["fingerprint"] != sc.fingerprint()
-        or spec["run"] != base.name
-        or plan != cp.admit(spec["profiles"], prior)
-        or sc.charge(leases) > sc.TOTAL
-        or (
-            final
-            and (
-                any("elapsed" not in r for r in leases) or (base / "complete").read_text().strip() != sha
-            )
-        )
+        doc != controller.document()
+        or plan != doc["plan"]
+        or set(leases) != set(plan["shards"])
+        or (final and (base / "complete").read_text().strip() != sha)
     ):
-        raise ValueError("Invalid training plan, accounting or completion")
+        raise ValueError("Invalid training amendment")
     mapping = {}
     for i in cp.NODES:
         root = base / f"train{i}" / "campaign"
-        probe = base / f"probe{i}" / "campaign"
+        probe = screen.ROOT / f"probe{i}" / "campaign"
         node = str(i)
         keys = plan["shards"][node]
-        row = sc.lease(base.name, i)
+        row = leases[node]
         if (
             p.b.read(probe / "profile.json") != {k: spec["profiles"][k] for k in cp.probe_arms(i)}
             or p.b.read(probe / "campaign.json") != spec["fingerprint"]
             or row["keys"] != keys
-            or row["reserved"] != plan["seconds"][node]
-            or sc.charge([row]) > row["reserved"]
-            or p.b.read(root / "campaign.json") != {"fingerprint": sha, "node": i, "keys": keys}
+            or row["plan_sha256"] != sha
+            or row["reserved"] + doc["prior"][node] != plan["seconds"][node]
+            or not 0 < row.get("elapsed", row["reserved"]) <= row["reserved"]
+            or p.b.read(root / "campaign.json") != screen.record(spec, i)
         ):
-            raise ValueError("Invalid profile or shard")
+            raise ValueError("Invalid profile, lease or shard")
         ledger = p.b.read(root / "budget.json")
+        prev = p.b.read(screen.ROOT / f"train{i}" / "campaign" / "budget.json")
         if (
             not ledger.keys() <= set(keys) | {"setup"}
             or any(not 0 <= v <= plan["fits"].get(k, cp.SETUP) for k, v in ledger.items())
+            or any(ledger.get(k, -1) < v for k, v in prev.items())
             or (
                 final
                 and (
                     (base / f"m{i}" / "complete").read_text().strip() != sha
                     or ledger.keys() != set(keys) | {"setup"}
                     or sum(ledger.values()) + sum(p.b.read(probe / "budget.json").values())
-                    > row["elapsed"]
+                    > row["elapsed"] + doc["prior"][node]
                 )
             )
         ):
             raise ValueError("Invalid worker ledger")
         for key in keys:
-            mapping[key] = (root / key, cp.metadata(spec, key, sha), ledger.get(key))
-    if set(mapping) != cp.GRID:
-        raise ValueError("Missing assignment")
+            mapping[key] = (root / key, cp.metadata(spec, key, screen.SHA), ledger.get(key))
+        initial = keys[0]
+        if (root / initial / "curve.json").exists():
+            prefix = p.b.read(screen.ROOT / f"train{i}" / "campaign" / initial / "curve.json")
+            if p.b.read(root / initial / "curve.json")[: len(prefix)] != prefix:
+                raise ValueError("Lost prior epochs")
+    if set(mapping) != screen.GRID:
+        raise ValueError("Incomplete three-seed assignment")
     return spec, mapping
 
 
@@ -234,7 +238,9 @@ def pairs(stages):
     return out
 
 
-def summary(spec, sha, rows, stages):
+def summary(spec, sha, rows, stages, *, seeds=screen.SEEDS):
+    if seeds != screen.SEEDS and not (tuple(stages) == (0,) and seeds == screen.SEEDS[:2]):
+        raise ValueError("Only the first two matched scale seeds may be previewed")
     comparisons = pairs(stages)
     expected = {name for pair in comparisons for name in pair}
     if set(rows) != expected or ref.PLAN["contrasts"]["bootstrap"] != {"seed": 17, "repeats": 10000}:
@@ -243,7 +249,7 @@ def summary(spec, sha, rows, stages):
     for name, group in rows.items():
         prev = name in ("C1", "D1")
         key = name[0] + "-P" if prev else name
-        if [(r["meta"]["name"], r["meta"]["seed"]) for r in group] != [(key, s) for s in cp.SEEDS]:
+        if [(r["meta"]["name"], r["meta"]["seed"]) for r in group] != [(key, s) for s in seeds]:
             raise ValueError("Unmatched fit order")
         prof = (p.b.read(p.ROOT / "profile.json") if prev else spec["profiles"])[key]
         info = {
@@ -265,7 +271,7 @@ def summary(spec, sha, rows, stages):
         if not prev:
             model["routing"] = [r["routing"] for r in group]
         models[name] = model
-    for j in range(len(cp.SEEDS)):
+    for j in range(len(seeds)):
         if len({g[j]["panel_sha256"] for g in rows.values()}) != 1:
             raise ValueError("Inconsistent corruption masks")
     paired = ref.compare(rows, comparisons)
@@ -286,16 +292,19 @@ def summary(spec, sha, rows, stages):
         for item in table.values():
             if "delta_by_seed" in item:
                 d = np.asarray(item["delta_by_seed"])
-                direction = old.primary(item)
+                if d.shape != (len(seeds),) or not np.isfinite(d).all():
+                    raise ValueError("Unmatched seed deltas")
                 item.update(
                     negative_seeds=int((d < 0).sum()),
                     positive_seeds=int((d > 0).sum()),
                     delta_sd=float(d.std(ddof=1)),
-                    support={"D": "negative", "C": "positive", "unresolved": "unresolved"}[direction],
+                    support="descriptive three-seed screen"
+                    if seeds == screen.SEEDS
+                    else "preliminary two-seed preview",
                 )
     return {
         "plan_sha256": sha,
-        "seeds": list(cp.SEEDS),
+        "seeds": list(seeds),
         "stages": list(stages),
         "epochs": spec["plan"]["epochs"],
         "models": models,
@@ -303,12 +312,12 @@ def summary(spec, sha, rows, stages):
     }
 
 
-def reference(audit, windows, data, cases, complete):
+def reference(audit, windows, data, cases, complete, *, seeds=screen.SEEDS):
     keys = old.verify_plan(final=True)
     public = p.b.read(p.PUBLIC / "M-1-scores.json")["models"]
     rows = {"C1": [], "D1": []}
     for arm in "CD":
-        for i, seed in enumerate(cp.SEEDS):
+        for i, seed in enumerate(seeds):
             r = old.check_one(keys[f"{arm}-P-{seed}"], audit, windows, data, cases, complete)
             if r["report"]["nrmse"] != public[arm]["report"]["by_seed"][i]:
                 raise ValueError("M-1 baseline discrepancy")
@@ -329,13 +338,16 @@ def datasets():
     return audit, windows, data, cases, complete
 
 
-def run(base, through):
+def run(base, through, *, preview=False):
+    if preview and through != 0:
+        raise ValueError("Preview only at scale")
+    seeds = screen.SEEDS[:2] if preview else screen.SEEDS
     torch.set_num_threads(5)
     stages = cp.cd.ORDER[: cp.cd.ORDER.index(through) + 1]
     final = stages == cp.cd.ORDER
     spec, entries = verify_plan(base, final)
     payload = datasets()
-    rows = reference(*payload)
+    rows = reference(*payload, seeds=seeds)
     _, windows, data, _, _ = payload
     cd_data.attach(data, windows)
     decoder = p.b.objective(p.b.training_stats(), "cpu")
@@ -343,7 +355,7 @@ def run(base, through):
         for arm in "CD":
             name = f"{arm}2.{step}"
             rows[name] = []
-            for seed in cp.SEEDS:
+            for seed in seeds:
                 key = f"{name}-{seed}"
                 r = check_one(entries[key], *payload, decoder)
                 rows[name].append(r)
@@ -355,13 +367,16 @@ def run(base, through):
                     r["shell_windows"],
                     flush=True,
                 )
-    sha = digest(base / "plan.json")
-    result = summary(spec, sha, rows, stages)
+    sha = digest(screen.PLAN)
+    result = summary(spec, sha, rows, stages, seeds=seeds)
     if final:
-        result["allocation_seconds"] = sc.charge(sc.book())
-    out = base / f"verified-through-{through}.json"
+        result["allocation_seconds"] = sum(p.b.read(screen.PLAN)["prior"].values()) + sum(
+            r["elapsed"] for r in p.b.read(controller.BOOK).values()
+        )
+    suffix = "preview" if preview else f"through-{through}"
+    out = base / f"verified-{suffix}.json"
     atomic_json(out, rows)
-    atomic_json(base / f"scores-through-{through}.json", result)
+    atomic_json(base / f"scores-{suffix}.json", result)
     print("Verified", out, flush=True)
 
 
@@ -369,6 +384,6 @@ if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--through", type=int, choices=cp.cd.ORDER, default=5)
+    parser.add_argument("--preview", action="store_true", help="Only scale, paired seeds 17 and 18")
     args = parser.parse_args()
-    (path,) = cp.BASE.glob("[0-9]*/plan.json")
-    run(path.parent, args.through)
+    run(screen.BASE, 0 if args.preview else args.through, preview=args.preview)

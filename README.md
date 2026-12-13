@@ -16,7 +16,7 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 ## C2/D2 · Paired physics experiments
 
-[Training started](artifacts/m/CD2-launch-status.md) on four H100s: six cumulative stages, two spatial mixers and five matched seeds. The [frozen protocol](artifacts/m/CD2-protocol.md) keeps every window, including direct fallback when magnetic geometry or units do not support conservative updates. No C2/D2 accuracy result yet.
+[Training resumed](artifacts/m/CD2-resume-timing.md) on four H100s: six cumulative stages, two spatial mixers and three matched seeds. The [frozen protocol](artifacts/m/CD2-protocol.md) keeps every window, including direct fallback when magnetic geometry or units do not support conservative updates. No C2/D2 accuracy result yet.
 
 ## M-1 · Ten-frame past-only forecasts
 

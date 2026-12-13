@@ -5,6 +5,7 @@ import os
 
 import cd_plan as cp
 import cd_scores as scores
+import cd_screen as screen
 import m_reconstruction as recon
 import numpy as np
 import torch
@@ -20,7 +21,7 @@ def fields(ids, models, contrasts):
         v.ndim != 3
         or v.shape[0] != len(ids)
         or v.shape[2] != 4
-        or v.shape[1] not in (1, 5)
+        or v.shape[1] not in (1, 3, 5)
         or not np.isfinite(v[:, :, :3]).all()
         or np.isinf(v[:, :, 3]).any()
         for v in models.values()
@@ -67,7 +68,7 @@ def run(base, through):
         "ridge": [eq.evaluate(baseline)],
     }
     panels, hashes = {}, {}
-    for seed in cp.SEEDS:
+    for seed in screen.SEEDS:
         matches = set()
         estimates = {}
         for name in names:
@@ -93,9 +94,9 @@ def run(base, through):
             raise ValueError("Incomplete measurements")
     tables = fields(eq.shot, {k: np.stack(v, axis=1) for k, v in models.items()}, scores.pairs(stages))
     result = {
-        "seeds": list(cp.SEEDS),
+        "seeds": list(screen.SEEDS),
         "stages": list(stages),
-        "plan_sha256": digest(base / "plan.json"),
+        "plan_sha256": digest(screen.PLAN),
         "reference_sha256": recon.MOMENTS,
         "auxiliary_sha256": hashes,
         "labeled_origins": len(eq.shot),
@@ -110,5 +111,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--through", type=int, choices=cp.cd.ORDER, default=5)
     args = parser.parse_args()
-    (path,) = cp.BASE.glob("[0-9]*/plan.json")
-    run(path.parent, args.through)
+    run(screen.BASE, args.through)

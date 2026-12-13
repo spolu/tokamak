@@ -1,0 +1,160 @@
+{
+  "train": {
+    "all": {
+      "shots": 5641,
+      "origins": 56410,
+      "supported_sensors": 56320,
+      "valid_fields": 42002,
+      "joint": 41994,
+      "joint_shots": 5561,
+      "median_sensors": 108.0
+    },
+    "M5": {
+      "shots": 1222,
+      "origins": 12220,
+      "supported_sensors": 12216,
+      "valid_fields": 7222,
+      "joint": 7222,
+      "joint_shots": 1168,
+      "median_sensors": 108.0
+    },
+    "M6": {
+      "shots": 2052,
+      "origins": 20520,
+      "supported_sensors": 20515,
+      "valid_fields": 16003,
+      "joint": 16003,
+      "joint_shots": 2040,
+      "median_sensors": 107.0
+    },
+    "M7": {
+      "shots": 2140,
+      "origins": 21400,
+      "supported_sensors": 21319,
+      "valid_fields": 16955,
+      "joint": 16947,
+      "joint_shots": 2126,
+      "median_sensors": 111.0
+    },
+    "Unknown": {
+      "shots": 227,
+      "origins": 2270,
+      "supported_sensors": 2270,
+      "valid_fields": 1822,
+      "joint": 1822,
+      "joint_shots": 227,
+      "median_sensors": 106.0
+    }
+  },
+  "selection": {
+    "all": {
+      "shots": 100,
+      "origins": 1000,
+      "supported_sensors": 1000,
+      "valid_fields": 741,
+      "joint": 741,
+      "joint_shots": 98,
+      "median_sensors": 108.0
+    },
+    "M5": {
+      "shots": 26,
+      "origins": 260,
+      "supported_sensors": 260,
+      "valid_fields": 163,
+      "joint": 163,
+      "joint_shots": 25,
+      "median_sensors": 108.5
+    },
+    "M6": {
+      "shots": 36,
+      "origins": 360,
+      "supported_sensors": 360,
+      "valid_fields": 281,
+      "joint": 281,
+      "joint_shots": 36,
+      "median_sensors": 107.0
+    },
+    "M7": {
+      "shots": 30,
+      "origins": 300,
+      "supported_sensors": 300,
+      "valid_fields": 233,
+      "joint": 233,
+      "joint_shots": 29,
+      "median_sensors": 111.0
+    },
+    "Unknown": {
+      "shots": 8,
+      "origins": 80,
+      "supported_sensors": 80,
+      "valid_fields": 64,
+      "joint": 64,
+      "joint_shots": 8,
+      "median_sensors": 106.0
+    }
+  },
+  "report": {
+    "all": {
+      "shots": 1257,
+      "origins": 12570,
+      "supported_sensors": 12558,
+      "valid_fields": 9438,
+      "joint": 9430,
+      "joint_shots": 1247,
+      "median_sensors": 108.0
+    },
+    "M5": {
+      "shots": 290,
+      "origins": 2900,
+      "supported_sensors": 2900,
+      "valid_fields": 1790,
+      "joint": 1790,
+      "joint_shots": 285,
+      "median_sensors": 108.0
+    },
+    "M6": {
+      "shots": 425,
+      "origins": 4250,
+      "supported_sensors": 4248,
+      "valid_fields": 3341,
+      "joint": 3341,
+      "joint_shots": 423,
+      "median_sensors": 107.0
+    },
+    "M7": {
+      "shots": 493,
+      "origins": 4930,
+      "supported_sensors": 4920,
+      "valid_fields": 3922,
+      "joint": 3914,
+      "joint_shots": 490,
+      "median_sensors": 111.0
+    },
+    "Unknown": {
+      "shots": 49,
+      "origins": 490,
+      "supported_sensors": 490,
+      "valid_fields": 385,
+      "joint": 385,
+      "joint_shots": 49,
+      "median_sensors": 106.0
+    }
+  },
+  "isolated": {
+    "windows": 2,
+    "labeled_origins": 2
+  },
+  "sustained": {
+    "windows": 72,
+    "labeled_origins": 72
+  },
+  "sensors_used": 111,
+  "validation_sources": {
+    "shots": 1357,
+    "bytes": 5245186468,
+    "source_sha256": "9112e5a300c1c8b8cf5bcbb88673142a3a77f82e30c289344a2a6d17a5bad453",
+    "sparse_shots": 0,
+    "sparse_chunks": {},
+    "verifier_sha256": "30912571408ddfe60573c935c75eec48f0ed927b79bbb1c7df08f4721e6e077b"
+  }
+}

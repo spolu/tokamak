@@ -35,6 +35,15 @@ tail -f artifacts/runs/m/training/launch-*/m*/monitor.log
 
 For magnetic references, [m_linear.py](../../scripts/m_linear.py) reads only the training payload and its verified transforms. On the data host, redirect its binary stdout to private storage (`payload/train/linear-moments.npz` under the M run root). Verify stderr's SHA-256 before loading. We recovered just 907,038 bytes of sufficient statistics from 42,002 labeled origins using one low-priority CPU thread, no extra allocation. Digest: `33e71a6c21e7398f8ef982aec3c8ac75a1bb33fbcb42a194cc0146ad7182c610`. The 5,641-shot magnetic archive stays on the data host. See [evaluation rules](../../M_EXPERIMENTS.md#auxiliary-evaluation-details-fixed-before-reconstruction-scoring).
 
+The [auxiliary scorer](../../scripts/m_reconstruction.py) uses clean field codes at the 9,438 labeled report origins on 1,248 shots and the separate masked outputs at all ten historical prefixes. The two evaluation passes are not interchangeable. CPU checkpoint replay checks selected clean and corrupted rows against the saved CUDA panel rather than redrawing masks with a different RNG. The final commands below require all 20 fits, shard markers and settled leases. They start no training or GPU allocations.
+
+```sh
+uv run --locked python scripts/m_scores.py
+uv run --locked python scripts/m_reconstruction.py
+```
+
+For a pre-completion diagnostic, append `--check-seed 17` to either command. This writes only under the private run directory. The first auxiliary check found 2,094,699 finite evicted readings across ten measurement families. A failed contour has no distance; report failures as well as distances on common successes. Neither the per-seed diagnostic nor agreement with EFIT is a test of physical truth.
+
 [Training and evaluation](../../scripts/m_fit.py) use separate clean forecasts, clean field codes and a fixed evicted-observation panel. Hashes cover the best and latest checkpoints, curve, forecasts and panel. Selection scores in the logs are not evaluation results. Never launch another controller for a sealed plan.
 
 ## Acquisition on Scaleway

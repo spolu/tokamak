@@ -2,14 +2,14 @@
 
 **Live register · 13 December 2026.** [Current paper](report/mast-forecasting.pdf) · [Results and reproduction](artifacts/followup/README.md). The reference campaign reduced profile and peak errors under recorded-actuator replay. It did not resolve an arrival-time gain at the reference radius. The official test split remains sealed.
 
-**Pause after the current runs (13 December, 15:34 CET).** Finish only the existing 1A and 6 campaigns, retrieve their artifacts and release both H100s. Verify and report 1, 2 (analysis of existing fits only) and 6, update the technical paper and send the completed reports. No further experiment, profiling run or compute allocation until explicitly resumed. The protocols below are retained for reference, not a launch queue.
+**Original series paused after 1A and 6.** The 1A host has been released. Finish 6 on its existing host, retrieve artifacts and release it. Verify and report 1, 2 (analysis of existing fits only) and 6, update the technical paper and send the completed reports. No other original-series launches.
 
-[M-series proposal](M_EXPERIMENTS.md) · M-1: recurrent forecasting, masked reconstruction, magnetic geometry and shell balances, with separate past/future actuator ablations. **Design only; not scheduled.**
+**[M-series · revised plan](M_EXPERIMENTS.md)** · Separate workstream, up to four dedicated nodes. M-0: magnetic-input checks. M-1: compare C (temporal attention + Fourier) with D (temporal + spatial attention), retaining A (stacked history) and B (GRU) as baselines. Direct 50 ms forecasts, masked reconstruction and magnetic supervision for all. P and PF × five seeds: 40 proposed fits subject to data and budget gates. No M fits yet.
 
 | ID | Question | Status / next decision |
 |---|---|---|
-| 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** 0.81M controls on #1. [25M probe](artifacts/followup/01-capacity-gate.json) rejected both larger fits: 7.02–7.17 h each exceeds the 2 h cap. |
-| 2 | Does heating timing improve across radius? | **In progress.** Ten-seed reference maps verified. Add both matched stencils after 1. |
+| 1 | Is the Fourier gain explained by capacity or spatial reach? | **20/20 retrieved.** 0.81M results under review. [25M probe](artifacts/followup/01-capacity-gate.json) rejected both larger fits: 7.02–7.17 h each exceeds the 2 h cap. |
+| 2 | Does heating timing improve across radius? | **Maps generated.** Six-model radial analysis under review. |
 | 3 | Does the gain survive removing future actuators? | **Complete.** [Ten-seed report](artifacts/followup/03-past-only.md). FNO12 beat Local by 2.62% without future traces; peak MAE rose from 74.3 to 166.6 eV. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
@@ -28,7 +28,7 @@ Update the register, paper, and linked evidence at each completed comparison or 
 - Freeze a new configuration, code/data hashes, model sizes and contrasts before each run. Write new outputs separately; never change the completed H100 campaign or its ledger. Reproduce persistence and the archived reference scores before comparing new fits.
 - Unless explicitly varied below, reuse the [campaign recipe](configs/h100.yaml): seeds 17–26, identical shot windows and batch order, masked inputs, float32, AdamW, effective batch 256, learning rate 0.001, gradient norm cap 1, up to 50 epochs, patience 8, best selection NRMSE. Forecast ten 5 ms steps without teacher forcing. Match optimization steps and report actual wall time and memory separately.
 - Primary profile score: mean shot NRMSE with the pinned TokaMark scales. Also report temperature and density errors by lead, the observed-origin subset, and change errors on channels observed at both endpoints. Average seed-specific errors within shot, then bootstrap paired whole shots 10,000 times. Report 95% intervals, seed spread, sample counts and failures. A negative candidate-minus-reference error favors the candidate. Do not count seeds, pixels or windows as independent shots.
-- The original campaign ledger stays frozen. Only the two already-running stages may finish. Keep cumulative accounting across restarts, 2 h/fit and 12 h/stage runner guards, and automatic release. Measure 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Declare any reduced matched comparison **before** fitting, never by report score. For experiments 6–10 use a fixed five-seed development screen (17–21) unless a stricter resource gate is declared before the first fit. Do not mix five-seed and ten-seed arms in a contrast.
+- The original campaign ledger stays frozen. The original-series pause does not apply to the separate M-1 plan. Keep cumulative accounting across restarts, 2 h/fit and 12 h/stage runner guards, and automatic release. Measure 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Declare any reduced matched comparison **before** fitting, never by report score. For experiments 6–10 use a fixed five-seed development screen (17–21) unless a stricter resource gate is declared before the first fit. Do not mix five-seed and ten-seed arms in a contrast.
 
 ## 1. Match the capacity of local and Fourier models
 

@@ -4,12 +4,12 @@
 
 | ID | Question | Status / next decision |
 |---|---|---|
-| 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** Matched 0.81M controls on H100 #1; 25M feasibility probe on #2 after 3. |
+| 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** 0.81M controls on #1. [25M probe](artifacts/followup/01-capacity-gate.json) rejected both larger fits: 7.02–7.17 h each exceeds the 2 h cap. |
 | 2 | Does heating timing improve across radius? | **In progress.** Ten-seed reference maps verified. Add both matched stencils after 1. |
 | 3 | Does the gain survive removing future actuators? | **Complete.** [Ten-seed report](artifacts/followup/03-past-only.md). FNO12 beat Local by 2.62% without future traces; peak MAE rose from 74.3 to 166.6 eV. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
-| 6 | Which actuator information matters? | **Inputs audited.** [Five masks](artifacts/next/06-inputs.json); 45 proposed fits on #2 after 3 and the probe. |
+| 6 | Which actuator information matters? | **Ready for profiling.** [Five masks](artifacts/next/06-inputs.json), 30 verified endpoint fits and 45 new fits subject to the budget gate on #2. |
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
 | 9 | Does coordinate choice change the comparison? | **Feasibility gate passed.** 80/80 internally consistent maps; 19.6% pressure disagreement on overlapping branches. Check latency, support and projection before fitting. |
@@ -38,6 +38,8 @@ Update the register, paper, and linked evidence at each completed comparison or 
 Use the existing four-block operators: three-point stencils with dilations `(1,1,1,1)` or `(1,2,4,8)`, replicated boundaries and the same lift, control encoder, change head and rollout. Count weights programmatically. Check memory before Stage B. If microbatching is necessary, accumulate gradients with the full batch's valid-target denominators, clip once per optimizer update and verify one-step agreement. Parameter matching does not imply equal FLOPs.
 
 **Decision.** Compare Fourier minus ordinary local and Fourier minus dilated at each size, including the observed-origin subset. A negative interval against both controls supports an advantage beyond parameter count and this increase in spatial reach. If the dilated control closes the gap, prioritize a receptive-field explanation. An interval crossing zero is inconclusive, not proof of equivalence. Report the capacity-matched results alongside the existing 103K/106K comparison.
+
+**Stage B decision (13 December):** Both width-512 stencils fit in memory (40.41 and 40.54 GB peak allocated, decimal). Synchronized median updates took 1.960 and 1.990 s. Conservative projections for 50 epochs were 7.02 and 7.17 h per fit, or 141.96 h for all 20. Both caps fail; no Stage B training. Reducing the seed count cannot fix the per-fit overrun. The profile used 0.128 runner hours, separate from past-only training. XL48 has no matched-capacity stencil result.
 
 **Deliverable:** size, throughput and memory table; per-seed curves, paired differences and shot-level scores.
 

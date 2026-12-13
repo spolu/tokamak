@@ -1,0 +1,68 @@
+{
+  "status": "over_2h_per_fit",
+  "profiles": {
+    "local": {
+      "parameters": 25203218,
+      "steps": 100,
+      "median_s": 1.959526619000826,
+      "p95_s": 1.9631186240487295,
+      "validation_s": 3.5248642560000008,
+      "peak_allocated_bytes": 40412217856,
+      "epoch_estimate_s": 504.13019219638454,
+      "report_estimate_s": 74.30754369792001,
+      "projected_seconds": 25280.817153517146,
+      "checkpoint": {
+        "bytes": 302459525,
+        "seconds": 0.2534512790007284
+      }
+    },
+    "dilated": {
+      "parameters": 25203218,
+      "steps": 100,
+      "median_s": 1.989605908998783,
+      "p95_s": 1.992601627849308,
+      "validation_s": 5.944437561000086,
+      "peak_allocated_bytes": 40540144640,
+      "epoch_estimate_s": 514.4058069130517,
+      "report_estimate_s": 104.72158014177108,
+      "projected_seconds": 25825.011925794355,
+      "checkpoint": {
+        "bytes": 302459525,
+        "seconds": 0.2529876600001444
+      }
+    }
+  },
+  "seeds": [
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "cfg": {
+    "protocol": "benchmark_replay",
+    "zero_actuators": false,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "clip_norm": 1.0,
+    "epochs": 50,
+    "patience": 8,
+    "architecture": {
+      "width": 512,
+      "depth": 4
+    }
+  },
+  "gpu": "NVIDIA H100 PCIe",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "runner_sha256": "aac29fffd36170d4c2a0b06c48b705b3802e93a599518f20d66ca1fbcff5564e",
+  "profile_code_sha256": "38e3912e14f491bde6cf37580be5bbab86bfd6f77710ffb1c001003b1b057115",
+  "audit_sha256": "85c80949415438ece57f6168768620f45d12a7cdf1ec3aa393f033dd6100694f",
+  "ledger_seconds": 459.5322596170008,
+  "probe_sha256": "9f0b2d011a5e26e813dd04ca77bcc99f7538e4903f3cee9bb4e99769069785a4"
+}

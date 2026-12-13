@@ -8,6 +8,14 @@ The first 20 development and next 80 audit shots are training discharges, select
 
 All eight M-1 architecture/actuator combinations passed a disposable one-update CPU integration check: 1,000 windows from those 100 training shots were assembled, 32 windows sampled with the same order and masks, eight checked after the update for leakage. The payload held 5,496 distinct valid shot–time maps, reused across overlapping histories, and 715 supported origins. Of the 115 sensor slots, 111 had training variation in that pilot. No pilot weights were retained. No loss or evaluation score from that step is used to rank models.
 
+## Active acquisition on Scaleway
+
+The Mac stopped downloading at 1,178 completed training archives. One dedicated H100 in Paris handles the rest. The controller [scw_m.py](../../scripts/scw_m.py) verifies the new host identity, imports the existing archive set and frozen benchmark inputs over pinned SSH, and starts [m_acquire.py](../../scripts/m_acquire.py) under an unprivileged user. The node downloads the **other 4,463 training archives directly** from the public TokaMark endpoint while the import runs. Only after verifying those inputs and passing the 5,541-shot holdout gate may the node fetch the 1,357 auxiliary validation stores. No validation sensor archive or test store belongs in the import.
+
+The working directory is `/srv/tokop/m` on a persistent 120 GB block volume. The controller retrieves logs and aggregate summaries, **not** the new raw archives. Full payloads stay on the node for subsequent checks and in-cloud distribution. A scoped watchdog and two-hour lease bound the acquisition job. The controller charges elapsed time, including setup and transfer, to `artifacts/runs/m/acquisition-ledger.json` against the aggregate 12-hour budget. No automatic training launch. The other three M nodes remain unallocated.
+
+Check from the controller with `uv run --locked python scripts/scw_m.py status` and `tail -f artifacts/runs/m/acquisition/monitor.log`. During the initial import the monitor samples the remote service log; after handoff `artifacts/runs/m/acquisition/campaign.log` is mirrored as well. Never run two acquisition controllers, or restart the local downloader while this migration is active.
+
 ## Reproduction
 
 Use the pinned task stores, full data audit, training windows and [ten-frame histories](../next/07-history.json). Commands below describe the order from a **fresh private cache**, not an instruction to restart completed jobs.
@@ -28,8 +36,8 @@ uv run --locked python scripts/m_data.py validation
 uv run --locked python scripts/m_payload.py validation
 ```
 
-- The training acquisition reuses the first 100 archives; the remaining-training gate excludes those 100 shots. CPU acquisition and validation do not allocate GPUs. No test-stage command exists.
-- `.cache/MAST-M1/` contains only the 32 allowlisted arrays or available subset from each selected store, including the sensor clocks and channel names. Source archives and all per-shot records under `artifacts/runs/m/` stay private. No changes to the earlier benchmark or energy caches. Acquisition is resumable by completed archive; the limit is 45 GB, retaining at least 25 GB local free space. Follow `artifacts/runs/m/train-cache.log`.
+- The training acquisition reuses the first 100 archives; the remaining-training gate excludes those 100 shots. The standalone data scripts do not allocate compute. The cloud deployment above uses one GPU-equipped host for staging. No test-stage command exists.
+- `.cache/MAST-M1/` contains only the 32 allowlisted arrays or available subset from each selected store, including the sensor clocks and channel names. Source archives and all per-shot records under `artifacts/runs/m/` stay private. No changes to the earlier benchmark or energy caches. Acquisition is resumable by completed archive; the limit is 45 GB, retaining at least 25 GB local free space. The old local `artifacts/runs/m/train-cache.log` ends at migration.
 - Check the hashes in the JSON summaries. Keep the original basis and schema. Rebuilding the SVD on a different linear algebra library can change coordinates and hashes; do not combine checkpoints across builds.
 - The model sees only the six named input tensors. Historical EFIT fields, axis, signed span and 32 arc-length contour landmarks are loss targets. Every observed contour is resampled on the verified physical mesh. The magnetic field loss uses the full map, not its projection as a label. Missing frame index zero points to a dedicated all-NaN row.
 - Estimate sensor moments on training historical slots and equilibrium moments on unique supported training frames. Do not normalize on the validation payload. A sensor with no training variation stays masked. Use benchmark training moments for profiles and actuator features. The score uses the separate pinned evaluator scales.

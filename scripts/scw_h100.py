@@ -31,7 +31,8 @@ def inspect(node):
     server = scw("server", "get", node["server"])
     if (
         server["id"] != node["server"]
-        or server["name"] not in {"tokop-h100", "tokop-h100-past"}
+        or server["name"]
+        not in {"tokop-h100", "tokop-h100-past", *(f"tokop-h100-m{i}" for i in range(1, 5))}
         or server["name"] != node.get("name", "tokop-h100")
         or server["commercial_type"] != "H100-1-80G"
         or server["zone"] != ZONE

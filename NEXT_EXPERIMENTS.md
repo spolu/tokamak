@@ -13,7 +13,7 @@
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
 | 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
-| 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
+| 10 | Does the advantage transfer across regimes? | **Defining splits.** Training-only holdouts; no official test access. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 
 Update the register, paper, and linked evidence at each completed comparison or material data gate. Commit and push verified milestones. Email completed reports and material changes; do not email raw data. Count unique verified model–seed pairs, not copies relayed between hosts.
@@ -118,6 +118,15 @@ Require ≥50 audit shots and ≥50% of all 800 windows usable at the primary la
 ## 10. Regime generalization
 
 Construct separate development splits within the original training shots for high heating power, high density, unusual current trajectories, magnetic shape and a held-out campaign. Freeze defining variables and thresholds before fitting. Split by shot, exclude proxies based on forecast error, recompute training-only normalizers per split, and reserve disjoint checkpoint-selection shots. Compare Local, Fourier and persistence on identical windows. Report coverage and covariate shifts. Skip unsupported regimes explicitly. These are development stress tests, not official test scores.
+
+**Frozen split rules.** Use only the 5,641 training shots. For each scalar below hold out the top decile (linear 90th percentile, ties included) of finite eligible shot descriptors. Exclude shots with missing descriptors from that comparison, not from other comparisons. For campaign transfer hold out all M7 and train on M5/M6; exclude unknown campaign labels. Regimes can overlap across experiments.
+
+- Beam: mean recorded injection power over the shot from the pinned statistics table. This is a high time-average, not a threshold on the peak.
+- Density: median across sampled origins of mean measured Thomson density, requiring ≥3 origins with ≥12 finite channels. Use the released numerical scale, not a claim of absolute calibration.
+- Current trajectory: largest absolute 50 ms change in the **current target** across sampled actuator windows. Require ≥2 complete intervals beginning at or after 0.1 s with both endpoints ≥200 kA. This tests program changes, not actual current ramp rates.
+- Magnetic configuration: shot-mean equilibrium elongation from the pinned statistics table. This retrospective descriptor is never an input. No as-of reconstruction is assumed.
+
+In the frozen shuffled manifest order, reserve 100 remaining shots for selection and the next 250 for an in-distribution comparison. Require ≥200 shifted and ≥2,000 fitting shots per task. Fit only on the rest. Recompute moments using finite input profiles and strictly pre-cut actuator values from that fit partition. Compare Local, FNO12 and persistence under past-only inputs with the original evaluator scales, keeping every sampled window. Estimate paired Fourier-minus-Local contrasts in each holdout and their difference with independent resampling of the two disjoint shot sets. Neither metadata nor post-cut actuator values used to assign a regime enter the model. This is a retrospective stress test, not a classifier of forecast-time regimes.
 
 ## Conditional work
 

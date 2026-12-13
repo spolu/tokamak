@@ -48,6 +48,7 @@ The learned model starts from the first 18 random directions. Each block learns 
 
 ### Execution contract
 
+- **Paused after `actuator` (13 December 2026).** Do not launch `memory` or any further stage without renewed authorization. The CPU preflight for 08 and 10 (`scripts/transfer_data.py`) finished before the pause; it did not train models.
 - Separate GPU stages: `actuator` on the former past-only host, `memory` on the former capacity-control host. Each requires verification of its predecessor, full release of the prior lease, and a distinct guarded launch. No automatic stage chaining. The controller also requires retrieval of the 25M feasibility probe before reusing the past-only host.
 - `scripts/scw_screen.py` packages only the pinned code, configurations and aggregate audits. It reuses the verified prepared data and locked environment on the persistent root. Only the memory host needs the five extra private history archives. Both hosts recheck inputs. No raw shot stores, energy arrays, credentials, or reference checkpoints in the deployment.
 - `scripts/screen_gpu.py` profiles every arm with five warmups, 100 synchronized updates, validation, initialized optimizer checkpoint write and read, peak memory and an input-invariance check on 256 selection windows. It checks the entire projected comparison against 12 hours per stage and 2 hours per fit before allowing any fit. Timings include setup inside the runner; cloud lease time is separate. Stop on overrun, do not shorten an arm based on its score.

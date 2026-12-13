@@ -2,6 +2,8 @@
 
 **Live register · 13 December 2026.** [Current paper](report/mast-forecasting.pdf) · [Results and reproduction](artifacts/followup/README.md). The reference campaign reduced profile and peak errors under recorded-actuator replay. It did not resolve an arrival-time gain at the reference radius. The official test split remains sealed.
 
+**Pause after the current runs (13 December, 15:34 CET).** Finish only the existing 1A and 6 campaigns, retrieve their artifacts and release both H100s. Verify and report 1, 2 (analysis of existing fits only) and 6, update the technical paper and send the completed reports. No further experiment, profiling run or compute allocation until explicitly resumed. The protocols below are retained for reference, not a launch queue.
+
 | ID | Question | Status / next decision |
 |---|---|---|
 | 1 | Is the Fourier gain explained by capacity or spatial reach? | **Running.** 0.81M controls on #1. [25M probe](artifacts/followup/01-capacity-gate.json) rejected both larger fits: 7.02–7.17 h each exceeds the 2 h cap. |
@@ -10,10 +12,10 @@
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
 | 6 | Which actuator information matters? | **Running.** [Input checks](artifacts/next/06-inputs.json) passed; 30 verified endpoints reused. H100 #2 admitted 45 fits after profiling (6.47 h projected). |
-| 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
-| 8 | What is special about the Fourier basis? | **Controls ready.** [Basis audit](artifacts/next/08-bases.json) passed. Profile 30 fits after 6; reuse ten past-only reference fits. |
+| 7 | Can more diagnostic history replace global mixing? | **Paused.** [Histories recovered](artifacts/next/07-history.json); no training. |
+| 8 | What is special about the Fourier basis? | **Paused.** [Basis audit](artifacts/next/08-bases.json) and CPU preflight passed. No GPU run. |
 | 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
-| 10 | Does the advantage transfer across regimes? | **Splits frozen.** [Audit](artifacts/next/10-splits.json): all five holdouts passed support checks (553–2,140 shifted shots per task). Training pending. |
+| 10 | Does the advantage transfer across regimes? | **Paused.** [Audit](artifacts/next/10-splits.json): five holdouts passed support checks and CPU preflight. No training. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 
 Update the register, paper, and linked evidence at each completed comparison or material data gate. Commit and push verified milestones. Email completed reports and material changes; do not email raw data. Count unique verified model–seed pairs, not copies relayed between hosts.
@@ -24,7 +26,7 @@ Update the register, paper, and linked evidence at each completed comparison or 
 - Freeze a new configuration, code/data hashes, model sizes and contrasts before each run. Write new outputs separately; never change the completed H100 campaign or its ledger. Reproduce persistence and the archived reference scores before comparing new fits.
 - Unless explicitly varied below, reuse the [campaign recipe](configs/h100.yaml): seeds 17–26, identical shot windows and batch order, masked inputs, float32, AdamW, effective batch 256, learning rate 0.001, gradient norm cap 1, up to 50 epochs, patience 8, best selection NRMSE. Forecast ten 5 ms steps without teacher forcing. Match optimization steps and report actual wall time and memory separately.
 - Primary profile score: mean shot NRMSE with the pinned TokaMark scales. Also report temperature and density errors by lead, the observed-origin subset, and change errors on channels observed at both endpoints. Average seed-specific errors within shot, then bootstrap paired whole shots 10,000 times. Report 95% intervals, seed spread, sample counts and failures. A negative candidate-minus-reference error favors the candidate. Do not count seeds, pixels or windows as independent shots.
-- The original campaign ledger stays frozen. Additional compute is authorized on the two existing H100s. Keep cumulative accounting across restarts, 2 h/fit and 12 h/stage runner guards, and automatic release. Measure 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Declare any reduced matched comparison **before** fitting, never by report score. For experiments 6–10 use a fixed five-seed development screen (17–21) unless a stricter resource gate is declared before the first fit. Do not mix five-seed and ten-seed arms in a contrast.
+- The original campaign ledger stays frozen. Only the two already-running stages may finish. Keep cumulative accounting across restarts, 2 h/fit and 12 h/stage runner guards, and automatic release. Measure 100 synchronized updates after warmup, validation, peak memory and checkpoint I/O. Declare any reduced matched comparison **before** fitting, never by report score. For experiments 6–10 use a fixed five-seed development screen (17–21) unless a stricter resource gate is declared before the first fit. Do not mix five-seed and ten-seed arms in a contrast.
 
 ## 1. Match the capacity of local and Fourier models
 

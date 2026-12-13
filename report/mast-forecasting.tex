@@ -1,0 +1,162 @@
+% Standalone two-page note. Compile with: tectonic report/mast-forecasting.tex
+% Alternative: XeLaTeX with TeX Gyre Pagella, TeX Gyre Heros and TikZ.
+% Source: artifacts/runs/full/campaign/{campaign,summary,profile,budget}.json and
+% <model>-<seed>/scores.json, seeds 17--26. Only aggregate values appear here.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=19mm,top=15mm,bottom=15mm]{geometry}
+\usepackage{fontspec,xcolor,tikz,booktabs,amsmath}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Forecasting MAST plasma profiles over 50 ms},
+  pdfsubject={Local and Fourier operators on TokaMark 3-1, temporal validation},
+  pdfkeywords={MAST, plasma, Fourier neural operator, TokaMark, heating response}}
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\definecolor{ink}{HTML}{142E43}
+\definecolor{teal}{HTML}{00756F}
+\definecolor{copper}{HTML}{AE4C21}
+\definecolor{slate}{HTML}{496172}
+\definecolor{hair}{HTML}{CBD9DE}
+\definecolor{pale}{HTML}{EBF5F3}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{1.2em}
+\newcommand{\sans}[2]{\sffamily\fontsize{#1}{#2}\selectfont}
+\newcommand{\head}[1]{%
+  {\sans{8.5}{10}\bfseries\color{teal}\rule{14pt}{6.25pt}\hspace{6pt}MAST\quad / \quad PLASMA PROFILE FORECASTING%
+  \hfill\color{slate}TECHNICAL REPORT\quad / \quad #1}\par
+  \vspace{5pt}{\color{hair}\hrule height .65pt}\vspace{10pt}}
+\newcommand{\foot}[1]{\par\vfill
+  {\color{hair}\hrule height .65pt}\vspace{3pt}
+  {\sans{8}{10}\color{slate}TokaMark 3-1\quad / \quad Temporal validation
+  \hfill\textbf{#1\enspace / \enspace 2}}\par}
+\newcommand{\heading}[1]{\par\vspace{7pt}{\sans{14}{16}\bfseries #1\par}\nobreak}
+\newcommand{\labeltext}[1]{{\sffamily\bfseries\color{teal}#1}}
+\newcommand{\captiontext}[1]{\par{\sans{8.5}{11}\color{slate}#1\par}}
+\newcommand{\thd}[1]{{\color{slate}\bfseries #1}}
+\newcommand{\callout}[1]{\par\begingroup\setlength{\fboxsep}{9pt}%
+  \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\fontsize{10.7}{13.9}\selectfont #1}}\par\endgroup}
+% Dot and 95% paired interval: 1000 * (NRMSE_local - NRMSE_model).
+\newcommand{\gain}[4]{%
+  \begin{tikzpicture}[x=5.1pt,y=1pt,baseline=-2.3pt]
+    \path[use as bounding box] (-1,-5) rectangle (21,5);
+    \foreach \x in {0,5,10,15,20}{\draw[hair,line width=.55pt](\x,-8.6)--(\x,8.6);}
+    \draw[#4,line width=1.5pt,line cap=round] (#2,0)--(#3,0);
+    \fill[#4] (#1,0) circle[radius=2.65pt];
+  \end{tikzpicture}}
+\newcommand{\gainaxis}{%
+  \begin{tikzpicture}[x=5.1pt,y=1pt,baseline=-2.3pt]
+    \path[use as bounding box] (-1,-5) rectangle (21,5);
+    \foreach \x in {0,5,10,15,20}{\node[inner sep=0pt,text=slate,font=\sans{7.5}{8}] at (\x,0){\x};}
+  \end{tikzpicture}}
+% Per-lead curves: 100 * (1 - mean RMSE_model / mean RMSE_local).
+% For each seed, pool valid targets across report windows and native channels.
+\newcommand{\leadplot}[3]{%
+  \begin{tikzpicture}[x=21.5pt,y=7pt,font=\sans{8}{9},line cap=round,line join=round]
+    \path[use as bounding box] (-1.05,-5.7) rectangle (9.55,13.3);
+    \node[anchor=west,inner sep=0pt,font=\sans{10}{12}\bfseries] at (-.94,12.2){#1};
+    \foreach \yy in {-2,0,2,4,6,8,10}{
+      \draw[hair,line width=.4pt] (0,\yy)--(9,\yy);
+      \node[anchor=east,text=slate,inner sep=2pt] at (-.08,\yy){$\yy$};}
+    \draw[slate,line width=.75pt] (0,0)--(9,0);
+    \foreach \xx/\lab in {0/5,1/10,3/20,5/30,7/40,9/50}
+      \node[text=slate,inner sep=0pt] at (\xx,-3.35){\lab};
+    \node[text=slate,inner sep=0pt] at (4.5,-5.1){Forecast lead (ms)};
+    \draw[copper,line width=1.1pt,dash pattern=on 3pt off 2pt]
+      plot[mark=*,mark size=1.45pt] coordinates {#2};
+    \draw[teal,line width=1.65pt] plot[mark=*,mark size=1.8pt] coordinates {#3};
+  \end{tikzpicture}}
+\begin{document}
+\color{ink}\fontsize{10.6}{13.7}\selectfont
+\head{01}
+{\sans{22}{26}\bfseries Forecasting MAST plasma profiles over 50\,ms\par}
+\vspace{2pt}
+{\fontsize{12}{15.8}\selectfont
+At nearly equal parameter counts, Fourier mixing reduced forecast error by 2.04\% relative to a local stencil. During sustained heating, the largest Fourier model cut peak temperature error by 35.8\%. We found no clear improvement in arrival time.\par}
+
+\heading{Experiment}
+We used real discharges from the Mega Ampere Spherical Tokamak (MAST), following the temporal split of TokaMark task 3-1. Given a masked profile of electron temperature and density and four actuator traces, each model predicted ten successive 5\,ms steps on 120 Thomson scattering channels. \textbf{This was replay:} the inputs included recorded actuator values during the forecast period, but no future profiles.
+
+We sampled ten windows per shot from 5,641 training shots. We used 100 previously inspected validation shots to select checkpoints and reserved the other 1,257 for reporting. We did not open the official test split. Persistence repeated the last profile, using training means for missing readings.
+
+All six architectures shared inputs, masks, batch order, ten seeds and four mixing blocks per step. Local used three-point radial stencils. Fourier neural operators (FNOs) mixed features at each retained spatial frequency alongside a pointwise transformation.
+
+\heading{Validation error across 12,570 forecast windows}
+{\sans{9.5}{11.4}
+\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.4}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrc@{}}
+\toprule
+\thd{Model} & \thd{Width} & \thd{Modes} & \thd{Parameters} & \thd{All} & \thd{Observed} & \thd{Gain vs.\ Local}\\
+\midrule
+Persistence & -- & -- & -- & 0.79004 & 0.53234 & --\\
+Local & 32 & -- & 103\,058 & 0.44376 & 0.31870 & Reference\\
+FNO12 & 32 & 12 & 106\,386 & 0.43471 & 0.30564 & \gain{9.054}{7.572}{10.535}{copper}\\
+FNO24 & 32 & 24 & 204\,690 & 0.43658 & 0.30740 & \gain{7.181}{5.576}{8.748}{slate}\\
+Wide24 & 64 & 24 & 808\,210 & 0.42971 & 0.29968 & \gain{14.047}{12.175}{15.879}{slate}\\
+Wide48 & 64 & 48 & 1\,594\,642 & 0.43279 & 0.30309 & \gain{10.972}{8.915}{13.012}{slate}\\
+\labeltext{XL48} & 256 & 48 & 25\,441\,810 & \labeltext{0.42617} & \labeltext{0.29387} & \gain{17.593}{15.303}{19.810}{teal}\\
+\multicolumn{6}{r}{\color{slate}\fontsize{8}{9}\selectfont NRMSE reduction $\times\,1{,}000$\enspace} & \gainaxis\\[-2pt]
+\bottomrule
+\end{tabular*}\par}
+\captiontext{\textbf{Scores:} normalized root mean square error (NRMSE; lower is better). Observed excludes windows with no measured initial profile. Dots show Local minus model on all windows; bars show paired 95\% intervals. Farther right means lower error.}
+
+\heading{What the comparison isolates}
+\labeltext{Spatial mixing.} At nearly equal parameter counts, FNO12 beat Local on all ten seeds. The NRMSE reduction was 0.00905 (95\% interval 0.00757--0.01054). Excluding windows with wholly missing profiles increased the gain to 0.01306. The advantage therefore extends beyond filling in missing initial profiles.
+
+\labeltext{Capacity.} XL48 ranked first on every seed, improving on Local by 3.96\%. Increasing width helped at both fixed mode counts. Doubling the mode count at fixed width made scores worse in both comparisons. Wide24 achieved 80\% of XL48's gain over Local using just 3.2\% of its parameters.
+
+\labeltext{Earlier controls.} In a separate pilot with 1,000 training shots and 84 reporting shots, four Fourier modes recovered 86\% of the FNO12 gain over Local. Widening the stencil by dilation recovered 36\%; fixed smoothing made Local worse. Spatial reach helps, but these controls do not explain the entire gain.
+
+\captiontext{\textbf{Scoring.} We normalized each signal's shot RMSE by the benchmark scale, then weighted signals and shots equally. Persistence matched the upstream evaluator exactly. We averaged seeds within shots before 10,000 paired whole-shot bootstrap resamples. Intervals describe shot sampling, not variation across training runs; comparisons are exploratory.}
+\foot{1}
+\newpage
+
+\head{02}
+{\sans{21}{24}\bfseries Where the forecasts improved\par}
+\vspace{2pt}
+XL48 reduced error for both signals at every forecast lead. At 50\,ms, temperature RMSE fell from 158.2 to 151.4\,eV and density RMSE fell by 9.6\%. On channels measured at both ends of a forecast, temperature-change RMSE fell from 100.5 to 93.1\,eV.
+
+\vspace{4pt}
+{\sans{9}{11}\bfseries Reduction in RMSE relative to Local (\%)\hfill
+ \textcolor{copper}{\tikz[baseline=2pt]\draw[copper,dashed,line width=1.15pt] (0,5pt)--(16pt,5pt);\enspace FNO12}
+ \qquad\textcolor{teal}{\tikz[baseline=2pt]\draw[teal,line width=1.65pt] (0,5pt)--(16pt,5pt);\enspace XL48}\par}
+\vspace{1pt}{\color{hair}\hrule height .6pt}\vspace{2pt}
+\leadplot{Electron temperature}
+{(0,-0.251) (1,0.606) (2,1.285) (3,1.934) (4,3.007) (5,2.918) (6,3.028) (7,3.530) (8,3.488) (9,2.798)}
+{(0,0.786) (1,1.579) (2,3.138) (3,3.395) (4,5.283) (5,5.497) (6,5.367) (7,6.428) (8,6.076) (9,4.315)}
+\hfill
+\leadplot{Electron density}
+{(0,-2.128) (1,1.531) (2,2.945) (3,4.289) (4,4.747) (5,5.763) (6,5.408) (7,5.984) (8,5.486) (9,5.225)}
+{(0,0.273) (1,5.126) (2,6.922) (3,8.130) (4,9.188) (5,9.749) (6,8.719) (7,9.490) (8,9.797) (9,9.559)}\par
+\captiontext{At each lead, we pooled valid channel errors across report windows, computed RMSE per seed and averaged those RMSEs. Positive values favor Fourier. Unlike the primary score, this diagnostic weights each valid measurement equally.}
+
+\heading{Heating response: magnitude versus timing}
+In 72 shots, neutral beam power stayed below 100\,kW for 30\,ms and then at or above 100\,kW for 50\,ms. At \mbox{$R=1.15\pm0.02$\,m}, we measured the peak rise in median temperature above the six-frame pre-onset mean. Arrival was the first of two consecutive frames exceeding that mean by three baseline standard deviations.
+
+{\sans{9.4}{11.4}
+\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.45}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrcr@{}}
+\toprule
+\thd{Model} & \thd{Peak MAE (eV)} & \thd{Peak difference (eV)} & \thd{Joint shots} & \thd{Timing difference (ms)}\\
+\midrule
+Local & 91.56 & Reference & -- & Reference\\
+FNO12 & 74.34 & $-17.22\;[-25.57,-9.08]$ & 64 & $+0.16\;[-0.68,+1.09]$\\
+\labeltext{XL48} & \labeltext{58.75} & $-32.81\;[-45.79,-20.13]$ & 63 & $-0.12\;[-1.02,+0.76]$\\
+\bottomrule
+\end{tabular*}\par}
+\captiontext{Differences in mean absolute error (MAE) are model minus Local, with paired 95\% intervals. Peaks use all 72 shots. Timing requires observed and predicted arrivals for both models and all seeds. Misses and false alarms do not count as zero error.}
+
+\callout{\labeltext{Peak error fell by 35.8\% with XL48.} On 63 shared arrivals, timing MAE changed from 5.19 to 5.07\,ms at 5\,ms sampling. The interval includes zero, as it did at the two- and four-SD thresholds. Just two isolated pulses qualified, too few to compare.}
+
+\heading{Interpretation and next experiments}
+A Fourier basis can represent purely local diffusion. A temperature rise at one diagnostic radius is not a heat flux. Better replay forecasts do not establish nonlocal transport or predict the effect of an untried heating schedule.
+
+\labeltext{Next tests.} First match the parameter counts of the larger Fourier models with ordinary and dilated stencils. Map heating errors across radius and time, then retrain without future measurements. Compare conservative transport models only after validating magnetic geometry, deposition and loss estimates.
+
+\vspace{4pt}
+\captiontext{\textbf{Run details.} 60 fits, seeds 17--26, one NVIDIA H100, 6.23 training hours. AdamW, float32, batch 256, learning rate 0.001, gradient norm cap 1, 50 epochs maximum, patience 8. Code revision \texttt{29e437c}; configuration \texttt{configs/h100.yaml}.}
+\captiontext{\textbf{Data and benchmark.} UKAEA FAIR-MAST; C.~Rousseau et al., \emph{TokaMark: A Comprehensive Benchmark for MAST Tokamak Plasma Models} (2026), \href{https://arxiv.org/abs/2602.10132}{\textcolor{teal}{arXiv:2602.10132}}. \href{https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1}{\textcolor{teal}{TokaMark v1}}, task 3-1. No test shots were used.}
+\foot{2}
+\end{document}

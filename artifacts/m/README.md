@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Scale · all three seeds](CD2-scale-results.md) · Six new fits, six matched M-1 references, all 40 paired intervals verified. C2.0 led on profile error; D2.0 reconstructed more closed contours.
+
 [Two-seed scale preview](CD2-preview-scale.md) · `uv run --locked python scripts/cd_scores.py --preview` checks the same two seeds for C2.0, D2.0 and both M-1 references. Four new fits and all 40 paired intervals verified. The three-seed analysis remains separate.
 
 [Active three-seed amendment](CD2-resume-timing.md) · [Original launch](CD2-launch-status.md) · [Admission](CD2-admission.json) · [Protocol](CD2-protocol.md) · [Original configuration](../../configs/cd2.yaml) · [Pilot](CD2-smoke.json). **36 fits**, seeds 17–19. The five-seed queues ended deliberately at the first requested checkpoint cut, not a model failure. The [replacement](../../scripts/cd_screen.py) only removes seeds 20 and 21. It preserves the original optimizer state, model fingerprints, epochs, batch order and timing guards. The [controller](../../scripts/scw_cd3.py) keeps prior charges and subtracts them from the reduced reservations. Do not relaunch either controller to check status.

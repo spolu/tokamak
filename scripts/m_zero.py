@@ -66,6 +66,20 @@ def schema(d):
     }
 
 
+def clock_verified(d, attrs, clock):
+    if attrs[clock].get("units") == "s":
+        return True
+    # Some saddle clocks are marked 'S'. Accept only on independent timestamp agreement.
+    main = m.CLOCKS[0]
+    return (
+        clock == m.CLOCKS[1]
+        and attrs[clock].get("units") == "S"
+        and main in d
+        and attrs[main].get("units") == "s"
+        and np.array_equal(ticks(d[clock][::10]), ticks(d[main]))
+    )
+
+
 def sensors(d, attrs, ref, ends):
     result = []
     missing = []
@@ -82,7 +96,7 @@ def sensors(d, attrs, ref, ends):
         if (
             attrs[k]["_ARRAY_DIMENSIONS"] != dims
             or attrs[k].get("units") != UNIT[i]
-            or attrs[clock].get("units") != "s"
+            or not clock_verified(d, attrs, clock)
         ):
             raise ValueError(f"Unverified layout/units: {k} {attrs[k]}")
         names = d[ch].tolist() if ch else [k]
@@ -240,9 +254,7 @@ def run(stage):
         m.DATA / "manifest.json"
     ):
         raise ValueError("Unexpected cohort")
-    if stage == "development":
-        if BASIS.exists() or SCHEMA.exists():
-            raise FileExistsError("Keep the fixed development basis")
+    if stage == "development" and not (BASIS.exists() or SCHEMA.exists()):
         ref, basis = fit_basis(ids, idx, plan["basis_size"])
     else:
         ref = json.loads(SCHEMA.read_text())
@@ -277,6 +289,11 @@ def run(stage):
             print("Measured", i, "of", len(ids), flush=True)
     result = summarize(list(rows.values()), plan)
     result.update(checks=checks, source_sha256=digest(src), stage=stage)
+    if stage == "development" and (m.PUBLIC / "M-0-development.json").exists():
+        old = json.loads((m.PUBLIC / "M-0-development.json").read_text())
+        old["checks"]["code_sha256"] = checks["code_sha256"]
+        if result != old:
+            raise ValueError("Recheck changed the development cohort, readout or estimates")
     print(result, flush=True)
     atomic_json(m.PRIVATE / f"floor-{stage}.json", rows)
     name = "training" if stage == "train" else stage

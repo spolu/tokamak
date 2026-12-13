@@ -1,0 +1,46 @@
+{
+  "shots": 80,
+  "joint_shots": 80,
+  "origins": 800,
+  "supported_sensors": 800,
+  "valid_fields": 571,
+  "joint": 571,
+  "rejected": {
+    "missing_axis": 175,
+    "surface_check": 53,
+    "boundary": 1
+  },
+  "missing_families": {},
+  "median_sensors": 109.0,
+  "shots_with_fields": 80,
+  "svd": {
+    "field": [
+      8.763133119578112e-06,
+      3.289527811563852e-05
+    ],
+    "gradient": [
+      0.00014776595782734525,
+      0.000540003432022388
+    ]
+  },
+  "cosine": {
+    "field": [
+      0.02372562728403143,
+      0.027177311051478317
+    ],
+    "gradient": [
+      0.3191687467553166,
+      0.37634436674003424
+    ]
+  },
+  "passed": true,
+  "checks": {
+    "plan_sha256": "575eecae1d9552d4929a552ae2ed8c51d57a5edaedfa6537276044e817f63a0a",
+    "schema_sha256": "fc6fccf1f0d84eb58575c48c7da65a04e588a94778f07b600174dcf785878fb7",
+    "basis_sha256": "5ff158a477985437abd29d63cb5b2fb33399c79eff52ad71cec8d7baf1c7b367",
+    "code_sha256": "699c0840d338507f4348debb052c2cb352864ef7075fe3f9e431e85774abfd87",
+    "reader_sha256": "c7bce048fc1e6f217dc55be8a4abda19267988353a6e41595eb09333b88d09d9"
+  },
+  "source_sha256": "6ec91511d63fdf5b6ba43af6efd0c1a994da187c02263063253db05381b6671d",
+  "stage": "audit"
+}

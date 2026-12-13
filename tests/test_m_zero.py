@@ -51,6 +51,15 @@ def test_by_name_not_ordinal(audit):
         audit.sensors(d, a, ref, np.array([5_000_000]))
 
 
+def test_saddle_seconds_need_independent_clock(audit):
+    primary, saddle = audit.m.CLOCKS[:2]
+    attrs = {primary: {"units": "s"}, saddle: {"units": "S"}}
+    d = {primary: np.arange(20) * 0.0002, saddle: np.arange(200) * 0.00002}
+    assert audit.clock_verified(d, attrs, saddle)
+    d[saddle] += 1e-5
+    assert not audit.clock_verified(d, attrs, saddle)
+
+
 def test_joint_support_and_projection_floor(audit):
     ref = {"r": np.arange(5) * 0.1, "z": np.arange(4) * 0.02}
     a = np.arange(40.0).reshape(2, 4, 5)

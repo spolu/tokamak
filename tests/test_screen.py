@@ -24,7 +24,10 @@ def runner(monkeypatch):
 
 @pytest.mark.parametrize(("stage", "key"), [("actuator", "beamlocal"), ("memory", "h6fno12")])
 def test_fit_resume_evaluate_and_mirror(tmp_path, runner, stage, key):
+    import screen_scores as offline
+
     w = fixture(4)
+    w.channel_coords[:] = np.linspace(0.3, 1.49, 120)
     cfg = {**runner.info.arms(stage)[1][key], "epochs": 2, "batch_size": 2}
     h = np.repeat(w.profile_x[:, None], 10, axis=1) if stage == "memory" else None
     b = runner.batches(w, STATS, cfg, h, "cpu")
@@ -49,9 +52,33 @@ def test_fit_resume_evaluate_and_mirror(tmp_path, runner, stage, key):
     assert pred.shape == (12, 10, 120, 2)
     np.testing.assert_array_equal(pred[:4], pred[4:8])
     assert np.isfinite(row["report"]["nrmse"])
+    cases = {key: (w, np.broadcast_to(np.arange(6.0), (4, 6))) for key in ("isolated", "sustained")}
+    data = audit, w, w, cases
+    checked = offline.screen_fit(path, cfg, 17, data, dict.fromkeys(windows, h))
+    assert checked["report"] == row["report"]
+    assert checked["sustained"] == row["report"]
+    assert ("complete" in checked) == (stage == "memory")
+    assert len(checked["pulses"]["sustained"]["3sd"]["peak_errors_eV"]) == 4
     (path / "pred.npy").write_bytes(b"bad")
     with pytest.raises(ValueError, match="pred.npy"):
         runner.verified(path)
+
+
+def test_screen_contrasts(runner):
+    import screen_scores as offline
+
+    for stage, total in (("actuator", 30), ("memory", 27)):
+        plan, configs = runner.info.arms(stage)
+        labels = set(configs)
+        if stage == "actuator":
+            labels.update(p + m for p in ("past", "replay") for m in ("local", "fno12", "wide24"))
+        pairs = offline.contrasts(stage, plan)
+        assert len(set(pairs)) == len(pairs) == total
+        assert set().union(*pairs) == labels
+        if stage == "memory":
+            assert ("h10fno12", "h10local", "h1fno12", "h1local") in pairs
+        else:
+            assert ("replaywide24", "replaylocal", "nobeamwide24", "nobeamlocal") in pairs
 
 
 def test_checkpoint_io_and_budget_provenance(tmp_path, runner, monkeypatch):

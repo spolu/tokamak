@@ -30,6 +30,10 @@ uv run --locked python scripts/screen_scores.py memory
 
 The scorer verifies the stage ledger, software and fit hashes, selection epoch, input invariance and saved profile scores. It checks CPU event forecasts against stored GPU peak and arrival errors. As in 03, the 72-shot sustained profile NRMSE uses CPU inference across all arms. The event peak and timing contrasts use GPU outputs. It computes the differences on common supports in the order specified by the plan. A four-name key `a-b-c-d` means (a − b) − (c − d). A positive ten-minus-one frame interaction means a shrinking Fourier advantage when both gaps are negative. The 8,646-window complete-history sensitivity additionally requires both variables somewhere on each of ten input frames; it does not require every channel. Reused endpoint timings are not new stage costs.
 
+## 09 · Magnetic coordinates
+
+[Report](09-flux-coordinates.md) · [Projection checks and exclusions](09-coordinate-checks.json). Run `uv run --locked python scripts/coordinate_audit.py` after 05. The paired resampling checks pass, but the release does not establish that the reconstructed equilibrium was available at the cut. No training admitted.
+
 ### Execution contract
 
 - Separate GPU stages: `actuator` on the former past-only host, `memory` on the former capacity-control host. Each requires verification of its predecessor, full release of the prior lease, and a distinct guarded launch. No automatic stage chaining. The controller also requires retrieval of the 25M feasibility probe before reusing the past-only host.

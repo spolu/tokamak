@@ -126,6 +126,8 @@ XL48 ranked first on every seed but lost to Local on 296 of 1,257 shots. At 50\,
 Increasing width reduced NRMSE by 0.00687 at 24 modes and 0.00662 at 48 modes. Doubling the number of modes at fixed width \emph{increased} error: by 0.00187 at width 32 and 0.00307 at width 64. Wide24 retained 80\% of the XL48 gain with 3.2\% of its parameters.
 
 In a 1,000-shot pilot four modes recovered 86\% of the FNO12 gain, but fixed smoothing hurt Local. Smoothing alone does not explain the gain.
+
+\para{Resource limit}Matching XL48 with 25.2M-weight stencils projected 7.02 and 7.17 hours per fit, above our two-hour cap. We did not fit them.
 }{
 \para{Capacity controls, interim}Two width-91 stencils have 803,742 parameters each, 0.55\% fewer than Wide24. Dilation factors of 1, 2, 4 and 8 extend the reach from four to fifteen cells on either side per step.
 
@@ -293,7 +295,9 @@ The median diamagnetic energy (\textit{whmd}) was 119.23\,kJ. Its difference fro
 
 The two electrical proxies differ by about as much as the electron inventory changes (Table 4). Neither isolates resistive heat. Recorded beam power does not establish absorption or deposition. All units fields specify watts; dropping 12 conflicting labels changed the median beam integral to 95.16\,kJ.
 
-Without independent constraints on heating, exchange, fueling and losses, an adjustable shell source could hide a wrong flux law. The maps justify testing magnetic coordinates with separate branches, subject to latency and projection checks. They do not validate a physical closure.
+An adjustable source could hide a wrong flux law. We therefore did not infer transport losses.
+
+\para{Coordinate check}On 596 of 800 training origins, median normalized round-trip errors were 0.00618 in $R$ and 0.00798 in $\sqrt{\psi_N}$, keeping branches separate. Equilibria dated 5\,ms before the profile need not have been available then [4]. We did not train on them.
 }
 \vspace{11pt}\ruleline\vspace{6pt}
 {\fontsize{8.8}{11.2}\selectfont\setlength{\parskip}{2pt}
@@ -301,6 +305,6 @@ Without independent constraints on heating, exchange, fueling and losses, an adj
 \refitem{6}{R. Scannell et al. A 130 point Nd:YAG Thomson scattering diagnostic on MAST. \textit{Rev. Sci. Instrum.} \textbf{81}, 10D520 (2010), \link{https://doi.org/10.1063/1.3460628}{Sec. II}.}
 }
 \vspace{5pt}
-\capline{Reproduction}{\link{\repo/tree/3a35cbf}{Frozen audit}, \link{\repo/blob/main/artifacts/next/05-energy-balance.md}{methods, exclusions and sensitivity checks}. An independent Zarr decode reproduced all 3,200 arrays.}
+\capline{Reproduction}{\link{\repo/tree/3a35cbf}{Frozen audit}, \link{\repo/blob/main/artifacts/next/05-energy-balance.md}{energy sensitivity checks}, \link{\repo/blob/main/artifacts/next/09-flux-coordinates.md}{coordinate audit}. Independent Zarr reads reproduced 3,200 arrays.}
 \endpage
 \end{document}

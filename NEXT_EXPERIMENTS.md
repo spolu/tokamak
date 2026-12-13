@@ -12,7 +12,7 @@
 | 6 | Which actuator information matters? | **Running.** [Input checks](artifacts/next/06-inputs.json) passed; 30 verified endpoints reused. H100 #2 admitted 45 fits after profiling (6.47 h projected). |
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
-| 9 | Does coordinate choice change the comparison? | **Projection audit.** 80/80 internally consistent maps in 05; 19.6% pressure disagreement on overlapping branches. No fit without an availability contract. |
+| 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
 | 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
 

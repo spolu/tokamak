@@ -1,0 +1,28 @@
+# MAST experiments 05–10
+
+[Live tracker](../../NEXT_EXPERIMENTS.md) · [Research PDF](../../report/mast-forecasting.pdf) · [Previous comparisons](../followup/README.md)
+
+## 05 · Electron inventory
+
+[Report](05-energy-balance.md) · [Audit](05-energy.json) · [Independent Zarr check](05-verification.json). The branch-preserving coordinate feasibility check can proceed. The physical closure fit cannot. See the report for the frozen selection, exclusions, uncertainty and commands.
+
+## 06–07 · Information available at the prediction cut
+
+[Plan](../../configs/information.yaml) · [Actuator controls](06-inputs.json) · [Profile histories](07-history.json). These are input checks, not fitted results. No official test arrays. Use the existing verified train/validation task cache and the full campaign's prepared data. Do **not** regenerate the reference campaign.
+
+```sh
+uv run --locked python -u scripts/history_data.py
+uv run --locked python -u scripts/information.py
+uv run --locked pytest -q
+```
+
+The first command verifies the raw store hashes, extracts each ten-frame history relative to the archived input time, and flips future values and missingness for each window. It checks the newest frame and both six-frame temperature baselines against their archived counterparts. A pre-record slot is missing, never a wraparound index. The earlier frames have no effect on eligibility. A frame counts as observed for a variable if at least one channel is finite. The second command checks every actuator feature column against the corresponding replay or past-only column and tests prediction invariance on 64 selection windows per arm. Neither command starts a paid allocation.
+
+### Execution contract
+
+- Separate GPU stages: `actuator` on the former past-only host, `memory` on the former capacity-control host. Each requires verification of its predecessor, full release of the prior lease, and a distinct guarded launch. No automatic stage chaining. The controller also requires retrieval of the 25M feasibility probe before reusing the past-only host.
+- `scripts/scw_screen.py` packages only the pinned code, configurations and aggregate audits. It reuses the verified prepared data and locked environment on the persistent root. Only the memory host needs the five extra private history archives. Both hosts recheck inputs. No raw shot stores, energy arrays, credentials, or reference checkpoints in the deployment.
+- `scripts/screen_gpu.py` profiles every arm with five warmups, 100 synchronized updates, validation, initialized optimizer checkpoint write and read, peak memory and an input-invariance check on 256 selection windows. It checks the entire projected comparison against 12 hours per stage and 2 hours per fit before allowing any fit. Timings include setup inside the runner; cloud lease time is separate. Stop on overrun, do not shorten an arm based on its score.
+- Private logs: `artifacts/runs/next/{actuator,memory}/{monitor,campaign,guard}.log`. The stage's `campaign/` contains the cumulative ledger, profiles, fingerprints and one directory per arm and seed. The controller retrieves completed fits before releasing the GPU; the watchdog uses the temporary IP identity to scope shutdown. Neither start command belongs in a data-preparation or test script.
+- Each fit contains the best and last checkpoints, training curve, scores and one hashed prediction array. The array stacks report, isolated and sustained rows in that order. Use the sizes in `scores.json` → `layout`; do not include event rows in the profile score. Fitted predictions must pass the same missingness interventions. Use `screen_gpu.load_best` with the exact configuration, **not** the replay loader.
+- Recheck hashes and scores offline. Within each shot, average seed-specific errors, not predictions. Bootstrap whole shots, require common timing support across all compared arms and seeds, and report detection misses. Exploratory validation only.

@@ -50,10 +50,12 @@ def charged(book):
 
 
 def hold(node, phase, seconds, keys=()):
-    if node not in range(1, 5) or phase not in ("profile", "fit"):
+    if node not in range(1, 5) or phase not in ("profile", "fit", "prepare"):
         raise ValueError("Wrong lease type")
     if (
-        phase == "profile"
+        phase == "prepare"
+        and (keys or seconds != 900)
+        or phase == "profile"
         and (keys or node != 1)
         or phase == "fit"
         and (not keys or len(set(keys)) != len(keys) or not set(keys) <= KEYS)
@@ -87,12 +89,58 @@ def settle(lease):
     # Call only after the provider confirms release; otherwise the reservation stays open.
     with FileLock(LEDGER.with_suffix(".lock"), timeout=10):
         book = ledger()
-        (row,) = [r for r in book["leases"] if r == lease]
+        (row,) = [
+            r
+            for r in book["leases"]
+            if "elapsed" not in r and all(r[k] == lease[k] for k in ("node", "start", "pid"))
+        ]
         row["elapsed"] = time.time() - row["start"]
         spent(row)
         atomic_json(LEDGER, book)
         if charged(book) > TOTAL:
             raise RuntimeError("Provider teardown exceeded aggregate reserve")
+        return charged(book)
+
+
+def activate(leases, plan):
+    """Replace temporary staging holds with the full, disjoint assignment in one transaction."""
+    with FileLock(LEDGER.with_suffix(".lock"), timeout=10):
+        book = ledger()
+        live = [r for r in book["leases"] if "elapsed" not in r]
+        if (
+            not leases
+            or len(live) != len(leases)
+            or len({l["node"] for l in leases}) != len(leases)
+            or any(
+                l not in live or l["phase"] != "prepare" or time.time() - l["start"] > 600
+                for l in leases
+            )
+        ):
+            raise RuntimeError("Unexpected outstanding reservations")
+        previous = {k for r in book["leases"] for k in r["keys"]}
+        admitted = plan["review"]["estimates"]
+        if (
+            set(admitted) != {k for k in KEYS if "-P-" in k}
+            or plan["review"]["attempts"][-1]["epochs"] != 30
+            or not plan["review"]["attempts"][-1]["admit"]
+            or not all(0 < v <= PER_FIT for v in admitted.values())
+        ):
+            raise ValueError("Not the admitted comparison")
+        assigned = set()
+        for lease, keys, seconds in zip(leases, plan["shards"], plan["seconds"], strict=True):
+            if (
+                not keys
+                or len(set(keys)) != len(keys)
+                or (assigned | previous).intersection(keys)
+                or seconds < 900 + sum(math.ceil(admitted[k]) for k in keys)
+            ):
+                raise ValueError("Duplicate or underfunded fit")
+            assigned.update(keys)
+            row = live[live.index(lease)]
+            row.update(phase="fit", keys=keys, reserved=seconds)
+        if assigned != set(admitted) or charged(book) > TOTAL:
+            raise RuntimeError("Incomplete or excessive reservation")
+        atomic_json(LEDGER, book)
         return charged(book)
 
 

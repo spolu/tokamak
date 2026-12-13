@@ -46,6 +46,11 @@ def test_by_name_not_ordinal(audit):
     x, missing = audit.sensors(d, a, ref, np.array([5_000_000]))
     np.testing.assert_array_equal(x[0, :2], [5, 3])
     assert np.isnan(x[0, 2:]).all() and len(missing) == 7
+    no_unit = {**a, field: {"_ARRAY_DIMENSIONS": ["flux_loop_channel", "time"]}}
+    hidden, omitted = audit.sensors(d, no_unit, ref, np.array([5_000_000]))
+    assert np.isnan(hidden).all() and field + ":missing_unit" in omitted
+    with pytest.raises(ValueError, match="Unverified units"):
+        audit.sensors(d, {**a, field: {**a[field], "units": "T"}}, ref, np.array([5_000_000]))
     d[channel] = np.array(["b", "b"])
     with pytest.raises(ValueError, match="Ambiguous"):
         audit.sensors(d, a, ref, np.array([5_000_000]))

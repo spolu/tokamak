@@ -93,12 +93,15 @@ def sensors(d, attrs, ref, ends):
             missing.append(k)
             continue
         dims = ([ch.split("/")[1]] if ch else []) + [clock.split("/")[1]]
-        if (
-            attrs[k]["_ARRAY_DIMENSIONS"] != dims
-            or attrs[k].get("units") != UNIT[i]
-            or not clock_verified(d, attrs, clock)
-        ):
-            raise ValueError(f"Unverified layout/units: {k} {attrs[k]}")
+        if attrs[k]["_ARRAY_DIMENSIONS"] != dims:
+            raise ValueError(f"Unverified layout: {k} {attrs[k]}")
+        # A missing unit is not evidence that a reading is in the expected SI scale.
+        # Saddle samples are the only explicitly unitless diagnostic in the schema.
+        if (UNIT[i] and not attrs[k].get("units")) or not attrs[clock].get("units"):
+            missing.append(k + ":missing_unit")
+            continue
+        if attrs[k].get("units") != UNIT[i] or not clock_verified(d, attrs, clock):
+            raise ValueError(f"Unverified units: {k} {attrs[k]}")
         names = d[ch].tolist() if ch else [k]
         if len(set(names)) != len(names) or len(names) != np.atleast_2d(d[k]).shape[0]:
             raise ValueError("Ambiguous sensor mapping")

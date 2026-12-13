@@ -9,8 +9,8 @@
 | 3 | Does the gain survive removing future actuators? | **Running.** [Input audit](artifacts/followup/03-actuators.json) passed. H100 #2 retraining. |
 | 4 | Can conservative models distinguish prescribed laws? | **Complete.** [Report](artifacts/followup/04-conservative-closures.md). Synthetic check passed; real-shot closure not identified. |
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
-| 6 | Which actuator information matters? | **Queued** on #2 after 3 and the probe. |
-| 7 | Can more diagnostic history replace global mixing? | **Queued** on #1 after 1. |
+| 6 | Which actuator information matters? | **Inputs audited.** [Five masks](artifacts/next/06-inputs.json); 45 proposed fits on #2 after 3 and the probe. |
+| 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
 | 8 | What is special about the Fourier basis? | **Queued** after 6. |
 | 9 | Does coordinate choice change the comparison? | **Feasibility gate passed.** 80/80 internally consistent maps; 19.6% pressure disagreement on overlapping branches. Check latency, support and projection before fitting. |
 | 10 | Does the advantage transfer across regimes? | **Planned.** Training-only holdouts; no official test access. |
@@ -93,9 +93,13 @@ Use the existing four-block operators: three-point stencils with dilations `(1,1
 
 Retrain Local, FNO12 and Wide24 with the same past inputs plus (i) future recorded beam power only, (ii) current and line-density targets only, or (iii) all except beam power. Compare with the same seeds from past-only and full replay. Mask excluded availability flags as well as values. Test invariance to perturbations and check that admitted samples still affect the features. Compare the incremental value of beam information both alone and conditional on other signals. Report paired profile errors, sustained peak/timing, misses and the change in Fourier minus Local. No causal or live-command claim.
 
+[Development plan](configs/information.yaml): five matched seeds, nine new arms. Compare beam vs past, targets vs past, all except beam vs targets (increment from gas), and full vs all except beam. The same contrasts apply to each model and to Fourier-minus-Local. The two endpoints come from the original replay and Experiment 3, restricted to seeds 17–21.
+
 ## 7. Temporal memory versus spatial context
 
-Compare one, three, six and ten consecutive native frames (5, 15, 30 and 50 ms input windows) for Local, dilated and FNO12. Use identical eligible windows across lengths, the same history encoder per channel, no future profiles or post-cut actuators, and fixed masks for unavailable history. Derive support without inspecting outcomes. Verify the newest input against the archived profile and perturb all future samples. Report completeness, missingness and the paired change in the Fourier–Local gap between one and ten frames. A shrinking gap suggests that spatial context substitutes for missing history; persistence of the gap does not prove nonlocal transport.
+Compare one, three, six and ten consecutive released frames (5, 15, 30 and 50 ms input windows; oldest-to-newest spans 0, 10, 25 and 45 ms) for Local, dilated and FNO12. Use identical eligible windows across lengths, the same history encoder per channel, no future profiles or post-cut actuators, and fixed masks for unavailable history. Derive support without inspecting outcomes. Verify the newest input against the archived profile and perturb all future samples. Report completeness, missingness and the paired change in the Fourier–Local gap between one and ten frames. A shrinking gap suggests that spatial context substitutes for missing history; persistence of the gap does not prove nonlocal transport.
+
+[Development plan](configs/information.yaml): five seeds and twelve new arms, including the one-frame control. Append nine older pairs of standardized values and binary masks to the pointwise lift (36 columns, 1,152 weights initialized to zero). Supply the same fixed context at each forecast step. Left-pad unavailable or withheld slots with zeros including both availability flags. Keep the 12,570 reporting windows for every arm. Repeat on 10,177 observed origins and 8,646 windows with both signals observed somewhere on every one of ten frames. Only 24 missing origins have any usable older history. Primary interaction: (FNO12 − Local) at ten frames minus the same gap at one; a positive change means the absolute Fourier advantage shrank if both gaps remain negative.
 
 ## 8. Spectral inductive bias
 

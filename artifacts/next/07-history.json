@@ -1,0 +1,242 @@
+{
+  "manifest_sha256": "c55714913caa4b526dbc0481c9a78cc86ffc7055dab81dd74e7d7b7a11104a12",
+  "audit_sha256": "85c80949415438ece57f6168768620f45d12a7cdf1ec3aa393f033dd6100694f",
+  "script_sha256": "e7c3630034df284ae0d0a831a7850eef7abd094912df8552165c5004466928ce",
+  "splits": {
+    "train": {
+      "shots": 5641,
+      "windows": 56410,
+      "coverage": {
+        "1": {
+          "grid_available": 56410,
+          "all_frames_both_signals": 45530,
+          "any_frame_any_signal": 45530,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.609225166932577,
+            0.609225166932577
+          ]
+        },
+        "3": {
+          "grid_available": 56373,
+          "all_frames_both_signals": 43777,
+          "any_frame_any_signal": 45629,
+          "no_origin_but_history": 99,
+          "observed_fraction": [
+            0.5983012763694381,
+            0.59827414367035
+          ]
+        },
+        "6": {
+          "grid_available": 53458,
+          "all_frames_both_signals": 41626,
+          "any_frame_any_signal": 45637,
+          "no_origin_but_history": 107,
+          "observed_fraction": [
+            0.5826790462683922,
+            0.5826480480214304
+          ]
+        },
+        "10": {
+          "grid_available": 51481,
+          "all_frames_both_signals": 38544,
+          "any_frame_any_signal": 45637,
+          "no_origin_but_history": 107,
+          "observed_fraction": [
+            0.5610527241032914,
+            0.5610212432783785
+          ]
+        }
+      },
+      "sha256": "1be9178f9270636ab08ddd7b24d9ac42917a9357a1b6520df3965a5afd58ca90"
+    },
+    "selection": {
+      "shots": 100,
+      "windows": 1000,
+      "coverage": {
+        "1": {
+          "grid_available": 1000,
+          "all_frames_both_signals": 799,
+          "any_frame_any_signal": 799,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.5952,
+            0.5952
+          ]
+        },
+        "3": {
+          "grid_available": 1000,
+          "all_frames_both_signals": 767,
+          "any_frame_any_signal": 801,
+          "no_origin_but_history": 2,
+          "observed_fraction": [
+            0.5848416666666667,
+            0.5848416666666667
+          ]
+        },
+        "6": {
+          "grid_available": 950,
+          "all_frames_both_signals": 728,
+          "any_frame_any_signal": 801,
+          "no_origin_but_history": 2,
+          "observed_fraction": [
+            0.5695944444444444,
+            0.5695944444444444
+          ]
+        },
+        "10": {
+          "grid_available": 912,
+          "all_frames_both_signals": 675,
+          "any_frame_any_signal": 801,
+          "no_origin_but_history": 2,
+          "observed_fraction": [
+            0.54858,
+            0.54858
+          ]
+        }
+      },
+      "sha256": "e6db605e8af1743b1f7172e0ba6abc90c860a19dd5c26925f1623156b8dd6d76"
+    },
+    "report": {
+      "shots": 1257,
+      "windows": 12570,
+      "coverage": {
+        "1": {
+          "grid_available": 12570,
+          "all_frames_both_signals": 10177,
+          "any_frame_any_signal": 10177,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.6112814903208698,
+            0.6112814903208698
+          ]
+        },
+        "3": {
+          "grid_available": 12565,
+          "all_frames_both_signals": 9792,
+          "any_frame_any_signal": 10201,
+          "no_origin_but_history": 24,
+          "observed_fraction": [
+            0.6010439317599222,
+            0.6010439317599222
+          ]
+        },
+        "6": {
+          "grid_available": 11918,
+          "all_frames_both_signals": 9346,
+          "any_frame_any_signal": 10201,
+          "no_origin_but_history": 24,
+          "observed_fraction": [
+            0.5859252629718024,
+            0.5859252629718024
+          ]
+        },
+        "10": {
+          "grid_available": 11485,
+          "all_frames_both_signals": 8646,
+          "any_frame_any_signal": 10201,
+          "no_origin_but_history": 24,
+          "observed_fraction": [
+            0.5645553566693184,
+            0.5645553566693184
+          ]
+        }
+      },
+      "sha256": "a44581b4aa95b41dbfe675680be16abc4c5396e148e4481f35140d425b31b7e0"
+    },
+    "isolated": {
+      "shots": 2,
+      "windows": 2,
+      "coverage": {
+        "1": {
+          "grid_available": 2,
+          "all_frames_both_signals": 2,
+          "any_frame_any_signal": 2,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.825,
+            0.825
+          ]
+        },
+        "3": {
+          "grid_available": 2,
+          "all_frames_both_signals": 2,
+          "any_frame_any_signal": 2,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.7944444444444444,
+            0.7944444444444444
+          ]
+        },
+        "6": {
+          "grid_available": 2,
+          "all_frames_both_signals": 2,
+          "any_frame_any_signal": 2,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.7590277777777777,
+            0.7590277777777777
+          ]
+        },
+        "10": {
+          "grid_available": 2,
+          "all_frames_both_signals": 2,
+          "any_frame_any_signal": 2,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.7091666666666666,
+            0.7091666666666666
+          ]
+        }
+      },
+      "sha256": "0799deefcc7bb220bfc2140684d6b7b2e7d524ada95c384e645f6df845ad2cdc"
+    },
+    "sustained": {
+      "shots": 72,
+      "windows": 72,
+      "coverage": {
+        "1": {
+          "grid_available": 72,
+          "all_frames_both_signals": 72,
+          "any_frame_any_signal": 72,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.8351851851851851,
+            0.8351851851851851
+          ]
+        },
+        "3": {
+          "grid_available": 72,
+          "all_frames_both_signals": 72,
+          "any_frame_any_signal": 72,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.8321373456790123,
+            0.8321373456790123
+          ]
+        },
+        "6": {
+          "grid_available": 72,
+          "all_frames_both_signals": 72,
+          "any_frame_any_signal": 72,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.8243634259259259,
+            0.8243634259259259
+          ]
+        },
+        "10": {
+          "grid_available": 72,
+          "all_frames_both_signals": 71,
+          "any_frame_any_signal": 72,
+          "no_origin_but_history": 0,
+          "observed_fraction": [
+            0.8078935185185185,
+            0.8078935185185185
+          ]
+        }
+      },
+      "sha256": "7aed3237c0153aecf6ad0da497f9c4e65e94e9bf7df103b3cf5c0b89fd16624b"
+    }
+  }
+}

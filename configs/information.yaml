@@ -1,0 +1,20 @@
+# Frozen development comparisons, independent of the original ten-seed follow-ups.
+reference: configs/h100.yaml
+seeds: [17, 18, 19, 20, 21]
+bootstrap: {seed: 17, repeats: 10000}
+minimum_joint_arrivals: 10
+# Profile every arm before admitting any fit. Refuse an over-budget stage.
+stages:
+  actuator:
+    architectures: [local, fno12, wide24]
+    future: [beam, targets, nobeam]
+    frames: [1]
+    reference_future: [past, replay]  # Verified matching seeds, not new fits.
+    contrasts: [[beam, past], [targets, past], [nobeam, targets], [replay, nobeam]]
+  memory:
+    architectures: [local, dilated, fno12]
+    future: [past]
+    frames: [1, 3, 6, 10]
+    # Retrain all arms. Same lift, always 36 extra columns for up to nine older frames.
+    primary: [fno12, local, 10, 1]
+    sensitivity: [observed_origin, all_ten_both_signals]

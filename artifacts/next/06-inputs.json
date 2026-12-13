@@ -1,0 +1,66 @@
+{
+  "script_sha256": "8619ad16d714d92701b4c3c92ebcacbf386fba04ca5166cb9b838bba9200cfc4",
+  "plan_sha256": "29b449521f73fcdce6c70b3b912b76f5b5bbe3a61211180493b44ffe4ea2f7c7",
+  "audit_sha256": "85c80949415438ece57f6168768620f45d12a7cdf1ec3aa393f033dd6100694f",
+  "added_observed_entries": {
+    "train": {
+      "past": 0,
+      "beam": 10821214,
+      "targets": 22476000,
+      "nobeam": 31740000,
+      "replay": 42561214
+    },
+    "selection": {
+      "past": 0,
+      "beam": 192069,
+      "targets": 400000,
+      "nobeam": 556000,
+      "replay": 748069
+    },
+    "report": {
+      "past": 0,
+      "beam": 2408805,
+      "targets": 5024000,
+      "nobeam": 7068000,
+      "replay": 9476805
+    },
+    "isolated": {
+      "past": 0,
+      "beam": 400,
+      "targets": 800,
+      "nobeam": 1200,
+      "replay": 1600
+    },
+    "sustained": {
+      "past": 0,
+      "beam": 14400,
+      "targets": 28800,
+      "nobeam": 43200,
+      "replay": 57600
+    }
+  },
+  "parameters": {
+    "beamlocal": 103058,
+    "beamfno12": 106386,
+    "beamwide24": 808210,
+    "targetslocal": 103058,
+    "targetsfno12": 106386,
+    "targetswide24": 808210,
+    "nobeamlocal": 103058,
+    "nobeamfno12": 106386,
+    "nobeamwide24": 808210,
+    "h1local": 104210,
+    "h1dilated": 104210,
+    "h1fno12": 107538,
+    "h3local": 104210,
+    "h3dilated": 104210,
+    "h3fno12": 107538,
+    "h6local": 104210,
+    "h6dilated": 104210,
+    "h6fno12": 107538,
+    "h10local": 104210,
+    "h10dilated": 104210,
+    "h10fno12": 107538
+  },
+  "selection_prediction_checks_per_arm": 64
+}

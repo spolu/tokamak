@@ -7,10 +7,12 @@ from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from queue import SimpleQueue
+from zipfile import ZipFile
 
 import m_data as m
 import m_payload
 import m_zero
+import numpy as np
 import requests
 from filelock import FileLock
 from requests.adapters import HTTPAdapter
@@ -72,6 +74,60 @@ def tune(workers, rate, previous, retries, ceiling):
     return min(ceiling, 2 * workers), ceiling
 
 
+def sparse_chunk(sid, key, part, array):
+    """Retry a missing object. Zarr v2 gives absent chunks their declared fill, not zero."""
+    try:
+        return m.read_remote(sid, part), False
+    except requests.HTTPError as error:
+        response = error.response
+        if (
+            response is None
+            or response.status_code != 404
+            or response.url != f"{source.REMOTE}/{sid}.zarr/{part}"
+            or key not in m.EQUILIBRIUM
+            or array["fill_value"] != "NaN"
+            or json.loads(m.read_remote(sid, key + "/.zarray")) != array
+        ):
+            raise
+        # The pinned streaming reader closes its HTTPError before we can read the S3 error.
+        with requests.get(response.url, timeout=(4, 30), stream=True, allow_redirects=False) as probe:
+            if probe.status_code != 404 or b"<Code>NoSuchKey</Code>" not in probe.raw.read(1024):
+                raise
+    m.validate(key, array)
+    block = np.full(array["chunks"], np.nan, dtype=array["dtype"])
+    return m.Blosc(**{k: v for k, v in array["compressor"].items() if k != "id"}).encode(block), True
+
+
+def fetch(sid, limit):
+    try:
+        return m.fetch(sid, limit)
+    except requests.HTTPError as error:
+        if error.response is None or error.response.status_code != 404:
+            raise
+        tmp = m.CACHE / f"{sid}.tmp"
+        if not tmp.is_file() or error.response.url.endswith("/.zmetadata"):
+            raise
+    # m.fetch closed the partial ZIP. Complete only its missing, allowlisted chunks.
+    absent = []
+    with ZipFile(tmp, "a") as out:
+        meta = json.loads(out.read("meta.json"))
+        for key, (array, _) in meta.items():
+            for part, _ in m.chunks(key, array):
+                if part in out.NameToInfo:
+                    continue
+                blob, filled = sparse_chunk(sid, key, part, array)
+                if filled:
+                    absent.append(part)
+                limit.reserve(len(blob))
+                out.writestr(part, blob)
+        if absent:
+            out.writestr("sparse.json", json.dumps(absent))
+            log("Verified Zarr NaN fill", sid, absent)
+    dest = tmp.with_suffix(".zip")
+    tmp.replace(dest)
+    return digest(dest)
+
+
 def prefetch(todo, seed, *, stage="train", ceiling=64):
     limit = m.Limit()
     already = {p.stem for p in m.CACHE.glob("*.zip")}
@@ -92,7 +148,7 @@ def prefetch(todo, seed, *, stage="train", ceiling=64):
         while finished < len(missing):
             while len(pending) < workers and finished + len(pending) < len(missing):
                 sid = missing[finished + len(pending)]
-                pending[pool.submit(m.fetch, sid, limit)] = sid
+                pending[pool.submit(fetch, sid, limit)] = sid
             done, _ = wait(pending, return_when=FIRST_COMPLETED)
             retries = Counter()
             while not events.empty():

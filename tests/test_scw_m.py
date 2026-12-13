@@ -154,6 +154,63 @@ def test_failed_training_gate_blocks_validation_prefetch(ctrl, monkeypatch):
     assert fetched == [1]
 
 
+@pytest.mark.parametrize(
+    "case", ["nan", "wrong_fill", "missing_metadata", "denied", "sensor", "other_404"]
+)
+def test_sparse_v2_is_only_for_confirmed_nan_equilibrium_chunks(ctrl, monkeypatch, case):
+    from zipfile import ZipFile
+
+    import numpy as np
+    import requests
+
+    stage = ctrl.stage
+    m = stage.m
+    monkeypatch.setattr(m, "CACHE", ctrl.LOCAL)
+    key = m.FIELDS[0] if case == "sensor" else "equilibrium/psi"
+    meta = {
+        "chunks": [2, 2],
+        "shape": [2, 5],
+        "order": "C",
+        "zarr_format": 2,
+        "filters": None,
+        "compressor": {"id": "blosc", "cname": "lz4", "clevel": 5},
+        "dtype": "<f8",
+        "fill_value": 0 if case == "wrong_fill" else "NaN",
+    }
+    middle = key + "/0.1"
+
+    def response(status, body):
+        result = requests.Response()
+        result.status_code = status
+        result.url = stage.source.REMOTE + "/0.zarr/" + middle
+        result.raw = io.BytesIO(body)
+        return result
+
+    def remote(sid, p):
+        if p == ".zmetadata":
+            return json.dumps({"metadata": {key + "/.zarray": meta, key + "/.zattrs": {}}}).encode()
+        if p.endswith(".zarray"):
+            return json.dumps({} if case == "missing_metadata" else meta).encode()
+        if p == middle:
+            response(403 if case == "denied" else 404, b"").raise_for_status()
+        return m.Blosc().encode(np.full([2, 2], 7, dtype="<f8"))
+
+    monkeypatch.setattr(m, "read_remote", remote)
+    body = b"<Code>NoSuchBucket</Code>" if case == "other_404" else b"<Code>NoSuchKey</Code>"
+    monkeypatch.setattr(requests, "get", lambda *args, **kw: response(404, body))
+    if case != "nan":
+        with pytest.raises(requests.HTTPError):
+            stage.fetch(0, m.Limit())
+        assert not (ctrl.LOCAL / "0.zip").exists()
+        return
+    sha = stage.fetch(0, m.Limit())
+    assert sha == m.fetch(0, m.Limit())
+    with ZipFile(ctrl.LOCAL / "0.zip") as z:
+        assert json.loads(z.read("sparse.json")) == [middle]
+    values, _ = m.load(0)
+    np.testing.assert_array_equal(values[key], [[7, 7, np.nan, np.nan, 7]] * 2)
+
+
 def test_budget_held_across_restarts(ctrl):
     held = ctrl.reserve()
     assert held[0]["reserved"] == 7200

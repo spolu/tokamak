@@ -1,0 +1,1586 @@
+{
+  "script_sha256": "72d91b089d944cde370155ec661d053436115a7b215a8b161c137fa7aa1df200",
+  "plan_sha256": "640823bfd5071b594a1d45ee72a2e676845674069965d9e40562e2bfdd4928ea",
+  "models": {
+    "local": {
+      "parameters": 103058,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    "fno12": {
+      "parameters": 106386,
+      "inactive_dc": 4096,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.489396262964872
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.29411764705881
+            }
+          }
+        ]
+      ]
+    },
+    "cosine": {
+      "parameters": 102290,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.66451390769054
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 19.83902296374337
+            }
+          }
+        ]
+      ],
+      "frequencies": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ]
+      ]
+    },
+    "scattered": {
+      "parameters": 102290,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.505632223011435
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.41884900916966
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.505632223011435
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.41884900916966
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.505632223011435
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.41884900916966
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.505632223011435
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.41884900916966
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.67265929683666
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.38295731004295
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.67265929683666
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.38295731004295
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.67265929683666
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.38295731004295
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.67265929683666
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.38295731004295
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 14.520083602887034
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.214340245935418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 14.520083602887034
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.214340245935418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 14.520083602887034
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.214340245935418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 14.520083602887034
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.214340245935418
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.618912510953727
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.13017257900782
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.618912510953727
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.13017257900782
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.618912510953727
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.13017257900782
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.618912510953727
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.13017257900782
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.470829793115911
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.260731525294013
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.470829793115911
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.260731525294013
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.470829793115911
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.260731525294013
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.470829793115911
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.260731525294013
+            }
+          }
+        ]
+      ],
+      "frequencies": [
+        [
+          0,
+          4,
+          9,
+          10,
+          13,
+          20,
+          23,
+          30,
+          32,
+          38,
+          39,
+          45,
+          50,
+          60,
+          80,
+          92,
+          95,
+          103,
+          105,
+          112,
+          127,
+          131,
+          135
+        ],
+        [
+          0,
+          7,
+          8,
+          14,
+          20,
+          29,
+          30,
+          37,
+          44,
+          47,
+          54,
+          57,
+          63,
+          71,
+          83,
+          85,
+          88,
+          97,
+          99,
+          102,
+          110,
+          122,
+          134
+        ],
+        [
+          0,
+          1,
+          2,
+          17,
+          29,
+          37,
+          40,
+          51,
+          57,
+          72,
+          79,
+          83,
+          102,
+          106,
+          108,
+          112,
+          113,
+          116,
+          118,
+          119,
+          120,
+          130,
+          133
+        ],
+        [
+          0,
+          3,
+          14,
+          19,
+          20,
+          21,
+          23,
+          26,
+          34,
+          36,
+          37,
+          40,
+          43,
+          52,
+          57,
+          58,
+          69,
+          75,
+          82,
+          96,
+          110,
+          126,
+          128
+        ],
+        [
+          0,
+          9,
+          14,
+          16,
+          19,
+          22,
+          27,
+          28,
+          31,
+          42,
+          60,
+          61,
+          67,
+          68,
+          76,
+          86,
+          88,
+          90,
+          95,
+          102,
+          106,
+          123,
+          125
+        ]
+      ]
+    },
+    "random": {
+      "parameters": 102290,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.2510156187055
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1439472010258
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.2510156187055
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1439472010258
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.2510156187055
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1439472010258
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.2510156187055
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1439472010258
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.800913621347203
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.236034469391114
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.800913621347203
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.236034469391114
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.800913621347203
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.236034469391114
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.800913621347203
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.236034469391114
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.766078207364256
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1654352466061
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.766078207364256
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1654352466061
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.766078207364256
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1654352466061
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.766078207364256
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.1654352466061
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.857718260964534
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.151868131363212
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.857718260964534
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.151868131363212
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.857718260964534
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.151868131363212
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 15.857718260964534
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.151868131363212
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.05847340468532
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.20491008807697
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.05847340468532
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.20491008807697
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.05847340468532
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.20491008807697
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 16.05847340468532
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 20.20491008807697
+            }
+          }
+        ]
+      ]
+    },
+    "haar": {
+      "parameters": 102290,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          },
+          {
+            "analysis": {
+              "rank": 23,
+              "stable_rank": 12.810362943597925
+            },
+            "synthesis": {
+              "rank": 23,
+              "stable_rank": 21.769228671510124
+            }
+          }
+        ]
+      ]
+    },
+    "learned": {
+      "parameters": 101394,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 144,
+      "initial_ranks_by_seed": [
+        [
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.35072398211563
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.722034217234105
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.35072398211563
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.722034217234105
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.35072398211563
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.722034217234105
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.35072398211563
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.722034217234105
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.96926610092406
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.922262239323993
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.96926610092406
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.922262239323993
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.96926610092406
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.922262239323993
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.96926610092406
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.922262239323993
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.24569443120918
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.883144190274418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.24569443120918
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.883144190274418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.24569443120918
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.883144190274418
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.24569443120918
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.883144190274418
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 12.679493689052673
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.772544117191945
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 12.679493689052673
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.772544117191945
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 12.679493689052673
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.772544117191945
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 12.679493689052673
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.772544117191945
+            }
+          }
+        ],
+        [
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.324458383298639
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.840578820556482
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.324458383298639
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.840578820556482
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.324458383298639
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.840578820556482
+            }
+          },
+          {
+            "analysis": {
+              "rank": 18,
+              "stable_rank": 13.324458383298639
+            },
+            "synthesis": {
+              "rank": 18,
+              "stable_rank": 15.840578820556482
+            }
+          }
+        ]
+      ]
+    },
+    "dilated": {
+      "parameters": 103058,
+      "inactive_dc": 0,
+      "direction_scale_freedoms": 0,
+      "initial_ranks_by_seed": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    }
+  }
+}

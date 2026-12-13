@@ -1,0 +1,23 @@
+# Development only. Independent runs on the approved hosts, no automatic chaining.
+reference: configs/h100.yaml
+seeds: [17, 18, 19, 20, 21]
+bootstrap: {seed: 17, repeats: 10000}
+minimum_joint_arrivals: 10
+protocol: past
+frames: 1
+basis:
+  reference: [local, fno12]  # Verified past-only checkpoints from 03, same five seeds.
+  new: [cosine, scattered, random, haar, learned, dilated]
+  real_modes: 23
+  learned_modes: 18
+  pad: 8
+  rank_rtol: 0.000001
+  primary: [[fno12, cosine], [cosine, scattered], [cosine, random]]
+  secondary: [[fno12, random], [fno12, haar], [fno12, learned], [fno12, dilated], [cosine, haar], [learned, random], [dilated, local]]
+  edge_cells: 8
+regimes:
+  tasks: [beam, density, current, elongation, campaign]
+  models: [local, fno12]
+  benchmark: persistence
+  primary: [fno12, local]
+  samples: [control, shift]

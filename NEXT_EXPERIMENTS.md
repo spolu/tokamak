@@ -11,7 +11,7 @@
 | 5 | Can we reconstruct MAST electron energy and constrain a balance? | **Complete.** [Audit](artifacts/next/05-energy-balance.md): electron inventory on 79/80 shots. Power balance not identifiable. |
 | 6 | Which actuator information matters? | **Running.** [Input checks](artifacts/next/06-inputs.json) passed; 30 verified endpoints reused. H100 #2 admitted 45 fits after profiling (6.47 h projected). |
 | 7 | Can more diagnostic history replace global mixing? | **Histories recovered.** [Coverage](artifacts/next/07-history.json); 60 proposed fits on #1 after 1. |
-| 8 | What is special about the Fourier basis? | **Queued** after 6. |
+| 8 | What is special about the Fourier basis? | **Controls ready.** [Basis audit](artifacts/next/08-bases.json) passed. Profile 30 fits after 6; reuse ten past-only reference fits. |
 | 9 | Does coordinate choice change the comparison? | **Stopped at availability check.** [Projection report](artifacts/next/09-flux-coordinates.md): 596/800 origins usable, all projection checks passed. No as-issued equilibrium evidence; no forecast fit. |
 | 10 | Does the advantage transfer across regimes? | **Splits frozen.** [Audit](artifacts/next/10-splits.json): all five holdouts passed support checks (553–2,140 shifted shots per task). Training pending. |
 | 11–13 | Physical closures, simulation transfer, predict-first comparison | **Conditional**, not automatic continuations of a positive replay score. |
@@ -106,6 +106,10 @@ Compare one, three, six and ten consecutive released frames (5, 15, 30 and 50 ms
 ## 8. Spectral inductive bias
 
 Match the small Fourier model against a cosine basis, learned low-rank mixing, fixed random orthogonal bases, wavelets and multiscale dilated stencils. Hold the input protocol, readout, rollout, boundary treatment where possible, and optimization fixed. Disclose real degrees of freedom, effective spatial rank, parameter counts and runtime. Contrast smooth ordered bases against random and learned bases; distinguish global reach from frequency ordering. Report boundary and lead-specific errors alongside shot scores.
+
+[Frozen plan](configs/transfer.yaml): past-only, one input profile, seeds 17–21. Compare FNO12 against the first 23 DCT-II directions; compare that low-pass cosine model against (i) DC plus 22 randomly sampled nonzero DCT frequencies and (ii) DC plus a random orthonormal complement. The scattered-frequency comparison changes frequency selection, not the basis family, rank, optimizer or channel matrices at initialization. Reordering the same modes would not test low-frequency preference. Also evaluate a coarse Haar tree, learned analysis and synthesis directions, and multiscale dilation. Retain the Local and FNO12 checkpoints from 3 for precisely the five matched seeds.
+
+The fixed real mixers have 102,290 weights, equal to FNO12 after excluding its 4,096 inactive imaginary DC weights. Each uses 23 spatial directions after reflection and cropping. The learned alternative has 18 directions to pay for trainable spatial factors; report it as a different rank. The stencil has a different boundary rule. For boundary sensitivity report the outer eight channels at each end together versus the central 104, using common target support for each model pair. No physical interpretation of mode order or diagnostic radius is assumed.
 
 ## 9. Magnetic flux coordinates
 

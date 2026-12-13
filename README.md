@@ -12,7 +12,7 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 ## Full training and validation on one H100
 
-[Research report (PDF, interim)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Live experiment tracker](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md) · [Past-only forecasts](artifacts/followup/03-past-only.md) · [Energy audit](artifacts/next/05-energy-balance.md)
+[Research report (PDF)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Live experiment tracker](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md) · [Past-only forecasts](artifacts/followup/03-past-only.md) · [Energy audit](artifacts/next/05-energy-balance.md)
 
 [Matched-capacity controls](artifacts/followup/01-capacity.md) · [Radial heating maps](artifacts/followup/02-heating.md) · [Actuator information](artifacts/next/06-actuator-information.md) · [M-series progress](artifacts/m/README.md)
 

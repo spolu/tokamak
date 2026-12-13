@@ -6,7 +6,7 @@ All comparisons are exploratory on the temporal **validation** partition. The fi
 
 ## Research report
 
-The ten-seed capacity and heating reports below supersede the four-seed snapshot. See the [research PDF](../../report/mast-forecasting.pdf) for methods and background. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. Both figure PDFs are included. With the private artifacts and four-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
+The ten-seed capacity and heating reports below supersede the four-seed snapshot. See the [research PDF](../../report/mast-forecasting.pdf) for methods and background. Compile the [source](../../report/mast-forecasting.tex) with `tectonic report/mast-forecasting.tex` from the repository root. Both figure PDFs are included. With the private artifacts and six-model radial analysis below, regenerate them using `uv run --locked python scripts/paper_figures.py`.
 
 ## Before the follow-ups
 

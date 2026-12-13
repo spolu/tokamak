@@ -28,7 +28,7 @@ Lower is better. Mean ± sample SD across seeds. The observed subset retains 10,
 | Wide24 − Stencil91 | −0.00609 [−0.00777, −0.00440] | 10/10 | 487 |
 | Wide24 − Dilated91 | −0.00219 [−0.00376, −0.00061] | 7/10 | 552 |
 
-We averaged seed-specific errors within shots, then resampled paired discharges 10,000 times. Intervals describe shot variation conditional on these fits, not variability from retraining. On observed origins Wide24 reduced NRMSE by 0.01005 [0.00856, 0.01155] versus Stencil91 and 0.00507 [0.00372, 0.00643] versus Dilated91. The 64% figure is a ratio of mean differences (0.00390 / 0.00609), not a causal decomposition.
+We averaged seed-specific errors within shots, then resampled paired discharges 10,000 times. Intervals describe shot variation conditional on these fits, not variability from retraining. On observed origins Wide24 reduced NRMSE by 0.01005 [0.00856, 0.01154] versus Stencil91 and 0.00507 [0.00373, 0.00643] versus Dilated91. The 64% figure is a ratio of mean differences (0.00390 / 0.00609), not a causal decomposition.
 
 ## Heating and cost
 

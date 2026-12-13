@@ -110,7 +110,8 @@ def leads():
 
 
 def response():
-    stats = read(FOLLOW / "baseline-maps/02-bands.json")
+    stats = read(Path("artifacts/followup/02-bands.json"))
+    assert len(stats["models"]) == 6
     assert stats["seeds"] == list(range(17, 27))
     table = stats["bands"]
     assert table["115"]["eligible"] == 72

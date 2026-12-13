@@ -50,7 +50,7 @@
  Local and Fourier operators for 50\,ms forecasts\\
  of electron temperature and density in MAST\par}
  \vspace{9pt}
- {\sfsize{9.4}{11.8}\color{muted}TokaMark task 3-1\enspace $\cdot$ \enspace Temporal validation\enspace $\cdot$ \enspace Interim results\par}
+ {\sfsize{9.4}{11.8}\color{muted}TokaMark task 3-1\enspace $\cdot$ \enspace Temporal validation\enspace $\cdot$ \enspace Matched controls\par}
 \end{center}
 \vspace{4pt}
 \begin{center}
@@ -58,7 +58,7 @@
 \pdfbookmark[1]{Abstract}{abstract}
 {\centering\bfseries\fontsize{11.3}{13}\selectfont Abstract\par}\vspace{4pt}
 \fontsize{10.2}{13.1}\selectfont
-Can the full radial profile improve short-term plasma forecasts? We trained local and Fourier operators on 5,641 discharges from the Mega Ampere Spherical Tokamak (MAST) and evaluated ten seeds on 1,257 separate validation discharges. Relative to a similarly sized stencil, a Fourier operator reduced normalized root mean square error by 2.04\% with recorded actuator trajectories and 2.62\% with only pre-cut samples. The largest Fourier model reduced replay error by 3.96\%. Across 72 sustained neutral beam starts, it reduced peak temperature-rise error from 91.6 to 58.7\,eV at the reference radius but did not resolve an arrival-time gain. Removing future traces more than doubled peak error for the smaller Fourier operator. Spatial context helped without future inputs, but forecasting skill does not identify a transport law.
+Can the full radial profile improve short-term plasma forecasts? We trained local and Fourier operators on 5,641 discharges from the Mega Ampere Spherical Tokamak (MAST) and evaluated ten seeds on 1,257 separate validation discharges. Relative to a similarly sized stencil, a Fourier operator reduced normalized root mean square error by 2.04\% with recorded actuator trajectories and 2.62\% with only pre-cut samples. At 0.81 million parameters, dilation closed 64\% of the gap to Fourier mixing. The largest Fourier model reduced replay error by 3.96\% versus the narrow stencil. Across 72 sustained neutral beam starts, it reduced peak temperature-rise error from 91.6 to 58.7\,eV at the reference radius but did not resolve an arrival-time gain. A five-seed comparison traced most of the peak gain from future records to beam power. Spatial context helped without future inputs, but forecasting skill does not identify a transport law.
 \end{minipage}
 \end{center}
 \vspace{1pt}
@@ -129,12 +129,12 @@ In a 1,000-shot pilot four modes recovered 86\% of the FNO12 gain, but fixed smo
 
 \para{Resource limit}Matching XL48 with 25.2M-weight stencils projected 7.02 and 7.17 hours per fit, above our two-hour cap. We did not fit them.
 }{
-\para{Capacity controls, interim}Two width-91 stencils have 803,742 parameters each, 0.55\% fewer than Wide24. Dilation factors of 1, 2, 4 and 8 extend the reach from four to fifteen cells on either side per step.
+\para{Matched controls}Two width-91 stencils have 803,742 parameters each, 0.55\% fewer than Wide24. Dilation factors of 1, 2, 4 and 8 extend the reach from four to fifteen cells on either side per step.
 
-Across the first four matched seeds (17--20), NRMSE was 0.43597 for the ordinary stencil, 0.43234 for the dilated stencil and 0.43004 for Wide24. Dilation closed 61\% of the gap and beat Wide24 on seed 19. Table~1 uses all ten seeds.
+Across ten matched seeds, NRMSE was 0.43580 for the ordinary stencil, 0.43190 for the dilated stencil and 0.42971 for Wide24. Dilation closed 64\% of the gap. Wide24 retained a 0.51\% advantage over the dilated control (Appendix B).
 
 \sub{Training and uncertainty}
-The 60 reference fits used AdamW, float32, batch size 256, learning rate 0.001 and a gradient norm cap of one. Runs shared batch order. We kept the best selection NRMSE, stopping after eight epochs without improvement or 50 epochs total.
+All replay fits used AdamW, float32, batch size 256, learning rate 0.001 and a gradient norm cap of one. Runs shared batch order. We kept the best selection NRMSE, stopping after eight epochs without improvement or 50 epochs total.
 
 We averaged errors across seeds within shot before 10,000 paired shot resamples. Intervals capture shot variation, not training variability. Prior validation results informed these exploratory comparisons.
 }
@@ -224,13 +224,13 @@ We did not fit a MAST closure. Density units are ambiguous in 2,748 of 6,998 sto
 \vspace{13pt}
 \sect{7}{Discussion and next steps}
 \cols{
-\para{Disentangle information and reach}The profile advantage survived removal of future actuator records. We next separate beam power from control targets and gas, and test whether a longer profile history reduces the need for spatial context. Matched dilated stencils test how much spatial reach explains.
+\para{Information and reach}Wider stencil reach explained much of the profile gap. The residual advantage survived matched capacity. In a separate five-seed screen, control targets helped average forecasts while the recorded beam trace sharply reduced heating misses (Appendix B).
 }{
 \para{Test generalization}Freeze the model, actuator protocol and event rules before opening the temporal test split. Score all eligible events, including misses. A prospective pulse comparison would additionally require timestamped commands, independent heating estimates and a predicted timing difference large enough to resolve at 5\,ms cadence.
 }
 \vspace{12pt}
 \ruleline\vspace{6pt}
-\capline{Data and code}{UKAEA FAIR-MAST, \link{https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1}{TokaMark v1}; benchmark revision \texttt{807b6be7}. \link{\repo}{Source and run instructions}: reference campaign \texttt{29e437c}, follow-ups \texttt{e8bc4fe}. The \link{\repo/blob/main/NEXT_EXPERIMENTS.md}{experimental plan} specifies the controls, event rules and physical input requirements.}
+\capline{Data and code}{UKAEA FAIR-MAST, \link{https://huggingface.co/datasets/UKAEA-IBM-STFC/tokamark-v1}{TokaMark v1}; benchmark revision \texttt{807b6be7}. \link{\repo}{Source and run instructions}: reference campaign \texttt{29e437c}, follow-ups through \texttt{2c3aae9}. The \link{\repo/blob/main/NEXT_EXPERIMENTS.md}{experimental plan} specifies the controls, event rules and physical input requirements.}
 \vspace{10pt}
 {\bfseries\fontsize{11}{13}\selectfont References\par}\vspace{3pt}
 {\fontsize{8.8}{11.2}\selectfont\setlength{\parskip}{2pt}
@@ -297,7 +297,7 @@ The two electrical proxies differ by about as much as the electron inventory cha
 
 An adjustable source could hide a wrong flux law. We therefore did not infer transport losses.
 
-\para{Coordinate check}On 596 of 800 training origins, median normalized round-trip errors were 0.00618 in $R$ and 0.00798 in $\sqrt{\psi_N}$, keeping branches separate. Equilibria dated 5\,ms before the profile need not have been available then [4]. We did not train on them.
+\para{Coordinate check}On 596 of 800 training origins, median normalized round-trip errors were 0.00618 in $R$ and 0.00798 in $\sqrt{\psi_N}$, keeping branches separate. Equilibria dated 5\,ms before the profile need not have been available then [4]. We did not use them as forecast inputs.
 }
 \vspace{11pt}\ruleline\vspace{6pt}
 {\fontsize{8.8}{11.2}\selectfont\setlength{\parskip}{2pt}
@@ -306,5 +306,65 @@ An adjustable source could hide a wrong flux law. We therefore did not infer tra
 }
 \vspace{5pt}
 \capline{Reproduction}{\link{\repo/tree/3a35cbf}{Frozen audit}, \link{\repo/blob/main/artifacts/next/05-energy-balance.md}{energy sensitivity checks}, \link{\repo/blob/main/artifacts/next/09-flux-coordinates.md}{coordinate audit}. Independent Zarr reads reproduced 3,200 arrays.}
+\endpage
+\newpage
+\running{Local and Fourier operators in MAST \quad / \quad Matched comparisons}
+\sect{B}{Separating spatial reach from actuator information}
+\cols{
+\para{Matched capacity}We trained 20 width-91 controls with the same ten seeds and stopping rule as Wide24. We changed only dilation between the two stencils. The dilated stencil can span the grid over ten steps; the Fourier model spans it in each block. Parameter matching does not match boundary treatment, arithmetic or memory use.
+}{
+\para{Residual advantage}Relative to the ordinary stencil, dilation removed $0.00390/0.00609=64\%$ of the NRMSE gap to Wide24. This ratio describes two mean differences, not a causal decomposition. Wide24 still beat Dilated91 on seven seeds and lost on 552 of 1,257 shots. On observed origins it won on all ten seeds.
+}
+\vspace{8pt}
+\capline{Table 5}{Recorded-actuator replay. Ten seeds, 17--26. Differences are Wide24 minus each control, in thousandths of NRMSE. Time is the median of 100 synchronized H100 updates after warmup. Memory is peak allocated, in decimal GB.}
+\vspace{3pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Model & NRMSE $\pm$ SD & Observed & $10^3\Delta$, all & $10^3\Delta$, observed & ms/update & GB\\
+\midrule
+Stencil91 & $0.43580\pm0.00176$ & 0.30973 & $-6.09\;[-7.77,-4.40]$ & $-10.05\;[-11.54,-8.56]$ & 116.9 & 29.81\\
+Dilated91 & $0.43190\pm0.00343$ & 0.30475 & $-2.19\;[-3.76,-0.61]$ & $-5.07\;[-6.43,-3.73]$ & 118.6 & 8.14\\
+Wide24 & $0.42971\pm0.00100$ & 0.29968 & -- & -- & 33.4 & 2.68\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{9pt}
+\cols{
+\para{Peak response}On 72 sustained starts, Wide24 reduced peak MAE by 12.5\,eV [5.3, 19.9] versus Stencil91. The comparison with Dilated91 was inconclusive: $-6.9$ [$-14.5$, $+0.5$]\,eV, with five seed wins. Across radius, eight of 22 pointwise intervals favored Wide24 over Dilated91; three favored Dilated91.
+}{
+\para{Arrival}Wide24 minus Dilated91 was $+0.49$ [$-0.19$, $+1.19$]\,ms at 1.15\,m on 62 joint detections. Of 16 supported bands, two favored Wide24 at three SDs. Neither retained the advantage at two or four SDs. Average final-frame maxima ranged from 67.3 to 70.0 of 72 across all six models.
+}
+\vspace{10pt}\ruleline\vspace{8pt}
+\cols{
+\sub{Which future records matter?}
+We trained nine partial-replay configurations with five seeds each. We reused only the same five seeds from the past-only and full replay runs. Each restriction removed both the signal and its availability flag. Targets below are current and line-density setpoints.
+}{
+\sub{Profile versus heating}
+Adding targets to past-only Wide24 reduced profile NRMSE by 0.01020 [0.00779, 0.01260]. Adding beam alone reduced it by 0.00284 [0.00058, 0.00516]. On observed origins the two gains were similar: 0.00250 and 0.00275. Beam power mattered most for heating.
+}
+\vspace{8pt}
+\capline{Table 6}{Five matched seeds, 17--21, throughout. Columns list NRMSE on 1,257 shots, then reference-band peak MAE in eV on 72 sustained starts. The last column gives Wide24's mean misses among 67 arrivals and false alarms among five nonarrivals.}
+\vspace{3pt}
+{\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Profile NRMSE} & \multicolumn{3}{c}{Peak MAE (eV)} & Wide24\\
+Future records & Local & FNO12 & Wide24 & Local & FNO12 & Wide24 & Misses / false alarms\\
+\midrule
+None & 0.45957 & 0.44820 & 0.44352 & 174.7 & 160.3 & 150.8 & 14.2 / 1.0\\
+Beam & 0.45597 & 0.44465 & 0.44067 & 98.1 & 70.3 & 61.0 & 0.4 / 3.2\\
+Targets & 0.44829 & 0.43719 & 0.43332 & 171.7 & 157.9 & 144.4 & 12.4 / 1.0\\
+Targets + gas & 0.44451 & 0.43618 & 0.43109 & 170.4 & 164.2 & 144.5 & 11.0 / 1.0\\
+All & 0.44462 & 0.43446 & 0.42973 & 94.7 & 74.3 & 64.7 & 0.8 / 2.4\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{9pt}
+\cols{
+\para{Heating information}Adding beam alone cut Wide24 peak MAE by 89.8\,eV [69.4, 108.9] and arrival MAE by 3.88\,ms [2.14, 5.69] on 42 joint arrivals. Adding beam after targets and gas cut peak MAE by 79.7\,eV [62.9, 95.8] and arrival MAE by 2.87\,ms [1.62, 4.13] on 45 joint arrivals. Information about onset is not a measurement of heat propagation.
+}{
+\para{Interaction}Both Fourier models beat Local on every seed under each restriction. Adding beam alone changed FNO12 minus Local by $+0.00004$ [$-0.00089$, $+0.00098$]. Adding it after targets and gas changed the gap by $-0.00184$ [$-0.00278$, $-0.00087$]. These exploratory interactions depend on the other records supplied. They do not identify actuator effects.
+}
+\vspace{10pt}
+\capline{Reproduction}{\link{\repo/blob/147cca5/artifacts/followup/01-capacity.md}{Matched controls}, \link{\repo/blob/147cca5/artifacts/followup/02-heating.md}{six-model heating maps}, \link{\repo/blob/2c3aae9/artifacts/next/06-actuator-information.md}{actuator contrasts}. The two stages used 6.54 and 4.03 H100 runner hours.}
 \endpage
 \end{document}

@@ -1,0 +1,63 @@
+{
+  "status": "blocked_real_closure",
+  "benchmark": "807b6be7733d3a1653bfb76a3b592f7c8372ab15",
+  "shots": 6998,
+  "catalog_rows": 6714,
+  "catalog_true": {
+    "equilibrium-psi": 6684,
+    "summary-power_radiated": 5494,
+    "summary-power_nbi": 6680,
+    "charge_exchange-t_i": 2162
+  },
+  "finite_shot_stats": {
+    "equilibrium-psi": 6904,
+    "equilibrium-lcfs_r": 6890,
+    "summary-power_nbi": 6962,
+    "gas_injection-total_injected": 5732
+  },
+  "units": {
+    "thomson_scattering-t_e": {
+      "eV": 6998
+    },
+    "thomson_scattering-n_e": {
+      "u * a": 2748,
+      "1 / m ** 3": 4250
+    },
+    "pulse_schedule-i_plasma": {
+      "A": 6975,
+      "absent": 23
+    },
+    "pulse_schedule-n_e_line": {
+      "1 / m ** 2": 6975,
+      "absent": 23
+    },
+    "summary-power_nbi": {
+      "W": 6964,
+      "absent": 34
+    },
+    "gas_injection-total_injected": {
+      "absent": 1266,
+      "count": 5732
+    }
+  },
+  "catalog_sha256": "8fcbb56be4c24de9245187d40162d753037f33387a8e4a04c7152a5094b595d9",
+  "catalog_sources": [
+    "charge_exchange",
+    "equilibrium",
+    "gas_injection",
+    "magnetics",
+    "pf_active",
+    "pulse_schedule",
+    "soft_x_rays",
+    "spectrometer_visible",
+    "summary",
+    "thomson_scattering"
+  ],
+  "missing_validation": [
+    "time-aligned shell volumes and diagnostic projection",
+    "consistent density units",
+    "particle fueling by shell",
+    "electron deposition by shell",
+    "exchange, radiation distribution and boundary losses"
+  ]
+}

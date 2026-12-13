@@ -1,0 +1,362 @@
+{
+  "benchmark": "807b6be7733d3a1653bfb76a3b592f7c8372ab15",
+  "manifest_sha256": "c55714913caa4b526dbc0481c9a78cc86ffc7055dab81dd74e7d7b7a11104a12",
+  "rule": "finite value and time strictly before t_cut; no future command verified as available",
+  "signals": {
+    "pulse_schedule-i_plasma": {
+      "meaning": "Plasma current target (PCS); no as-of revision history",
+      "future_admitted": false,
+      "stores_by_metadata": [
+        {
+          "uda_name": "XDC_IP_T_IPREF",
+          "label": "pcs target vector",
+          "units": "A",
+          "stores": 6975
+        }
+      ],
+      "absent": 23
+    },
+    "pulse_schedule-n_e_line": {
+      "meaning": "Line-integrated density target (PCS); no as-of revision history",
+      "future_admitted": false,
+      "stores_by_metadata": [
+        {
+          "uda_name": "XDC_DENSITY_T_NELREF",
+          "label": "pcs target vector",
+          "units": "1 / m ** 2",
+          "stores": 6975
+        }
+      ],
+      "absent": 23
+    },
+    "summary-power_nbi": {
+      "meaning": "Recorded total neutral beam power; neither command nor deposited electron heat",
+      "future_admitted": false,
+      "stores_by_metadata": [
+        {
+          "uda_name": "ANB_TOT_SUM_POWER",
+          "label": " ",
+          "units": "W",
+          "stores": 3212
+        },
+        {
+          "uda_name": "ANB_TOT_SUM_POWER",
+          "label": "MW",
+          "units": "W",
+          "stores": 3752
+        }
+      ],
+      "absent": 34
+    },
+    "gas_injection-total_injected": {
+      "meaning": "Integrated gas count; not flow rate or shell fueling",
+      "future_admitted": false,
+      "stores_by_metadata": [
+        {
+          "uda_name": "AGA_INTEG_GAS",
+          "label": "Integrated total gas",
+          "units": "count",
+          "stores": 5732
+        }
+      ],
+      "absent": 1266
+    }
+  },
+  "partitions": {
+    "train": {
+      "windows": 56410,
+      "observed_windows": 45530,
+      "first_target_ms_from_cut_min_median_max": [
+        -2.000000000000779,
+        0.0,
+        2.5000000000001688
+      ],
+      "first_target_before_cut": 16880,
+      "withheld_or_untimed_slots_checked": 45343600,
+      "features_exact_under_both_interventions": true,
+      "controls": {
+        "pulse_schedule-i_plasma": {
+          "windows_with_history": 56190,
+          "windows_with_all_20": 56190,
+          "finite_before": 1123800,
+          "finite_at_or_after": 11238000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "pulse_schedule-n_e_line": {
+          "windows_with_history": 56190,
+          "windows_with_all_20": 56190,
+          "finite_before": 1123800,
+          "finite_at_or_after": 11238000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "summary-power_nbi": {
+          "windows_with_history": 52144,
+          "windows_with_all_20": 51649,
+          "finite_before": 1038338,
+          "finite_at_or_after": 10821214,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000029
+          ],
+          "last_admitted_ms": -0.24999999999975042
+        },
+        "gas_injection-total_injected": {
+          "windows_with_history": 46320,
+          "windows_with_all_20": 46320,
+          "finite_before": 926400,
+          "finite_at_or_after": 9264000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        }
+      }
+    },
+    "selection": {
+      "windows": 1000,
+      "observed_windows": 799,
+      "first_target_ms_from_cut_min_median_max": [
+        -2.000000000000668,
+        0.0,
+        2.0000000000000018
+      ],
+      "first_target_before_cut": 305,
+      "withheld_or_untimed_slots_checked": 804400,
+      "features_exact_under_both_interventions": true,
+      "controls": {
+        "pulse_schedule-i_plasma": {
+          "windows_with_history": 1000,
+          "windows_with_all_20": 1000,
+          "finite_before": 20000,
+          "finite_at_or_after": 200000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "pulse_schedule-n_e_line": {
+          "windows_with_history": 1000,
+          "windows_with_all_20": 1000,
+          "finite_before": 20000,
+          "finite_at_or_after": 200000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "summary-power_nbi": {
+          "windows_with_history": 922,
+          "windows_with_all_20": 915,
+          "finite_before": 18341,
+          "finite_at_or_after": 192069,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "gas_injection-total_injected": {
+          "windows_with_history": 780,
+          "windows_with_all_20": 780,
+          "finite_before": 15600,
+          "finite_at_or_after": 156000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        }
+      }
+    },
+    "report": {
+      "windows": 12570,
+      "observed_windows": 10177,
+      "first_target_ms_from_cut_min_median_max": [
+        -2.000000000000779,
+        0.0,
+        2.0000000000000018
+      ],
+      "first_target_before_cut": 3897,
+      "withheld_or_untimed_slots_checked": 10105200,
+      "features_exact_under_both_interventions": true,
+      "controls": {
+        "pulse_schedule-i_plasma": {
+          "windows_with_history": 12560,
+          "windows_with_all_20": 12560,
+          "finite_before": 251200,
+          "finite_at_or_after": 2512000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "pulse_schedule-n_e_line": {
+          "windows_with_history": 12560,
+          "windows_with_all_20": 12560,
+          "finite_before": 251200,
+          "finite_at_or_after": 2512000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "summary-power_nbi": {
+          "windows_with_history": 11634,
+          "windows_with_all_20": 11534,
+          "finite_before": 231796,
+          "finite_at_or_after": 2408805,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "gas_injection-total_injected": {
+          "windows_with_history": 10220,
+          "windows_with_all_20": 10220,
+          "finite_before": 204400,
+          "finite_at_or_after": 2044000,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        }
+      }
+    },
+    "isolated": {
+      "windows": 2,
+      "observed_windows": 2,
+      "first_target_ms_from_cut_min_median_max": [
+        0.9999999999996956,
+        1.499999999999682,
+        1.9999999999996687
+      ],
+      "first_target_before_cut": 0,
+      "withheld_or_untimed_slots_checked": 1600,
+      "features_exact_under_both_interventions": true,
+      "controls": {
+        "pulse_schedule-i_plasma": {
+          "windows_with_history": 2,
+          "windows_with_all_20": 2,
+          "finite_before": 40,
+          "finite_at_or_after": 400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.2500000000000002
+        },
+        "pulse_schedule-n_e_line": {
+          "windows_with_history": 2,
+          "windows_with_all_20": 2,
+          "finite_before": 40,
+          "finite_at_or_after": 400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.2500000000000002
+        },
+        "summary-power_nbi": {
+          "windows_with_history": 2,
+          "windows_with_all_20": 2,
+          "finite_before": 40,
+          "finite_at_or_after": 400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.2500000000000002
+        },
+        "gas_injection-total_injected": {
+          "windows_with_history": 2,
+          "windows_with_all_20": 2,
+          "finite_before": 40,
+          "finite_at_or_after": 400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.2500000000000002
+        }
+      }
+    },
+    "sustained": {
+      "windows": 72,
+      "observed_windows": 72,
+      "first_target_ms_from_cut_min_median_max": [
+        -2.498001805406602e-13,
+        1.0000000000000009,
+        2.0000000000000018
+      ],
+      "first_target_before_cut": 0,
+      "withheld_or_untimed_slots_checked": 57600,
+      "features_exact_under_both_interventions": true,
+      "controls": {
+        "pulse_schedule-i_plasma": {
+          "windows_with_history": 72,
+          "windows_with_all_20": 72,
+          "finite_before": 1440,
+          "finite_at_or_after": 14400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "pulse_schedule-n_e_line": {
+          "windows_with_history": 72,
+          "windows_with_all_20": 72,
+          "finite_before": 1440,
+          "finite_at_or_after": 14400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "summary-power_nbi": {
+          "windows_with_history": 72,
+          "windows_with_all_20": 72,
+          "finite_before": 1440,
+          "finite_at_or_after": 14400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        },
+        "gas_injection-total_injected": {
+          "windows_with_history": 72,
+          "windows_with_all_20": 72,
+          "finite_before": 1440,
+          "finite_at_or_after": 14400,
+          "observed_range_ms": [
+            -5.000000000000004,
+            49.75000000000007
+          ],
+          "last_admitted_ms": -0.24999999999997247
+        }
+      }
+    }
+  },
+  "exact_prediction_checks": {
+    "pastlocal": 205600,
+    "pastfno12": 205600,
+    "pastwide24": 205600
+  }
+}

@@ -183,7 +183,7 @@ def mirror(conn, retrieved):
         print(f"Verified {name}; {len(retrieved)} fits copied", flush=True)
 
 
-def watch(conn):
+def watch(conn, *, hours=11.5):
     """Poll a detached service. No cloud credentials on the GPU host."""
     begin = progress = time.monotonic()
     size = None
@@ -195,7 +195,7 @@ def watch(conn):
         "timeout 15 nvidia-smi --query-gpu=utilization.gpu,memory.used,temperature.gpu "
         "--format=csv,noheader"
     )
-    while time.monotonic() - begin < 11.5 * 3600:
+    while time.monotonic() - begin < hours * 3600:
         time.sleep(30)
         try:
             output = subprocess.check_output([*conn, poll], text=True, timeout=45)

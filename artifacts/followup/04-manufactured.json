@@ -1,0 +1,269 @@
+{
+  "type": "manufactured; NOT measured MAST fluxes",
+  "config": {
+    "cells": 64,
+    "distance": 12,
+    "seeds": [
+      17,
+      18,
+      19
+    ],
+    "train": 24,
+    "holdout": 12
+  },
+  "code_sha256": "6ad09236ec82b314913202a10342ba6526b3d9ef0ba40f7fff111d14463a83e4",
+  "results": [
+    {
+      "seed": 17,
+      "law": "local",
+      "candidate": "local",
+      "D": [
+        1.0000000024237585,
+        2.0000000013957613
+      ],
+      "modulation": [
+        -7.149593469542921e-09,
+        -3.746645307072222e-10
+      ],
+      "normalized_profile_rmse": 6.740099385971258e-12,
+      "relative_flow_l2": [
+        2.913563007138697e-09,
+        3.8286142099424434e-10
+      ],
+      "max_relative_drift": 3.868848736958366e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 17,
+      "law": "local",
+      "candidate": "global",
+      "D": [
+        1.0000000001929132,
+        2.0000000014801946
+      ],
+      "modulation": [
+        2.5783360732678962e-08,
+        -7.538891178030534e-10
+      ],
+      "normalized_profile_rmse": 1.8299934203812454e-11,
+      "relative_flow_l2": [
+        1.3547995238041411e-08,
+        4.76299894293681e-10
+      ],
+      "max_relative_drift": 3.7597724539935137e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 17,
+      "law": "distant",
+      "candidate": "local",
+      "D": [
+        0.6993942748028412,
+        1.9048824453699165
+      ],
+      "modulation": [
+        0.9999999998816055,
+        -0.0595291147830301
+      ],
+      "normalized_profile_rmse": 0.006267747438359232,
+      "relative_flow_l2": [
+        0.2670012142214969,
+        0.34543192913443116
+      ],
+      "max_relative_drift": 3.558177132978746e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 17,
+      "law": "distant",
+      "candidate": "global",
+      "D": [
+        1.000000005176398,
+        1.999999998616308
+      ],
+      "modulation": [
+        0.45000001336571355,
+        0.6499999988214604
+      ],
+      "normalized_profile_rmse": 2.5551802625618438e-11,
+      "relative_flow_l2": [
+        1.0386180231250275e-08,
+        1.1029678702300929e-09
+      ],
+      "max_relative_drift": 3.759941957167291e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 18,
+      "law": "local",
+      "candidate": "local",
+      "D": [
+        1.0000000012577073,
+        1.9999999966822117
+      ],
+      "modulation": [
+        1.9923023780851924e-09,
+        1.3666106464512966e-09
+      ],
+      "normalized_profile_rmse": 1.001904855885458e-11,
+      "relative_flow_l2": [
+        1.861301459442412e-09,
+        6.787571526066612e-10
+      ],
+      "max_relative_drift": 3.980772511667426e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 18,
+      "law": "local",
+      "candidate": "global",
+      "D": [
+        1.0000000130378592,
+        1.9999999966410442
+      ],
+      "modulation": [
+        1.8423167507275935e-08,
+        1.1470381864781605e-09
+      ],
+      "normalized_profile_rmse": 3.984344959145415e-11,
+      "relative_flow_l2": [
+        1.9052223183948616e-08,
+        1.4403555469346217e-09
+      ],
+      "max_relative_drift": 4.438799638493865e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 18,
+      "law": "distant",
+      "candidate": "local",
+      "D": [
+        0.9813245121034195,
+        2.3279227297661342
+      ],
+      "modulation": [
+        0.025577706922853022,
+        -0.08293479393400782
+      ],
+      "normalized_profile_rmse": 0.006449749762023716,
+      "relative_flow_l2": [
+        0.20441277232380164,
+        0.30029188735605755
+      ],
+      "max_relative_drift": 4.356511015184237e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 18,
+      "law": "distant",
+      "candidate": "global",
+      "D": [
+        0.9999999980417907,
+        2.000000000577365
+      ],
+      "modulation": [
+        0.4500000055180539,
+        0.6499999996911013
+      ],
+      "normalized_profile_rmse": 8.221693283847898e-12,
+      "relative_flow_l2": [
+        2.0412654800258867e-09,
+        2.1500239379718088e-10
+      ],
+      "max_relative_drift": 3.513647751809905e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 19,
+      "law": "local",
+      "candidate": "local",
+      "D": [
+        0.9999999973850615,
+        2.000000001617596
+      ],
+      "modulation": [
+        -7.079784213683253e-10,
+        -8.945114348386327e-10
+      ],
+      "normalized_profile_rmse": 7.266739371396184e-12,
+      "relative_flow_l2": [
+        2.5422497587883166e-09,
+        3.0705818815409055e-10
+      ],
+      "max_relative_drift": 3.323901268044462e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 19,
+      "law": "local",
+      "candidate": "global",
+      "D": [
+        1.0000000021133622,
+        1.9999999994367608
+      ],
+      "modulation": [
+        -2.451059717642155e-09,
+        3.5517083688211116e-10
+      ],
+      "normalized_profile_rmse": 8.792644276819847e-12,
+      "relative_flow_l2": [
+        2.382890395781091e-09,
+        2.720943847064813e-10
+      ],
+      "max_relative_drift": 3.842856051040444e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 19,
+      "law": "distant",
+      "candidate": "local",
+      "D": [
+        0.35508809202789754,
+        2.5341407948426458
+      ],
+      "modulation": [
+        0.9999999971302485,
+        -0.046513168478500816
+      ],
+      "normalized_profile_rmse": 0.008041687209420792,
+      "relative_flow_l2": [
+        0.6560771249977095,
+        0.29933229699916447
+      ],
+      "max_relative_drift": 3.977447046746327e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    },
+    {
+      "seed": 19,
+      "law": "distant",
+      "candidate": "global",
+      "D": [
+        1.0000000063191488,
+        2.000000000370524
+      ],
+      "modulation": [
+        0.4500000012926064,
+        0.6500000007726043
+      ],
+      "normalized_profile_rmse": 1.159754866874627e-11,
+      "relative_flow_l2": [
+        6.238454109907296e-09,
+        4.688179791650466e-10
+      ],
+      "max_relative_drift": 3.5161148480306195e-16,
+      "limited_faces": 0,
+      "held_out": 12
+    }
+  ]
+}

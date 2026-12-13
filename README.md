@@ -2,7 +2,7 @@
 
 **[Forecasting plasma profiles in MAST (PDF)](report/mast-forecasting.pdf)** · [LaTeX source](report/mast-forecasting.tex) · [Experiment tracker](NEXT_EXPERIMENTS.md) · [C2/D2 plan](M_EXPERIMENTS.md)
 
-The four-page report explains what MAST measures, how much spatial context helps and how recorded beam power changes the heating forecast. It closes with planned tests of magnetic geometry and conservation in Fourier and attention models.
+The first four pages explain what MAST measures, how much spatial context helps and how recorded beam power changes the heating forecast. The [architecture guide (pp. 5–6)](report/mast-forecasting.pdf#page=5) gives layers, parameter counts and prediction methods for the pilot controls, full-data operators, A–D and all twelve C2/D2 variants. [Guide source](report/architectures.tex).
 
 TokaMark v1, task 3-1, temporal split. Forecast ten pairs of 120-channel electron temperature and density profiles at 5 ms intervals. [CPU results](results.md) · [design](Tokamak%20transport%20neural%20operator%20design.md) · [command log](artifacts/commands.md).
 

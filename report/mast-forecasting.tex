@@ -47,7 +47,7 @@
 \color{ink}
 \fontsize{10.9}{14.2}\selectfont
 
-\running{Technical report\qquad 13 December 2026}
+\running{Technical report\qquad \hyperlink{operators}{Architecture guide, pp.~5--6}\qquad 13 December 2026}
 \pdfbookmark[0]{Forecasting plasma profiles in MAST}{title}
 {\fontsize{27}{31}\selectfont\bfseries\color{navy}Forecasting plasma profiles in MAST\par}
 \vspace{8pt}
@@ -171,7 +171,7 @@ We selected these events retrospectively. The beam record tells us neither what 
 \finishpage
 \newpage
 
-\running{Physical interpretation\quad / \quad Next experiments}
+\running{Physical interpretation\quad / \quad Current experiments}
 \heading{What would establish nonlocal heat transport?}
 \lead{Does heat flow at one location depend on conditions far away, even when the local state and gradients are the same? A forecast can use distant readings without any such dependence. Even a local diffusion equation has a simple Fourier representation.}
 \vspace{13pt}
@@ -187,11 +187,11 @@ For a shell between magnetic surfaces, the change in electron energy equals ener
 Assuming constant pressure on each surface let us estimate electron energy on 79 of 80 training shots in a separate audit. But on the 63 shots with both sides measured, pressure estimates disagreed by a median 19.6\%. We also lack independent estimates of absorbed power, energy exchange with ions and edge losses.
 }
 \vspace{13pt}\ruleline\vspace{12pt}
-\sub{Next: six paired tests of C2 and D2}
-We chose C and D because they share the same temporal attention. That lets us compare two ways to use magnetic geometry: Fourier mixing in \textbf{C2} and spatial attention in \textbf{D2}. The \source{M_EXPERIMENTS.md}{experiment plan} calls for five matched seeds per model, comparing each stage with its predecessor in both architectures.
+\sub{Under way: six paired tests of C2 and D2}
+Does magnetic geometry help Fourier mixing (\textbf{C2}) or spatial attention (\textbf{D2}) more? We keep temporal attention fixed and compare each stage with its predecessor in both families. See the \source{M_EXPERIMENTS.md}{experiment plan} and \hyperlink{historymodels}{\textcolor{accent}{architecture guide on page 6}}. Training is under way on three matched seeds (36 fits).
 \vspace{9pt}
 
-\point{1}{Scale first.}{Increase both models from four to six blocks and from roughly 0.84 to 3.03 million parameters. Keep the inputs, objectives and past-only forecasts fixed to measure the effect of size.}
+\point{1}{Scale first.}{Go from four to six blocks and 0.84 to 3.03 million parameters. The new models have a shorter training budget, so this comparison cannot isolate size.}
 \vspace{7pt}
 \point{2--3}{Test the geometry.}{First constrain the predicted magnetic axis and flux surfaces. Then let both models share information between positions on nearby surfaces, including opposite sides of the plasma. Use only predicted geometry. Do not force the two readings to agree.}
 \vspace{7pt}
@@ -217,4 +217,6 @@ We will score every window, including those that need the direct forecast. To cl
 \link{https://doi.org/10.1088/1741-4326/abe08d}{Abbate et al., DIII-D profile prediction (2021)};
 \link{https://doi.org/10.1038/s41467-025-63917-x}{Wang et al., predict-first experiments on TCV (2025)}.}
 \finishpage
+
+\input{architectures.tex}
 \end{document}

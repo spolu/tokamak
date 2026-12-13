@@ -1,0 +1,36 @@
+# M-0 engineering gates: first 20 + next 80 training shots, fixed manifest order.
+input:
+  development: 20
+  audit: 80
+  history_frames: 10
+  step_ns: 5000000
+  finite_fraction: 0.5
+  sensors: 115
+  minimum_sensors: 80
+  min_joint_origins_fraction: 0.40
+  min_joint_shots_fraction: 0.70
+  basis_size: 256
+  max_median_flux_relative_l2: 0.05
+  max_median_gradient_relative_l2: 0.10
+  # Apply the same criteria on the remaining training population before accessing validation.
+  basis: development_svd
+experiment:
+  seeds: [17, 18, 19, 20, 21]
+  architectures: [A, B, C, D]
+  contracts: [P, PF]
+  primary: [D, C, P]
+  reference: configs/h100.yaml
+  width: 120
+  blocks: 4
+  heads: 5
+  modes: 12
+  spectral_groups: 6
+  swiglu_hidden: 160
+  rms_epsilon: 0.000001
+  rotary_base: 10000
+  mixer_gate: per_head
+  loss: {forecast: 1.0, evicted: 0.25, equilibrium: 0.25}
+  bootstrap: {seed: 17, repeats: 10000}
+  max_nodes: 4
+  total_seconds: 43200
+  per_fit_seconds: 7200

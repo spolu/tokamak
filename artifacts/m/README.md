@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Two-seed scale preview](CD2-preview-scale.md) · `uv run --locked python scripts/cd_scores.py --preview` checks the same two seeds for C2.0, D2.0 and both M-1 references. Four new fits and all 40 paired intervals verified. The three-seed analysis remains separate.
+
 [Active three-seed amendment](CD2-resume-timing.md) · [Original launch](CD2-launch-status.md) · [Admission](CD2-admission.json) · [Protocol](CD2-protocol.md) · [Original configuration](../../configs/cd2.yaml) · [Pilot](CD2-smoke.json). **36 fits**, seeds 17–19. The five-seed queues ended deliberately at the first requested checkpoint cut, not a model failure. The [replacement](../../scripts/cd_screen.py) only removes seeds 20 and 21. It preserves the original optimizer state, model fingerprints, epochs, batch order and timing guards. The [controller](../../scripts/scw_cd3.py) keeps prior charges and subtracts them from the reduced reservations. Do not relaunch either controller to check status.
 
 Private root: `artifacts/runs/cd2/1797194199/screen3/`. Follow `tail -F artifacts/runs/cd2/1797194199/screen3/train{1,2,3,4}/campaign.log`. The initial ledger is `artifacts/runs/cd2/leases.json`; add elapsed seconds from `screen3/leases.json` once. The per-fit ledgers already carry prior training seconds. The [reviewer](../../scripts/cd_review.py) checks the first two matched scale seeds separately, then each full six-fit stage. It writes private aggregates and completion markers, never email or Git commits.

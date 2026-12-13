@@ -4,6 +4,8 @@
 
 Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **[Protocol frozen](artifacts/m/CD2-protocol.md).** All twelve arms passed the [training-only pilot](artifacts/m/CD2-smoke.json). [Three-seed amendment](artifacts/m/CD2-resume-timing.md) · 36 fits on four M nodes, seeds 17–19. The [original admission](artifacts/m/CD2-launch-status.md) was reduced at the user's request before any fit finished. Keep the 26-epoch ceiling and carry forward every completed epoch. No replay, D-only ablation or official test evaluation.
 
+**[Scale preview · seeds 17–18](artifacts/m/CD2-preview-scale.md).** C2.0 0.41040 vs M-1C 0.41090; D2.0 0.41511 vs M-1D 0.41732. C2.0 beat D2.0 on both seeds. Each scaled model beat its own baseline once. No physics intervention in this comparison.
+
 ## Next focus: C2 and D2
 
 ### Scale first

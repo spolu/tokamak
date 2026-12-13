@@ -1,6 +1,7 @@
 """Local controller for the existing Paris GPU. Never create or delete a server or disk."""
 
 import argparse
+import base64
 import hashlib
 import ipaddress
 import json
@@ -30,7 +31,8 @@ def inspect(node):
     server = scw("server", "get", node["server"])
     if (
         server["id"] != node["server"]
-        or server["name"] != "tokop-h100"
+        or server["name"] not in {"tokop-h100", "tokop-h100-past"}
+        or server["name"] != node.get("name", "tokop-h100")
         or server["commercial_type"] != "H100-1-80G"
         or server["zone"] != ZONE
         or server["security_group"]["id"] != node["group"]
@@ -242,13 +244,44 @@ def campaign(conn):
     watch(conn)
 
 
-def start(node, run):
+def pin_host(node, server):
+    """Match the public key to the instance fingerprint from Scaleway, not first SSH contact."""
+    data = scw("user-data", "list", node["server"])
+    fingerprints = next((e["value"] for e in data if e["key"] == "ssh-host-fingerprints"), "")
+    known = {line.split()[1] for line in fingerprints.splitlines() if line.endswith("(ED25519)")}
+    if not known:
+        return False
+    ip = str(ipaddress.IPv4Address(address(server)["address"]))
+    scan = subprocess.run(
+        ["ssh-keyscan", "-T", "4", "-t", "ed25519", ip],
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    rows = [s.split() for s in scan.stdout.splitlines() if s.strip() and not s.lstrip().startswith("#")]
+    if scan.returncode != 0 or not rows:
+        return False
+    if len(rows) != 1 or len(rows[0]) != 3:
+        raise RuntimeError("Unexpected number or format of server keys")
+    host, algo, public = rows[0]
+    sha = hashlib.sha256(base64.b64decode(public, validate=True)).digest()
+    fingerprint = "SHA256:" + base64.b64encode(sha).decode().rstrip("=")
+    if host != ip or algo != "ssh-ed25519" or known != {fingerprint}:
+        raise RuntimeError("Host key differs from the Scaleway instance fingerprint")
+    with (LOCAL / "known_hosts").open("x") as f:
+        f.write(f"{node['alias']} {algo} {public}\n")
+    print("Pinned", node["alias"], fingerprint, flush=True)
+    return True
+
+
+def start(node, run, *, bootstrap=False):
     s = inspect(node)
     if s["state"] not in ("stopped", "archived") or s["public_ips"]:
         raise RuntimeError(
             "Expected an archived instance without an IP; refusing to interrupt existing work"
         )
-    if not (LOCAL / "known_hosts").is_file():
+    if not bootstrap and not (LOCAL / "known_hosts").is_file():
         raise RuntimeError("Missing pinned host key")
     allow_client(node)
     keep = False
@@ -262,8 +295,16 @@ def start(node, run):
             raise RuntimeError("GPU did not start")
         conn = ssh(node, s)
         for _ in range(36):
+            if bootstrap and not (LOCAL / "known_hosts").exists() and not pin_host(node, s):
+                time.sleep(5)
+                continue
+            probe = (
+                "nvidia-smi -L"
+                if bootstrap
+                else f"cd {WORK} && test -x .venv/bin/python && nvidia-smi -L"
+            )
             ready = subprocess.run(
-                [*conn, f"cd {WORK} && test -x .venv/bin/python && nvidia-smi -L"],
+                [*conn, probe],
                 check=False,
                 stderr=subprocess.DEVNULL,
             )

@@ -4,6 +4,8 @@
 
 ## Status
 
+**[M-1 final results](M-1-final-results.md) · [Forecast metrics](M-1-scores.json) · [Reconstruction metrics](M-1-reconstruction.json).** All 20 past-only fits verified. GRU + Fourier had the lowest profile NRMSE (0.41176). D minus C was +0.00102 [+0.00028, +0.00178]; D won three seeds. The primary comparison is unresolved by design. All hosts stopped and protected with no public IPs. The official test shots remain sealed.
+
 [The full training gate passed](M-0-full-audit.md). [Independent verification](../../scripts/m_verify.py) rehashed all 5,641 training archives, recounted support by campaign and reproduced both SVD quantiles. See [training](M-0-training.json) and [support](M-0-support.json). Only after that data gate did auxiliary validation acquisition start.
 
 The first 20 development and next 80 audit shots are training discharges, selected by manifest order. No validation forecasts or official test shots contributed to these checks. The [development](M-0-development.json) and [audit](M-0-audit.json) estimates measure representation error of known fields, **not** magnetic prediction skill. Both arrays of estimates contain the median and 90th percentile across shot medians in that order. The gradient metric uses the Euclidean norm of the concatenated vertical and radial gradients in physical coordinates. The 256 basis vectors were fixed before measuring the 80-shot cohort.
@@ -24,14 +26,14 @@ M-1 started on 13 December 2026 at 18:04 CET. Each column below is a single host
 | 20 | B | C | D | A |
 | 21 | A | B | C | D |
 
-The primary node sent only derived inputs and supervision over a dedicated Scaleway private network via pinned SSH. Each temporary credential allowed only the fixed archive read from the receiving private address. The transfer keys were removed. The three peers did not receive any raw shot stores. The [shared lease ledger](../../scripts/m_budget.py) reserved **11.306 aggregate hours**, including 0.992 hours already charged for M-0 and profiling. Reconcile actual elapsed time after release. Each shard has its own supervisor and independent release guard. The frozen private plan digest is `956e0e8bf83d826acee5260e4c30cda22fc3d01f72ba9fffc98f749e5b51095d`.
+The primary node sent only derived inputs and supervision over a dedicated Scaleway private network via pinned SSH. Each temporary credential allowed only the fixed archive read from the receiving private address. The transfer keys were removed. The three peers did not receive any raw shot stores. The [shared lease ledger](../../scripts/m_budget.py) reserved **11.306 aggregate hours**, including 0.992 hours already charged for M-0 and profiling. Actual allocation elapsed time totaled **8.446 hours**: 0.905 acquisition, 0.087 profiling and 7.455 across the four training leases (components rounded independently). Do not add nested runner time to allocation time. Each shard had its own supervisor and independent release guard. The frozen private plan digest is `956e0e8bf83d826acee5260e4c30cda22fc3d01f72ba9fffc98f749e5b51095d`.
 
 ```bash
 tail -f artifacts/runs/m/training/node{1,2,3,4}/campaign.log
 tail -f artifacts/runs/m/training/launch-*/m*/monitor.log
 ```
 
-[First seed](M-1-first-round.md) · [four matched seeds](M-1-four-rounds.md) · interim checks only. The [independent scorer](../../scripts/m_scores.py) checks all five files, restores the selected model, verifies the seed-specific panels and replays all 74 event forecasts on CPU. It needs the local history and benchmark archives plus hash-checked copies of the compact validation payloads and training transform, not the new raw data. Run with `--check-seed 17` for one complete seed or without flags only after all four shards close. The final seed-averaged analysis uses whole shots for uncertainty.
+[First seed](M-1-first-round.md) · [four matched seeds](M-1-four-rounds.md) · interim checks only. The [independent scorer](../../scripts/m_scores.py) checks all five files, restores the selected model, verifies the seed-specific panels and replays all 74 event forecasts on CPU. It needs the local history and benchmark archives plus hash-checked copies of the compact validation payloads and training transform, not the new raw data. Run with `--check-seed 17` for one complete seed or without flags only after all four shards close. The final seed-averaged analysis uses whole shots for uncertainty. The report's additional B versus Wide24 peak contrast uses the same paired bootstrap on the 72 sustained-start peak errors from the five verified M-1B fits and the matching archived 03 pastwide24 fits. Check the original prediction and checkpoint digests against [03](../followup/03-scores.json) first.
 
 For magnetic references, [m_linear.py](../../scripts/m_linear.py) reads only the training payload and its verified transforms. On the data host, redirect its binary stdout to private storage (`payload/train/linear-moments.npz` under the M run root). Verify stderr's SHA-256 before loading. We recovered just 907,038 bytes of sufficient statistics from 42,002 labeled origins using one low-priority CPU thread, no extra allocation. Digest: `33e71a6c21e7398f8ef982aec3c8ac75a1bb33fbcb42a194cc0146ad7182c610`. The 5,641-shot magnetic archive stays on the data host. See [evaluation rules](../../M_EXPERIMENTS.md#auxiliary-evaluation-details-fixed-before-reconstruction-scoring).
 
@@ -42,7 +44,7 @@ uv run --locked python scripts/m_scores.py
 uv run --locked python scripts/m_reconstruction.py
 ```
 
-For a pre-completion diagnostic, append `--check-seed 17` to either command. This writes only under the private run directory. The first auxiliary check found 2,094,699 finite evicted readings across ten measurement families. A failed contour has no distance; report failures as well as distances on common successes. Neither the per-seed diagnostic nor agreement with EFIT is a test of physical truth.
+To check one archived seed instead, append `--check-seed 17` to either command. This writes only under the private run directory. The first auxiliary check found 2,094,699 finite evicted readings across ten measurement families. A failed contour has no distance; report failures as well as distances on common successes. Neither the per-seed diagnostic nor agreement with EFIT is a test of physical truth.
 
 [Training and evaluation](../../scripts/m_fit.py) use separate clean forecasts, clean field codes and a fixed evicted-observation panel. Hashes cover the best and latest checkpoints, curve, forecasts and panel. Selection scores in the logs are not evaluation results. Never launch another controller for a sealed plan.
 

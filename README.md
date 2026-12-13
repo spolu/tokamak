@@ -10,11 +10,15 @@ The physics question: **at fixed local conditions and gradients, does radial hea
 
 A test: predict when a temperature rise reaches a distant radius after short, intense versus long, weak heating pulses. Match initial profiles and injected energy, account for where heat is deposited, then compare against calibrated local transport models.
 
-## Full training and validation on one H100
+## M-1 · Ten-frame past-only forecasts
+
+[Final report](artifacts/m/M-1-final-results.md) · [Results and reproduction](artifacts/m/README.md) · [Design](M_EXPERIMENTS.md). Across five matched seeds, GRU + Fourier had the lowest mean profile NRMSE (0.41176). Spatial attention won three seeds against Fourier with temporal attention fixed, but lost on mean error. Neither met the four-win rule. All 20 fits verified; four H100s released. No official test evaluation.
+
+## Original training and validation on one H100
 
 [Research report (PDF)](report/mast-forecasting.pdf) · [LaTeX source](report/mast-forecasting.tex) · [Live experiment tracker](NEXT_EXPERIMENTS.md) · [Follow-up reports and reproduction](artifacts/followup/README.md) · [Past-only forecasts](artifacts/followup/03-past-only.md) · [Energy audit](artifacts/next/05-energy-balance.md)
 
-[Matched-capacity controls](artifacts/followup/01-capacity.md) · [Radial heating maps](artifacts/followup/02-heating.md) · [Actuator information](artifacts/next/06-actuator-information.md) · [M-series progress](artifacts/m/README.md)
+[Matched-capacity controls](artifacts/followup/01-capacity.md) · [Radial heating maps](artifacts/followup/02-heating.md) · [Actuator information](artifacts/next/06-actuator-information.md)
 
 [H100 runbook and pulse counts](H100.md) · [Frozen campaign](configs/h100.yaml) · [Full data audit](artifacts/full/audit.json). Prepare locally with `uv run --locked python -m tokop.cli prepare`, validate with `uv run --locked python -m tokop.cli campaign --check`, then build the private archive with `uv run --locked python scripts/bundle.py`. On the GPU host, extract it and run `bash scripts/h100.sh`. The runner profiles six models up to 25.44M parameters and checks time caps before starting the sweep. Eight matched seeds plus extra complete rounds if needed target six hours of training within a 12-hour budget. The first 100 validation shots select epochs; only the rest enter the new comparison. The official test split stays sealed.
 

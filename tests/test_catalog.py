@@ -47,6 +47,17 @@ def test_tape_slots():
         projection([36e9] * 4, 2, "DEV1-L", 10.0, 0.0, 0.0, slots=0)
 
 
+def test_one_day_capacity():
+    sizes = scope(224, True)
+    z = projection(sizes, 48, "PRO2-S", 24.0, 900, 3300, hypothetical=True)
+    assert z["minimum_24h_MB_s"] == pytest.approx(822.0883)
+    assert z["minimum_24h_slots"] == 37 and z["block_GB"] == 21640
+    assert 23 < z["hours"] < 24
+    staged = projection(sizes, 20, "PRO2-S", 120.0, 0, 3300, slots=10, hypothetical=True)
+    assert 20 < staged["hours"] < 21 and staged["block_GB"] == 9600
+    assert 113 < staged["eur"] < 114
+
+
 def test_concurrent_only():
     def log(offset):
         return "\n".join(

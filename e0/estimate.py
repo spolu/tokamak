@@ -3,6 +3,7 @@
 import argparse
 import itertools
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 from statistics import median
@@ -71,7 +72,9 @@ def transfer(log):
     }
 
 
-def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *, slots=None):
+def projection(
+    sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *, slots=None, hypothetical=False
+):
     """Largest first. Each worker handles one archive at a time.
 
     A tape slot covers staging, retries and transfer, not local processing.
@@ -80,11 +83,12 @@ def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *,
     process_s is non-overlapped seconds per mean-sized file (readback, decoding,
     verification and export), scaled by file size. extra_h is the per-worker
     one-time overhead, e.g. boot and shutdown. Transfer rate is per worker.
+    Hypothetical mode only changes the planning ceiling; no worker control here.
     """
     slots = workers if slots is None else slots
     if not (
-        1 <= slots <= workers <= 8
-        and len(sizes) >= workers
+        1 <= slots <= workers <= len(sizes)
+        and (hypothetical or workers <= 8)
         and mb_s > 0
         and min(sizes) > 0
         and min(wait_s, process_s, extra_h) >= 0
@@ -109,6 +113,10 @@ def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *,
     return {
         "runs": len(sizes),
         "input_TB": sum(sizes) / 1e12,
+        "workers": workers,
+        "block_GB": workers * LOCAL_GB + OUTPUT_GB,
+        "minimum_24h_MB_s": sum(sizes) / 86400e6,
+        "minimum_24h_slots": math.ceil((sum(sizes) / (mb_s * 1e6) + len(sizes) * wait_s) / 86400),
         "hours": elapsed,
         "slots": slots,
         "worker_hours": sum(hours),
@@ -149,6 +157,7 @@ if __name__ == "__main__":
     p.add_argument("--mb-s", type=float, help="scenario MB/s per transfer, overrides concurrent median")
     p.add_argument("--machine", choices=CPU, required=True)
     p.add_argument("--remaining", action="store_true")
+    p.add_argument("--hypothetical", action="store_true", help="model a larger fleet on paper only")
     args = p.parse_args()
     logs = [f.read_text() for f in args.logs]
     measurements = [transfer(log) for log in logs]
@@ -179,6 +188,7 @@ if __name__ == "__main__":
                         wait,
                         args.process_min * 60,
                         slots=args.slots,
+                        hypothetical=args.hypothetical,
                     )
                     for n in (32, 64, 224)
                 },

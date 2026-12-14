@@ -1,7 +1,7 @@
 # E0 · Gkeyll reference audit
 
 **Metadata verified, pilot only.** No model training, solver reruns or test requests.
-[Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Train8 reference method](train8-method.md)
+[Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Train8 reference method](train8-method.md) · [Native checks](pilot-checks.md)
 
 All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://portal.nersc.gov/archive/home/a/ah1032/www/gkeyll_tcv_miller_scan/). This verifies identity, **not** payload integrity. Each of the 32 blocks holds both signs and all four powers. The 224 training runs occupy 28 blocks. Validation uses (1.2, 0.15) and (1.8, 0.60); sealed test uses (1.1, 0.30) and (1.7, 0.45). Coordinates are (κ, |δ|). The separate E7 roles do not change these assignments. Never form a union of the two training populations.
 

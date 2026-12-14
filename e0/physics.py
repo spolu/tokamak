@@ -51,6 +51,7 @@ def multiply(a, b):
 def moments(f, vmap, dv, bmag, jac, mass):
     """Reintegrate a *native* simultaneous 5D snapshot, not the lossy kinetic export.
 
+    bmag is the solver's bmag_corn (not bmag used by the drift analysis).
     f already contains the phase-space Jacobian. vmap contains two P1 modes
     each of mapped parallel velocity and magnetic moment on the computational grid.
     """

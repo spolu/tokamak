@@ -31,10 +31,16 @@ class Example:
         self.f = np.zeros((*self.space, 12, 8, 48))
         self.f[..., 0] = np.sqrt(32) * 1e-12
         self.arrays = {k: np.tile(dg(self.space, 1.0), c) for k, c in ex.GEO.items()}
+        self.arrays["bmag"] = dg(self.space, 1.1)
         self.arrays["field"] = dg(self.space, np.broadcast_to(np.arange(4)[None, :, None], self.space))
         for s in ex.SPECIES:
             vals = moments(
-                self.f, self.map, (1 / 6, 1 / 8), self.arrays["bmag"], self.arrays["jacobgeo"], MASS[s]
+                self.f,
+                self.map,
+                (1 / 6, 1 / 8),
+                self.arrays["bmag_corn"],
+                self.arrays["jacobgeo"],
+                MASS[s],
             )
             for k, native in vals.items():
                 self.arrays[s + "_" + k] = native
@@ -78,6 +84,18 @@ class Example:
         if key in ex.SPECIES:
             return self.grid + self.vel, self.f
         return self.grid, self.arrays[key]
+
+
+def test_restarted_series():
+    # The intermediate 4.1 and 5.2 samples must not survive the rewind to 3.9.
+    times = np.array([0, 0, 1, 2, 3, 4.1, 5.2, 3.9, 4, 5, 5, 6.0])
+    mask = ex.latest_branch(times)
+    assert np.flatnonzero(mask).tolist() == [1, 2, 3, 4, 7, 8, 10, 11]
+    assert np.all(np.diff(times[mask]) > 0)
+    with pytest.raises(ValueError):
+        ex.latest_branch([2, 1])
+    with pytest.raises(ValueError):
+        ex.latest_branch([1, float("nan")])
 
 
 def test_bundle(monkeypatch, tmp_path):

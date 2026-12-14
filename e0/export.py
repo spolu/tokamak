@@ -14,7 +14,7 @@ from e0.fetch import atomic
 from e0.manifest import admission, digest
 from e0.physics import CORE, MASS, UNITS, average, core_fields, drift, moments
 
-GEO = {"jacobgeo": 1, "bmag": 1, "b_i": 3, "mapc2p": 3, "gij": 6, "cmag": 1, "B3": 1}
+GEO = {"jacobgeo": 1, "bmag": 1, "bmag_corn": 1, "b_i": 3, "mapc2p": 3, "gij": 6, "cmag": 1, "B3": 1}
 MOMENTS = {
     "M0": "m^-3",
     "M1": "m^-2 s^-1",
@@ -83,6 +83,7 @@ def kinetic(a, root, geo, ktimes):
     shape = tuple(a.layouts["elc"]["cells"])
     data = array_file(root / "distribution.npy", (len(ktimes), 2, *shape))
     errors = defaultdict(list)
+    scales = defaultdict(list)
     maps = {}
     missing = []
     for c, s in enumerate(SPECIES):
@@ -98,7 +99,8 @@ def kinetic(a, root, geo, ktimes):
                 raise ValueError("Kinetic/velocity-map grid mismatch")
             with np.errstate(over="raise", invalid="raise"):
                 data[k, c] = average(f, 5)[0]
-            recovered = moments(f, vm, dv, geo["bmag"], geo["jacobgeo"], MASS[s])
+            # The moment kernel fetches geo_corn.bmag, unlike the drift diagnostic.
+            recovered = moments(f, vm, dv, geo["bmag_corn"], geo["jacobgeo"], MASS[s])
             del f
             for key, recon in recovered.items():
                 field = f"{s}_{key}"
@@ -109,7 +111,14 @@ def kinetic(a, root, geo, ktimes):
                     raise ValueError("Mismatched snapshot clock")
                 _, truth = a.read(field, frame)
                 for idx, err in enumerate(compare(recon, truth)):
-                    errors[f"{field}:{idx}"].append([frame, err])
+                    label = f"{field}:{idx}"
+                    errors[label].append([frame, err])
+                    modes = slice(8 * idx, 8 * (idx + 1))
+                    ref = truth[..., modes]
+                    residual = recon[..., modes] - ref
+                    scales[label].append(
+                        [frame, float(np.sqrt(np.mean(residual**2))), float(np.sqrt(np.mean(ref**2)))]
+                    )
             if k % 10 == 0:
                 print(time.ctime(), s, k + 1, "of", len(ktimes), flush=True)
     data.flush()
@@ -123,7 +132,11 @@ def kinetic(a, root, geo, ktimes):
             "convention": "DG constant coefficient / sqrt(32); native mapped distribution including phase-space Jacobian, not unweighted f. Velocity map coefficients are native 1D P1 pairs in m/s and J/T; grid edges are computational coordinates.",
         },
     )
-    return {"relative_DG_L2": errors, "missing_comparisons": missing}
+    return {
+        "relative_DG_L2": errors,
+        "frame_error_rms_reference_rms": scales,
+        "missing_comparisons": missing,
+    }
 
 
 def extra_channels(a):
@@ -141,6 +154,22 @@ def extra_channels(a):
     return channels
 
 
+def latest_branch(times):
+    """Keep strictly increasing samples on the last written branch. Preserve raw rows too.
+
+    A new write at t supersedes earlier records at or after t, not just exact
+    duplicates. Sorting the timestamps would interleave different continuations.
+    """
+    times = np.asarray(times)
+    if times.ndim != 1 or len(times) < 2 or not np.isfinite(times).all():
+        raise ValueError("Invalid integrated time axis")
+    future = np.minimum.accumulate(times[::-1])[::-1]
+    mask = np.r_[times[:-1] < future[1:], True]
+    if mask.sum() < 2:
+        raise ValueError("No forward branch in time series")
+    return mask
+
+
 def series(a, root):
     directory = root / "series"
     directory.mkdir()
@@ -152,8 +181,11 @@ def series(a, root):
         times = axes[0]
         if not np.isfinite(times).all() or len(times) < 2:
             raise ValueError(f"Invalid series clock {key}")
-        np.savez(directory / (key + ".npz"), time_s=times, values=data)
+        mask = latest_branch(times)
+        np.savez(directory / (key + ".npz"), time_s=times, values=data, latest_branch=mask)
         dt = np.diff(times)
+        active_dt = np.diff(times[mask])
+        duplicates = np.flatnonzero(dt == 0)
         info[key] = {
             "rows": len(times),
             "components": data.shape[1],
@@ -161,6 +193,13 @@ def series(a, root):
             "last_s": float(times[-1]),
             "dt_med_s": float(np.median(dt)),
             "non_increasing": np.flatnonzero(dt <= 0).tolist(),
+            "equal_time_different_values": int(
+                np.sum(np.any(data[duplicates] != data[duplicates + 1], axis=1))
+            ),
+            "rewinds": np.flatnonzero(dt < 0).tolist(),
+            "latest_rows": int(mask.sum()),
+            "latest_dt_min_med_max_s": np.quantile(active_dt, [0, 0.5, 1.0]).tolist(),
+            "latest_gaps": np.flatnonzero(active_dt > 1.5 * np.median(active_dt)).tolist(),
             "gaps": np.flatnonzero(dt > 1.5 * np.median(dt)).tolist(),
         }
     if not info:
@@ -233,7 +272,7 @@ def fields(a, core, extended, times, geo, spacing):
             "fields": CORE,
             "units": UNITS,
             "controls": {k: a.row[k] for k in ("kappa", "delta", "power_MW")},
-            "grid": "cell averages; geometry.npz contains x,y,z edges in m,m,rad, bmag in T, b_i covariant unit-vector components, jacobgeo, mapc2p in m, gij, cmag and B3 in solver coordinates",
+            "grid": "cell averages; geometry.npz contains x,y,z edges in m,m,rad, bmag for drifts and bmag_corn for DG moments in T, b_i covariant unit-vector components, jacobgeo, mapc2p in m, gij, cmag and B3 in solver coordinates",
         },
     )
     atomic(

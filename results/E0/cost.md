@@ -1,6 +1,22 @@
-# E0 · pilot cost checkpoint — 14 December 2026, 16:17 CET
+# E0 · pilot cost checkpoint — 14 December 2026, 17:02 CET
 
-**Provisional.** Four active transfers, one interrupted, no verified full archive yet. Prioritize train8, then only the 72 additional runs for E1–E3. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 only.** Five partial archives, no verified full capture. All post-pilot scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Correlated transfer failure
+
+At 16:31:28–29 CET the four remaining streams all ended within 0.73 s of one another (partial-file modification times). All four reported curl error 18, despite different start times, byte counts and healthy progress beforehand. At 16:57 a request for the public 7,965-byte parameter table returned HTTP 200 with a 290-byte HPSS login error. This suggests a shared failure; the cause is unconfirmed. Neither a fixed byte limit nor a fixed connection timeout follows from these observations.
+
+| Train8 run | Saved GB | Listed GB | Received |
+|---|---:|---:|---:|
+| 00192 (earlier interruption) | 78.82 | 234.58 | 33.6% |
+| 00193 | 129.41 | 242.36 | 53.4% |
+| 00194 | 128.76 | 246.90 | 52.1% |
+| 00220 | 131.59 | 197.74 | 66.5% |
+| 00221 | 134.86 | 196.85 | 68.5% |
+
+**603.44 GB saved, not 603.44 GB verified.** Three other runs have no payload. Pause workers after hashing the partial files. Back off and check the small table against its frozen bytes before requesting another archive. Try 00221 first. Only an exact 206 Content-Range plus matching overlap establishes resumption; a 200 response requires replaying and comparing the entire existing prefix. [Recovery checks](../../e0/recover.py)
+
+Depending on range support, 1.180–1.783 TB would have to cross the network if all remaining requests succeeded on the next attempt. This excludes repeated failures. Do not extrapolate a completion date from the earlier concurrent rates.
 
 ## E1–E3: would eight more workers help?
 

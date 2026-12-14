@@ -12,7 +12,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-The pilot admits only 00192–00195 and 00220–00223. Check the pilot's extraction quality and data integrity before expanding. The next scope is **E1–E3 only**: the shared 16 validation runs, 24 more training runs to reach train32, then 32 more to reach train64. These 72 additional runs require 22.273 TB. The remaining 160 training runs, including unusually small 00179 (15.972 GB), are out of scope. Never substitute another run.
+**Stop after train8.** The current queue contains only 00192–00195 and 00220–00223. Review extraction quality, integrity, cost and the exploratory reference before deciding on train32. No validation, test or other training payloads are queued. For planning only, E1–E2 would add the shared 16 validation runs and 24 further training runs; E3 would add 32 more training runs. Those 72 additional runs total 22.273 TB. Never substitute another run.
 
 ## Reproduce the metadata check
 

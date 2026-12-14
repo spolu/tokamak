@@ -30,6 +30,8 @@ def copy(src, dest, expected):
     start = last = time.monotonic()
     while part := src.read(4 << 20):
         if count == 0:
+            if len(part) < 512:
+                raise ValueError(f"Short tape response ({len(part)} bytes): {part[:300]!r}")
             first = tarfile.TarInfo.frombuf(part[:512], "utf-8", "strict")
             print("first member", repr(first.name), first.size, flush=True)
         count += len(part)

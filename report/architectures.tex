@@ -35,7 +35,7 @@ XL48 & 256 & Fourier, 48 modes & Replay & 25,441,810\\
 \bottomrule
 \end{tabular*}\par}
 \vspace{5pt}
-\note{Table 3a.}{The five settings are the rows of Table 2. We retrained with the excluded values and their availability flags masked. Changing the information did not change the architecture. Counts include all stored real parameters.}
+\note{Table 4a.}{The five settings are the rows of Table 2. We retrained with the excluded values and their availability flags masked. Changing the information did not change the architecture. Counts include all stored real parameters.}
 \vspace{12pt}
 \sub{Pilot controls on 100 or 1,000 training shots}
 {\tabstyle\renewcommand{\arraystretch}{1.2}
@@ -54,7 +54,7 @@ CNN+LSTM & Replace the entire rollout with the encoder and decoder below. & 98,7
 \bottomrule
 \end{tabular*}\par}
 \vspace{7pt}
-\note{Table 3b.}{The CNN+LSTM encodes five input channels with two convolutions (24 then 32 channels; kernels 5, 3; strides 3, 2). A $640\to72$ layer initializes the LSTM hidden state. The cell starts at zero. Each control block maps to 24 features. After one history block, a shared $72\to240$ readout yields ten pairs of 120-point profiles.}
+\note{Table 4b.}{The CNN+LSTM encodes five input channels with two convolutions (24 then 32 channels; kernels 5, 3; strides 3, 2). A $640\to72$ layer initializes the LSTM hidden state. The cell starts at zero. Each control block maps to 24 features. After one history block, a shared $72\to240$ readout yields ten pairs of 120-point profiles.}
 \vspace{6pt}
 \note{Other references.}{Mean and persistence need no network. On \source{artifacts/followup/04-conservative-closures.md}{synthetic data only}, we fitted two positive diffusivities and two four-parameter transport laws with either adjacent or distant shell inputs.}
 \vspace{6pt}
@@ -86,7 +86,7 @@ D & Causal attention, 5 heads of width 24 & Attention, 5 heads of width 24 & 843
 \bottomrule
 \end{tabular*}\par}
 \vspace{5pt}
-\note{Table 4.}{A zeroes later slots at each prefix. B resets memory per window. Every block uses pre-RMSNorm, residual connections, sigmoid gates on both mixers and a parallel pointwise spatial map. Attention normalizes queries and keys and uses rotary positions on the relevant axis. Each Fourier group mixes 20 channels.}
+\note{Table 5.}{A zeroes later slots at each prefix. B resets memory per window. Every block uses pre-RMSNorm, residual connections, sigmoid gates on both mixers and a parallel pointwise spatial map. Attention normalizes queries and keys and uses rotary positions on the relevant axis. Each Fourier group mixes 20 channels.}
 \vspace{10pt}
 
 \cols{
@@ -95,7 +95,7 @@ D & Causal attention, 5 heads of width 24 & Attention, 5 heads of width 24 & 843
 \textbf{Reconstruction.} A linear map recovers profiles. A radial mean feeds a head for 115 sensors, 256 flux coefficients, the axis and flux span. Loss weights: 1 for forecasts, 0.25 each for hidden readings and equilibrium.
 }
 \vspace{12pt}\ruleline\vspace{10pt}
-\sub{C2 and D2: paired architectures now in training}
+\sub{C2 and D2: six paired tests of physics in the forecast}
 Both use six width-192 blocks, six 32-wide temporal heads, SwiGLU width 256 and a $232\to64\to2$ direct head. C2 mixes 12 Fourier modes in six groups of 32 channels. D2 uses six radial attention heads of width 32. Each stage adds to the design but starts from fresh weights.
 \vspace{8pt}
 
@@ -113,9 +113,9 @@ C2.5 / D2.5 & Add conduction to the signed learned flow. & 3,056,930 & 3,057,314
 \bottomrule
 \end{tabular*}\par}
 \vspace{6pt}
-\note{Table 5.}{C2/D2 use seeds 17--19, capped at 26 epochs versus 30 for A--D. Starting with the .3 pair, both pool 24 features using Gaussian weights in $\rho$, the square root of predicted normalized flux, then append $\rho$ and the inboard/outboard side.}
+\note{Table 6.}{C2/D2 use seeds 17--19, capped at 26 epochs versus 30 for A--D. Starting with the .3 pair, both pool 24 features using Gaussian weights in $\rho$, the square root of predicted normalized flux, then append $\rho$ and the inboard/outboard side.}
 \vspace{6pt}
-\note{Physical decoder.}{Softplus enforces positive density $n_e$ and energy density $u_e$. We derive $T_e=2u_e/(3e n_e)$ in eV and allow a bounded measurement residual. The shell head predicts all ten intervals of shared face flows and net sources in parallel. The .5 pair adds positive diffusivity acting on the initial temperature gradient. Unreliable geometry or units trigger a direct forecast.}
+\note{Physical decoder.}{Softplus enforces positive density $n_e$ and energy density $u_e$. We derive $T_e=2u_e/(3e n_e)$ in eV and allow a bounded measurement residual. The shell head predicts all ten intervals of shared face flows and net sources in parallel. The .5 pair adds positive diffusivity acting on the initial temperature gradient. Invalid geometry skips shells. Unverified density units bypass the physical decoder.}
 \vspace{6pt}
 \note{Magnetic baseline.}{\source{scripts/m_linear.py}{Ridge regression} predicts the 259 equilibrium outputs from 115 readings, 115 masks and an intercept.}
 \vspace{7pt}

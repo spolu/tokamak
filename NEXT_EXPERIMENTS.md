@@ -1,10 +1,12 @@
 # Next experiments: what explains the Fourier advantage on MAST?
 
-**Live register · 13 December 2026.** [Current paper](report/mast-forecasting.pdf) · [Results and reproduction](artifacts/followup/README.md). The reference campaign reduced profile and peak errors under recorded-actuator replay. It did not resolve an arrival-time gain at the reference radius. The official test split remains sealed.
+**Live register · 14 December 2026.** [Current paper](report/mast-forecasting.pdf) · [Results and reproduction](artifacts/followup/README.md). The reference campaign reduced profile and peak errors under recorded-actuator replay. It did not resolve an arrival-time gain at the reference radius. The official test split remains sealed.
 
 **Original series paused after 1A and 6.** Both hosts stopped and protected, public IPs released, artifacts retrieved. No further original-series launches.
 
-## Active: [C2 and D2](M_EXPERIMENTS.md) · [six paired stages frozen](artifacts/m/CD2-protocol.md)
+## Complete: [C2 and D2](M_EXPERIMENTS.md) · [final results](artifacts/m/CD2-final-results.md)
+
+D2.2 led on mean error (0.41003), beating M-1D by 1.72% on average and winning all three seeds. C2.3 was close at 0.41061. All 36 fits and 240 paired intervals verified. Four H100s released after 34.68 aggregate hours. No further runs scheduled.
 
 Both families map ten Thomson frames and trailing magnetics to ten parallel 5 ms leads using past-only actuators. Each of six width-192 blocks mixes time with causal attention, then space with **C: grouped Fourier** or **D: self-attention**, then applies a pointwise SwiGLU. Keep the same masking, reconstruction and forecast tasks. Compare each new stage with its immediate predecessor, not suffix order.
 
@@ -15,9 +17,9 @@ Both families map ten Thomson frames and trailing magnetics to ten parallel 5 ms
 | C2.3 / D2.3 | Add gated predicted flux-surface context to blocks 3–6 | [Complete](artifacts/m/CD2-flux-results.md): vs .2, C −0.23%, D +0.40% error. Only one seed improved in each family. |
 | C2.1 / D2.1 | Positive latent density and energy, separate measurement residual | [Complete](artifacts/m/CD2-thermo-results.md): vs .3, C +8.68%, D +7.29% error. Both worsened on all three seeds, including on direct fallback. |
 | C2.4 / D2.4 | 64 shells with shared faces, sources and an open edge | [Complete](artifacts/m/CD2-shells-results.md): vs .1, C +0.34% (unclear), D +1.90% error (worse on 3/3 seeds). Shells covered about 34% of windows. |
-| C2.5 / D2.5 | Conductive power plus signed residual transport | Does the diffusion prior beat unrestricted flow? |
+| C2.5 / D2.5 | Conductive power plus signed residual transport | [Complete](artifacts/m/CD2-conduction-results.md): vs .4, C +0.27%, D +0.52% error. Both intervals include zero. |
 
-[Three-seed screen resumed](artifacts/m/CD2-resume-timing.md) on four M nodes. All 12 probes passed. The user reduced the original 60-fit plan to 36 fits before any fit finished. Use seeds 17–19, including the M-1 references, at the existing C2/D2 ceiling of 26 epochs. This differs from M-1's 30-epoch ceiling. Each pair is a separate 12 aggregate H100-hour stage with a 2 h/fit guard. No use of the old ledger. [Rehashed diagnostic metadata](artifacts/m/CD2-inputs.json): 3,431/5,641 training and 819/1,357 validation shots have explicit SI density units. Retain the others on the direct path. No true EFIT input or label-dependent routing. D-only logit bias and replay are outside this run.
+[Three-seed amendment](artifacts/m/CD2-resume-timing.md) · [Frozen protocol](artifacts/m/CD2-protocol.md). All 12 probes passed. The user reduced the original 60-fit plan to 36 fits before any fit finished. All comparisons used seeds 17–19, including M-1 references. C2/D2 had a 26-epoch ceiling vs M-1’s 30. Each pair is a separate 12 aggregate H100-hour stage with a 2 h/fit guard. No use of the old ledger. [Rehashed diagnostic metadata](artifacts/m/CD2-inputs.json): 3,431/5,641 training and 819/1,357 validation shots have explicit SI density units. Retain the others on the direct path. No true EFIT input or label-dependent routing. D-only logit bias and replay are outside this run.
 
 **[M-0 and M-1 complete](artifacts/m/M-1-final-results.md)** · 20 verified fits, 8.446 aggregate H100-hours. B had the lowest mean NRMSE (0.41176). C had lower mean error than D but won only two seeds; primary comparison unresolved. A/B stay archived.
 

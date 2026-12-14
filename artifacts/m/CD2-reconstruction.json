@@ -1,0 +1,3992 @@
+{
+  "seeds": [
+    17,
+    18,
+    19
+  ],
+  "stages": [
+    0,
+    2,
+    3,
+    1,
+    4,
+    5
+  ],
+  "plan_sha256": "3317beb54f023061c91d22936f944ca3b0649ac550f2857736912403beb031ec",
+  "reference_sha256": "33e71a6c21e7398f8ef982aec3c8ac75a1bb33fbcb42a194cc0146ad7182c610",
+  "auxiliary_sha256": {
+    "C1-17": "ef3414bcc5b1648ee22e6630ff63ff699792064d425b61ba3a3806f36f481142",
+    "D1-17": "714f320644b9a064dbf88752765515f1d8c0cd49e7eaccf0666b3ad4eb01e645",
+    "C2.0-17": "788778a87fb048d6f88e6002e53a12f84e085ea3a89839048b0aaa92c0f5b4e0",
+    "D2.0-17": "87bdbe863866104e2560365eff6aa6e038eda5c931ed87aff64b24a2a71c5ea3",
+    "C2.2-17": "c920ab0301adb5385d62956b989468d45968c8d6e2aca4935ecc461f9c836504",
+    "D2.2-17": "7b66ba661727f89423b8a273932e6530a0b31d1e036e551d6ff767840ba5e032",
+    "C2.3-17": "5a95c2af91cdac7dfb921f0867ced78028d7884e475b87baf53891ebdbabbb10",
+    "D2.3-17": "8118b37a245769244cc60f6af56e59111d82bebe5b179e8db1585ab0fa9bc91a",
+    "C2.1-17": "e6a1b1c74aa781bf28a8abbc6418494f12e4ac8f6a225d3087d7e1cf291b748e",
+    "D2.1-17": "ceb0e3bfe089e202b85fc8381df78d0725674f222cd82abb1309a1c1a6f38e5a",
+    "C2.4-17": "53265ab88ef22b09557a12480d40f45aa68a9ea27c93aaf158c0e16b3c027a2b",
+    "D2.4-17": "5abbd0620611659aced652d1797823e10e08e591c8fedb020d5e099aac5bcae4",
+    "C2.5-17": "98b0ee16494708820c239f99e7bfa09a8837e02ee93763e40fcff63517cd2cbe",
+    "D2.5-17": "d5a560163b0f04fde9519da433f7d444b71b9370a1efb48bdabd48440281085f",
+    "C1-18": "2d4b0e04c710fa4221ce7fc46bc4d5371cf7c9b391004d0a88fc327e17c7d481",
+    "D1-18": "16233fc6506afba673562d392ad79a85c2f3aa40906078dcb42a3469b0d7c46e",
+    "C2.0-18": "f35b5b569d2c59d50b9a6dc0e6b3b1ce36728e50d5169f277220d7680b54032a",
+    "D2.0-18": "2ae27607b42118fcfe5cec974f1cd8ad6c3b40bf1216ce0697fe6b9665a58870",
+    "C2.2-18": "0697b9ec48361065e7e1ac3e33d290c4453b6ba67e5743d3adb695c8a3c2e63b",
+    "D2.2-18": "495e3d083586feafae5496e30e194848d2a26d5d860154f424bda979728f042e",
+    "C2.3-18": "eab4c47ba349b537f5df050c63a7663de134234df9e0ebe6c76f5acf1ebd5fe1",
+    "D2.3-18": "909389b960ca4a805e03cf1559e8a94bf1629d3aff6de1bcbb5fccca1696c3ce",
+    "C2.1-18": "3225837be4cf8a5cde2ecee527b009c451d1f7a95639aba463440e8ceb45af78",
+    "D2.1-18": "b589fb9500215ce161eccbb6a9937e1f67a783ccf6d71f1966347b92ea570630",
+    "C2.4-18": "5c3601dba66418a7952ee682c63a2805413f34eddf6f7d2bb1261eaa0b5045ea",
+    "D2.4-18": "3522b09b1ccd7354fe3892ec4dbea1bd717ff528659202eb047f86f8bccb2242",
+    "C2.5-18": "71bc50e0d792108cc73c5962592effc0cf5c5a61a4896baa340012a6a7849b17",
+    "D2.5-18": "a8b5ae54830fce8fedd86f5919ac5d15b79727b8f07d71ebe84827f135c26db0",
+    "C1-19": "a125bbdcc3216cb5f43fd1376da8cc2d85db4e2b0d8355483a9e8c872d5cfd93",
+    "D1-19": "496b2bebd768a10d087dd6e295231e733ae1a16fe17ce4da75167f6b9e8e667b",
+    "C2.0-19": "9e1ae3653168205cf5931d14584df0cb30d229d9a1bde035c167a4c6628c6e8d",
+    "D2.0-19": "62b8083273d12ce6c7339c8275c382bfce4c10ee5b521582f85af9861b1bed7f",
+    "C2.2-19": "dc7893050561ff08cfa7ffb18505cc080e049ade8c01e6bad5541287936bda66",
+    "D2.2-19": "16f794d419fd0125292092072c31fd3bac3d0a1bb3797d92822b77ecd7bb1983",
+    "C2.3-19": "11100cdb6e4c6b290827120b4fc02d572da45487b3d981f9b8fd4b4e27c9fb77",
+    "D2.3-19": "5ff86a25264b6fcd02834d42cbab08203dbb230b36f7e042c565629ceed0609a",
+    "C2.1-19": "5cc724bb12decbca472e08cf160e1699ebd2bea6f9c934cfa00009669485745d",
+    "D2.1-19": "ee275d42e852cd86201611959944b941296c05f8333cecc563c6bca9eabd58b0",
+    "C2.4-19": "e95eaee9eeac1b42060e4c597180f01c6c6b0097a663a05bcccc853cd18eb74e",
+    "D2.4-19": "0c9ec45cf6a4550976b6258353c4ac7d8a3a8a90595db6f6fb5808a6f6792568",
+    "C2.5-19": "eb23115b6a2814c6722272b7258ce532aac8af26c1e190b0ca62931ebf109a1a",
+    "D2.5-19": "8b3572d325fdfce4c01d549b6edb7661ad8df2f7653b4f4ffba162023b85ba20"
+  },
+  "labeled_origins": 9438,
+  "measurements": {
+    "17": {
+      "last": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.5528565000610864
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.5028399305455399
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.3649632559233158
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.38676337901209
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.36565316700704664
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.4139793113260486
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.19134166725660434
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.4512267880938013
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.28625590781478194
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.3052078231209526
+        }
+      },
+      "spatial": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.23101297257146844
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.17393800985251023
+        }
+      },
+      "C1": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2390723136219372
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.1830916790270178
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.13614952901021438
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13572411848915783
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.16822517441307042
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.1838644627477212
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.154952689816829
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.1826573226361369
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.10411559804231578
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.1049500360606856
+        }
+      },
+      "D1": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2183825574092025
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.16193133291973458
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.13524181485989525
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.14646748386182135
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.16390435467551964
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.18040076933288166
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.1808773401239132
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.1929042622089249
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.10707234766505548
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11721171549565693
+        }
+      },
+      "C2.0": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.23181903908871268
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.1853463297597415
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.12996064428458784
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.14186495754312714
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.15717058101883236
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.17155320922018755
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.16573163591762852
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.17648934468396568
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.103653646724802
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11140074774787394
+        }
+      },
+      "D2.0": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.21254040702858043
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.15882775904088697
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.1329399964695502
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.1473719372923083
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1676933072092049
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.1814740086662009
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.17060866756224694
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.17981327750562248
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.10469096701477097
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11648008037306903
+        }
+      },
+      "C2.2": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.22987314506447568
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.17184700347005813
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.14857058346699364
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.14259209212723314
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.17049032954133514
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.18170027332314825
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.16652285318628524
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.1752925126864769
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.12076155719247951
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11629952574975093
+        }
+      },
+      "D2.2": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2083981777475614
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.1566019807517432
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.127086121093119
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13325691512802848
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1604255355692869
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.173389230460368
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.14792528209066008
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.18521606824179676
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.10197122502372707
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.09879003446525017
+        }
+      },
+      "C2.3": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.23186359279464483
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.17096959187702312
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.12340036048537247
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13369950081013954
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1602900173699392
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.1662120021559763
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.15196852033244754
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.17086158942085927
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.09835394996852465
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.09943937769537887
+        }
+      },
+      "D2.3": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.21269809136675943
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.17218192010330666
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.13379107158632683
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13380039111061037
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1778504976874962
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.1902397342484744
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.15858371386511505
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.17131712601673166
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.12429153683334261
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11309837892711723
+        }
+      },
+      "C2.1": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2616966478825939
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.18445302469779795
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.14541569112976668
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.15244586487331052
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.17538599069251878
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.18977951777465898
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.17100851685340665
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.1989057598559921
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.12460033778335275
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.12270298834628829
+        }
+      },
+      "D2.1": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2147908794537851
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.15980451088321687
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.1397996809642915
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.14543284508351478
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.16305701417134275
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.18183642196254626
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.15475175686991746
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.18664462887361594
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.11482072643498396
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.10529343139188412
+        }
+      },
+      "C2.4": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.23594336369339938
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.17170331095339142
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.13679279192052865
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.1409852982374618
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.16970318267012457
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.18310038442262813
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.16554380143267253
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.21224874776149827
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.10139370251205382
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11375095169750161
+        }
+      },
+      "D2.4": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.2262214876238394
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.15912978189789365
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.13680817875750198
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13644671260859237
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1670484031463958
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.185950476018178
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.17072722264289208
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.19155586673422814
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.11234484400298558
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.1006992221697434
+        }
+      },
+      "C2.5": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.24338565006019572
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.1684290996011796
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.1334433380126803
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.13813330373092933
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1610183674286655
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.17454959130122005
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.15241355413754837
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.18138847099942962
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.11292447015665254
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.10178655662028288
+        }
+      },
+      "D2.5": {
+        "temperature": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.22890412038313251
+        },
+        "density": {
+          "readings": 602320,
+          "shots": 1237,
+          "rmse": 0.16413499135403348
+        },
+        "flux_loop": {
+          "readings": 118624,
+          "shots": 1239,
+          "rmse": 0.1454441955824194
+        },
+        "ccbv": {
+          "readings": 320630,
+          "shots": 1236,
+          "rmse": 0.14494325311127274
+        },
+        "obr": {
+          "readings": 145631,
+          "shots": 1236,
+          "rmse": 0.1658604686457744
+        },
+        "obv": {
+          "readings": 134660,
+          "shots": 1237,
+          "rmse": 0.1877843755019215
+        },
+        "saddle": {
+          "readings": 73347,
+          "shots": 1230,
+          "rmse": 0.1992157708469326
+        },
+        "coil": {
+          "readings": 80925,
+          "shots": 1238,
+          "rmse": 0.1904406880046455
+        },
+        "solenoid": {
+          "readings": 8217,
+          "shots": 1232,
+          "rmse": 0.12128638287092922
+        },
+        "plasma_current": {
+          "readings": 8025,
+          "shots": 1236,
+          "rmse": 0.11743180261012515
+        }
+      }
+    },
+    "18": {
+      "last": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.5584151683724143
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.5000033404407507
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.3679486980372845
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.3835320752785465
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.36982354890687036
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.41705922388073524
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.20761801695514998
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.4489782955601248
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.29558602847033333
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.30496936789965334
+        }
+      },
+      "spatial": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.24472908963790407
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.18383635382424052
+        }
+      },
+      "C1": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.23910895495049084
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.19557267778676218
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.13206948246304076
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.13464616104945595
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.1689215632046475
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.1777853097627836
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.169750665005746
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.18296867402178174
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.10778001513904382
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10222713780525715
+        }
+      },
+      "D1": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.21777444392599668
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.16687912807501976
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.13574613695625323
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14844026759915288
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17186974521183343
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.1811185610468429
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.18608263120838536
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1929978642417734
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.10584027889388918
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10157560388316672
+        }
+      },
+      "C2.0": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.2257956900309285
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.1714442422870532
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.13269796420684987
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.13571281266327695
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.16150025890930603
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.17146601924438362
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.16631679628416826
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1758366144568011
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.1122824235306546
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.09935515384517357
+        }
+      },
+      "D2.0": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.22988594529254672
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.16275658412891789
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1301113554648962
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14041414582995163
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.16892210731525398
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.1729321320854228
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.17725932742382275
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1742655306907332
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.10314737861684037
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10469335412904356
+        }
+      },
+      "C2.2": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.2343504520374329
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.18493031230080204
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1374535675633143
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14950316094996946
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17371764152477942
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.1837508011155279
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.18500931259211753
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1855062252041396
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.11025468875799195
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10353970143922953
+        }
+      },
+      "D2.2": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.22296616445481934
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.16980062761317039
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1442311728289826
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14413151055325074
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.16165412006431057
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.17229634977837177
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.16588361840862384
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1993078601106473
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.11560922699850826
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10945515430186968
+        }
+      },
+      "C2.3": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.23118809841312704
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.19040362630806978
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.14135652789249706
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14381735327341283
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17589064413581265
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.18009911417881555
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.18418403470056277
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1776312787291653
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.11779611862096336
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10546951652178704
+        }
+      },
+      "D2.3": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.22703897396444997
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.16647405492663633
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1320540321578603
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14387800183418886
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.1616087470642625
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.1759897630704722
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.17956398919351055
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.17311761998616249
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.1028046326833603
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10964391283462585
+        }
+      },
+      "C2.1": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.24298775367872819
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.1845581748116601
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.14048750337534677
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.15208521966763502
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17107653723082739
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.18693112775110812
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.19512163986408376
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.18631892377786877
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.11605544000100182
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10191154865112009
+        }
+      },
+      "D2.1": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.22176063181734587
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.17479594330899562
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1433713587401939
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.1506037731444467
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.1766221776247772
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.19435536104193527
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.17596844312223853
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1903397282110187
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.12025228573611738
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.11330187720482728
+        }
+      },
+      "C2.4": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.24028102766092213
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.17388386243155807
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1346042064117836
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.14444241036157993
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17064776249860297
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.18335187730147467
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.1696570132097707
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.18818256326959285
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.10885197357623021
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10752423608980219
+        }
+      },
+      "D2.4": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.2349524934190995
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.1645301142769599
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.1470267439330741
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.16145593802899155
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17801484589323177
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.19648077154604782
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.23019473881980188
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.20289708897700048
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.1174623822550079
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.12214851165426098
+        }
+      },
+      "C2.5": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.23638764385379837
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.17444717266756385
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.13812620586621605
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.1465081330741569
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17400950996202252
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.18115854309760543
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.1952343770363402
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.20042781201438453
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.10881181611588879
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10781435147856931
+        }
+      },
+      "D2.5": {
+        "temperature": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.2203998907261875
+        },
+        "density": {
+          "readings": 611518,
+          "shots": 1232,
+          "rmse": 0.1625346197797632
+        },
+        "flux_loop": {
+          "readings": 117944,
+          "shots": 1240,
+          "rmse": 0.14524437671566232
+        },
+        "ccbv": {
+          "readings": 308209,
+          "shots": 1237,
+          "rmse": 0.15123366380164052
+        },
+        "obr": {
+          "readings": 145347,
+          "shots": 1238,
+          "rmse": 0.17718114834077986
+        },
+        "obv": {
+          "readings": 135452,
+          "shots": 1236,
+          "rmse": 0.19218620523118257
+        },
+        "saddle": {
+          "readings": 71781,
+          "shots": 1232,
+          "rmse": 0.17949031039408792
+        },
+        "coil": {
+          "readings": 81541,
+          "shots": 1239,
+          "rmse": 0.1890012070114867
+        },
+        "solenoid": {
+          "readings": 8089,
+          "shots": 1237,
+          "rmse": 0.11814745564332878
+        },
+        "plasma_current": {
+          "readings": 8042,
+          "shots": 1236,
+          "rmse": 0.10963219105619806
+        }
+      }
+    },
+    "19": {
+      "last": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.5531656344660231
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.4959588389626561
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.35798316337660885
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.3863140888133584
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.3609842797851136
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.41915980608522374
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.20902509709144718
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.4506280587777447
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.28057460111381377
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.3168851208825641
+        }
+      },
+      "spatial": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.23605124060175767
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.1777795949170315
+        }
+      },
+      "C1": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.23630383706755165
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.18123629316507883
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13996365154841878
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14829032246277446
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17586719348823013
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1824895785158214
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.20866784055477935
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.20252427528521608
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11075782952654732
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.10926421361809363
+        }
+      },
+      "D1": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.22122637597096567
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.16773143510866945
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.1372955202740448
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14646744130564046
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.1704506945148093
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.18844196117606551
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.18082677030294086
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.18838995754618362
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11260485384586373
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.1108515712036998
+        }
+      },
+      "C2.0": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.22894366557836887
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.16742539460001646
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13603799797872146
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14259672658267628
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17880911666903596
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1819555061496472
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.17437200190156787
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.19825736943613195
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.1091070966906666
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.11672387207259717
+        }
+      },
+      "D2.0": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.21352864597996488
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.15727511350856171
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13990646027369832
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14938362362224422
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.16909398672972814
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.18342688995597317
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.14843641005600286
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.1820097561077842
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11573529808467586
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.13787269680907466
+        }
+      },
+      "C2.2": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.2347991104663098
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.16354890620553386
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13765277033932996
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14351411570290643
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.16228208007042735
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.17488907960592198
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.16977322409658127
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.17813945859480948
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11038860715742758
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.10911844092868707
+        }
+      },
+      "D2.2": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.21519867232059264
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.1638138859304487
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13831441341747674
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14226269109456047
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.16712783351075494
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1729764410960838
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.14959975262854566
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.17536385213080205
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11455554864220857
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.12634987384890575
+        }
+      },
+      "C2.3": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.2200329689534317
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.1608695957235876
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.14551380128149874
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14599963224463733
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.16560553602840927
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.17586734326642517
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.15453180600928218
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.17468810727806428
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.12498862195937459
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.12133274884405679
+        }
+      },
+      "D2.3": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.2186951289999963
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.15225355219459302
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13309188665647298
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.13971978018317713
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.1720835186946869
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.18203558291526556
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.1550950142425055
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.1774859514691441
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.10465264771404358
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.1245575929995661
+        }
+      },
+      "C2.1": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.24156402550859618
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.17511220196158964
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13567500170051044
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14170702828389078
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17244458234586243
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1837918470041854
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.16061864354051647
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.18919908567408136
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.1062310185999972
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.1125883211848498
+        }
+      },
+      "D2.1": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.22017019233636595
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.16761280208388893
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.15613973517720436
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.16082348400464555
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.18027508657316293
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1968240326682387
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.1940990367885335
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.19561887832505004
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.13176611427038093
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.11349065913655854
+        }
+      },
+      "C2.4": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.24234389589843688
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.16819231179704947
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.1421671723601489
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.1434366306501643
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17001528862875537
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.17722380489203435
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.14986832113056814
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.20075773638903657
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11251302304370658
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.1094667735029752
+        }
+      },
+      "D2.4": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.2110731913627015
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.15993517056769596
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.14181363311470324
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.15127076923300117
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17835895517129496
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.1925353127348388
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.1684214982345701
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.19960910383192193
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.11283188746483039
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.11934681231802181
+        }
+      },
+      "C2.5": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.23716307531230968
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.1675323954683293
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.13983291491453748
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.14225894637914824
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17071902372074985
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.18142573751157828
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.15200766764554932
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.20414750883815364
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.10356304153809165
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.10888111568910337
+        }
+      },
+      "D2.5": {
+        "temperature": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.21573811820328745
+        },
+        "density": {
+          "readings": 619879,
+          "shots": 1238,
+          "rmse": 0.15864881004348533
+        },
+        "flux_loop": {
+          "readings": 118449,
+          "shots": 1239,
+          "rmse": 0.1402107909848056
+        },
+        "ccbv": {
+          "readings": 318799,
+          "shots": 1239,
+          "rmse": 0.1495128107286311
+        },
+        "obr": {
+          "readings": 146052,
+          "shots": 1239,
+          "rmse": 0.17135923237687187
+        },
+        "obv": {
+          "readings": 138429,
+          "shots": 1241,
+          "rmse": 0.19441950985714176
+        },
+        "saddle": {
+          "readings": 74295,
+          "shots": 1233,
+          "rmse": 0.16187528351380642
+        },
+        "coil": {
+          "readings": 82615,
+          "shots": 1241,
+          "rmse": 0.22815662027666103
+        },
+        "solenoid": {
+          "readings": 8120,
+          "shots": 1240,
+          "rmse": 0.10757478499628775
+        },
+        "plasma_current": {
+          "readings": 8316,
+          "shots": 1238,
+          "rmse": 0.11644698983179362
+        }
+      }
+    }
+  },
+  "equilibrium": {
+    "estimates": {
+      "mean": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.24100414846259394,
+          "by_seed": [
+            0.24100414846259394
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.4376281826372923,
+          "by_seed": [
+            0.4376281826372923
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 6.427242519820939,
+          "by_seed": [
+            6.427242519820939
+          ]
+        },
+        "closed_fraction": 1.0,
+        "failed_by_seed": [
+          0
+        ]
+      },
+      "ridge": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.03358338006319203,
+          "by_seed": [
+            0.03358338006319203
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030860281123991244,
+          "by_seed": [
+            0.030860281123991244
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.5055243914069936,
+          "by_seed": [
+            1.5055243914069936
+          ]
+        },
+        "closed_fraction": 0.7401991947446492,
+        "failed_by_seed": [
+          2452
+        ]
+      },
+      "C1": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030616719723099237,
+          "by_seed": [
+            0.029980875373533406,
+            0.03020837350068082,
+            0.030483618426336435
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04946683296623611,
+          "by_seed": [
+            0.04822722110003387,
+            0.04965720652876371,
+            0.050384498031086
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0091600930502505,
+          "by_seed": [
+            0.9222746527318215,
+            1.0432475415739781,
+            1.0587616670611157
+          ]
+        },
+        "closed_fraction": 0.7414706505615597,
+        "failed_by_seed": [
+          1682,
+          2808,
+          2830
+        ]
+      },
+      "D1": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.03351339108708356,
+          "by_seed": [
+            0.032569148943723134,
+            0.03421236061758656,
+            0.032044921492071096
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.05043684159372283,
+          "by_seed": [
+            0.052929627172616706,
+            0.04771175018406115,
+            0.05048126861668717
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0782639850960856,
+          "by_seed": [
+            1.2019034181515151,
+            1.0133101804261955,
+            1.0335532889437216
+          ]
+        },
+        "closed_fraction": 0.6799463163099527,
+        "failed_by_seed": [
+          3126,
+          2064,
+          3872
+        ]
+      },
+      "C2.0": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.0327317078692218,
+          "by_seed": [
+            0.032191998384630924,
+            0.02938926572780954,
+            0.03693852926723219
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.050428398424484155,
+          "by_seed": [
+            0.04866232098276887,
+            0.04808176353607529,
+            0.056462951345050943
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9771282414027125,
+          "by_seed": [
+            1.0423070624666158,
+            0.9107224819552684,
+            0.9809514461976409
+          ]
+        },
+        "closed_fraction": 0.7311224129405948,
+        "failed_by_seed": [
+          2304,
+          2359,
+          2950
+        ]
+      },
+      "D2.0": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030017040774914013,
+          "by_seed": [
+            0.03001282703981291,
+            0.028854976196386026,
+            0.029861766615033772
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.048517449789886244,
+          "by_seed": [
+            0.04974953224336436,
+            0.04620450903288424,
+            0.049477020281578354
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0765082977460074,
+          "by_seed": [
+            1.224354490816573,
+            0.9238030021109327,
+            1.0286660818878697
+          ]
+        },
+        "closed_fraction": 0.7776011866920958,
+        "failed_by_seed": [
+          2750,
+          1674,
+          1873
+        ]
+      },
+      "C2.2": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.03204903909752458,
+          "by_seed": [
+            0.036488609604269445,
+            0.028924647014636772,
+            0.030016609360821657
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04609654595652127,
+          "by_seed": [
+            0.04532530437444569,
+            0.046325704257548825,
+            0.045431746440652364
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0317069674967345,
+          "by_seed": [
+            1.0851837549777148,
+            1.0125144365942798,
+            0.9669677158321739
+          ]
+        },
+        "closed_fraction": 0.6342798615525889,
+        "failed_by_seed": [
+          4555,
+          3965,
+          1835
+        ]
+      },
+      "D2.2": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.032941307120415785,
+          "by_seed": [
+            0.029997053462023412,
+            0.036042785450275505,
+            0.031497556569467
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04679597887984541,
+          "by_seed": [
+            0.04307012486281363,
+            0.05335439539634786,
+            0.04592999199958796
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9446967290949975,
+          "by_seed": [
+            0.9079954130022865,
+            0.8481657919980643,
+            1.0691721313908271
+          ]
+        },
+        "closed_fraction": 0.6337147700784065,
+        "failed_by_seed": [
+          4664,
+          2257,
+          3450
+        ]
+      },
+      "C2.3": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030442881503571717,
+          "by_seed": [
+            0.02724984107776578,
+            0.03063818810904903,
+            0.03110382568870306
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04591231262331391,
+          "by_seed": [
+            0.042373765291772884,
+            0.047898650225714684,
+            0.046755379949127845
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9508913871585517,
+          "by_seed": [
+            0.9668965367735908,
+            0.9755363167725789,
+            0.9036872765665478
+          ]
+        },
+        "closed_fraction": 0.6859150950060041,
+        "failed_by_seed": [
+          2931,
+          2566,
+          3396
+        ]
+      },
+      "D2.3": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030018994369694022,
+          "by_seed": [
+            0.030230513762931645,
+            0.029312241151275245,
+            0.029681490248445092
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.047234817209524056,
+          "by_seed": [
+            0.04959897171292457,
+            0.045740876313615175,
+            0.046529833605470444
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9252475246818461,
+          "by_seed": [
+            1.0325572150343016,
+            0.8886314947686274,
+            0.885551472430448
+          ]
+        },
+        "closed_fraction": 0.674401356219538,
+        "failed_by_seed": [
+          2623,
+          3715,
+          2881
+        ]
+      },
+      "C2.1": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.030404303393147675,
+          "by_seed": [
+            0.03150971956251171,
+            0.029044292668275302,
+            0.02990403810838011
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.0486604301470173,
+          "by_seed": [
+            0.052151089008033336,
+            0.04550632661156471,
+            0.04896349611030601
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9799105242943151,
+          "by_seed": [
+            1.005219744977166,
+            0.9515626536797909,
+            0.9801388367927487
+          ]
+        },
+        "closed_fraction": 0.689623507805326,
+        "failed_by_seed": [
+          996,
+          3698,
+          4094
+        ]
+      },
+      "D2.1": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.031401935173146156,
+          "by_seed": [
+            0.029859686535682335,
+            0.02901409305098298,
+            0.03469857986300062
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04929238133831634,
+          "by_seed": [
+            0.04903477383429743,
+            0.04580704233257579,
+            0.052708400646389215
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.000486455377919,
+          "by_seed": [
+            0.9409045097592428,
+            0.9845047386949868,
+            1.0130991038364163
+          ]
+        },
+        "closed_fraction": 0.8483435756163029,
+        "failed_by_seed": [
+          935,
+          2164,
+          1195
+        ]
+      },
+      "C2.4": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.029347620855530963,
+          "by_seed": [
+            0.029101190420506514,
+            0.030121280024781587,
+            0.02797389557929836
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.04749857697246347,
+          "by_seed": [
+            0.05155489391238337,
+            0.04427694750663455,
+            0.0463310687498457
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0101632036812331,
+          "by_seed": [
+            1.0612019365249592,
+            1.0225390134065204,
+            0.9430423549621206
+          ]
+        },
+        "closed_fraction": 0.7459560641378823,
+        "failed_by_seed": [
+          3230,
+          2430,
+          1533
+        ]
+      },
+      "D2.4": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.03261372343792898,
+          "by_seed": [
+            0.03094626764004966,
+            0.03334753294151635,
+            0.03227248972472212
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.05026897376001276,
+          "by_seed": [
+            0.049061416481365736,
+            0.05176435336568594,
+            0.04764139988292966
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.0136533088530872,
+          "by_seed": [
+            0.9197729968725181,
+            1.1388928914451595,
+            1.0023527333100646
+          ]
+        },
+        "closed_fraction": 0.7388571024934661,
+        "failed_by_seed": [
+          4211,
+          544,
+          2639
+        ]
+      },
+      "C2.5": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.031740853494560045,
+          "by_seed": [
+            0.027373525367544907,
+            0.035491597965903815,
+            0.03154541855044157
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.045551480201411136,
+          "by_seed": [
+            0.04207381931182495,
+            0.04788896937215886,
+            0.044029440896888976
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.9397663178794745,
+          "by_seed": [
+            0.8991613428572773,
+            0.9361951388244798,
+            0.9830666812404807
+          ]
+        },
+        "closed_fraction": 0.7169951260860352,
+        "failed_by_seed": [
+          2782,
+          2855,
+          2376
+        ]
+      },
+      "D2.5": {
+        "field": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.03152531634883306,
+          "by_seed": [
+            0.03375411714953181,
+            0.030102350521387444,
+            0.030611606869383468
+          ]
+        },
+        "gradient": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 0.05217498408242606,
+          "by_seed": [
+            0.05995490000075353,
+            0.04594173771459806,
+            0.05294119298731717
+          ]
+        },
+        "axis_cm": {
+          "origins": 9438,
+          "shots": 1248,
+          "median": 1.1896179843728125,
+          "by_seed": [
+            1.1314889838608653,
+            1.2110997991598387,
+            1.2050142538892328
+          ]
+        },
+        "closed_fraction": 0.7143815780179417,
+        "failed_by_seed": [
+          4197,
+          1082,
+          2808
+        ]
+      }
+    },
+    "common_boundary_cm": {
+      "all": {
+        "mean": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 8.782847636013074,
+          "by_seed": [
+            8.782847636013074
+          ]
+        },
+        "ridge": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.566322005892666,
+          "by_seed": [
+            1.566322005892666
+          ]
+        },
+        "C1": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 2.0449338567117508,
+          "by_seed": [
+            1.6060845836628044,
+            1.7856559510734566,
+            2.6555708978749637
+          ]
+        },
+        "D1": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 2.2232329914798523,
+          "by_seed": [
+            1.933708303330309,
+            1.8308994259990417,
+            2.8648851751460835
+          ]
+        },
+        "C2.0": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 2.08010347198782,
+          "by_seed": [
+            1.9690945995481777,
+            2.1220294998942997,
+            2.1366849683686917
+          ]
+        },
+        "D2.0": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.8348691667051755,
+          "by_seed": [
+            2.1552412602628728,
+            1.5339746533178382,
+            1.8173465012127825
+          ]
+        },
+        "C2.2": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.9779006897158522,
+          "by_seed": [
+            2.1987488009559404,
+            2.156212297504375,
+            1.4953136070388222
+          ]
+        },
+        "D2.2": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 2.150635061252334,
+          "by_seed": [
+            2.5848377361280512,
+            2.2304710424220726,
+            1.5991349979502125
+          ]
+        },
+        "C2.3": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.729249423073092,
+          "by_seed": [
+            1.6992327548837198,
+            1.8168191747806253,
+            1.596467166267571
+          ]
+        },
+        "D2.3": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.5780508376846942,
+          "by_seed": [
+            1.5516513731932067,
+            1.4589022149686173,
+            1.7614343636889989
+          ]
+        },
+        "C2.1": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.8309342855581523,
+          "by_seed": [
+            2.5150481984528374,
+            1.4935422658275863,
+            1.4684962153717978
+          ]
+        },
+        "D2.1": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.5938274669141892,
+          "by_seed": [
+            1.6368458511790989,
+            1.473189773231457,
+            1.752821117602223
+          ]
+        },
+        "C2.4": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.9509865858238673,
+          "by_seed": [
+            1.6607343183503551,
+            2.067972544562223,
+            2.027356280799082
+          ]
+        },
+        "D2.4": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.8127630643092494,
+          "by_seed": [
+            1.5278215040770344,
+            1.9682618504000002,
+            1.940763592361061
+          ]
+        },
+        "C2.5": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.619603187605789,
+          "by_seed": [
+            1.6072797872839666,
+            1.5762134468010518,
+            1.6376671976093748
+          ]
+        },
+        "D2.5": {
+          "origins": 3327,
+          "shots": 1196,
+          "median": 1.5715789786496552,
+          "by_seed": [
+            1.6074844089387286,
+            1.4797277849496768,
+            1.6390378238418875
+          ]
+        }
+      },
+      "neural": {
+        "C1": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 2.0449338567117508,
+          "by_seed": [
+            1.6099816197355539,
+            1.7856559510734566,
+            2.6555708978749637
+          ]
+        },
+        "D1": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 2.2220564981618103,
+          "by_seed": [
+            1.9326385282659007,
+            1.8295973940094927,
+            2.8638637738706043
+          ]
+        },
+        "C2.0": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 2.0810509435439446,
+          "by_seed": [
+            1.972656522620246,
+            2.11878166341746,
+            2.1392383617797837
+          ]
+        },
+        "D2.0": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.8348691667051755,
+          "by_seed": [
+            2.1552412602628728,
+            1.5357812654100713,
+            1.8210301811804352
+          ]
+        },
+        "C2.2": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.9789003975871324,
+          "by_seed": [
+            2.2039892803396905,
+            2.159336152187661,
+            1.4961353741311134
+          ]
+        },
+        "D2.2": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 2.1525729573809635,
+          "by_seed": [
+            2.586294002941708,
+            2.2291852096936764,
+            1.6008626171655882
+          ]
+        },
+        "C2.3": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.729249423073092,
+          "by_seed": [
+            1.6992327548837198,
+            1.819695451531031,
+            1.5993860793751207
+          ]
+        },
+        "D2.3": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.5800473893871476,
+          "by_seed": [
+            1.553936433287022,
+            1.459565672599385,
+            1.7622209617930604
+          ]
+        },
+        "C2.1": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.8309342855581523,
+          "by_seed": [
+            2.5150481984528374,
+            1.4993054668164163,
+            1.4684962153717978
+          ]
+        },
+        "D2.1": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.5984294470342597,
+          "by_seed": [
+            1.6395488654383268,
+            1.4773870578885353,
+            1.7533560427863986
+          ]
+        },
+        "C2.4": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.9509865858238673,
+          "by_seed": [
+            1.6609197150070016,
+            2.066274232453299,
+            2.0277795534502077
+          ]
+        },
+        "D2.4": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.8141523377077968,
+          "by_seed": [
+            1.5278215040770344,
+            1.9734402573383454,
+            1.940763592361061
+          ]
+        },
+        "C2.5": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.619603187605789,
+          "by_seed": [
+            1.6120203411804646,
+            1.5787993169626415,
+            1.6370517407178444
+          ]
+        },
+        "D2.5": {
+          "origins": 3344,
+          "shots": 1198,
+          "median": 1.5709726358622809,
+          "by_seed": [
+            1.6074844089387286,
+            1.4837982938366623,
+            1.6421256494699015
+          ]
+        }
+      },
+      "D2.0-C2.0": {
+        "D2.0": {
+          "origins": 4434,
+          "shots": 1216,
+          "median": 1.7880738837376047,
+          "by_seed": [
+            1.9769773633039534,
+            1.572407789099801,
+            1.804914676327573
+          ]
+        },
+        "C2.0": {
+          "origins": 4434,
+          "shots": 1216,
+          "median": 1.931073258954181,
+          "by_seed": [
+            1.8572829233654202,
+            1.9731415894864857,
+            1.9207035225451001
+          ]
+        }
+      },
+      "C2.0-C1": {
+        "C2.0": {
+          "origins": 4213,
+          "shots": 1213,
+          "median": 1.9357660167710866,
+          "by_seed": [
+            1.857263432531966,
+            1.9973219408419043,
+            1.9466307462986505
+          ]
+        },
+        "C1": {
+          "origins": 4213,
+          "shots": 1213,
+          "median": 1.9387504460190002,
+          "by_seed": [
+            1.6311069436000893,
+            1.7109070684609773,
+            2.3595453048373276
+          ]
+        }
+      },
+      "D2.0-D1": {
+        "D2.0": {
+          "origins": 4195,
+          "shots": 1222,
+          "median": 1.7909231108535892,
+          "by_seed": [
+            2.0153185436297743,
+            1.5589708807721594,
+            1.8126675682982358
+          ]
+        },
+        "D1": {
+          "origins": 4195,
+          "shots": 1222,
+          "median": 2.1014798837170776,
+          "by_seed": [
+            1.8721772277163167,
+            1.8191707637575183,
+            2.531732518302583
+          ]
+        }
+      },
+      "D2.0-C2.0-D1-C1": {
+        "D2.0": {
+          "origins": 3767,
+          "shots": 1208,
+          "median": 1.8304431500760252,
+          "by_seed": [
+            2.068932022912012,
+            1.5729385362288095,
+            1.8279286022044263
+          ]
+        },
+        "C2.0": {
+          "origins": 3767,
+          "shots": 1208,
+          "median": 2.022137139310609,
+          "by_seed": [
+            1.922687348345564,
+            2.0746910923155233,
+            2.05716138211338
+          ]
+        },
+        "D1": {
+          "origins": 3767,
+          "shots": 1208,
+          "median": 2.158338070859405,
+          "by_seed": [
+            1.9077984004733464,
+            1.8295973940094927,
+            2.6793603709872658
+          ]
+        },
+        "C1": {
+          "origins": 3767,
+          "shots": 1208,
+          "median": 1.9961235740552423,
+          "by_seed": [
+            1.6453728480474945,
+            1.7402384159440232,
+            2.547062952977467
+          ]
+        }
+      },
+      "D2.2-C2.2": {
+        "D2.2": {
+          "origins": 3554,
+          "shots": 1207,
+          "median": 2.1469460720977622,
+          "by_seed": [
+            2.5667862797109593,
+            2.213282825034642,
+            1.6270474178493415
+          ]
+        },
+        "C2.2": {
+          "origins": 3554,
+          "shots": 1207,
+          "median": 1.971827236778571,
+          "by_seed": [
+            2.1812988913017213,
+            2.1421541396698616,
+            1.520062718041084
+          ]
+        }
+      },
+      "C2.2-C2.0": {
+        "C2.2": {
+          "origins": 3840,
+          "shots": 1209,
+          "median": 1.9305104316675836,
+          "by_seed": [
+            2.1136474774956078,
+            2.0617847483281513,
+            1.5136622355315152
+          ]
+        },
+        "C2.0": {
+          "origins": 3840,
+          "shots": 1209,
+          "median": 2.024487302220654,
+          "by_seed": [
+            1.9436669815889465,
+            2.0762433045152484,
+            2.0482113819880037
+          ]
+        }
+      },
+      "D2.2-D2.0": {
+        "D2.2": {
+          "origins": 3787,
+          "shots": 1210,
+          "median": 2.0846700890649665,
+          "by_seed": [
+            2.4749226647171456,
+            2.1564005940113233,
+            1.5959679555950315
+          ]
+        },
+        "D2.0": {
+          "origins": 3787,
+          "shots": 1210,
+          "median": 1.8344818904619147,
+          "by_seed": [
+            2.100840722164498,
+            1.5473847817564277,
+            1.8218273550167001
+          ]
+        }
+      },
+      "D2.2-C2.2-D2.0-C2.0": {
+        "D2.2": {
+          "origins": 3477,
+          "shots": 1200,
+          "median": 2.1462660057705607,
+          "by_seed": [
+            2.5727446453454865,
+            2.2203719149582133,
+            1.6175691647440762
+          ]
+        },
+        "C2.2": {
+          "origins": 3477,
+          "shots": 1200,
+          "median": 1.9753114017358058,
+          "by_seed": [
+            2.1918012857911284,
+            2.1494231757930393,
+            1.5094168534486343
+          ]
+        },
+        "D2.0": {
+          "origins": 3477,
+          "shots": 1200,
+          "median": 1.8348691667051755,
+          "by_seed": [
+            2.133941659926252,
+            1.5451891948536187,
+            1.8372548623564144
+          ]
+        },
+        "C2.0": {
+          "origins": 3477,
+          "shots": 1200,
+          "median": 2.079548350033317,
+          "by_seed": [
+            1.9808599242830858,
+            2.1220294998942997,
+            2.133345373989774
+          ]
+        }
+      },
+      "D2.3-C2.3": {
+        "D2.3": {
+          "origins": 3972,
+          "shots": 1209,
+          "median": 1.566526445785554,
+          "by_seed": [
+            1.5535320379457171,
+            1.4561721631782685,
+            1.728635377757888
+          ]
+        },
+        "C2.3": {
+          "origins": 3972,
+          "shots": 1209,
+          "median": 1.6853726971929905,
+          "by_seed": [
+            1.6328351203926974,
+            1.7715283896151865,
+            1.5577495719331373
+          ]
+        }
+      },
+      "C2.3-C2.2": {
+        "C2.3": {
+          "origins": 3754,
+          "shots": 1203,
+          "median": 1.722927999224752,
+          "by_seed": [
+            1.6746650773689296,
+            1.8293397661634958,
+            1.6111621248048706
+          ]
+        },
+        "C2.2": {
+          "origins": 3754,
+          "shots": 1203,
+          "median": 1.965191648490376,
+          "by_seed": [
+            2.1565202883557184,
+            2.0930844171949494,
+            1.5204451218573194
+          ]
+        }
+      },
+      "D2.3-D2.2": {
+        "D2.3": {
+          "origins": 3729,
+          "shots": 1217,
+          "median": 1.5914929131937618,
+          "by_seed": [
+            1.572150129258194,
+            1.4668095906507355,
+            1.7461249043178375
+          ]
+        },
+        "D2.2": {
+          "origins": 3729,
+          "shots": 1217,
+          "median": 2.084751634079983,
+          "by_seed": [
+            2.490051693313508,
+            2.1671146200752744,
+            1.611225496316782
+          ]
+        }
+      },
+      "D2.3-C2.3-D2.2-C2.2": {
+        "D2.3": {
+          "origins": 3461,
+          "shots": 1200,
+          "median": 1.5912119140290955,
+          "by_seed": [
+            1.5576799718101189,
+            1.4694106866156809,
+            1.7628908544692456
+          ]
+        },
+        "C2.3": {
+          "origins": 3461,
+          "shots": 1200,
+          "median": 1.7296651387950432,
+          "by_seed": [
+            1.699592165118877,
+            1.8285608927195756,
+            1.6078130043937808
+          ]
+        },
+        "D2.2": {
+          "origins": 3461,
+          "shots": 1200,
+          "median": 2.1525729573809635,
+          "by_seed": [
+            2.573645920071,
+            2.227489332892735,
+            1.6247355124620941
+          ]
+        },
+        "C2.2": {
+          "origins": 3461,
+          "shots": 1200,
+          "median": 1.9765567978709733,
+          "by_seed": [
+            2.1987488009559404,
+            2.144438190568694,
+            1.5071924854963785
+          ]
+        }
+      },
+      "D2.1-C2.1": {
+        "D2.1": {
+          "origins": 4334,
+          "shots": 1217,
+          "median": 1.6865405679471983,
+          "by_seed": [
+            1.7128050884987185,
+            1.5525767599610603,
+            1.8543679331662997
+          ]
+        },
+        "C2.1": {
+          "origins": 4334,
+          "shots": 1217,
+          "median": 1.7417849458178403,
+          "by_seed": [
+            2.3057522695426704,
+            1.4735800908711392,
+            1.3999471124628553
+          ]
+        }
+      },
+      "C2.1-C2.3": {
+        "C2.1": {
+          "origins": 3881,
+          "shots": 1201,
+          "median": 1.8013447984586286,
+          "by_seed": [
+            2.4643540288746255,
+            1.499125176449091,
+            1.4396383305266829
+          ]
+        },
+        "C2.3": {
+          "origins": 3881,
+          "shots": 1201,
+          "median": 1.690530446995768,
+          "by_seed": [
+            1.657349152759802,
+            1.797391008636355,
+            1.5666781291910077
+          ]
+        }
+      },
+      "D2.1-D2.3": {
+        "D2.1": {
+          "origins": 4643,
+          "shots": 1239,
+          "median": 1.6716120163629065,
+          "by_seed": [
+            1.6739134903392543,
+            1.5413498723405086,
+            1.8191218454173632
+          ]
+        },
+        "D2.3": {
+          "origins": 4643,
+          "shots": 1239,
+          "median": 1.5086988737678653,
+          "by_seed": [
+            1.4969507883474735,
+            1.394749344900007,
+            1.6364545976534104
+          ]
+        }
+      },
+      "D2.1-C2.1-D2.3-C2.3": {
+        "D2.1": {
+          "origins": 3721,
+          "shots": 1201,
+          "median": 1.6453864715217037,
+          "by_seed": [
+            1.663716259049608,
+            1.5064633156438811,
+            1.7833361633222755
+          ]
+        },
+        "C2.1": {
+          "origins": 3721,
+          "shots": 1201,
+          "median": 1.8021113711248482,
+          "by_seed": [
+            2.468090220617203,
+            1.5001190001366491,
+            1.442219880279671
+          ]
+        },
+        "D2.3": {
+          "origins": 3721,
+          "shots": 1201,
+          "median": 1.590561345808097,
+          "by_seed": [
+            1.5561329903812178,
+            1.4708023659476703,
+            1.7403421359896338
+          ]
+        },
+        "C2.3": {
+          "origins": 3721,
+          "shots": 1201,
+          "median": 1.6885087885771988,
+          "by_seed": [
+            1.6524233814437772,
+            1.7836066711650347,
+            1.5627576363152866
+          ]
+        }
+      },
+      "D2.4-C2.4": {
+        "D2.4": {
+          "origins": 4191,
+          "shots": 1226,
+          "median": 1.8446002513157174,
+          "by_seed": [
+            1.477411666008527,
+            2.081853474739397,
+            1.881556532535095
+          ]
+        },
+        "C2.4": {
+          "origins": 4191,
+          "shots": 1226,
+          "median": 1.889247893799868,
+          "by_seed": [
+            1.6259655200040461,
+            2.035637709791584,
+            1.9625772142430074
+          ]
+        }
+      },
+      "C2.4-C2.1": {
+        "C2.4": {
+          "origins": 4185,
+          "shots": 1216,
+          "median": 1.90587468775356,
+          "by_seed": [
+            1.633743376484162,
+            2.0746775273294165,
+            1.9656656995561579
+          ]
+        },
+        "C2.1": {
+          "origins": 4185,
+          "shots": 1216,
+          "median": 1.7868570040820952,
+          "by_seed": [
+            2.3725964144964506,
+            1.5039152583726316,
+            1.421036530877042
+          ]
+        }
+      },
+      "D2.4-D2.1": {
+        "D2.4": {
+          "origins": 4533,
+          "shots": 1233,
+          "median": 1.8384944521260123,
+          "by_seed": [
+            1.4380367353707286,
+            2.110648605031091,
+            1.857420609818953
+          ]
+        },
+        "D2.1": {
+          "origins": 4533,
+          "shots": 1233,
+          "median": 1.6973816858245865,
+          "by_seed": [
+            1.702533217165391,
+            1.5443620517745325,
+            1.8543679331662997
+          ]
+        }
+      },
+      "D2.4-C2.4-D2.1-C2.1": {
+        "D2.4": {
+          "origins": 3898,
+          "shots": 1214,
+          "median": 1.8313744361656463,
+          "by_seed": [
+            1.498532440932864,
+            2.03234811883557,
+            1.8951231561631834
+          ]
+        },
+        "C2.4": {
+          "origins": 3898,
+          "shots": 1214,
+          "median": 1.927497678417561,
+          "by_seed": [
+            1.6345472385410782,
+            2.0797431567247413,
+            1.975877507281373
+          ]
+        },
+        "D2.1": {
+          "origins": 3898,
+          "shots": 1214,
+          "median": 1.6763150248153105,
+          "by_seed": [
+            1.6956140857902473,
+            1.5112324240860138,
+            1.8277921695613575
+          ]
+        },
+        "C2.1": {
+          "origins": 3898,
+          "shots": 1214,
+          "median": 1.7980923441607994,
+          "by_seed": [
+            2.4228696185329635,
+            1.5045036186748173,
+            1.444065934060762
+          ]
+        }
+      },
+      "D2.5-C2.5": {
+        "D2.5": {
+          "origins": 4197,
+          "shots": 1233,
+          "median": 1.6055844328361104,
+          "by_seed": [
+            1.5872032217127838,
+            1.576650894790662,
+            1.6362824595322611
+          ]
+        },
+        "C2.5": {
+          "origins": 4197,
+          "shots": 1233,
+          "median": 1.6313172999145749,
+          "by_seed": [
+            1.612197414803883,
+            1.5614391964797492,
+            1.6465101521801881
+          ]
+        }
+      },
+      "C2.5-C2.4": {
+        "C2.5": {
+          "origins": 4447,
+          "shots": 1227,
+          "median": 1.5927036347230257,
+          "by_seed": [
+            1.5810362471688308,
+            1.5266718736838287,
+            1.6128169601656825
+          ]
+        },
+        "C2.4": {
+          "origins": 4447,
+          "shots": 1227,
+          "median": 1.8646315684550239,
+          "by_seed": [
+            1.6129450296949246,
+            2.009386216649283,
+            1.9324556303596814
+          ]
+        }
+      },
+      "D2.5-D2.4": {
+        "D2.5": {
+          "origins": 4091,
+          "shots": 1228,
+          "median": 1.5945561946812443,
+          "by_seed": [
+            1.5870157301774985,
+            1.5529797121306697,
+            1.6369887266911323
+          ]
+        },
+        "D2.4": {
+          "origins": 4091,
+          "shots": 1228,
+          "median": 1.8420366419557248,
+          "by_seed": [
+            1.4923719054272526,
+            2.0585859864186933,
+            1.8889463424942108
+          ]
+        }
+      },
+      "D2.5-C2.5-D2.4-C2.4": {
+        "D2.5": {
+          "origins": 3828,
+          "shots": 1222,
+          "median": 1.5953444564334665,
+          "by_seed": [
+            1.5866357216120954,
+            1.5435686909072834,
+            1.6369887266911323
+          ]
+        },
+        "C2.5": {
+          "origins": 3828,
+          "shots": 1222,
+          "median": 1.6262083232030617,
+          "by_seed": [
+            1.6237837395007393,
+            1.5598929111994855,
+            1.64125290876341
+          ]
+        },
+        "D2.4": {
+          "origins": 3828,
+          "shots": 1222,
+          "median": 1.8268922566444599,
+          "by_seed": [
+            1.5041803332712842,
+            2.0302640514603993,
+            1.8992930183862375
+          ]
+        },
+        "C2.4": {
+          "origins": 3828,
+          "shots": 1222,
+          "median": 1.9282072450288048,
+          "by_seed": [
+            1.6390529473687696,
+            2.0693547073868843,
+            1.975877507281373
+          ]
+        }
+      }
+    }
+  }
+}

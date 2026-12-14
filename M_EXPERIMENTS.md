@@ -1,8 +1,12 @@
 # M · Physics-informed neural models for MAST
 
-**Next question:** can a modestly larger Transformer use magnetic connectivity and conservation laws to improve 50 ms forecasts of electron temperature and density?
+**[C2/D2 complete · 14 December 2026](artifacts/m/CD2-final-results.md).** D2.2 had the lowest mean error (0.41003), 1.72% below matched M-1D on average, with three seed wins. The best Fourier variant, C2.3, scored 0.41061. Early magnetic prediction helped D on two seeds. Explicit surface connections, thermodynamics, shell balance and conduction did not consistently improve the forecast.
 
-Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **[Protocol frozen](artifacts/m/CD2-protocol.md).** All twelve arms passed the [training-only pilot](artifacts/m/CD2-smoke.json). [Three-seed amendment](artifacts/m/CD2-resume-timing.md) · 36 fits on four M nodes, seeds 17–19. The [original admission](artifacts/m/CD2-launch-status.md) was reduced at the user's request before any fit finished. Keep the 26-epoch ceiling and carry forward every completed epoch. No replay, D-only ablation or official test evaluation.
+All 36 fits and 240 paired intervals verified. Four H100s released after 34.68 aggregate hours. [Scores](artifacts/m/CD2-scores.json) · [Reconstruction](artifacts/m/CD2-reconstruction.json) · [Paper](report/mast-forecasting.pdf#page=4). No expansion or official test evaluation.
+
+Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **[Protocol frozen](artifacts/m/CD2-protocol.md).** All twelve arms passed the [training-only pilot](artifacts/m/CD2-smoke.json). [Three-seed amendment](artifacts/m/CD2-resume-timing.md) · 36 fits on four M nodes, seeds 17–19. The [original admission](artifacts/m/CD2-launch-status.md) was reduced at the user's request before any fit finished. The amendment preserved the 26-epoch ceiling and all completed epochs. No replay, D-only ablation or official test evaluation.
+
+**[Conduction · seeds 17–19](artifacts/m/CD2-conduction-results.md).** C2.5 0.44896 vs D2.5 0.45238. Error rose 0.27% and 0.52% vs .4, respectively. Both intervals include zero. Conductive and residual flows are not separately identifiable.
 
 **[Conservative shells · seeds 17–19](artifacts/m/CD2-shells-results.md).** C2.4 0.44776 vs D2.4 0.45004. The .4 decoder did not recover the .1 loss. D worsened on all seeds; C showed no clear change. Shells ran in about 34% of windows. Numerical balance does not validate the learned flows.
 
@@ -14,7 +18,7 @@ Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attentio
 
 **[Scale · seeds 17–19](artifacts/m/CD2-scale-results.md).** C2.0 0.41125 vs M-1C 0.41355; D2.0 0.41284 vs M-1D 0.41721. Both scaled models beat their baselines on 2/3 seeds. C2.0 led by 0.39%; D2.0 improved contour closure from 68.0% to 77.8%. Scale alone, before physics interventions.
 
-## Next focus: C2 and D2
+## C2 and D2: experiment design
 
 ### Scale first
 

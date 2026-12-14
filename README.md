@@ -16,9 +16,9 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 ## C2/D2 · Paired physics experiments
 
-[Training resumed](artifacts/m/CD2-resume-timing.md) on four H100s: six cumulative stages, two spatial mixers and three matched seeds. The [frozen protocol](artifacts/m/CD2-protocol.md) keeps every window, including direct fallback when magnetic geometry or units do not support conservative updates. [Scaling results](artifacts/m/CD2-scale-results.md): error fell 0.56% for C and 1.05% for D vs matched M-1 seeds. C2.0 led by 0.39%. [Earlier magnetic prediction](artifacts/m/CD2-geometry-results.md) reversed the ranking: D2.2 led by 0.37%, but both models reconstructed fewer closed boundaries. [Sharing information along predicted surfaces](artifacts/m/CD2-flux-results.md) improved closure but reduced forecast error on only one seed per family.
+**[Complete: 36 fits, three matched seeds](artifacts/m/CD2-final-results.md).** D2.2 had the lowest mean profile NRMSE (0.41003), 1.72% below M-1D. It predicted magnetic geometry early but kept the direct forecast. C2.3 was close (0.41061) and used 19% less training time. These are exploratory validation results, not a decisive mixer comparison.
 
-[The thermodynamic decoder](artifacts/m/CD2-thermo-results.md) raised C’s error by 8.68% and D’s by 7.29% vs the preceding stage. Both worsened on all three seeds. [Adding conservative shells](artifacts/m/CD2-shells-results.md) did not recover that loss. D2.2 remains best in this screen (0.41003).
+[Thermodynamics](artifacts/m/CD2-thermo-results.md) raised C’s error by 8.68% and D’s by 7.29% on average, with losses on every seed. [Shell balance](artifacts/m/CD2-shells-results.md) and [conduction](artifacts/m/CD2-conduction-results.md) did not recover the loss. [Scores](artifacts/m/CD2-scores.json) · [Reconstruction](artifacts/m/CD2-reconstruction.json) · [Paper, page 4](report/mast-forecasting.pdf#page=4). All four H100s released after 34.68 aggregate GPU-hours.
 
 ## M-1 · Ten-frame past-only forecasts
 

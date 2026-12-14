@@ -47,7 +47,7 @@
 \color{ink}
 \fontsize{10.9}{14.2}\selectfont
 
-\running{Technical report\qquad \hyperlink{operators}{Architecture guide, pp.~5--6}\qquad 13 December 2026}
+\running{Technical report\qquad \hyperlink{operators}{Architecture guide, pp.~5--6}\qquad 14 December 2026}
 \pdfbookmark[0]{Forecasting plasma profiles in MAST}{title}
 {\fontsize{27}{31}\selectfont\bfseries\color{navy}Forecasting plasma profiles in MAST\par}
 \vspace{8pt}
@@ -75,7 +75,7 @@ The blue grid shows magnetic flux, not temperature. We train models to reproduce
 \sub{What we learned}
 \point{01}{Seeing farther helps.}{At similar model size, widening a local predictor's reach closed 64\% of its error gap to a model that saw the whole line. That does not tell us how far heat moved.}
 \vspace{6pt}
-\point{02}{The best average forecast still missed heating events.}{A ten-frame model with magnetic inputs cut profile error by 7.16\% over a one-frame model. Its error in peak temperature rise barely changed.}
+\point{02}{Better average forecasts still missed heating events.}{A ten-frame model with magnetic inputs cut profile error by 7.16\% over a one-frame model. Its error in peak temperature rise barely changed.}
 \vspace{6pt}
 \point{03}{Knowing when the beam fires matters.}{Giving the one-frame model the recorded heating power cut peak error from 151 to 61\,eV. That is a replay of what happened, not an advance prediction.}
 \vspace{12pt}
@@ -87,7 +87,7 @@ The blue grid shows magnetic flux, not temperature. We train models to reproduce
 
 \running{Profile forecasts\quad / \quad Space and time}
 \heading{How far should a model look in space and time?}
-\lead{Repeating the starting profile with gaps filled by training averages gives a normalized error of 0.79004. Our best model using only past inputs nearly halves that error, to 0.41176.}
+\lead{Repeating the starting profile with gaps filled by training averages gives a normalized error of 0.79004. In the five-seed comparison, the best past-only model nearly halves that error, to 0.41176.}
 \vspace{12pt}
 \sub{One frame: widen the view at comparable model size}
 Starting from one profile, a neural operator predicts a change every 5\,ms and feeds the updated profile into the next step. A local stencil combines neighboring positions. A dilated stencil skips over neighbors to reach farther. A Fourier operator learns to combine waves spanning the whole profile.
@@ -171,7 +171,7 @@ We selected these events retrospectively. The beam record tells us neither what 
 \finishpage
 \newpage
 
-\running{Physical interpretation\quad / \quad Current experiments}
+\running{Physical interpretation\quad / \quad Paired experiments}
 \heading{What would establish nonlocal heat transport?}
 \lead{Does heat flow at one location depend on conditions far away, even when the local state and gradients are the same? A forecast can use distant readings without any such dependence. Even a local diffusion equation has a simple Fourier representation.}
 \vspace{13pt}
@@ -179,26 +179,41 @@ We selected these events retrospectively. The beam record tells us neither what 
 \sub{Return to the two circled positions}
 Spatial attention (D) reduced errors on deliberately hidden temperatures by 8.2\% and densities by 5.2\% relative to interpolation within a frame. Yet D did not give the best forecasts. Filling a gap and predicting a change are different tasks.
 
-Even the magnetic geometry is uncertain. Across 9,438 labeled starting states, C had the smallest relative flux error (3.10\%), but only 73.1\% of its predictions yielded a closed boundary. For D the fraction was 68.1\%. A linear model of the sensors estimated flux gradients better than either.
+On 9,438 labeled states, C had the lowest flux error among A--D (3.10\%). Yet only 73.1\% of its predictions yielded a closed boundary, versus 68.1\% for D. A linear model estimated gradients better than either.
 }{
 \sub{From energy change to heat flow}
-For a shell between magnetic surfaces, the change in electron energy equals energy entering minus energy leaving, plus net energy supplied inside. Many combinations of heating and transport can produce the same observed change.
+A shell's energy change equals inflow minus outflow plus net internal heating. Different combinations of heating and flow can explain the same observations.
 
-Assuming constant pressure on each surface let us estimate electron energy on 79 of 80 training shots in a separate audit. But on the 63 shots with both sides measured, pressure estimates disagreed by a median 19.6\%. We also lack independent estimates of absorbed power, energy exchange with ions and edge losses.
+Assuming uniform pressure on each surface gave energy estimates for 79 of 80 training shots. On the 63 with both sides measured, pressures differed by a median 19.6\%. We lack independent estimates of absorbed power, exchange with ions and edge losses.
 }
 \vspace{13pt}\ruleline\vspace{12pt}
-\sub{Under way: six paired tests of C2 and D2}
-Does magnetic geometry help Fourier mixing (\textbf{C2}) or spatial attention (\textbf{D2}) more? We keep temporal attention fixed and compare each stage with its predecessor in both families. See the \source{M_EXPERIMENTS.md}{experiment plan} and \hyperlink{historymodels}{\textcolor{accent}{architecture guide on page 6}}. Training is under way on three matched seeds (36 fits).
-\vspace{9pt}
+\sub{Does magnetic geometry help Fourier mixing (C) or spatial attention (D)?}
+Each row adds to the design above it. Both models learn from scratch using only past inputs.
+\vspace{6pt}
 
-\point{1}{Scale first.}{Go from four to six blocks and 0.84 to 3.03 million parameters. The new models have a shorter training budget, so this comparison cannot isolate size.}
-\vspace{7pt}
-\point{2--3}{Test the geometry.}{First constrain the predicted magnetic axis and flux surfaces. Then let both models share information between positions on nearby surfaces, including opposite sides of the plasma. Use only predicted geometry. Do not force the two readings to agree.}
-\vspace{7pt}
-\point{4--6}{Test conservation.}{First predict positive density and thermal energy. Then balance 64 shells: each transfer leaves one shell and enters its neighbor. Model sources and edge losses separately. Finally add diffusion to the learned flows. Retain direct forecasts where geometry or units are unreliable.}
-\vspace{10pt}
+{\tabstyle\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Pair & Design & C: Fourier & D: Attention & Change C & Change D\\
+\midrule
+M-1 & Smaller baseline & $0.41355\pm0.00467$ & $0.41721\pm0.00206$ & --- & ---\\
+.0 & Larger models & $0.41125\pm0.00151$ & $0.41284\pm0.00402$ & $-0.56\%$ & $-1.05\%$\\
+.2 & Earlier magnetic prediction & $0.41155\pm0.00038$ & $\mathbf{0.41003}\pm0.00193$ & $+0.07\%$ & $-0.68\%$\\
+.3 & Share along flux surfaces & $0.41061\pm0.00242$ & $0.41166\pm0.00351$ & $-0.23\%$ & $+0.40\%$\\
+.1 & Positive density and energy & $0.44625\pm0.00392$ & $0.44167\pm0.00262$ & $+8.68\%$ & $+7.29\%$\\
+.4 & Balance across 64 shells & $0.44776\pm0.00046$ & $0.45004\pm0.00564$ & $+0.34\%$ & $+1.90\%$\\
+.5 & Add thermal conduction & $0.44896\pm0.00056$ & $0.45238\pm0.00141$ & $+0.27\%$ & $+0.52\%$\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{4pt}
+\note{Table 3.}{NRMSE $\pm$ seed SD; changes are relative to the preceding row. All rows use seeds 17--19, including the smaller C and D from Table 1. The epoch cap fell from 30 to 26 at .0. See the \hyperlink{historymodels}{\textcolor{accent}{architecture guide on page 6}} and \source{artifacts/m/CD2-final-results.md}{paired results}.}
+\vspace{8pt}
 
-We will score every window, including those that need the direct forecast. To claim nonlocal transport we would also need independent constraints on sources and losses and a test of heat flow itself.
+\cols{
+\textbf{D2.2 had the lowest mean error.} It beat M-1D by 1.72\% (three seed wins). Predicting flux earlier and penalizing axis errors cut error by 0.68\% from D2.0 (two wins). Sharing features along surfaces helped each model on only one seed.
+}{
+\textbf{The thermodynamic decoder hurt both models on every seed.} Balancing 64 shells and adding conduction did not recover the loss. Shells covered 32--35\% of windows. We scored every window, including direct forecasts.
+}
 \vspace{13pt}\ruleline\vspace{10pt}
 \note{Evaluation.}{Ten windows per shot, 12,570 report windows. We calculate each signal's mean squared error over valid positions and leads in each window, average over windows within shot, then take the square root and divide by its benchmark scale. We weight both signals and all shots equally. Brackets give paired 95\% intervals from 10,000 whole-shot resamples after averaging seed errors within shot. They describe shot variation, not retraining uncertainty.}
 \vspace{6pt}

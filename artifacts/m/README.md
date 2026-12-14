@@ -2,7 +2,11 @@
 
 [Current design](../../M_EXPERIMENTS.md) · [Frozen resource and data gates](../../configs/m1.yaml) · [M-0 pilot](M-0-pilot.md) · [M-1 CPU smoke](M-1-smoke.json)
 
-## C2/D2 · Training in progress
+## C2/D2 · Complete
+
+[Final report](CD2-final-results.md) · [Forecast scores](CD2-scores.json) · [Reconstruction](CD2-reconstruction.json) · [Paper, page 4](../../report/mast-forecasting.pdf#page=4). D2.2 had the lowest mean NRMSE (0.41003), 1.72% below matched M-1D. All 36 fits and 240 intervals verified. The four M hosts stopped with public IPs released after 34.68 aggregate H100-hours.
+
+[Conduction](CD2-conduction-results.md) · Neither family improved mean profile error over unrestricted shell flows. Both shot intervals include zero.
 
 [Conservative shells](CD2-shells-results.md) · Numerical balance passed. Shells covered about 34% of windows. D worsened on all seeds vs .1, C showed no clear change. Verified all 200 paired intervals through .4.
 
@@ -16,13 +20,13 @@
 
 [Two-seed scale preview](CD2-preview-scale.md) · `uv run --locked python scripts/cd_scores.py --preview` checks the same two seeds for C2.0, D2.0 and both M-1 references. Four new fits and all 40 paired intervals verified. The three-seed analysis remains separate.
 
-[Active three-seed amendment](CD2-resume-timing.md) · [Original launch](CD2-launch-status.md) · [Admission](CD2-admission.json) · [Protocol](CD2-protocol.md) · [Original configuration](../../configs/cd2.yaml) · [Pilot](CD2-smoke.json). **36 fits**, seeds 17–19. The five-seed queues ended deliberately at the first requested checkpoint cut, not a model failure. The [replacement](../../scripts/cd_screen.py) only removes seeds 20 and 21. It preserves the original optimizer state, model fingerprints, epochs, batch order and timing guards. The [controller](../../scripts/scw_cd3.py) keeps prior charges and subtracts them from the reduced reservations. Do not relaunch either controller to check status.
+[Three-seed amendment](CD2-resume-timing.md) · [Original launch](CD2-launch-status.md) · [Admission](CD2-admission.json) · [Protocol](CD2-protocol.md) · [Original configuration](../../configs/cd2.yaml) · [Pilot](CD2-smoke.json). **36 fits**, seeds 17–19. The five-seed queues ended deliberately at the first requested checkpoint cut, not a model failure. The [replacement](../../scripts/cd_screen.py) only removes seeds 20 and 21. It preserves the original optimizer state, model fingerprints, epochs, batch order and timing guards. The [controller](../../scripts/scw_cd3.py) keeps prior charges and subtracts them from the reduced reservations. The campaign is closed. Do not relaunch either controller.
 
-Private root: `artifacts/runs/cd2/1797194199/screen3/`. Follow `tail -F artifacts/runs/cd2/1797194199/screen3/train{1,2,3,4}/campaign.log`. The initial ledger is `artifacts/runs/cd2/leases.json`; add elapsed seconds from `screen3/leases.json` once. The per-fit ledgers already carry prior training seconds. The [reviewer](../../scripts/cd_review.py) checks the first two matched scale seeds separately, then each full six-fit stage. It writes private aggregates and completion markers, never email or Git commits.
+Private root: `artifacts/runs/cd2/1797194199/screen3/`. Training logs: `train{1,2,3,4}/campaign.log` under that root. The initial ledger is `artifacts/runs/cd2/leases.json`; add elapsed seconds from `screen3/leases.json` once. The per-fit ledgers already carry prior training seconds. The [reviewer](../../scripts/cd_review.py) checks the first two matched scale seeds separately, then each full six-fit stage. It writes private aggregates and completion markers, never email or Git commits.
 
-Offline only, after all six fits for a given pair and all predecessors have returned: `uv run --locked python scripts/cd_scores.py --through 0` and `uv run --locked python scripts/cd_reconstruction.py --through 0` for scale. Subsequent suffixes: 2, 3, 1, 4, 5. Final review requires all four completion markers, hashes and settled leases. Keep the per-shot files private. The scripts do not start machines, train, or publish.
+Offline reproduction from the private archive: `uv run --locked python scripts/cd_scores.py --through 5` and `uv run --locked python scripts/cd_reconstruction.py --through 5`. The public files match `scores-through-5.json` and `reconstruction-through-5.json` byte for byte. For earlier stages use 0, 2, 3, 1 or 4 in execution order. Final review requires all four completion markers, hashes and settled leases. Keep the per-shot files private. The scripts do not start machines, train, or publish.
 
-After a stage passes both reviews, `uv run --locked python scripts/cd_coverage.py 3` checks panel hashes and reports native support at the forecast origin by window and site. Repeat with suffixes 1, 4 and 5 as they finish. For .3 and .1 the script also splits errors by the same verified density-unit metadata (765 supported and 492 unspecified shots) and checks that the two groups reproduce the all-shot score. Only .1 uses the unit-dependent decoder in that comparison.
+After a stage passes both reviews, `uv run --locked python scripts/cd_coverage.py 3` checks panel hashes and reports native support at the forecast origin by window and site. Repeat with suffixes 1, 4 and 5. For .3 and .1 the script also splits errors by the same verified density-unit metadata (765 supported and 492 unspecified shots) and checks that the two groups reproduce the all-shot score. Only .1 uses the unit-dependent decoder in that comparison.
 
 ## M-1 status
 

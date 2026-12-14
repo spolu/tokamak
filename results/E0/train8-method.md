@@ -1,0 +1,32 @@
+# Train8 · reference method
+
+**Exploratory training diagnostic, not validation.** The eight runs share one (κ, |δ|) block. Their median and 90th percentile describe these runs only. The official E3 reference uses the same 16 validation runs as the later models. Neither comparison is an independent-repeat noise floor.
+
+## Support and averaging
+
+- Accept exactly 00192–00195 and 00220–00223. Pair the final 200 consecutive configuration frames per run: A = the first 100 and B = the last 100. Nominally (−400, −200] and (−200, 0] µs relative to the final saved frame. Log native seconds, reject non-monotone times, missing support and clock deviations over 0.1 µs. Do not equate the last saved frame with convergence.
+- Follow the [authors' gather script](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/gather_metadata.py) and [PyGkyl slicing](https://github.com/Antoinehoff/personal_gkyl_scripts/blob/f8320cb183adfc5eba520c997cc7bf8ef679bfe5/pygkyl/pygkyl/classes/frame.py). At r/a = 0.9, 1.0, 1.2 and z = 0 select the nearest grid-edge index in the cell-mean arrays. For 36 × 24 × 16 the analysis configuration and input-deck normalizations both select x = 5, 12, 26 and z = 8, zero-based. These are resolved grid samples, not interpolation to the exact physical surfaces.
+- Average profiles and fluxes with the configuration Jacobian and trapezoidal weights over the binormal cell centers, then equal weights over time. Do not mask an unfavorable sign or clip values. Store signed means and edge-to-separatrix finite differences. Report the absolute A–B difference **after** averaging.
+- Keep native input, exported arrays, cutouts, per-run statistics and hashes private. For precision, store M3par and M3perp in units of 10³⁰ s⁻³ to avoid float32 overflow. All other field labels and units live in the per-run indices.
+
+## Observables
+
+- T = (T∥ + 2T⊥)/3. Γ = n(vE×B + v∇B)ˣ, signed separately for each species. In W/m², Q = (3/2)e cov(T, Γ) for T in eV, as in [Hoffmann et al.](https://arxiv.org/abs/2605.01117v3), Eq. 12. Check Q against both the parallel/perpendicular split and mean transported thermal energy minus (3/2)e⟨T⟩⟨Γ⟩. The instantaneous energy channel is not conductive heat.
+- Subtract each window's local time/binormal mean for fluctuation RMS, weighted Wasserstein-1 distance in physical units and extreme-event fractions. Count both tails beyond three times the median A-window RMS of the eight pilot runs per field and radius. This is a preliminary training-only scale, not a validation-dependent threshold.
+- Correlation scales: interpolate the first 0.5 crossing. Use normalized overlapping temporal pairs without wraparound, and periodic binormal lags in simulation y coordinates. Search to half the window or half the domain. Never substitute zero for a missing crossing.
+- Energy proxy: E×B kinetic energy density, not total gyrokinetic free energy. Transform contravariant drift through the covariant metric, take one-sided Parseval-normalized FFT power along y or t, sum vector components, average over the other coordinate, multiply by half the window-mean mass density. Exclude DC. Report mean absolute bin differences, separately for both axes and their low/middle/high thirds.
+- Use one paired discrepancy per run and radius. Report median / P90 only on complete matched support. Never replace a failed pair. Keep the two sides, diagnostics and additional fields in private JSON.
+- Estimate uncertainty on scalar time series with five contiguous 40 µs blocks per window. Report block-mean SE only if a block exceeds the initial-positive-sequence autocorrelation estimate. Flag drift when the first two and last two block means differ by more than twice their estimated combined SE. Flag sparse extremes (<3 occupied blocks) and unresolved correlation scales. These are screening diagnostics; small samples, residual drift or slow correlations preclude a definitive tolerance.
+
+## Reproduction
+
+After checking each private capture, export and bundle manifest:
+
+```sh
+uv run --locked python -m e0.reference EXPORT_DIR/00192 PRIVATE/00192.npz
+# Repeat for the other seven pilot IDs. No generic directory glob over other cohorts.
+uv run --locked python -m e0.floor PRIVATE/{00192,00193,00194,00195,00220,00221,00222,00223}.npz \
+  --out PRIVATE/train8.json > PRIVATE/train8.md
+```
+
+[Cutouts and independent flux check](../../e0/reference.py) · [Paired reference](../../e0/floor.py) · [Data terms](README.md)

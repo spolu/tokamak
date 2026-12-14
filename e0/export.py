@@ -21,8 +21,8 @@ MOMENTS = {
     "M2": "m^-1 s^-2",
     "M2par": "m^-1 s^-2",
     "M2perp": "m^-1 s^-2",
-    "M3par": "s^-3",
-    "M3perp": "s^-3",
+    "M3par": "10^30 s^-3",
+    "M3perp": "10^30 s^-3",
 }
 TRANSPORT = {"vr": "m/s", "Gamma": "m^-2 s^-1", "thermal": "W/m^2"}
 
@@ -96,7 +96,8 @@ def kinetic(a, root, geo, ktimes):
             grids, f = a.read(s, frame)
             if not all(np.array_equal(x, y) for x, y in zip(grids[3:], vel, strict=True)):
                 raise ValueError("Kinetic/velocity-map grid mismatch")
-            data[k, c] = average(f, 5)[0]
+            with np.errstate(over="raise", invalid="raise"):
+                data[k, c] = average(f, 5)[0]
             recovered = moments(f, vm, dv, geo["bmag"], geo["jacobgeo"], MASS[s])
             del f
             for key, recon in recovered.items():
@@ -200,6 +201,9 @@ def fields(a, core, extended, times, geo, spacing):
             vals = average(a.read(k, frame)[1])
             if vals.shape != (len(units), *shape):
                 raise ValueError(f"Unexpected moment count {k}")
+            # n_e v_th,e^3 can exceed the float32 range in SI. Record the scale in the index.
+            if k.endswith(("_M3par", "_M3perp")):
+                vals *= 1e-30
             obs[k] = vals
         for c, s in enumerate(SPECIES):
             if np.isfinite(obs[s + "_M0"]).all():
@@ -209,8 +213,9 @@ def fields(a, core, extended, times, geo, spacing):
         for k, v in ref.items():
             obs[k] = v[None]
             stats[k].append(relative(rec[k], v))
-        for i, (k, comp, _) in enumerate(labels):
-            y[j, i] = obs[k][comp]
+        with np.errstate(over="raise", invalid="raise"):
+            for i, (k, comp, _) in enumerate(labels):
+                y[j, i] = obs[k][comp]
         if j % 20 == 0:
             for k, channel in enumerate(CORE):
                 stats["spectrum_" + channel].append(

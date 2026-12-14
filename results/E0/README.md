@@ -1,7 +1,7 @@
 # E0 · Gkeyll reference audit
 
 **Metadata verified, pilot only.** No model training, solver reruns or test requests.
-[Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md)
+[Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Train8 reference method](train8-method.md)
 
 All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://portal.nersc.gov/archive/home/a/ah1032/www/gkeyll_tcv_miller_scan/). This verifies identity, **not** payload integrity. Each of the 32 blocks holds both signs and all four powers. The 224 training runs occupy 28 blocks. Validation uses (1.2, 0.15) and (1.8, 0.60); sealed test uses (1.1, 0.30) and (1.7, 0.45). Coordinates are (κ, |δ|). The separate E7 roles do not change these assignments. Never form a union of the two training populations.
 
@@ -12,7 +12,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-The pilot admits only 00192–00195 and 00220–00223. **Hold after the pilot** for review of extraction quality, timings, storage and cost. Flag 00179 (15.972 GB) for a completeness audit if the larger job goes ahead; never substitute another run.
+The pilot admits only 00192–00195 and 00220–00223. Check the pilot's extraction quality and data integrity before expanding. The next scope is **E1–E3 only**: the shared 16 validation runs, 24 more training runs to reach train32, then 32 more to reach train64. These 72 additional runs require 22.273 TB. The remaining 160 training runs, including unusually small 00179 (15.972 GB), are out of scope. Never substitute another run.
 
 ## Reproduce the metadata check
 

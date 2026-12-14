@@ -1,0 +1,212 @@
+"""Private E0 reference inputs from an exported run. No model or normalization fit."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+from e0.catalog import STEP
+from e0.manifest import PIN, admission, digest
+from e0.physics import CORE, EV, UNITS
+
+RHO = (0.9, 1.0, 1.2)
+LOCATIONS = ("edge", "separatrix", "SOL")
+WINDOW = 100
+
+
+def midplane(x, z):
+    # gather_metadata.py: tcv_nt normalization, slice('scalar', [r/a,'avg',0.0]).
+    # PyGkyl selects nearest edge index, capped to the last cell, not nearest center.
+    # The simulation input and PyGkyl config give the same three indices on 36 cells.
+    def indices(axis, lcfs, shift):
+        a = (axis - np.sqrt(axis * (axis - 2 * shift * lcfs + 2 * shift * axis))) / shift
+        rho = 1 + (x - 0.04) / a
+        return np.argmin(abs(rho[:-1, None] - np.array(RHO)), axis=0)
+
+    ix = indices(0.8868, 1.0875, 1.0)
+    actual = indices(0.8727315068, 1.0968432365089495, 0.2)
+    if not np.array_equal(ix, actual):
+        raise ValueError("Input and analysis coordinates disagree; inspect before pooling")
+    iz = int(np.argmin(abs(z[:-1])))
+    if abs(z[iz]) > 1e-8 or len(set(ix)) != 3:
+        raise ValueError("No unambiguous midplane")
+    return ix, iz
+
+
+def last_pair(frame, time_s):
+    """Right-closed nominal A and B; preserve solver jitter, never bridge a gap."""
+    frame = np.asarray(frame)
+    time_s = np.asarray(time_s)
+    if (
+        frame.ndim != 1
+        or frame.shape != time_s.shape
+        or len(frame) < 2 * WINDOW
+        or not np.isfinite(time_s).all()
+        or np.any(np.diff(frame) <= 0)
+        or np.any(np.diff(time_s) <= 0)
+        or np.any(np.diff(frame[-2 * WINDOW :]) != 1)
+        or np.max(abs(time_s - STEP * frame)) > 1e-7
+    ):
+        raise ValueError("Cannot form two complete 200 us windows")
+    return slice(-2 * WINDOW, None)
+
+
+def moments_for_persistence(x, frame, batch=8):
+    """Per-field training statistics and raw squared increments. Count transitions, not files."""
+    if len(frame) != len(x) or x.ndim != 5 or x.shape[1] != 9:
+        raise ValueError("Invalid core shape")
+    total, squares, se = np.zeros((3, 9), dtype=np.float64)
+    adjacent = np.diff(frame) == 1
+    cells = int(np.prod(x.shape[2:]))
+    for i in range(0, len(x), batch):
+        j = min(i + batch, len(x))
+        v = np.asarray(x[i:j], dtype=np.float64)
+        if not np.isfinite(v).all():
+            raise ValueError("Nonfinite core")
+        total += v.sum(axis=(0, 2, 3, 4))
+        squares += (v * v).sum(axis=(0, 2, 3, 4))
+        left = max(0, i - 1)
+        d = np.diff(np.asarray(x[left:j], dtype=np.float64), axis=0)
+        se += (d[adjacent[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
+    return {
+        "total": total,
+        "squares": squares,
+        "cell_count": cells * len(frame),
+        "delta_squared": se,
+        "transition_cells": int(adjacent.sum()) * cells,
+    }
+
+
+def plane(core, extended, labels, geometry, ix, iz):
+    """Rebuild velocities directly from exported geometry and adjacent potential cells."""
+    x, y, z = [geometry[k] for k in "xyz"]
+    dy = y[1] - y[0]
+
+    def cut(arr):
+        return cut_at(arr, ix, iz)
+
+    def derivative(arr):
+        # Avoid a copy of the full 3D time history. The three radii and z=0 are interior.
+        dx = (cut_at(arr, ix + 1, iz) - cut_at(arr, ix - 1, iz)) / (x[ix + 1] - x[ix - 1])[:, None]
+        dz = (cut_at(arr, ix, iz + 1) - cut_at(arr, ix, iz - 1)) / (z[iz + 1] - z[iz - 1])
+        return np.stack((dx, np.gradient(cut(arr), dy, axis=-1), dz), axis=-1)
+
+    def cut_at(arr, i, k):
+        return np.take(arr[..., k], i, axis=-2).astype("f8")
+
+    if ix.min() < 1 or ix.max() >= len(x) - 2 or not 1 <= iz < len(z) - 2:
+        raise ValueError("Midplane requires interior x and z cells")
+    b = cut(geometry["bmag"])
+    jac = cut(geometry["jacobgeo"])
+    cov = np.moveaxis(cut(geometry["b_i"]), 0, -1)
+    if not (np.all(jac > 0) and np.all(b > 0)):
+        raise ValueError("Invalid metric")
+    exb = np.cross(cov, derivative(core[:, 8])) / (jac * b)[..., None]
+    gb = np.cross(cov, derivative(geometry["bmag"]))[..., 0] / (jac * b**2)
+    # gij is contravariant (xx,xy,xz,yy,yz,zz). v^T g_cov v = |v^T L|^2.
+    packed = np.moveaxis(cut(geometry["gij"]), 0, -1)
+    inverse = packed[..., [[0, 1, 2], [1, 3, 4], [2, 4, 5]]]
+    transform = np.linalg.cholesky(np.linalg.inv(inverse))
+    physical = np.einsum("tlyi,lyij->tlyj", exb, transform)
+    weight = jac.copy()
+    weight[:, [0, -1]] *= 0.5
+    weight /= weight.sum(axis=-1, keepdims=True)
+    values = {"velocity": physical, "weight": weight, "dy_m": dy, "x_m": x[ix], "phi": cut(core[:, 8])}
+    errors = {}
+    for c, (s, tag, sign) in enumerate((("elc", "e", -1), ("ion", "i", 1))):
+        n = cut(core[:, c])
+        par = cut(core[:, 4 + c])
+        perp = cut(core[:, 6 + c])
+        temp = (par + 2 * perp) / 3
+        vr = exb[..., 0] + sign * perp * gb
+        gamma = n * vr
+        ref = {}
+        for quantity, pred in [("vr", vr), ("Gamma", gamma), ("thermal", 1.5 * EV * temp * gamma)]:
+            name = s + "_" + quantity
+            (idx,) = [j for j, (k, comp, _) in enumerate(labels) if k == name and comp == 0]
+            true = cut(extended[:, idx])
+            ref[quantity] = true
+            scale = np.sqrt(np.mean(true**2))
+            delta = pred - true
+            errors[name] = [np.sqrt(np.mean(delta**2)), scale, np.max(np.abs(delta))]
+        values.update(
+            {
+                "n" + tag: n,
+                "T" + tag: temp,
+                "Tpar" + tag: par,
+                "Tperp" + tag: perp,
+                "Gamma" + tag: ref["Gamma"],
+                "thermal" + tag: ref["thermal"],
+            }
+        )
+    if not all(np.isfinite(v).all() for v in [*values.values(), *errors.values()]):
+        raise ValueError("Nonfinite midplane data")
+    return {**values, "check_names": list(errors), "check_rmse_rms_max": list(errors.values())}
+
+
+def prepare(root, dest):
+    sid = admission(root.name)["id"]
+
+    def read(name):
+        return json.loads((root / name).read_text())
+
+    report = read("report.json")
+    a = read("core/index.json")
+    b = read("extended/index.json")
+    if (
+        report["id"] != sid
+        or report["capture"]["manifest_sha256"] != PIN
+        or report["capture"]["id"] != sid
+        or tuple(a["fields"]) != CORE
+        or tuple(a["units"]) != UNITS
+        or any(a[k] != b[k] for k in ("frame", "time_s"))
+    ):
+        raise ValueError("Mismatched identities, fields or clocks")
+    for folder, names in [
+        ("core", ("index.json", "geometry.npz", "fields.npy")),
+        ("extended", ("index.json", "fields.npy")),
+    ]:
+        for name in names:
+            if digest(root / folder / name) != report["exports"][folder]["files"][name]["sha256"]:
+                raise ValueError("Export checksum mismatch")
+    frame = np.array(a["frame"])
+    time_s = np.array(a["time_s"])
+    sel = last_pair(frame, time_s)
+    core = np.load(root / "core/fields.npy", mmap_mode="r", allow_pickle=False)
+    extended = np.load(root / "extended/fields.npy", mmap_mode="r", allow_pickle=False)
+    if extended.shape != (len(core), len(b["fields_component_units"]), *core.shape[2:]):
+        raise ValueError("Mismatched shapes")
+    with np.load(root / "core/geometry.npz", allow_pickle=False) as g:
+        ix, iz = midplane(g["x"], g["z"])
+        data = plane(core[sel], extended[sel], b["fields_component_units"], g, ix, iz)
+    stats = moments_for_persistence(core, frame)
+    tmp = dest.with_suffix(".partial")
+    if dest.exists():
+        raise FileExistsError(dest)
+    with tmp.open("xb") as f:
+        np.savez(
+            f,
+            id=sid,
+            report_hash=digest(root / "report.json"),
+            manifest=PIN,
+            ix=ix,
+            iz=iz,
+            frame=frame[sel],
+            time_s=time_s[sel],
+            **stats,
+            **data,
+        )
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.rename(dest)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("dest", type=Path)
+    args = p.parse_args()
+    prepare(args.root, args.dest)

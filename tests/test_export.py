@@ -39,7 +39,7 @@ class Example:
             for k, native in vals.items():
                 self.arrays[s + "_" + k] = native
             for key in ("M2", "M3par", "M3perp"):
-                self.arrays[s + "_" + key] = dg(self.space, 2)
+                self.arrays[s + "_" + key] = dg(self.space, 2 if key == "M2" else 4e39)
             for key in ("HamiltonianMoments", "source_HamiltonianMoments"):
                 self.arrays[s + "_" + key] = np.tile(dg(self.space, 1.0), 3)
         self.layouts = {
@@ -95,7 +95,10 @@ def test_bundle(monkeypatch, tmp_path):
     assert_allclose(f, 1e-12, rtol=1e-6)
     assert_allclose(x[:, 6:8], 1e-18 / EV, rtol=1e-6)
     assert_allclose(x[:, 8, 0, :, 0], np.tile(np.arange(4), (6, 1)), atol=1e-6)
-    assert np.load(dst / "extended/fields.npy").shape == (6, 32, 2, 4, 3)
+    extended = np.load(dst / "extended/fields.npy")
+    assert extended.shape == (6, 32, 2, 4, 3)
+    labels = json.loads((dst / "extended/index.json").read_text())["fields_component_units"]
+    assert_allclose(extended[:, labels.index(["elc_M3par", 0, "10^30 s^-3"])], 4e9)
     recon = json.loads((dst / "reconstruction.json").read_text())
     assert not recon["missing_comparisons"]
     assert all(max(err for frame, err in vals) < 1e-10 for vals in recon["relative_DG_L2"].values())

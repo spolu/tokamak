@@ -12,9 +12,25 @@ Experimental research plan · 14 December 2026
 | **Good · Simulate** | On unseen geometries, reproduce transport, spectra and fluctuation distributions within Gkeyll’s measured variability, even after individual eddies diverge. |
 | **Excellent · Accelerate** | Pass both tests at **1% of Gkeyll’s end-to-end compute**, including initialization. |
 
+## Forecast state · eight native moments and potential
+
+**Predict the moments Gkeyll writes, not the flow and temperature ratios it derives from them.** Use the following nine 3D cell averages (`moment9`) for history, targets and rollout feedback. Within each pair, electrons come first, then ions.
+
+| Channels | Native field | Native units | Physical interpretation for species s |
+| --- | --- | --- | --- |
+| 1–2 | `M0` | m⁻³ | Number density |
+| 3–4 | `M1` | m⁻² s⁻¹ | Parallel momentum density = mₛ M1 |
+| 5–6 | `M2par` | m⁻¹ s⁻² | Parallel kinetic energy density = ½ mₛ M2par, including bulk flow |
+| 7–8 | `M2perp` | m⁻¹ s⁻² | Perpendicular kinetic energy density = ½ mₛ M2perp, both perpendicular directions combined |
+| 9 | `phi` | V | Electrostatic potential |
+
+Use the native units. The positive mass factors cancel under per-field standardization. Keep the two energy components separate to retain anisotropy. These are moments of the 5D distribution, not the distribution itself.
+
+**Why change?** [Hoffmann et al., pp. 6–7](https://arxiv.org/pdf/2605.01117v3#page=6) describe how dividing by low density in the far SOL can produce temperature artifacts. In [two partial pilot archives](results/E0/pilot-checks.md#rare-native-cells-dominate-the-one-step-error), the ten largest cell transitions accounted for **99.97% and 96.09%** of squared electron parallel-temperature persistence error. Reintegrating the native 5D snapshots reproduced the spikes before conversion to `float32`. E0 must measure how much concentration remains in the moments.
+
 ## Shared training objective
 
-**Axial-T, Local-T, FNO-T and AFNO-T minimize the same mean squared error on the nine standardized `core` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
+**Axial-T, Local-T, FNO-T and AFNO-T minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
 
 For each forecast origin, the loss is:
 
@@ -22,7 +38,7 @@ $$\\mathcal{L}\_{H}(\\theta) = \\frac{1}{9HN}\\sum\_{h=1}^{H}\\sum\_{c=1}^{9}\\s
 
 Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames, `N` is the number of spatial cells, and `σc` is field `c`’s standard deviation fitted on training data only. The formula uses predictions and targets in physical units. If both are already standardized, take their MSE directly.
 
-**Train through 1, 4, 16, then 64 steps.** Start each rollout from true history, feed back predictions, and score every predicted frame against Gkeyll. Give each step, field and cell equal weight. Always report the one-step loss separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
+**Train through 1, 4, 16, then 64 steps.** Start each rollout from true history. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every predicted frame against Gkeyll. Give each step, field and cell equal weight. Do not clip or mask low-density cells. Always report the one-step loss separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
 
 ## 1. Architecture at a glance
 
@@ -61,10 +77,12 @@ On a 32 × 24 × 16 grid, Axial-T uses 55,296 attention scores per head per fram
 
 | Class | What we keep | Purpose | Size for 240 runs |
 | --- | --- | --- | ---: |
-| `core` | Nine 3D fields: density, parallel flow and two directional temperatures per species, plus electrostatic potential. Geometry, prescribed controls and timestamps. | Standard forecast inputs and targets. | 87–98 GB |
-| `extended` | Higher velocity moments, radial velocities, particle and heat fluxes, source terms and integrated diagnostics. | Extra inputs for E4, reference measurements for scoring, flux targets for E9. | 177–198 GB |
+| `core` | Density, parallel flow and two directional temperatures per species, plus electrostatic potential. Geometry, prescribed controls and timestamps. | Potential and conditioning for forecasting; independent diagnostic checks and original persistence baseline. | 87–98 GB |
+| `extended` | Native velocity moments, radial velocities, particle and thermal energy fluxes, source terms and integrated diagnostics. | Eight forecast channels, additional moments for E4, reference diagnostics and E9 flux targets. | 177–198 GB |
 | `kinetic` | Electron and ion distributions, reduced to one `float32` cell average per species per 5D cell. | Test velocity-space information in E4 and E4b. | 186–418 GB |
 | `full` | Original `.gkyl` archives with native discontinuous Galerkin (DG) coefficients and metadata. | Cold storage for verification and re-extraction. Not a fourth training input. | 72.81 TB |
+
+**No change to the exports.** Assemble `moment9` at load time from `extended` (`M0`, `M1`, `M2par`, `M2perp` for each species) and `core` (`phi`). Select channels by name. Require matching run, grid, frame, native time and solver revision. Flag missing channels; never infer them by multiplying cell-averaged density, flow and temperature. No fourth export or archive replay is needed for this change.
 
 The three exports are additive, not copies of one another. **Budget 1 TB of fast storage** for the estimated 450–714 GB of uncompressed exports. The original archives and temporary extraction space are separate.
 
@@ -123,7 +141,7 @@ Assume 1.64 ms per run, 820 3D frames and 82 or 164 kinetic frames. Use decimal 
 
 | Data type | Available quantities | Sampling | Use |
 | --- | --- | --- | --- |
-| 3D fields | 9 moment diagnostics per species (18 total), including density, flow and directional energy moments, plus electrostatic potential | Every 2 µs, roughly 520–1,055 frames per run | E1–E3: extract 9 scalar fields. E9: derive signed heat and particle fluxes. |
+| 3D fields | 9 moment diagnostics per species (18 total), including density, flow and directional energy moments, plus electrostatic potential | Every 2 µs, roughly 520–1,055 frames per run | E1–E3: select the eight moments and potential. E9: derive signed heat and particle fluxes. |
 | 5D kinetic state | 2 distribution functions (electrons and ions), each with 12 parallel-velocity × 8 magnetic-moment cells per spatial cell, 48 coefficients per phase-space cell | Every 10 or 20 µs, roughly 52–211 frames per run | E4: test how much information the 3D fields discard. |
 | Integrated time series | Particle inventory, energy, boundary losses and sources | Every 0.02 µs, roughly 52,000–105,500 samples per run | Check timing, energy balance and turbulence onset. |
 | Geometry and controls | Coordinate maps, Jacobians, magnetic geometry, κ, δ and prescribed power | 64 distinct shapes × 4 powers | Encode static inputs once per run, not once per frame. |
@@ -134,7 +152,7 @@ The [input deck](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f
 
 The manifest gives **listed archive bytes**. The training sizes below are **estimates**, assuming 820 frames per run (1.64 ms), one value per spatial cell and nine uncompressed `float32` channels. One frame takes 432–486 KiB. The range reflects the two reported radial grids, not run-duration variability.
 
-| Dataset | Runs | Raw download | Estimated 3D frames | Nine-field export |
+| Dataset | Runs | Raw download | Estimated 3D frames | `moment9` payload |
 | --- | ---: | ---: | ---: | ---: |
 | E0 · Pilot only | 8 | 1.78 TB | 6,560 | 2.9–3.3 GB |
 | E1–E2 · First models | 32 | 10.08 TB | 26,240 | 11.6–13.1 GB |
@@ -145,13 +163,15 @@ The manifest gives **listed archive bytes**. The training sizes below are **esti
 | Locked test | 16 | 4.83 TB | 13,120 | 5.8–6.5 GB |
 | **Full scan** | **256** | **77.64 TB** | **209,920** | **92.9–104.5 GB** |
 
-Training subsets are nested selections from E0, not additional downloads. **E1 including validation** reads the nine fields for 48 runs (17.4–19.6 GB). Store frames once and construct overlapping windows at load time. This table excludes geometry, `extended` and `kinetic`. The test and full-scan rows are for later planning only.
+Training subsets are nested selections from E0, not additional downloads. **E1 including validation** uses 17.4–19.6 GB of selected field values for 48 runs. This is the size of the nine channels alone, not additional storage or total disk I/O. Store frames once and construct overlapping windows at load time. The test and full-scan rows are for later planning only.
 
 For comparison, the final 200 µs across all runs give about **25,600 frames** (11.3–12.7 GB). A reduced E9 export of 10 radial quantities at every 3D timestamp would occupy **269–302 MB**. Neither count represents independent experiments.
 
 #### Reference checks before training
 
-Decode with `postgkyl`. Check units, coordinates and gaps. Reconstruct moments from simultaneous 5D snapshots. Verify that the nine-field export reproduces spectra and signed fluxes from `extended`. Flag diagnostics that cannot be recovered from those fields.
+1. **Verify the native moments.** Decode with `postgkyl`. Check units, coordinates and gaps. Reintegrate simultaneous 5D snapshots using the full DG coefficients and mapped velocities, not the reduced `kinetic` averages. Compare all four moments per species with the saved 3D diagnostics. Check `M2 ≈ M2par + M2perp` and agreement of `M0` with `core` density.
+2. **Audit the change on train8.** Compute +2 µs persistence for both `moment9` and the original `core` fields on identical eight-frame histories and targets. Fit each representation’s scales on train8. Report per-field MSE, nonpositive densities and inferred temperatures, and the fraction of squared error from the ten largest cell transitions per run. Keep every eligible cell. This is a training-set diagnostic, not the validation scorecard.
+3. **Check the physics recovered from cell means.** Compare reconstructed flow and temperatures with `core`, and spectra and signed fluxes with the native-diagnostic reference. Report discrepancies separately from forecast error. Freeze the diagnostic procedure and tolerances on training data before validation. Mark observables that cannot be recovered reliably as inconclusive.
 
 **Gkeyll vs Gkeyll.** There is one run per geometry and power, not independent repeats. Use two non-overlapping windows of the same run. No new simulations are needed.
 
@@ -163,7 +183,7 @@ Decode with `postgkyl`. Check units, coordinates and gaps. Reconstruct moments f
 
 At the outboard midplane, compare the edge, separatrix and SOL at r/a = 0.9, 1.0 and 1.2. Use the authors’ binormal and time averages for profiles and fluxes. Keep the fluctuations for spectra and distributions.
 
-**E0 deliverables:** fill two baseline columns before training. For E1, copy each last true frame and measure its error against the next frame 2 µs later (**persistence**). For E3, compare A vs B (**Gkeyll vs Gkeyll**). Use the same validation runs as the models, with normalization fitted on training runs only. Check saturation and drift per observable. Estimate uncertainty using blocks longer than its autocorrelation time. Separate transients and mark under-sampled metrics inconclusive. Freeze scales and tolerances on training runs only, separately for E7.
+**E0 deliverables:** fill two baseline columns before training. For E1, copy the last true `moment9` frame and measure its error against the next frame 2 µs later (**persistence**). For E3, compare A vs B (**Gkeyll vs Gkeyll**). Use the same validation runs as the models, with normalization fitted on training runs only. Check saturation and drift per observable. Estimate uncertainty using blocks longer than its autocorrelation time. Separate transients and mark under-sampled metrics inconclusive. Freeze scales and tolerances on training runs only, separately for E7.
 
 Hoffmann et al. (section IV) report a **4% median** change in individual fluctuation levels and **12% at the 90th percentile**. Their below-3% change concerns ensemble medians, not individual-run tolerances.
 
@@ -172,13 +192,13 @@ Hoffmann et al. (section IV) report a **4% median** change in individual fluctua
 ## 3. Learn the 3D dynamics
 
 > [!DECISION]
-> Train on mean squared error of standardized future fields only. Use transport and physical consistency to evaluate models, never as training constraints.
+> Train on mean squared error of standardized future `moment9` fields only. Use transport and physical consistency to evaluate models, never as training constraints.
 
 ### E1 · First Forecast with Axial-T
 
 Train on 32 runs. Keep the same 16 validation runs through E3. Use the native grid verified in E0.
 
-1. **Encode.** Take eight frames from t − 14 µs through t. Project each 2 × 2 × 2 patch (72 values) to 192 channels. Add learned position embeddings, geometry and prescribed power.
+1. **Encode.** Take eight consecutive `moment9` frames from t − 14 µs through t. Project each 2 × 2 × 2 patch (72 values) to 192 channels. Add learned position embeddings, geometry and prescribed power.
 2. **Mix.** In each block, share projections across the three spatial axes. At each patch, six causal heads attend over time with rotary embeddings. Use a 192 → 768 → 192 feed-forward layer, pre-normalization and skip connections.
 3. **Decode.** Project each latest token to 72 values. Predict all nine fields at t + 2 µs in parallel. Never supply future measurements, source feedback or boundary losses.
 
@@ -190,14 +210,14 @@ Standardize each field with its training mean and standard deviation. Report mea
 
 | Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T |
 | --- | ---: | ---: | ---: | ---: |
-| Electron density | TBD | TBD | TBD | TBD |
-| Ion density | TBD | TBD | TBD | TBD |
-| Electron parallel velocity | TBD | TBD | TBD | TBD |
-| Ion parallel velocity | TBD | TBD | TBD | TBD |
-| Electron parallel temperature | TBD | TBD | TBD | TBD |
-| Ion parallel temperature | TBD | TBD | TBD | TBD |
-| Electron perpendicular temperature | TBD | TBD | TBD | TBD |
-| Ion perpendicular temperature | TBD | TBD | TBD | TBD |
+| Electron density · `M0` | TBD | TBD | TBD | TBD |
+| Ion density · `M0` | TBD | TBD | TBD | TBD |
+| Electron parallel momentum density · `M1` | TBD | TBD | TBD | TBD |
+| Ion parallel momentum density · `M1` | TBD | TBD | TBD | TBD |
+| Electron parallel kinetic energy density · `M2par` | TBD | TBD | TBD | TBD |
+| Ion parallel kinetic energy density · `M2par` | TBD | TBD | TBD | TBD |
+| Electron perpendicular kinetic energy density · `M2perp` | TBD | TBD | TBD | TBD |
+| Ion perpendicular kinetic energy density · `M2perp` | TBD | TBD | TBD | TBD |
 | Electrostatic potential | TBD | TBD | TBD | TBD |
 | **Next-frame loss** | **TBD** | **TBD** | **TBD** | **TBD** |
 | **Loss relative to persistence** | **1.00×** | **TBD** | **TBD** | **TBD** |
@@ -222,7 +242,15 @@ Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fix
 
 ### E3 · Free Run
 
-**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the history before B. Compute the same diagnostics from predicted fields alone. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
+**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the eight true `moment9` frames before B. After initialization use only predicted fields, geometry and prescribed controls. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
+
+**Recover physics for evaluation only.** Apply the same diagnostics to the cell-averaged moments in A, B and C. For positive density, with species mass mₛ and elementary charge e, compute:
+
+- Parallel velocity: `u∥ = M1 / M0`.
+- Directional temperatures in eV: `T∥ = (mₛ/e) (M2par/M0 − u∥²)`, `T⊥ = (mₛ/2e) M2perp/M0`.
+- Scalar temperature: `T = (T∥ + 2T⊥)/3`. Use the same signed drift and [conductive heat flux calculation](results/E0/train8-method.md#observables) for all three windows.
+
+Dividing cell averages is not Gkeyll’s weak DG division. Keep the original Gkeyll diagnostics as a separate E0 cross-check. Report invalid states and affected support; never silently floor a denominator, drop a failed prediction or use a true future field to repair it.
 
 #### Statistical fidelity scorecard
 
@@ -254,12 +282,12 @@ Use absolute differences for scalars, mean absolute differences across profile o
 
 ### E4 · Memory vs Kinetics
 
-**Can history replace velocity-space information?** E4 uses the three E0 exports, not `full`. Keep the winning spatial mixer and causal transformer. Predict the same nine future `core` fields in every comparison.
+**Can history replace velocity-space information?** E4 uses the three E0 exports, not `full`. Keep the winning spatial mixer and causal transformer. Predict the same nine future `moment9` fields in every comparison.
 
 | Comparison | Inputs | What it isolates |
 | --- | --- | --- |
-| A · Memory | `core` with 1, 8 or 32 frames (0, 14 or 62 µs of history) | How much of the hidden state recent history recovers. |
-| B · Higher moments | Best A context plus selected `extended` moments at initialization | Whether a few additional local measurements help. |
+| A · Memory | `moment9` with 1, 8 or 32 frames (0, 14 or 62 µs of history) | How much of the hidden state recent history recovers. |
+| B · Higher moments | Best A context plus additional `extended` moments absent from `moment9` (e.g. `M3par`, `M3perp`) at initialization | Whether a few additional local measurements help. |
 | C · Velocity distribution | Same A context plus `kinetic` at initialization, without the B moments | Whether the reduced velocity distribution beats history or higher moments. |
 
 Use only forecast origins with simultaneous 3D and 5D snapshots. Match lead times, seeds and compute. Recompute each history without stale cached tokens. Never supply future moments, fluxes, feedback or distributions.
@@ -324,7 +352,7 @@ Start with the eight E0 pilot runs and the signed radial heat and particle fluxe
 | D · Turbulence | A plus local fluctuation amplitudes |
 | E · Anisotropy and shear | A plus directional temperatures and flow shear |
 | F · Combined | A + C + D + E, with and without B |
-| G · Full 3D | Nine fields and their history |
+| G · Full 3D | `moment9` and its history |
 
 Match geometry, prescribed power, origins and budget across comparisons, but withhold power, source rates and feedback from the inputs. Add them back as a control. Sweep radial context from local gradients to several measured correlation lengths at each horizon. Use only present and past data. Score the same reversals and bursts.
 

@@ -1,4 +1,4 @@
-"""Index completed pilot captures. Preserve native clocks, gaps and provenance."""
+"""Index completed training captures. Preserve native clocks, gaps and provenance."""
 
 import argparse
 import json
@@ -23,8 +23,16 @@ BM = "BiMaxwellianMoments"
 REQUIRED = ("field", *(s + "_" + BM for s in SPECIES))
 
 
-def verify(path):
-    row = admission(path.stem)
+def capture_row(sid, *, extension=False):
+    """The pilot and the 24-run increment are disjoint. Never admit validation here."""
+    row = admission(sid, pilot=not extension)
+    if row["geometry_role"] != "fit" or row["geometry_first_train_size"] != (32 if extension else 8):
+        raise ValueError("Not in the admitted training increment")
+    return row
+
+
+def verify(path, *, extension=False):
+    row = capture_row(path.stem, extension=extension)
     marker = json.loads(path.with_suffix(".json").read_text())
     if (
         path.suffix != ".tar"
@@ -35,7 +43,7 @@ def verify(path):
         or path.stat().st_size != row["listed_bytes"]
         or digest(path) != marker["sha256"]
     ):
-        raise ValueError("Need a complete, verified pilot capture")
+        raise ValueError("Need a complete, verified training capture")
     return row, marker
 
 
@@ -94,13 +102,14 @@ def describe(h):
 
 
 class Archive:
-    def __init__(self, path, *, temp=None):
+    def __init__(self, path, *, temp=None, extension=False):
+        self.extension = extension
         self.path = path
         self.temp = temp
         self.fd = None
 
     def __enter__(self):
-        self.row, self.marker = verify(self.path)
+        self.row, self.marker = verify(self.path, extension=self.extension)
         self.fd = self.path.open("rb")
         try:
             self.index()

@@ -18,6 +18,10 @@ At 16:31:28–29 CET the four remaining streams all ended within 0.73 s of one a
 
 Depending on range support, 1.180–1.783 TB would have to cross the network if all remaining requests succeeded on the next attempt. This excludes repeated failures. Do not extrapolate a completion date from the earlier concurrent rates.
 
+## Current increment: 24 more training runs, no validation
+
+The [train32 increment](../../e0/train32.py) totals 8,294,928,863,744 bytes. For four successful concurrent downloads at 24–26 MB/s each, assume 15 min startup and 60 min postprocessing per mean archive (345.6 GB). With eight PRO2-S the [estimator](../../e0/estimate.py) gives **24.6–26.4 h / €56–60** after the pilot. With six it gives **25.6–27.4 h / €45–48**. Includes queueing, provisioned scratch and a nominal 1 TB output disk, excludes VAT and post-run retention. These are uninterrupted scenarios, not deadlines. A full replay after failure can add hours. Substitute measured pilot processing and output sizes before launch.
+
 ## E1–E3: would eight more workers help?
 
 **Not at the observed concurrency.** Four streams averaged **114.5 MB/s** over 1,092 s. Earlier, five averaged **128.0 MB/s** over 2,375 s. The fifth stream coincided with only ~12% more throughput; these are different intervals, not a controlled scaling test. A sixth request returned a login error. Run 00192 stopped after 78.82 GB; the gateway returned HTML on recovery. We preserved the partial file. No successful range response yet.

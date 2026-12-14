@@ -14,6 +14,23 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 
 **Train8 first, then train32.** The pilot queue contains only 00192–00195 and 00220–00223. Verify all eight exports, reconstruction, cadence, sizes and the exploratory comparison table before processing the 24 additional train32 runs (8.295 TB). Reuse the eight pilot exports. Stop at 32 training runs. Validation, test, training beyond train32, model fitting and solver reruns are outside this queue. Never substitute another run.
 
+## Train8 → train32
+
+The [offline review](../../e0/review.py) takes the eight private worker summaries, the machine-readable pilot scores and their Markdown table. It checks the three export manifests against the workers’ recorded checksums and sizes, aligns the clocks, verifies both species’ moment support, reproduces the complete table and recomputes signed transport using a separate covariance calculation. This supplements the workers’ full payload readbacks; it cannot replace them.
+
+```sh
+uv run --locked python -m e0.review PRIVATE/{1,2,3,4,5,6,7,8} \
+  --scores PRIVATE/train8.json --table PRIVATE/train8.md --out PRIVATE/review.json
+```
+
+Inspect the reconstruction residuals (including absolute errors for near-zero reference frames), diagnostic gaps, drift flags, realized bytes and both windows before pinning the review digest. Stop on missing support; do not silently substitute runs. The [train32 increment](../../e0/train32.py) requires this evidence and its reviewed hash, and only accepts the 24 new IDs. It does not launch a fleet or delete inputs. The original pilot commands remain pilot-only.
+
+| New (κ, abs δ) group | Additional IDs | Runs |
+|---|---|---:|
+| (1.2, 0.45) | 00036–00039, 00056–00059 | 8 |
+| (1.3, 0.30) | 00072–00075, 00084–00087 | 8 |
+| (1.5, 0.15) | 00140–00147 | 8 |
+
 ## Reproduce the metadata check
 
 From the repository root, with the public directory index saved as `listing.html` and the public parameter table as `parameter_table.txt` under `.e0/source/`:

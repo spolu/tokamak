@@ -1,4 +1,4 @@
-"""Reduce a verified pilot tar to three distinct array bundles. Private output only."""
+"""Reduce a verified training tar to three distinct array bundles. Private output only."""
 
 import argparse
 import os
@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 import postgkyl
 
-from e0.catalog import BM, REQUIRED, SPECIES, Archive
+from e0.catalog import BM, REQUIRED, SPECIES, Archive, capture_row
 from e0.fetch import atomic
-from e0.manifest import admission, digest
+from e0.manifest import digest
 from e0.physics import CORE, MASS, UNITS, average, core_fields, drift, moments
 
 GEO = {"jacobgeo": 1, "bmag": 1, "bmag_corn": 1, "b_i": 3, "mapc2p": 3, "gij": 6, "cmag": 1, "B3": 1}
@@ -302,8 +302,8 @@ def bundle(path):
     return {"bytes": sum(x["bytes"] for x in files.values()), "files": files}
 
 
-def export(path, dest, temp=None):
-    sid = admission(path.stem)["id"]
+def export(path, dest, temp=None, *, extension=False):
+    sid = capture_row(path.stem, extension=extension)["id"]
     final = dest / sid
     root = dest / (sid + ".partial")
     if final.exists() or root.exists():
@@ -313,7 +313,7 @@ def export(path, dest, temp=None):
     for d in (core, extra, phase):
         d.mkdir()
     start = time.monotonic()
-    with Archive(path, temp=temp) as a:
+    with Archive(path, temp=temp, extension=extension) as a:
         atomic(root / "catalog.json", a.inventory())
         times, ktimes, clocks = a.check()
         dg, geo, spacing = geometry(a, core)

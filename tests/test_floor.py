@@ -5,8 +5,11 @@ import pytest
 from numpy.testing import assert_allclose
 
 from e0 import floor as f
-from e0.manifest import PILOT, PIN
-from e0.physics import EV
+from e0 import review as audit
+from e0.fetch import atomic
+from e0.manifest import PILOT, PIN, admission, digest
+from e0.physics import CORE, EV, UNITS
+from e0.train32 import authorize
 
 
 def toy(i):
@@ -74,6 +77,103 @@ def test_time_space_and_quality():
     y = np.arange(24)
     tau, length = f.scales(np.cos(np.pi * t / 6 + np.pi * y / 6), 0.01)
     assert_allclose([tau, length], [4.0, 0.02])
+
+
+def synthetic_summary(folder, sid, i):
+    sub = folder / "summary"
+    sub.mkdir(parents=True)
+    data = toy(i)
+    frames = data["frame"].tolist()
+    times = data["time_s"].tolist()
+    revisions = [data["reference_revision"]] * len(frames)
+    idx = {"frame": frames, "time_s": times, "revision": revisions}
+    kinetic = {k: v[::5] for k, v in idx.items()}
+    row = admission(sid)
+    marker = {"id": sid, "manifest_sha256": PIN, "bytes": row["listed_bytes"], "sha256": "d" * 64}
+    catalog = {
+        "source": row,
+        "capture": marker,
+        "time_s": {"field": dict(zip(frames, times, strict=True))},
+        "frame_revision": dict(zip(frames, revisions, strict=True)),
+        "layouts": {"field": {"cells": [36, 24, 16]}},
+    }
+    atomic(sub / "catalog.json", catalog)
+    exports = {}
+    sizes = {}
+    for key, index in [
+        ("core", {**idx, "fields": CORE, "units": UNITS}),
+        ("extended", {**idx, "missing": [], "time_series": {"field_energy": {"latest_gaps": []}}}),
+        ("kinetic", kinetic),
+    ]:
+        path = sub / f"{key}-index.json"
+        atomic(path, index)
+        size = path.stat().st_size
+        files = {name: {"bytes": 42, "sha256": "e" * 64} for name in audit.PAYLOAD[key]}
+        if key == "extended":
+            files["series/field_energy.npz"] = {"bytes": 100, "sha256": "d" * 64}
+        files["index.json"] = {"bytes": size, "sha256": digest(path)}
+        sizes[key] = sum(x["bytes"] for x in files.values())
+        exports[key] = {"bytes": sizes[key], "files": files}
+    residuals = {
+        f"{s}_{k}:{j}": [[x, 1e-14, 2] for x in kinetic["frame"]]
+        for s in ("elc", "ion")
+        for k in ("M0", "M1", "M2par", "M2perp", "BiMaxwellianMoments")
+        for j in range(4 if k == "BiMaxwellianMoments" else 1)
+    }
+    atomic(
+        sub / "reconstruction.json",
+        {"missing_comparisons": [], "frame_error_rms_reference_rms": residuals},
+    )
+    clocks = {
+        "incomplete_core": [],
+        "noncoincident_kinetic": [],
+        "revision_start_frames": {revisions[0]: 0},
+        "core": {"count": 200, "missing": [], "step": 1},
+        "kinetic": {"count": 40, "missing": [], "step": 5},
+    }
+    report = {
+        "id": sid,
+        "capture": marker,
+        "clocks": clocks,
+        "exports": exports,
+        "catalog_sha256": digest(sub / "catalog.json"),
+        "reconstruction_sha256": digest(sub / "reconstruction.json"),
+        "elapsed_s": {},
+        "roundtrip_relative_p50_p90_max": {},
+    }
+    atomic(sub / "report.json", report)
+    h = digest(sub / "report.json")
+    data.update(forecast_origins=192, check_names=list("abcdef"), check_rmse_rms_max=np.ones((6, 3)))
+    np.savez(sub / "reference.npz", id=sid, manifest=PIN, report_hash=h, **data)
+    atomic(
+        folder / "checked.json",
+        {
+            "report_sha256": h,
+            "reference_sha256": digest(sub / "reference.npz"),
+            "sizes": sizes,
+            "revision": "a" * 40,
+        },
+    )
+    return sub / "reference.npz"
+
+
+def test_full_review_before_increment(tmp_path):
+    folders = [tmp_path / s for s in PILOT]
+    refs = [synthetic_summary(folders[i], sid, i) for i, sid in enumerate(PILOT)]
+    scores = f.floor(refs)
+    js, md, out = [tmp_path / n for n in ("scores.json", "table.md", "review.json")]
+    atomic(js, scores)
+    md.write_text(f.table(scores))
+    evidence = audit.review(folders, js, md)
+    assert evidence["pilot"]["00192"]["transport_check"] < 1e-12
+    atomic(out, evidence)
+    assert authorize("00037", out, digest(out))["id"] == "00037"
+    md.write_text("not the computed table")
+    with pytest.raises(ValueError, match="reproducible"):
+        audit.review(folders, js, md)
+    refs[-1].write_bytes(b"bad")
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        audit.audit_export(folders[-1])
 
 
 def test_train8_reference(tmp_path):

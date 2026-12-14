@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Magnetic geometry](CD2-geometry-results.md) · D2.2 led C2.2 by 0.37% on mean profile error. Both models reduced magnetic gradient error but closed fewer contours. Verified all 80 paired intervals through .2.
+
 [Scale · all three seeds](CD2-scale-results.md) · Six new fits, six matched M-1 references, all 40 paired intervals verified. C2.0 led on profile error; D2.0 reconstructed more closed contours.
 
 [Two-seed scale preview](CD2-preview-scale.md) · `uv run --locked python scripts/cd_scores.py --preview` checks the same two seeds for C2.0, D2.0 and both M-1 references. Four new fits and all 40 paired intervals verified. The three-seed analysis remains separate.

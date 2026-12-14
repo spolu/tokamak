@@ -11,7 +11,7 @@ Both families map ten Thomson frames and trailing magnetics to ten parallel 5 ms
 | Pair | Cumulative change | Test |
 |---|---|---|
 | C2.0 / D2.0 | Scale to 3.03M weights | [Complete](artifacts/m/CD2-scale-results.md): C −0.56%, D −1.05% profile error vs M-1; each won 2/3 seeds. C2.0 led by 0.39%. |
-| C2.2 / D2.2 | Predict equilibrium after block 2; penalize axis errors | Do field gradients and contour closure improve? |
+| C2.2 / D2.2 | Predict equilibrium after block 2; penalize axis errors | [Complete](artifacts/m/CD2-geometry-results.md): gradient error fell but closure dropped to 63.4% for both. Forecast error vs .0: C +0.07%, D −0.68%. |
 | C2.3 / D2.3 | Add gated predicted flux-surface context to blocks 3–6 | Does connecting opposite branches help? |
 | C2.1 / D2.1 | Positive latent density and energy, separate measurement residual | Does thermodynamic coupling help on the native grid? |
 | C2.4 / D2.4 | 64 shells with shared faces, sources and an open edge | Does conservation help including direct fallback? |

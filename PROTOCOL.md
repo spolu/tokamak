@@ -82,7 +82,7 @@ Related work: GyroSwin (arXiv:2510.07314) forecasts 5D gyrokinetic dynamics. GKF
 | Archive | 256 files, 77.64 TB from the listed byte counts |
 | Original compute | 17,000 four-GPU node-hours, about 68,000 A100 GPU-hours in total |
 
-**Run manifest:** :preview_file{path="Gkeyll TCV run splits.json" title="256 Gkeyll runs, archive locations and experimental splits" contentType="application/json"}
+**Run manifest:** [256 Gkeyll runs, archive locations and experimental splits](Gkeyll%20TCV%20run%20splits.json)
 
 ### Train / validation / test
 
@@ -216,13 +216,13 @@ Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fix
 
 **E2c · AFNO-T (optional).** Run this second round if FNO-T is competitive but retaining more modes makes it too expensive or it loses fine structure. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
 
-**:comment-start{id=c5c6fb5b-8047-4646-9ceb-1971072c0c4e}Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. At 32 µs the entire input history is already model-generated.:comment-end{id=c5c6fb5b-8047-4646-9ceb-1971072c0c4e}
+**Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. At 32 µs the entire input history is already model-generated.
 
-**:comment-start{id=a588291e-02b5-41db-95d2-b9bce17668cd}Selection.** Run the 200 µs E3 comparison on every candidate. Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance up to two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Repeat with three seeds. Never rank by late pointwise error: predicting the mean can beat realistic but decorrelated eddies.:comment-end{id=a588291e-02b5-41db-95d2-b9bce17668cd}
+**Selection.** Run the 200 µs E3 comparison on every candidate. Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance up to two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Repeat with three seeds. Never rank by late pointwise error: predicting the mean can beat realistic but decorrelated eddies.
 
 ### E3 · Free Run
 
-**:comment-start{id=b3f92463-3aa4-4351-a3bd-0822ba9426e3}Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the history before B. Compute the same diagnostics from predicted fields alone. Compare C vs B with Gkeyll’s A vs B, separately for each radius.:comment-end{id=b3f92463-3aa4-4351-a3bd-0822ba9426e3}
+**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the history before B. Compute the same diagnostics from predicted fields alone. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
 
 #### Statistical fidelity scorecard
 
@@ -246,7 +246,7 @@ Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C v
 
 Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Add AFNO-T only if E2c runs.
 
-:comment-start{id=6f0ad4d8-4bf5-48c6-8207-67f6ea2fff3a}Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.:comment-end{id=6f0ad4d8-4bf5-48c6-8207-67f6ea2fff3a}
+Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 
 **Stress test:** extend to 500 µs and 1 ms where the record permits. Compare matched subwindows for drift in profiles, fluxes and particle and energy balances. Report invalid states and every failure. A model that suppresses turbulence can pass E1, not E3.
 
@@ -296,7 +296,7 @@ Exclude the remaining 68 runs from E7. No 5 MW data or choices from the all-powe
 
 ### E8 · The 100× Test
 
-**:comment-start{id=0503aa75-7185-40cd-b90e-240ae266f5d7}Can we generate the same duration of 3D turbulence at 1% of the compute?:comment-end{id=0503aa75-7185-40cd-b90e-240ae266f5d7}** Require both one-step accuracy and long-run statistical fidelity on the held-out cases. Otherwise report throughput only.
+**Can we generate the same duration of 3D turbulence at 1% of the compute?** Require both one-step accuracy and long-run statistical fidelity on the held-out cases. Otherwise report throughput only.
 
 Match hardware, duration, resolution, output cadence and fields. Report elapsed time and GPU-hours separately. The campaign mean of 266 A100 GPU-hours suggests a target of 2.66 GPU-hours. Use matched runs for the actual ratio.
 
@@ -310,7 +310,7 @@ Only the cold start establishes end-to-end speedup. If Gkeyll supplies the first
 
 ## 7. Future work: what did the model learn?
 
-**:comment-start{id=d1ed5151-9c83-4c05-ba3c-569e6d3af315}Can we turn a learned dependency into a transport rule?** This is a separate project. A transport closure predicts averaged turbulent fluxes from averaged profiles. First check that the runs cover many post-saturation fluctuations while the profiles still evolve. A working closure must keep profiles and balances accurate inside a reduced solver without resets.:comment-end{id=d1ed5151-9c83-4c05-ba3c-569e6d3af315}
+**Can we turn a learned dependency into a transport rule?** This is a separate project. A transport closure predicts averaged turbulent fluxes from averaged profiles. First check that the runs cover many post-saturation fluctuations while the profiles still evolve. A working closure must keep profiles and balances accurate inside a reduced solver without resets.
 
 ### E9 · How local is transport?
 
@@ -326,7 +326,7 @@ Start with the eight E0 pilot runs and the signed radial heat and particle fluxe
 | F · Combined | A + C + D + E, with and without B |
 | G · Full 3D | Nine fields and their history |
 
-:comment-start{id=2979b995-f116-407c-ae25-6953c52e05a3}Match geometry, prescribed power, origins and budget across comparisons, but withhold power, source rates and feedback from the inputs. Add them back as a control. Sweep radial context from local gradients to several measured correlation lengths at each horizon. Use only present and past data. Score the same reversals and bursts.:comment-end{id=2979b995-f116-407c-ae25-6953c52e05a3}
+Match geometry, prescribed power, origins and budget across comparisons, but withhold power, source rates and feedback from the inputs. Add them back as a control. Sweep radial context from local gradients to several measured correlation lengths at each horizon. Use only present and past data. Score the same reversals and bursts.
 
 **Compare F with and without distant measurements.** If their advantage disappears, missing local variables may explain the apparent nonlocality. If it persists, identify the radii and delays that matter. Wider context alone cannot prove a nonlocal closure: even local diffusion couples distant radii over time.
 
@@ -343,103 +343,3 @@ Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the
 **Missing local state:** vary ion anisotropy at fixed density, flow and thermal energy. **Distant influence:** apply equal-energy pulses at different radii and record adaptive source feedback. The fixed-power scan cannot establish causality.
 
 Repeat across independent states. Reject rules that consistently miss the sign or timing. Check surviving predictions against [TCV discharges #65125 and #65130](https://iopscience.iop.org/article/10.1088/1741-4326/ae4eff/meta) where diagnostics overlap.
-
-:::annotations
-::comment{id=c5c6fb5b-8047-4646-9ceb-1971072c0c4e status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:19:48.636Z sig=6355I15yJu01awThxfpvwmBBvyu0v3P11idrvrCxxIxD6unqrDv4HaS-3hpVt5gfRFeESrQRCVR3dao3-Br2Bg conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=WXAOYF_JQvS74M7WyANGqzJNTRgkpZyPGo75lHqchI8qM48s_nOXVZfXlYRz5Kr1Z4P-JWjMPQqMHDTQNUNMBQ}
-
-Separate errors made from a correct history from errors accumulated during free evolution. The plasma’s own correlation time and the model’s useful forecast horizon are different measurements.
-
-````suggestion
-**Scoring.** Keep the 1, 4, 16 and 64-step training schedule. Run two evaluations. **One step:** at each validation origin, supply eight true Gkeyll frames and predict the next 2 µs. Report normalized RMSE per field against persistence and Local-T. **Free run:** seed once, then feed back predictions only. At 2, 4, 8, 16, 32, 64 and 128 µs, track error and correlation of fluctuations after removing the mean profile. Report the first lead at which model–reference correlation falls below 0.5 alongside Gkeyll’s own autocorrelation time. Do not assume these times coincide.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:31:58.059Z sig=UeYuBNrRjaMLLzmkDbVica7yzrIJsqBJzwGkl7OUkuQ3jRMg4nqAJejf5dSkDQVnbujZ9AhXrfl2lGaQffVyBw conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=7BNYtbO6dVIOlyyuoHfngrVgU4fEkyby1Bfte8gACb402E2xbNz7V-4mQkj9C9QJuLEuBceL-LIcMfGGvqrFAg}
-
-Separated the true-history 2 µs test from the autonomous rollout and its predictability horizon.
-
-::comment{id=a588291e-02b5-41db-95d2-b9bce17668cd status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:19:57.097Z sig=fLC5AA80iAZnav_9qDO5nM4QURp8rEdK2VXdK5Fqa_IudoQh6e8p1YafIPRIcYpO01yh50nnaLpuCNyIZtMxDg conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=ZNCXqNdnHfg96aiPEKU9zPJ4_pvlBz-4uypuvIISMP_ld9YkFK8fZGQ9GkZoaca7GsTCSHI8dC4Q9LbSUqT9BQ}
-
-Highest priority. Once phases decorrelate, a flat prediction of a zero-mean, unit-variance fluctuation has expected squared error 1. An uncorrelated simulation with the correct mean and variance scores 2. Averaging across leads can reward the model that erases the turbulence.
-
-````suggestion
-**Decision:** do not rank by mean pointwise error across leads. Give every candidate a short E3 screen on the same 200 µs validation windows before increasing the training set. Require one-step skill over persistence, stable rollouts and credible fluctuation power. Among qualifying models, advance up to two with the lowest error in signed mean heat and particle fluxes, normalized by fixed training scales. Repeat with three seeds. Keep the 32 µs forecast as a diagnostic, not a requirement to match individual eddies.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:05.215Z sig=1x7hXfnFn_F59J_QOG3t6r7G6_UF3D42gobQi_OBD2FhWpr0ARt6uQcTb_nvaxFPHqaG6D-gcfC8BzZpqWESDg conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=ty9ScfgBhyrqeTc4EAZL6hTvCimqWeQSFfDvjcNg6DnN2TK7rREZYyvqHNw1oS9OWU18B2Cw4CyxljpoUOULBQ}
-
-Every candidate now gets a 200 µs statistical check before selection. Late pointwise error no longer determines the finalists.
-
-::comment{id=b3f92463-3aa4-4351-a3bd-0822ba9426e3 status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:20:05.625Z sig=5P5yyQK7MxqBCJWTNGvXycmont2RyGxOoxRELL30Oc9WVZTGfNK1wzYEMU9kNZgakaEwduVNWyH4sR6ZtvH-Bg conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=PL055FTB-9iykIdYjGCboU7X-GafYrK9Emz37MpunVhciiziFsQCPNtfx486sqH1yZRxu3FTKtSoBD7JkB35AA}
-
-Make long-run fidelity a primary outcome. A model may match a mean flux with the wrong sign balance, miss intermittent bursts, or get the right spectrum while drifting over time.
-
-````suggestion
-**Does the model reproduce the same turbulence after individual eddies diverge?** Train the finalists on 64 runs. From matched histories, run freely for 200 µs, 500 µs and 1 ms where reference coverage permits. At the edge, separatrix and scrape-off layer, compare signed mean particle and electron/ion heat fluxes, spatial and temporal spectra, autocorrelation times, and distributions of density and flux fluctuations, including burst tails. Derive model diagnostics from predicted fields alone. Report early-to-late drift and every failed rollout.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:10.764Z sig=0hR-9s5R1JgcOxpSpe9k8aHM1-L16kJVuvAxXQFDSQXfhgbX-IjY87o4jzoCmcmxiGcr9DzB2SBeMhNZjNlDBw conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=Pbh8LoVeKC5ugn5wBFe3j_E3uII5OFrVU3VzIuvh3DDjgE-cVcaIl-4Rr98ySzLtyIewPgTdy2tWvNamLn96CA}
-
-Added matched reference and free-run windows, flux distributions, spectra, burst tails and drift checks.
-
-::comment{id=6f0ad4d8-4bf5-48c6-8207-67f6ea2fff3a status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:20:13.555Z sig=aWhJs_6RaDSnj0zIVF0Ef47mL_SYGoCCD8k2EQtICfBHTMcm13Vm9gppIdld_n0OdiQZ7jP6s8cJmJxAICqHCg conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=RuQJE7_A8wuhgcNO0sBKJ1Y3bV7vHmKCqXScCMnZN2NlOK_wmCfRFzG_EXf_OddfoFGjNv6dQp2IsmYbsNGUCg}
-
-A 200 µs interval contains about 100 saved frames, not 100 independent draws. A reference-versus-reference comparison tells us whether the proposed 5–20% targets and tail estimates are even resolvable.
-
-````suggestion
-**First compare Gkeyll with itself.** In E0, identify the post-saturation interval per run and measure the autocorrelation time of each key observable. Compare equal-duration, non-overlapping windows in the same regime, using blocks longer than the correlation time to estimate uncertainty. Freeze tolerances on training runs before selection. Mark under-sampled statistics inconclusive; report transients separately. Use a fixed training scale for near-zero signed fluxes. Report particle and energy balance drift, invalid states and failed rollouts.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:18.069Z sig=d-SycqmYJ11qPGBYqaTe6zVKbiC1hmYLVwrfUDnZ8iXl3a-w3StXSD3cQwRIJUAy1k1NUucKxFTck7fXFfSWBw conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=puftTK4pMhTCD0YlFhLvksUOR6s5ycornL-3a9-1FMC8l-qG4g8vHuqHuZ_32Vd9KJpshBaDvKW0rMudNWloCA}
-
-E0 now measures within-run variability and checks stationarity. E3 uses those measurements instead of fixed percentage thresholds.
-
-::comment{id=0503aa75-7185-40cd-b90e-240ae266f5d7 status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:20:22.318Z sig=VqJ-bq_14zr9V_q49TgB13LlPmg0fVmfs8NWgEI3cOs4JuswohygGa5ACSj0CDxF2GwrWYq7gDGDzTF8aCt9Bw conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=4oJ2SZL6BDjmBLfK5pb2h0J-UT9gZsjYLHW47m1sHSH09-Vi2V46pH0Hbj_JZNvVPiyVh4g7SNZmpqj8liJLBA}
-
-Keep the 100× engineering target. Define what the simulation has to deliver to earn that claim, without requiring the same late-time eddies or implying reconstruction of the full kinetic state.
-
-````suggestion
-**Can we generate the same duration of 3D turbulence at 1% of the compute, with accurate 2 µs forecasts and faithful long-run transport statistics?** Count a speedup as a simulator result only if the frozen model passes both tests on held-out runs. Otherwise report throughput alone.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:39.313Z sig=cAmAH7FldUO6665Ga9Huw-DfWX7f8UCSJMu49DQNU43bfxKb7N3AMTqq4YVgJ7LQXJWjKYG_bz2ZGCia01dAAw conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=05NJAowClHp5Iuzut_d3h2HBT-ajyknhkgB8-nY3Xkhe8gzjEx8FvD6t4naUjQH-FPgZUQurLkLkb9HzQecuCQ}
-
-The 100× claim now requires both forecast accuracy and statistical fidelity on held-out runs. Otherwise we report throughput only.
-
-::comment{id=d1ed5151-9c83-4c05-ba3c-569e6d3af315 status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:20:31.097Z sig=3kSTWUEz_97hglcl63ktkshbiaHTwX1ijELq3A0tR2ZC1Npj8CYsVwCPxvkWkUcH5l057wiT8t02wS8k_hCOBA conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=JcjRIYux_nJ_E0ZPbfkED9CZL6iVcj4cSIQZWUDkEzNeYSFi0Gdye7h7arm7NlO5aRFN4jkorAWoC7yFqV_9Ag}
-
-Keep the first project focused on simulator acceleration. The proposed follow-up concerns a transport closure, not a fluid moment closure. Offline accuracy and weight inspection can nominate a rule but cannot validate its use inside a solver.
-
-````suggestion
-**Follow-up: can averaged profiles predict averaged turbulent heat and particle fluxes?** E1–E8 evaluate a surrogate for the evolving 3D fields. E9–E11 explore a separate transport closure. First check that the runs contain enough post-saturation evolution to average over many fluctuations while the profiles still change measurably. Use offline flux predictions and model sensitivities to propose rules. Before claiming a working closure, put the predicted fluxes into a reduced transport solver and test whether the profiles and balances remain accurate without resets.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:51.092Z sig=0WZHASReYmwggn7KB0YJv0nxcjLDOmHF04Wq5GI6lljZIIdg9OnFlwlKEndYjV_DnR3zFaLXiUih9oJYmAYrDw conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=LJHQ1xakSnhNvRIP1DK1wOyLV9tVqHm8ICJnpB1Y4_D-Ie7wD9XdlSawFnWd4hwTadqxwzq8c4laAGmKTPBQBA}
-
-Kept interpretation and transport closure in future work. The closure needs an in-solver test, separate from the simulation benchmark.
-
-::comment{id=2979b995-f116-407c-ae25-6953c52e05a3 status=resolved}
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:20:39.268Z sig=ZWCP4_Du5wfBgJ7Kd-hRgLndWpXtRlv5e7fRAUXjgW5-ExpUUep_wJxc_CE69irHBZxzopYFb53i_MUE1yw0Bg conversation=l8SFDquDn7 agentMessage=7GDRn7RoOW linkSig=DNekRGtn_Y2zf-DRHdy6tyT4USs8l5vxGOYD4O7aSi468d841L2-s1uHMAvllXgH7-15rXpZrkUXHIwBy_wcCQ}
-
-Keep prescribed power in the simulator. For an offline locality test, distinguish information about forcing from information about transport. Even local dynamics can spread across the radius over a finite horizon.
-
-````suggestion
-**Locality control.** Match geometry, power, origins, training budget and held-out runs. For the primary E9 comparison, withhold source rates, prescribed power and feedback signals from the inputs; add them back in a separate control. Sweep the radial context from local gradients to several measured turbulence correlation lengths at each forecast horizon. Use only current and past measurements. Score the same reversals and bursts. A gain from wider context is evidence of predictive information, not proof of a nonlocal closure.
-````
-
-::message{author=agent:dust name="@Dust" at=2026-12-14T13:32:56.761Z sig=G8f-Xx6pE3u4qFyUfmLYXkxZMhn7DIYHj1DZbz97h-cQrhTaSsYDIPMgd3-LK82aOHdiwivqzUyHEXg7d1RoAQ conversation=l8SFDquDn7 agentMessage=SfGDqKWLad linkSig=RqrsWRiKbpMwtdfsinIu4MCnaW2y77Esm-8Tdao_P23pe2V-Cp2HICNkZ4eLBonSUg6V_KXmKcdO9JM2BiuXAA}
-
-E9 now sweeps radial context, withholds forcing from the main test, and treats wider-context gains as predictive evidence only.
-:::

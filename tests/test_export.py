@@ -62,6 +62,7 @@ class Example:
         self.layouts["field_energy"] = {"type": 2}
         self.layouts["elc"] = {"type": 1, "cells": self.f.shape[:-1]}
         self.times = {i: i * 2e-6 for i in range(6)}
+        self.revisions = {i: "75c25360e3de" if i < 3 else "6362e2a19fa5" for i in self.times}
         self.clocks = {k: self.times for k in self.arrays}
 
     def __enter__(self):
@@ -105,6 +106,11 @@ def test_bundle(monkeypatch, tmp_path):
     dst = tmp_path / "00192"
     rpt = json.loads((dst / "report.json").read_text())
     assert len(rpt["exports"]) == 3
+    for name in ("core", "extended", "kinetic"):
+        index = json.loads((dst / name / "index.json").read_text())
+        assert index["revision"] == [
+            "75c25360e3de" if i < 3 else "6362e2a19fa5" for i in index["frame"]
+        ]
     for label, b in rpt["exports"].items():
         assert ex.bundle(dst / label) == b
     x = np.load(dst / "core/fields.npy")

@@ -17,6 +17,8 @@ from e0.native import decode, header
 
 STEP = 2e-6
 SPECIES = ("elc", "ion")
+# Recorded solver hashes, not inferred from the static geometry (written separately).
+REVISIONS = ("75c25360e3de", "6362e2a19fa5")
 BM = "BiMaxwellianMoments"
 REQUIRED = ("field", *(s + "_" + BM for s in SPECIES))
 
@@ -88,7 +90,6 @@ def describe(h):
         "type": h.kind,
         "basis": h.meta.get("basisType"),
         "order": h.meta.get("polyOrder"),
-        "revision": h.meta.get("Git_commit_hash"),
     }
 
 
@@ -115,6 +116,8 @@ class Archive:
         root = "gkeyll_tcv_miller_scan_" + self.row["id"]
         self.entries = {}
         self.layouts = {}
+        self.revisions = {}
+        self.unframed_revisions = {}
         self.clocks = defaultdict(dict)
         skipped = []
         with tarfile.open(fileobj=self.fd, mode="r:") as tar:
@@ -151,7 +154,14 @@ class Archive:
                 layout = describe(h)
                 if self.layouts.setdefault(key, layout) != layout:
                     raise ValueError(f"Layout changed: {name}")
-                if frame is not None:
+                revision = h.meta.get("Git_commit_hash")
+                if frame is None:
+                    self.unframed_revisions[key] = revision
+                else:
+                    if revision not in REVISIONS:
+                        raise ValueError(f"Unknown frame revision: {name}")
+                    if self.revisions.setdefault(frame, revision) != revision:
+                        raise ValueError(f"Conflicting revisions at frame {frame}: {name}")
                     if h.kind == 2 or h.meta.get("frame") != frame:
                         raise ValueError(f"Native frame mismatch: {name}")
                     self.clocks[key][frame] = h.meta["time"]
@@ -169,6 +179,8 @@ class Archive:
             "capture": self.marker,
             "other_members": self.skipped,
             "layouts": self.layouts,
+            "frame_revision": self.revisions,
+            "unframed_header_revision": self.unframed_revisions,
             "counts": Counter(k for k, _ in self.entries),
             "time_s": self.clocks,
         }
@@ -179,8 +191,10 @@ class Archive:
         if len(raw) != size:
             raise ValueError("Short read")
         h, axes, v = decode(raw, self.temp)
+        rev = self.unframed_revisions[key] if frame is None else self.revisions[frame]
         if (
             describe(h) != self.layouts[key]
+            or h.meta.get("Git_commit_hash") != rev
             or frame is not None
             and (frame, h.meta["time"]) != (h.meta["frame"], self.clocks[key][frame])
         ):
@@ -188,6 +202,9 @@ class Archive:
         return axes, v
 
     def check(self):
+        revisions = [self.revisions[i] for i in sorted(self.revisions)]
+        if revisions != sorted(revisions, key=REVISIONS.index):
+            raise ValueError("Unexpected solver revision reversal")
         times = common(self.clocks, REQUIRED)
         kinetic = common(self.clocks, SPECIES)
         both = common(self.clocks, REQUIRED + SPECIES)
@@ -218,6 +235,9 @@ class Archive:
             kinetic,
             {
                 "core": timing(times, 1),
+                "revision_start_frames": {
+                    r: min(i for i, v in self.revisions.items() if v == r) for r in set(revisions)
+                },
                 "kinetic": timing(kinetic, None),
                 "incomplete_core": incomplete,
                 "missing_by_field": missing,

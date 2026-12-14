@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import wasserstein_distance
 
+from e0.catalog import REVISIONS
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, admission, digest
 from e0.physics import EV, MASS
@@ -22,7 +23,11 @@ def load(path):
     with np.load(path, allow_pickle=False) as archive:
         data = {k: archive[k] for k in archive.files}
     run = admission(str(data["id"]))["id"]
-    if str(data["manifest"]) != PIN or len(data["frame"]) != 2 * WINDOW:
+    if (
+        str(data["manifest"]) != PIN
+        or len(data["frame"]) != 2 * WINDOW
+        or str(data["reference_revision"]) not in REVISIONS
+    ):
         raise ValueError("Wrong pilot reference")
     last_pair(data["frame"], data["time_s"])
     if data["ne"].shape != (2 * WINDOW, len(LOCATIONS), 24):
@@ -268,6 +273,7 @@ def floor(paths):
         "cohort": "train8; exploratory, one shape block; not validation",
         "manifest_sha256": PIN,
         "source": checksums,
+        "reference_revision": {k: str(v["reference_revision"]) for k, v in runs.items()},
         "thresholds": {k: v.tolist() for k, v in limits.items()},
         "windows": {
             k: [v["time_s"][[0, WINDOW - 1]].tolist(), v["time_s"][[WINDOW, -1]].tolist()]

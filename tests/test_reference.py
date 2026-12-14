@@ -3,7 +3,7 @@ import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 
 from e0.physics import drift
-from e0.reference import last_pair, midplane, moments_for_persistence, plane
+from e0.reference import last_pair, midplane, moments_for_persistence, plane, reference_revision
 
 
 def test_window_support():
@@ -20,6 +20,15 @@ def test_window_support():
         last_pair(frame[:199], clock[:199])
 
 
+def test_reference_must_not_straddle_switch():
+    frame = np.arange(501)
+    old, new = "75c25360e3de", "6362e2a19fa5"
+    assert reference_revision([old] * 301 + [new] * 200, frame) == new
+    for r in ([old] * 302 + [new] * 199, [new] * 500, ["unknown"] * 501):
+        with pytest.raises(ValueError):
+            reference_revision(r, frame)
+
+
 def test_raw_persistence():
     rng = np.random.default_rng(42)
     x = rng.normal(size=(11, 9, 3, 4, 5)).astype("f4")
@@ -28,7 +37,11 @@ def test_raw_persistence():
     truth = x.astype("f8")
     dims = (0, 2, 3, 4)
     for batch in (1, 3, 4, 11):
-        a = moments_for_persistence(x, ids, batch)
+        a = moments_for_persistence(x, ids, batch, revisions=["a"] * 3 + ["b"] * 8)
+        assert a["revision_switch_cells"] == 60
+        assert_allclose(
+            a["revision_switch_delta_squared"], ((truth[3] - truth[2]) ** 2).sum(axis=(1, 2, 3))
+        )
         assert a["cell_count"] == 11 * 60 and a["transition_cells"] == 9 * 60
         assert_allclose(a["total"], truth.sum(axis=dims))
         assert_allclose(a["squares"], (truth**2).sum(axis=dims))

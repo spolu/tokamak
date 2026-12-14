@@ -26,6 +26,7 @@ def toy(i):
         "weight": np.ones((3, 24)) / 24,
         "x_m": np.array([0.017, 0.04, 0.087]),
         "frame": np.arange(200),
+        "reference_revision": "6362e2a19fa5",
         "time_s": np.arange(200) * 2e-6,
     }
     for tag, sign in [("e", 1), ("i", -1)]:

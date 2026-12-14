@@ -1,6 +1,11 @@
+import io
+import struct
+import tarfile
+
+import msgpack
 import pytest
 
-from e0.catalog import common, timing
+from e0.catalog import REVISIONS, Archive, common, timing
 from e0.estimate import CPU, IP, concurrent, projection, scope, transfer
 
 
@@ -20,6 +25,52 @@ def test_jitter_gaps_and_misalignment():
     ]:
         with pytest.raises(ValueError):
             timing(bad, 1)
+
+
+def test_revision_is_not_layout(tmp_path):
+    old, new = REVISIONS
+    root = "gkeyll_tcv_miller_scan_00192"
+    path = tmp_path / "00192.tar"
+
+    def index(revision=new, order=1):
+        with tarfile.open(path, "w") as tar:
+            # Members can appear out of time order. Geometry has its own revision.
+            for key, frame, rev, p in [
+                ("bmag", None, new, 1),
+                ("field", 1, new, order),
+                ("field", 0, old, 1),
+                ("ion", 1, revision, 1),
+            ]:
+                meta = msgpack.packb(
+                    {
+                        "Git_commit_hash": rev,
+                        "frame": frame,
+                        "time": (frame or 0) * 2e-6,
+                        "polyOrder": p,
+                    }
+                )
+                raw = struct.pack("<5s3Q", b"gkyl0", 1, 1, len(meta)) + meta
+                raw += struct.pack("<3Q2d2Q", 2, 1, 1, 0.0, 1.0, 8, 1) + bytes(8)
+                name = key if frame is None else f"{key}_{frame}"
+                entry = tarfile.TarInfo(f"{root}/{root}-{name}.gkyl")
+                entry.size = len(raw)
+                tar.addfile(entry, io.BytesIO(raw))
+        a = Archive(path)
+        a.row = {"id": "00192"}
+        a.marker = {"bytes": path.stat().st_size}
+        with path.open("rb") as a.fd:
+            a.index()
+        return a
+
+    inventory = index().inventory()
+    assert inventory["frame_revision"] == {0: old, 1: new}
+    assert inventory["unframed_header_revision"] == {"bmag": new}
+    with pytest.raises(ValueError, match="Conflicting revisions"):
+        index(old)
+    with pytest.raises(ValueError, match="Unknown frame revision"):
+        index("unreviewed")
+    with pytest.raises(ValueError, match="Layout changed"):
+        index(order=2)
 
 
 def test_time_model():

@@ -18,6 +18,21 @@ Checked 15 native electron snapshots against simultaneous 3D BiMaxwellian diagno
 
 Initial parallel velocity is numerically near zero; a relative error there is not informative. The exporter now logs residual and reference RMS alongside relative errors. The sampled 3D configuration output interval is ~2 µs and the sampled kinetic interval ~10 µs.
 
+## Solver revision changes within runs
+
+In four partial archives the solver hash changes **within the time history**, not just between geometry and kinetic files. The first hash matches the release notes. The [second revision](https://github.com/gkeyllorg/gkeyll/compare/75c25360e3de...6362e2a19fa5) is 79 commits ahead. The diff includes field-solver changes but not the native 3x2v P1 moment kernel. Matching layouts do not establish numerical equivalence.
+
+| Run | Electron BiMaxwellian frames seen | First frame at `6362e2a19fa5` | Last 200 observed frames |
+|---|---:|---:|---:|
+| 00193 | 0–644 | 285 | 445–644 |
+| 00194 | 0–659 | 290 | 460–659 |
+| 00220 | 0–520 | 225 | 321–520 |
+| 00221 | 0–524 | 230 | 325–524 |
+
+Before the indicated frame, the hash is `75c25360e3de`. The time axis stays contiguous across each switch. The largest observed absolute offset from the nominal 2 µs clock is 40.1 ns (rounded). For 00221 the potential and electron BiMaxwellian clocks match exactly on all 525 frames. All four candidate pairs lie after the switch **on this support**. Full archives and matching ion coverage remain necessary.
+
+Store solver hashes per frame in all three bundles and non-frame header hashes separately. Reject unknown frame hashes, conflicting hashes at one frame, reversals and layout changes. Never slide the reference windows to avoid a switch. Keep all adjacent pairs for persistence and log the squared-error contribution from switch pairs separately.
+
 ## Integrated clocks
 
 The native integrated diagnostic streams contain repeated timestamps and backward jumps of up to ~8 µs. Independent parsing of the binary chunks reproduced the Postgkyl clocks and values exactly for electron inventory, adaptive particle sources and lower radial boundary losses in 00192 and 00220. This is not a loader artifact. At some equal timestamps the values differ.

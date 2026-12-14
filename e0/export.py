@@ -128,6 +128,7 @@ def kinetic(a, root, geo, ktimes):
         {
             "species": SPECIES,
             "frame": list(ktimes),
+            "revision": [a.revisions[i] for i in ktimes],
             "time_s": list(ktimes.values()),
             "convention": "DG constant coefficient / sqrt(32); native mapped distribution including phase-space Jacobian, not unweighted f. Velocity map coefficients are native 1D P1 pairs in m/s and J/T; grid edges are computational coordinates.",
         },
@@ -264,7 +265,11 @@ def fields(a, core, extended, times, geo, spacing):
             print(time.ctime(), "3D", j + 1, "of", len(times), flush=True)
     x.flush()
     y.flush()
-    clocks = {"frame": list(times), "time_s": list(times.values())}
+    clocks = {
+        "frame": list(times),
+        "time_s": list(times.values()),
+        "revision": [a.revisions[i] for i in times],
+    }
     atomic(
         core / "index.json",
         {

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from e0.catalog import STEP
+from e0.catalog import REVISIONS, STEP
 from e0.manifest import PIN, admission, digest
 from e0.physics import CORE, EV, UNITS
 
@@ -53,12 +53,30 @@ def last_pair(frame, time_s):
     return slice(-2 * WINDOW, None)
 
 
-def moments_for_persistence(x, frame, batch=8):
+def reference_revision(revisions, frame):
+    """Do not attribute a solver switch to turbulence in the paired reference."""
+    if len(revisions) != len(frame) or not set(revisions) <= set(REVISIONS):
+        raise ValueError("Missing or unknown solver revision")
+    if len(set(revisions[-2 * WINDOW :])) != 1:
+        raise ValueError("Solver revision changes inside reference pair")
+    return revisions[-1]
+
+
+def moments_for_persistence(x, frame, batch=8, *, revisions=None):
     """Per-field training statistics and raw squared increments. Count transitions, not files."""
     if len(frame) != len(x) or x.ndim != 5 or x.shape[1] != 9:
         raise ValueError("Invalid core shape")
     total, squares, se = np.zeros((3, 9), dtype=np.float64)
     adjacent = np.diff(frame) == 1
+    # Keep every true +2 us pair in the protocol baseline. Also report the
+    # contribution across solver changes so their sensitivity is measurable.
+    switch = np.zeros_like(adjacent)
+    if revisions is not None:
+        rev = np.asarray(revisions)
+        if rev.shape != (len(frame),):
+            raise ValueError("Wrong number of solver revisions")
+        switch = adjacent & (rev[1:] != rev[:-1])
+    switch_se = np.zeros_like(se)
     cells = int(np.prod(x.shape[2:]))
     for i in range(0, len(x), batch):
         j = min(i + batch, len(x))
@@ -70,12 +88,15 @@ def moments_for_persistence(x, frame, batch=8):
         left = max(0, i - 1)
         d = np.diff(np.asarray(x[left:j], dtype=np.float64), axis=0)
         se += (d[adjacent[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
+        switch_se += (d[switch[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
     return {
         "total": total,
         "squares": squares,
         "cell_count": cells * len(frame),
         "delta_squared": se,
         "transition_cells": int(adjacent.sum()) * cells,
+        "revision_switch_cells": int(switch.sum()) * cells,
+        "revision_switch_delta_squared": switch_se,
     }
 
 
@@ -161,7 +182,7 @@ def prepare(root, dest):
         or report["capture"]["id"] != sid
         or tuple(a["fields"]) != CORE
         or tuple(a["units"]) != UNITS
-        or any(a[k] != b[k] for k in ("frame", "time_s"))
+        or any(a[k] != b[k] for k in ("frame", "time_s", "revision"))
     ):
         raise ValueError("Mismatched identities, fields or clocks")
     for folder, names in [
@@ -174,6 +195,7 @@ def prepare(root, dest):
     frame = np.array(a["frame"])
     time_s = np.array(a["time_s"])
     sel = last_pair(frame, time_s)
+    rev = reference_revision(a["revision"], frame)
     core = np.load(root / "core/fields.npy", mmap_mode="r", allow_pickle=False)
     extended = np.load(root / "extended/fields.npy", mmap_mode="r", allow_pickle=False)
     if extended.shape != (len(core), len(b["fields_component_units"]), *core.shape[2:]):
@@ -181,7 +203,7 @@ def prepare(root, dest):
     with np.load(root / "core/geometry.npz", allow_pickle=False) as g:
         ix, iz = midplane(g["x"], g["z"])
         data = plane(core[sel], extended[sel], b["fields_component_units"], g, ix, iz)
-    stats = moments_for_persistence(core, frame)
+    stats = moments_for_persistence(core, frame, revisions=a["revision"])
     tmp = dest.with_suffix(".partial")
     if dest.exists():
         raise FileExistsError(dest)
@@ -191,6 +213,7 @@ def prepare(root, dest):
             id=sid,
             report_hash=digest(root / "report.json"),
             manifest=PIN,
+            reference_revision=rev,
             ix=ix,
             iz=iz,
             frame=frame[sel],

@@ -73,9 +73,22 @@ def transfer(log):
 
 
 def projection(
-    sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *, slots=None, hypothetical=False
+    sizes,
+    workers,
+    machine,
+    mb_s,
+    wait_s,
+    process_s,
+    extra_h=0.0,
+    *,
+    slots=None,
+    hypothetical=False,
+    milestones=None,
 ):
-    """Largest first. Each worker handles one archive at a time.
+    """Largest first within each priority group. One archive per worker.
+
+    milestones maps readiness labels to cumulative job counts in sizes.
+    Prioritize dispatch without waiting for all previous jobs to finish.
 
     A tape slot covers staging, retries and transfer, not local processing.
     Workers can process while other workers hold slots. Include queueing in cost.
@@ -98,13 +111,22 @@ def projection(
     available = [0.0] * slots
     queued = 0.0
     average = sum(sizes) / len(sizes)
-    for size in sorted(sizes, reverse=True):
-        idx = hours.index(min(hours))
-        slot = available.index(min(available))
-        start = max(available[slot], hours[idx])
-        queued += start - hours[idx]
-        available[slot] = start + (size / (mb_s * 1e6) + wait_s) / 3600
-        hours[idx] = available[slot] + (process_s * size / average) / 3600
+    milestones = milestones or {"all": len(sizes)}
+    ends = list(milestones.values())
+    if ends[-1] != len(sizes) or sorted(set(ends)) != ends or ends[0] < 1:
+        raise ValueError("Invalid acquisition milestones")
+    first = 0
+    ready = {}
+    for label, end in milestones.items():
+        for size in sorted(sizes[first:end], reverse=True):
+            idx = hours.index(min(hours))
+            slot = available.index(min(available))
+            start = max(available[slot], hours[idx])
+            queued += start - hours[idx]
+            available[slot] = start + (size / (mb_s * 1e6) + wait_s) / 3600
+            hours[idx] = available[slot] + (process_s * size / average) / 3600
+        ready[label] = max(hours)
+        first = end
     elapsed = max(hours)
     # Stop and release IP at worker completion. Budget all disks through the last job.
     instances = (CPU[machine] + IP) * sum(hours)
@@ -118,6 +140,7 @@ def projection(
         "minimum_24h_MB_s": sum(sizes) / 86400e6,
         "minimum_24h_slots": math.ceil((sum(sizes) / (mb_s * 1e6) + len(sizes) * wait_s) / 86400),
         "hours": elapsed,
+        "ready_hours": ready,
         "slots": slots,
         "worker_hours": sum(hours),
         "queued_worker_hours": queued,
@@ -142,6 +165,23 @@ def scope(n, remaining):
     ]
 
 
+def after_pilot():
+    """Only the 72 additional runs in validation → train32 → train64 order."""
+    rows = runs()
+    sizes = [row["listed_bytes"] for row in rows if row["geometry_role"] == "select"]
+    ends = {"validation": len(sizes)}
+    for n in (32, 64):
+        sizes.extend(
+            row["listed_bytes"]
+            for row in rows
+            if row["geometry_role"] == "fit" and row["geometry_first_train_size"] == n
+        )
+        ends[f"train{n}+validation"] = len(sizes)
+    if list(ends.values()) != [16, 40, 72] or sorted(sizes) != sorted(scope(64, True)):
+        raise ValueError("Unexpected post-pilot cohort")
+    return sizes, ends
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("logs", nargs="+", type=Path)
@@ -157,8 +197,15 @@ if __name__ == "__main__":
     p.add_argument("--mb-s", type=float, help="scenario MB/s per transfer, overrides concurrent median")
     p.add_argument("--machine", choices=CPU, required=True)
     p.add_argument("--remaining", action="store_true")
+    p.add_argument(
+        "--validation-first",
+        action="store_true",
+        help="only the post-pilot E1–E3 queue, with milestone times",
+    )
     p.add_argument("--hypothetical", action="store_true", help="model a larger fleet on paper only")
     args = p.parse_args()
+    if args.validation_first and not args.remaining:
+        p.error("--validation-first requires --remaining")
     logs = [f.read_text() for f in args.logs]
     measurements = [transfer(log) for log in logs]
     overlap = concurrent(logs)
@@ -168,6 +215,11 @@ if __name__ == "__main__":
         else median(r["first_chunk_s"] for r in measurements)
     )
     speed = median(overlap["MB_s_each"]) if args.mb_s is None else args.mb_s
+    cohorts = (
+        {"E1-E3": after_pilot()}
+        if args.validation_first
+        else {n: (scope(n, args.remaining), None) for n in (32, 64, 224)}
+    )
     print(
         json.dumps(
             {
@@ -181,7 +233,7 @@ if __name__ == "__main__":
                 "remaining": args.remaining,
                 "scopes": {
                     n: projection(
-                        scope(n, args.remaining),
+                        sizes,
                         args.workers,
                         args.machine,
                         speed,
@@ -189,8 +241,9 @@ if __name__ == "__main__":
                         args.process_min * 60,
                         slots=args.slots,
                         hypothetical=args.hypothetical,
+                        milestones=ends,
                     )
-                    for n in (32, 64, 224)
+                    for n, (sizes, ends) in cohorts.items()
                 },
             },
             indent=2,

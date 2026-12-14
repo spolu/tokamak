@@ -6,7 +6,7 @@ import msgpack
 import pytest
 
 from e0.catalog import REVISIONS, Archive, common, timing
-from e0.estimate import CPU, IP, concurrent, projection, scope, transfer
+from e0.estimate import CPU, IP, after_pilot, concurrent, projection, scope, transfer
 
 
 def test_jitter_gaps_and_misalignment():
@@ -107,6 +107,20 @@ def test_one_day_capacity():
     staged = projection(sizes, 20, "PRO2-S", 120.0, 0, 3300, slots=10, hypothetical=True)
     assert 20 < staged["hours"] < 21 and staged["block_GB"] == 9600
     assert 113 < staged["eur"] < 114
+
+
+def test_post_pilot_priority():
+    sizes, ends = after_pilot()
+    assert sorted(sizes[:40]) == sorted(scope(32, True))
+    assert sorted(sizes) == sorted(scope(64, True))
+    z = projection(sizes, 8, "PRO2-S", 24, 900, 3300, slots=5, milestones=ends)
+    assert z["runs"] == 72
+    assert list(z["ready_hours"].values()) == pytest.approx([14.5, 34.5, 58.4], abs=0.05)
+    # Second job dispatches immediately, not after the first group finishes.
+    shared = projection([36e9, 72e9], 2, "PRO2-S", 10, 0, 0, milestones={"a": 1, "b": 2})
+    assert shared["ready_hours"] == {"a": 1.0, "b": 2.0}
+    with pytest.raises(ValueError):
+        projection(sizes, 8, "PRO2-S", 24, 900, 3300, milestones={"a": 40})
 
 
 def test_concurrent_only():

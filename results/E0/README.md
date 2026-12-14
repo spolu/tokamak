@@ -24,6 +24,8 @@ uv run --locked python -m e0.manifest .e0/source
 uv run --locked pytest -q
 ```
 
+The [pilot export](../../e0/export.py) runs offline on an admitted, verified tar and writes to a new private directory. It preserves frame numbers and native seconds separately. A completed export is **not** a passed pilot. Review its diagnostic errors, grids, clocks, missing support, integrated series and bytes before accepting the recipe. No train-wide estimates or validation scores follow from the eight pilots.
+
 The [prefix probe](../../e0/probe.py) reads complete members from an in-progress pilot download. It never writes training data. The [catalog](../../e0/catalog.py) only accepts a complete archive with a matching readback hash. It rejects duplicate paths and mismatched native clocks, and enumerates missing frames. [DG checks](../../e0/physics.py) use the solver's constants, modal basis and mapped velocity coordinates, not moments of the reduced cell-mean export.
 
 Estimate time and cost with `uv run --locked python -m e0.estimate --machine DEV1-L --workers 4 --process-min MINUTES --wait-min MINUTES --remaining LOG...`. Use the measured repeated-run overhead, including tape retries, and simultaneous streams of the chosen type. A single observed rate does not establish parallel scalability. Estimates include worker compute, IPv4, 430 GB per worker (system + temporary scratch), and one 1 TB export volume during the campaign. They exclude VAT, ongoing retention and any separately billed data transfer. The estimator never starts workers or contacts HPSS.

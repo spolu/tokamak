@@ -1,7 +1,7 @@
 import pytest
 
 from e0.catalog import common, timing
-from e0.estimate import CPU, IP, projection, scope, transfer
+from e0.estimate import CPU, IP, concurrent, projection, scope, transfer
 
 
 def test_jitter_gaps_and_misalignment():
@@ -36,3 +36,25 @@ def test_time_model():
     assert s["eur"] == pytest.approx(4 * (0.22338 + 0.005 + 0.0559) + 0.13 * 2)
     with pytest.raises(ValueError):
         projection([1] * 12, 9, "DEV1-L", 10.0, 0.0, 0.0)
+
+
+def test_tape_slots():
+    # 1 h transfer, 1 h processing. Two workers can keep one slot busy.
+    z = projection([36e9] * 4, 2, "DEV1-L", 10.0, 0.0, 3600.0, slots=1)
+    assert z["hours"] == 5 and z["queued_worker_hours"] == 1
+    assert z["worker_hours"] == 9
+    with pytest.raises(ValueError):
+        projection([36e9] * 4, 2, "DEV1-L", 10.0, 0.0, 0.0, slots=0)
+
+
+def test_concurrent_only():
+    def log(offset):
+        return "\n".join(
+            f"2026-12-14T13:59:{t + offset:02d}Z {t * 1000000 + 1} 1000000000 1.0 MB/s"
+            for t in (0, 10, 20)
+        )
+
+    z = concurrent([log(0), log(5), log(10)])
+    assert z["observed_s"] == 10 and z["total_MB_s"] == 3
+    with pytest.raises(ValueError, match="concurrent"):
+        concurrent([log(0), log(20)])

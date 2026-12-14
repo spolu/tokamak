@@ -17,9 +17,8 @@ LOCAL_GB = 410 + 20
 OUTPUT_GB = 1000
 
 
-def transfer(log):
+def trace(log):
     lines = log.splitlines()
-    start = datetime.strptime(lines[0][:24] + " UTC", "%a %b %d %H:%M:%S %Y %Z")
     points = [
         (datetime.fromisoformat(line.split()[0]).replace(tzinfo=None), int(line.split()[1]))
         for line in lines
@@ -27,12 +26,43 @@ def transfer(log):
     ]
     if len(points) < 2:
         raise ValueError("Need two or more non-empty transfer updates")
-    first, b0 = points[0]
-    end, final = points[-1]
     if min((b - a).total_seconds() for (a, _), (b, _) in itertools.pairwise(points)) <= 0 or any(
         y <= x for (_, x), (_, y) in itertools.pairwise(points)
     ):
         raise ValueError("Invalid transfer trace")
+    return points
+
+
+def concurrent(logs):
+    """Interpolate cumulative bytes to identical start/end times on all streams."""
+    streams = [trace(log) for log in logs]
+    start = max(x[0][0] for x in streams)
+    end = min(x[-1][0] for x in streams)
+    if start >= end:
+        raise ValueError("No concurrent progress interval")
+
+    def count(stream, t):
+        for (t1, b1), (t2, b2) in itertools.pairwise(stream):
+            if t1 <= t <= t2:
+                return b1 + (b2 - b1) * ((t - t1) / (t2 - t1))
+        raise ValueError("Out of range")
+
+    dt = (end - start).total_seconds()
+    speeds = [(count(x, end) - count(x, start)) / 1e6 / dt for x in streams]
+    return {
+        "start_utc": start.isoformat(),
+        "end_utc": end.isoformat(),
+        "observed_s": dt,
+        "MB_s_each": speeds,
+        "total_MB_s": sum(speeds),
+    }
+
+
+def transfer(log):
+    start = datetime.strptime(log[:24] + " UTC", "%a %b %d %H:%M:%S %Y %Z")
+    points = trace(log)
+    first, b0 = points[0]
+    end, final = points[-1]
     return {
         "first_chunk_s": (first - start).total_seconds(),
         "observed_s": (end - first).total_seconds(),
@@ -41,15 +71,19 @@ def transfer(log):
     }
 
 
-def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0):
-    """Large jobs first, one job per worker. No overlap or test access assumed.
+def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0, *, slots=None):
+    """Largest first. Each worker handles one archive at a time.
+
+    A tape slot covers staging, retries and transfer, not local processing.
+    Workers can process while other workers hold slots. Include queueing in cost.
 
     process_s is non-overlapped seconds per mean-sized file (readback, decoding,
     verification and export), scaled by file size. extra_h is the per-worker
     one-time overhead, e.g. boot and shutdown. Transfer rate is per worker.
     """
+    slots = workers if slots is None else slots
     if not (
-        1 <= workers <= 8
+        1 <= slots <= workers <= 8
         and len(sizes) >= workers
         and mb_s > 0
         and min(sizes) > 0
@@ -57,10 +91,16 @@ def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0):
     ):
         raise ValueError("Invalid projection parameters")
     hours = [float(extra_h)] * workers
+    available = [0.0] * slots
+    queued = 0.0
     average = sum(sizes) / len(sizes)
     for size in sorted(sizes, reverse=True):
         idx = hours.index(min(hours))
-        hours[idx] += (size / (mb_s * 1e6) + wait_s + process_s * size / average) / 3600
+        slot = available.index(min(available))
+        start = max(available[slot], hours[idx])
+        queued += start - hours[idx]
+        available[slot] = start + (size / (mb_s * 1e6) + wait_s) / 3600
+        hours[idx] = available[slot] + (process_s * size / average) / 3600
     elapsed = max(hours)
     # Stop and release IP at worker completion. Budget all disks through the last job.
     instances = (CPU[machine] + IP) * sum(hours)
@@ -70,7 +110,9 @@ def projection(sizes, workers, machine, mb_s, wait_s, process_s, extra_h=0.0):
         "runs": len(sizes),
         "input_TB": sum(sizes) / 1e12,
         "hours": elapsed,
+        "slots": slots,
         "worker_hours": sum(hours),
+        "queued_worker_hours": queued,
         "compute_ipv4_eur": instances,
         "worker_disks_eur": scratch,
         "output_disk_eur": output,
@@ -103,20 +145,25 @@ if __name__ == "__main__":
     )
     p.add_argument("--wait-min", type=float, help="override initial wait (include retries/backoff)")
     p.add_argument("--workers", type=int, required=True)
+    p.add_argument("--slots", type=int, help="maximum concurrent tape sessions")
+    p.add_argument("--mb-s", type=float, help="scenario MB/s per transfer, overrides concurrent median")
     p.add_argument("--machine", choices=CPU, required=True)
     p.add_argument("--remaining", action="store_true")
     args = p.parse_args()
-    measurements = [transfer(f.read_text()) for f in args.logs]
+    logs = [f.read_text() for f in args.logs]
+    measurements = [transfer(log) for log in logs]
+    overlap = concurrent(logs)
     wait = (
         args.wait_min * 60
         if args.wait_min is not None
         else median(r["first_chunk_s"] for r in measurements)
     )
-    speed = median(r["MB_s"] for r in measurements)
+    speed = median(overlap["MB_s_each"]) if args.mb_s is None else args.mb_s
     print(
         json.dumps(
             {
                 "measurements": measurements,
+                "overlap": overlap,
                 "workers": args.workers,
                 "machine": args.machine,
                 "assumed_MB_s_each": speed,
@@ -131,6 +178,7 @@ if __name__ == "__main__":
                         speed,
                         wait,
                         args.process_min * 60,
+                        slots=args.slots,
                     )
                     for n in (32, 64, 224)
                 },

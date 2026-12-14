@@ -1,0 +1,15 @@
+[project]
+name = "gkeyll-e0"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=1.26,<2", "scipy", "postgkyl", "msgpack", "requests"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.ruff]
+line-length = 104
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

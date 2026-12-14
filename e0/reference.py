@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from e0 import moment9
 from e0.catalog import REVISIONS, STEP
 from e0.manifest import PIN, admission, digest
 from e0.physics import CORE, EV, UNITS
@@ -83,6 +84,7 @@ def forecast_targets(frame):
 
 def moments_for_persistence(x, frame, batch=8, *, revisions=None):
     """Per-field training statistics and raw squared increments. Count transitions, not files."""
+    native = isinstance(x, moment9.Moment9)
     if len(frame) != len(x) or x.ndim != 5 or x.shape[1] != 9:
         raise ValueError("Invalid core shape")
     total, squares, se = np.zeros((3, 9), dtype=np.float64)
@@ -106,14 +108,14 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
     cells = int(np.prod(x.shape[2:]))
     for i in range(0, len(x), batch):
         j = min(i + batch, len(x))
-        v = np.asarray(x[i:j], dtype=np.float64)
+        left = max(0, i - 1)
+        block = np.asarray(x[left:j], dtype=np.float64)
+        v = block[i - left :]
         if not np.isfinite(v).all():
             raise ValueError("Nonfinite core")
         total += v.sum(axis=(0, 2, 3, 4))
         squares += (v * v).sum(axis=(0, 2, 3, 4))
-        left = max(0, i - 1)
-        block = np.asarray(x[left:j], dtype=np.float64)
-        bad = block[:, THERMODYNAMIC] <= 0
+        bad = moment9.nonpositive(block) if native else block[:, THERMODYNAMIC] <= 0
         nonpositive += bad[i - left :].sum(axis=(0, 2, 3, 4))
         flagged = bad.any(axis=1)
         sq = np.diff(block, axis=0) ** 2
@@ -182,6 +184,7 @@ def plane(core, extended, labels, geometry, ix, iz):
     weight[:, [0, -1]] *= 0.5
     weight /= weight.sum(axis=-1, keepdims=True)
     values = {"velocity": physical, "weight": weight, "dy_m": dy, "x_m": x[ix], "phi": cut(core[:, 8])}
+    values.update(exb_x=exb[..., 0], grad_b_x=gb, ue=cut(core[:, 2]), ui=cut(core[:, 3]))
     errors = {}
     for c, (s, tag, sign) in enumerate((("elc", "e", -1), ("ion", "i", 1))):
         n = cut(core[:, c])
@@ -251,6 +254,12 @@ def prepare(root, dest):
         ix, iz = midplane(g["x"], g["z"])
         data = plane(core[sel], extended[sel], b["fields_component_units"], g, ix, iz)
     stats = moments_for_persistence(core, frame, revisions=a["revision"])
+    view = moment9.Moment9(core, extended, a, b)
+    extra = moments_for_persistence(view, frame, revisions=a["revision"])
+    stats.update({"m9_" + k: v for k, v in extra.items()})
+    stats.update(
+        moment9=view.cut(sel, ix, iz), moment9_fields=moment9.FIELDS, moment9_identity=view.checks()
+    )
     tmp = dest.with_suffix(".partial")
     if dest.exists():
         raise FileExistsError(dest)

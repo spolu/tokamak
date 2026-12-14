@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import wasserstein_distance
 
+from e0 import moment9
 from e0.catalog import REVISIONS
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, admission, digest
@@ -289,11 +290,16 @@ def influence(row):
         "flagged_share": share("flagged_delta_squared"),
     }
     # Plane uses Tpare etc., while CORE uses Tpar_e.
-    out["plane_nonpositive"] = {key: int(np.sum(row[key.replace("_", "")] <= 0)) for key in POSITIVE}
+    if "plane_counts" in row:
+        out["plane_nonpositive"] = dict(zip(POSITIVE, row["plane_counts"].tolist(), strict=True))
+    else:
+        out["plane_nonpositive"] = {
+            key: int(np.sum(row[key.replace("_", "")] <= 0)) for key in POSITIVE
+        }
     return out
 
 
-def persistence(runs):
+def persistence(runs, fields=CORE):
     """Exploratory train8 normalization and one-step score, never a validation fit."""
     if set(runs) != set(PILOT):
         raise ValueError("Need exactly train8 for pilot persistence")
@@ -319,7 +325,7 @@ def persistence(runs):
         raise ValueError("Degenerate training scale")
     mse = np.stack([x["forecast_delta_squared"] / int(x["forecast_cells"]) / var for x in rows])
     return {
-        "fields": CORE,
+        "fields": fields,
         "mean": mean.tolist(),
         "std": np.sqrt(var).tolist(),
         "origins": {s: int(runs[s]["forecast_origins"]) for s in PILOT},
@@ -327,6 +333,42 @@ def persistence(runs):
         "mse_by_run": dict(zip(PILOT, mse.tolist(), strict=True)),
         "mse": mse.mean(axis=0).tolist(),
         "next_frame_loss": float(mse.mean()),
+    }
+
+
+def moment_run(row):
+    """Use only the native moments, potential-derived drifts and geometry. No core ratios."""
+    x = row["moment9"]
+    if (
+        tuple(row["moment9_fields"]) != moment9.FIELDS
+        or x.shape != (2 * WINDOW, 9, len(LOCATIONS), 24)
+        or not np.array_equal(x[:, 8], row["phi"])
+    ):
+        raise ValueError("Wrong moment cut")
+    out = {k[3:]: v for k, v in row.items() if k.startswith("m9_")}
+    for key in ("cell_count", "forecast_cells", "forecast_origins"):
+        if int(out[key]) != int(row[key]):
+            raise ValueError("Unmatched persistence support")
+    out["plane_counts"] = moment9.nonpositive(x).sum(axis=(0, 2, 3))
+    if not out["plane_counts"][:2].any():
+        out.update(moment9.diagnostics(x, row["exb_x"], row["grad_b_x"]))
+        for key in ("weight", "velocity", "dy_m", "x_m"):
+            out[key] = row[key]
+    return out
+
+
+def assessment(runs, fields):
+    scores = {"persistence": persistence(runs, fields)}
+    invalid = [sid for sid, row in runs.items() if "Te" not in row]
+    if invalid:
+        return {**scores, "invalid_midplane_density": invalid}
+    limits = thresholds(runs)
+    details = {k: pair(v, limits) for k, v in runs.items()}
+    return {
+        **scores,
+        "thresholds": {k: v.tolist() for k, v in limits.items()},
+        "summary": aggregate(details),
+        "runs": details,
     }
 
 
@@ -341,27 +383,48 @@ def floor(paths):
             raise ValueError("Duplicate pilot")
         runs[sid] = run
         checksums[sid] = {"file": digest(path), "export_report": str(run["report_hash"])}
-    limits = thresholds(runs)
-    details = {k: pair(v, limits) for k, v in runs.items()}
+    projected = {s: moment_run(row) for s, row in runs.items()}
     return {
         "cohort": "train8; exploratory, one shape block; not validation",
         "manifest_sha256": PIN,
         "source": checksums,
-        "persistence": persistence(runs),
+        **assessment(runs, CORE),
+        "moment9": assessment(projected, moment9.FIELDS),
         "reference_revision": {k: str(v["reference_revision"]) for k, v in runs.items()},
-        "thresholds": {k: v.tolist() for k, v in limits.items()},
         "windows": {
             k: [v["time_s"][[0, WINDOW - 1]].tolist(), v["time_s"][[WINDOW, -1]].tolist()]
             for k, v in runs.items()
         },
         "block_frames": BLOCK,
-        "summary": aggregate(details),
-        "runs": details,
     }
 
 
 def table(scores):
     """Descriptive pilot table. Keep the validation scorecard untouched."""
+    lines = [
+        "# Train8 · Gkeyll vs Gkeyll",
+        "",
+        "Exploratory only: eight training runs, one shape block. Not the validation scorecard.",
+        "Each state uses its own training scales. Compare error concentration, not skill across different target fields.",
+    ]
+    for name, item in [
+        ("moment9 · forecast state", scores["moment9"]),
+        ("Original diagnostics · cross-check", scores),
+    ]:
+        lines.extend(["", f"## {name}", ""])
+        if "invalid_midplane_density" in item:
+            lines.append(
+                "A vs B inconclusive: nonpositive moment density in "
+                + ", ".join(item["invalid_midplane_density"])
+                + ". No partial aggregation."
+            )
+        else:
+            lines.extend(physics_table(item))
+        lines.extend(persistence_table(item["persistence"]))
+    return "\n".join(lines) + "\n"
+
+
+def physics_table(scores):
     fields = [
         ("Te", "Mean electron temperature", "eV", 1),
         ("Ti", "Mean ion temperature", "eV", 1),
@@ -381,9 +444,6 @@ def table(scores):
         ("ne_extreme", "Density extreme frequency", "percentage points", 100),
     ]
     lines = [
-        "# Train8 · Gkeyll vs Gkeyll",
-        "",
-        "Exploratory only: eight training runs, one shape block. Not the validation scorecard.",
         "A vs B absolute discrepancy, median / P90. † at least one pair under-sampled (inconclusive); ‡ possible drift. No pair removed.",
         "",
         "| Metric | Unit | Edge | Separatrix | SOL |",
@@ -412,7 +472,7 @@ def table(scores):
 
     lines += [
         "",
-        "## Signed fluxes",
+        "### Signed fluxes",
         "",
         "Median across runs for A / B separately; do not subtract these medians to obtain the discrepancy.",
         "",
@@ -432,7 +492,7 @@ def table(scores):
 
     lines += [
         "",
-        "## Components and tails",
+        "### Components and tails",
         "",
         "Absolute discrepancy, median / P90. Spectral bands divide the non-DC bins into thirds.",
         "",
@@ -463,7 +523,7 @@ def table(scores):
 
     lines += [
         "",
-        "## Edge-to-separatrix gradients",
+        "### Edge-to-separatrix gradients",
         "",
         "| Field | Unit | Median / P90 absolute discrepancy |",
         "|---|---|---:|",
@@ -473,10 +533,13 @@ def table(scores):
         med, high = item["median_p90"]
         lines.append(f"| {key} | {unit} | {med:.4g} / {high:.4g} |")
 
-    p = scores["persistence"]
-    lines += [
+    return lines
+
+
+def persistence_table(p):
+    lines = [
         "",
-        "## Persistence · +2 µs",
+        "### Persistence · +2 µs",
         "",
         "Pilot fit and evaluation on train8 only. Eight consecutive history frames required. Equal run weights.",
         "",
@@ -508,7 +571,7 @@ def table(scores):
         lines.append("| " + " | ".join([name, *values]) + " |")
     lines += [
         "",
-        "Nonpositive cell counts. Full grid includes all times; midplane counts only the three reference radii in A and B.",
+        "Nonpositive cell counts. Full grid includes all times; midplane counts only the three reference radii in A and B. Moment temperatures are defined only at positive density.",
         "",
         "| Field | Full grid | Midplane |",
         "|---|---:|---:|",
@@ -517,7 +580,7 @@ def table(scores):
         lines.append(
             f"| {key} | {sum(r['nonpositive'][key] for r in info):,} | {sum(r['plane_nonpositive'][key] for r in info):,} |"
         )
-    return "\n".join(lines) + "\n"
+    return lines
 
 
 if __name__ == "__main__":

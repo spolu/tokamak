@@ -5,10 +5,11 @@ import pytest
 from numpy.testing import assert_allclose
 
 from e0 import floor as f
+from e0 import moment9
 from e0 import review as audit
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, admission, digest
-from e0.physics import CORE, EV, UNITS
+from e0.physics import CORE, EV, MASS, UNITS
 from e0.train32 import authorize
 
 
@@ -42,13 +43,61 @@ def toy(i):
         "reference_revision": "6362e2a19fa5",
         "time_s": np.arange(200) * 2e-6,
     }
-    for tag, sign in [("e", 1), ("i", -1)]:
+    data.update(
+        {
+            "m9_" + k: data[k]
+            for k in (
+                "cell_count",
+                "forecast_cells",
+                "forecast_origins",
+                "total",
+                "squares",
+                "forecast_delta_squared",
+                "forecast_top10_squared",
+                "flagged_delta_squared",
+                "flagged_cells",
+                "nonpositive",
+            )
+        }
+    )
+    data.update(
+        moment9_fields=moment9.FIELDS,
+        moment9_identity=np.zeros(4),
+        exb_x=5 + x,
+        grad_b_x=np.zeros((3, 24)),
+    )
+    state = np.empty((200, 9, 3, 24))
+    state[:, 8] = x
+    for j, (tag, sign) in enumerate([("e", 1), ("i", -1)]):
         data["Tpar" + tag] = data["T" + tag] + x
         data["Tperp" + tag] = data["T" + tag] - x / 2
         gamma = (sign * x + 5) * 1e19
         data["Gamma" + tag] = gamma
         data["thermal" + tag] = 1.5 * EV * data["T" + tag] * gamma
+        mass = MASS[moment9.SPECIES[j]]
+        n = data["n" + tag]
+        u = sign * 100 * x
+        data["u" + tag] = u
+        state[:, j] = n
+        state[:, j + 2] = n * u
+        state[:, j + 4] = n * (EV / mass * data["Tpar" + tag] + u**2)
+        state[:, j + 6] = n * (2 * EV / mass * data["Tperp" + tag])
+    data["moment9"] = state
     return data
+
+
+def test_moment_support():
+    row = toy(1)
+    view = f.moment_run(row)
+    for k in ["Te", "Ti", "Tpare", "Tperpi", "ue", "ui"]:
+        assert_allclose(view[k], row[k])
+    assert_allclose(view["Gammae"], row["ne"] * row["exb_x"])
+    row["moment9"][0, 0, 1, 1] = 0
+    invalid = f.moment_run(row)
+    assert invalid["plane_counts"][0] == 1 and "Te" not in invalid
+    row["m9_forecast_origins"] = 1
+    with pytest.raises(ValueError, match="Unmatched"):
+        f.moment_run(row)
 
 
 def test_influence():
@@ -162,7 +211,12 @@ def synthetic_summary(folder, sid, i):
     }
     atomic(sub / "report.json", report)
     h = digest(sub / "report.json")
-    data.update(forecast_origins=192, check_names=list("abcdef"), check_rmse_rms_max=np.ones((6, 3)))
+    data.update(
+        forecast_origins=192,
+        m9_forecast_origins=192,
+        check_names=list("abcdef"),
+        check_rmse_rms_max=np.ones((6, 3)),
+    )
     np.savez(sub / "reference.npz", id=sid, manifest=PIN, report_hash=h, **data)
     atomic(
         folder / "checked.json",
@@ -185,6 +239,9 @@ def test_full_review_before_increment(tmp_path):
     md.write_text(f.table(scores))
     evidence = audit.review(folders, js, md)
     assert evidence["pilot"]["00192"]["transport_check"] < 1e-12
+    assert evidence["pilot"]["00192"]["moment9_transport_check"] < 1e-12
+    assert evidence["pilot"]["00192"]["moment9_vs_native_rms"]["Te"][0] < 1e-10
+    assert evidence["pilot"]["00192"]["moment9_vs_native_windows"]["edge"]["A"]["Gammae"] > 0
     atomic(out, evidence)
     assert authorize("00037", out, digest(out))["id"] == "00037"
     md.write_text("not the computed table")
@@ -209,6 +266,10 @@ def test_train8_reference(tmp_path):
     assert "Density fluctuation" in f.table(result)
     assert "Energy · y · low" in f.table(result)
     assert "Next-frame loss" in f.table(result)
+    assert "moment9 · forecast state" in f.table(result)
+    assert result["moment9"]["persistence"]["fields"] == moment9.FIELDS
+    assert_allclose(result["moment9"]["persistence"]["mse"], 3.5)
+    assert_allclose(result["moment9"]["summary"]["edge"]["Te"]["median_p90"], [3.5, 6.3])
     assert "Sensitivity to individual cells" in f.table(result)
     assert_allclose(result["persistence"]["mse"], 3.5)
     assert_allclose(result["persistence"]["next_frame_loss"], 3.5)
@@ -221,6 +282,14 @@ def test_train8_reference(tmp_path):
         raw = result["runs"][PILOT[0]][loc]
         assert raw["A"]["Qe"] > 0 and raw["A"]["Qi"] < 0
         assert abs(raw["quality_A"]["Qe"]["thermal_residual"]) < 1e-11
+    bad = toy(1)
+    bad["moment9"][5, 1, 1, 1] = 0
+    np.savez(paths[1], id=PILOT[1], manifest=PIN, report_hash="f" * 64, **bad)
+    marked = f.floor(paths)
+    assert marked["moment9"]["invalid_midplane_density"] == [PILOT[1]]
+    assert "summary" not in marked["moment9"]
+    assert marked["moment9"]["persistence"]["influence"][PILOT[1]]["plane_nonpositive"]["ni"] == 1
+    assert "A vs B inconclusive" in f.table(marked)
     with pytest.raises(ValueError, match="Duplicate"):
         f.floor(paths[:-1] + [paths[0]])
     np.savez(paths[0], id="00008", manifest=PIN, report_hash="f" * 64, **toy(0))

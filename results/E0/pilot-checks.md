@@ -17,6 +17,24 @@ Cross-check: decoded native 3D MPI boxes separately from Postgkyl for frames 55,
 
 **No filtering.** Retain all runs, frames and values. The [pilot table](../../e0/floor.py) will report raw persistence plus concentration and nonpositive-state checks on the actual float32 exports. Separate any subsequent proposal to change the training objective or support from this extraction audit.
 
+## Native moments on the same cells
+
+**The largest ten transitions account for less than 0.04% of squared copy error in every electron moment tested.** This is a concentration check, not a reduction in forecast MSE. The moment fields and the ratio fields have different physical meanings.
+
+Repeated the scan on the same complete electron frames in both prefixes. Read `M0`, `M1`, `M2par`, `M2perp`, `M2` and `BiMaxwellianMoments` directly from matching native files. Checked frame IDs, clocks and solver revisions, then cast the cell means to the export precision (`float32`) before differencing in `float64`. For each channel, rank all eligible squared increments independently and sum the largest ten. No clipping, masking or recomputation of moments from ratios.
+
+| Electron channel | 00220 · top ten share | 00221 · top ten share |
+|---|---:|---:|
+| Density (`M0`) | 0.0223% | 0.0207% |
+| Parallel flow | 93.48% | 67.75% |
+| Parallel momentum (`M1`) | 0.0381% | 0.0244% |
+| Parallel temperature | 99.97% | 96.09% |
+| Parallel energy (`M2par`) | 0.0324% | 0.0174% |
+| Perpendicular temperature | 93.35% | 76.55% |
+| Perpendicular energy (`M2perp`) | 0.0319% | 0.0161% |
+
+`M0` and the BiMaxwellian density agree exactly after rounding. Relative RMS of `M2par + M2perp − M2` against `M2` is below 3.2 × 10⁻⁸ for both runs. These are **two electron-only prefix checks**, not complete exports, ion checks, validation results or proof of recovered transport. [Matched train8 procedure](train8-method.md)
+
 ## Two magnetic fields, two different jobs
 
 The release contains both `bmag` (interior projection) and `bmag_corn` (corner projection). The [Gkeyll moment dispatcher](https://github.com/ammarhakim/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/zero/gkyl_mom_gyrokinetic_priv.h#L585-L598) reads **geo_corn.bmag** for M2⊥. By contrast, the [PyGkyl analysis](https://github.com/Antoinehoff/personal_gkyl_scripts/blob/f8320cb183adfc5eba520c997cc7bf8ef679bfe5/pygkyl/pygkyl/classes/dataparam.py#L86-L88) uses **bmag** for radial drift. Preserve both. Using the latter for perpendicular velocity integration gave an erroneous ~0.3–0.4% residual on the initial probes.

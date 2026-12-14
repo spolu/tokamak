@@ -2,6 +2,16 @@
 
 **Exploratory training diagnostic, not validation.** The eight runs share one (κ, |δ|) block. Their median and 90th percentile describe these runs only. The official E3 reference uses the same 16 validation runs as the later models. Neither comparison is an independent-repeat noise floor.
 
+## Forecast state and comparison
+
+The [protocol](../../PROTOCOL.md#forecast-state--eight-native-moments-and-potential) uses `moment9`: `M0`, `M1`, `M2par`, `M2perp` (electron then ion in each pair) and potential. [Select the eight native moments](../../e0/moment9.py) from `extended` by name, component and unit, plus `phi` from `core`. Check alignment and checksums before computing a reference. There is no additional training export.
+
+The table reports `moment9` first and the original diagnostic fields separately. Use identical time support and independent training means, variances and A-window thresholds. A difference in MSE across these states is not a forecast improvement: the targets differ. Compare the concentration of the squared copy errors and the agreement of physical observables.
+
+For `moment9`, count nonpositive densities directly. At positive density, flag nonpositive directional temperatures via `M0 × M2par ≤ M1²` or `M2perp ≤ 0` in float64. No division in the score or normalization. Reconstruct ratios only for the paired midplane samples. Any nonpositive density there blocks the moment-based A/B aggregate and review; persistence still includes every eligible cell. Do not repair a failed division with the original diagnostics.
+
+The [review](../../e0/review.py) records full-grid relative RMS for the two density checks and both `M2 = M2par + M2perp` identities. For each run compare reconstructed midplane values against the original diagnostics, including signed particle and conductive heat fluxes and both energy spectra by radius and window. The same potential and geometry determine both drift calculations; differences in the energy proxy can also reflect density.
+
 ## Support and averaging
 
 - Accept exactly 00192–00195 and 00220–00223. Pair the final 200 consecutive configuration frames per run: A = the first 100 and B = the last 100. Nominally (−400, −200] and (−200, 0] µs relative to the final saved frame. Log native seconds, reject non-monotone times, missing support and clock deviations over 0.1 µs. Do not equate the last saved frame with convergence.

@@ -145,6 +145,8 @@ def audit_export(folder):
     )
     check(int(ref["forecast_origins"]) == forecast_targets(c["frame"]).sum(), "Wrong forecast support")
     errors = moment_errors(read(src / "reconstruction.json"), k["frame"])
+    identity = ref["moment9_identity"]
+    check(identity.shape == (4,) and (identity >= 0).all(), "Missing M0/M2 checks")
     flow = ref["check_rmse_rms_max"]
     check(flow.shape == (6, 3) and (flow[:, 1] > 0).all(), "Missing independent flux checks")
     return sid, {
@@ -155,6 +157,7 @@ def audit_export(folder):
         "clocks": {key: clocks[key] for key in ("core", "kinetic")},
         "solver_switches": clocks["revision_start_frames"],
         "max_dg_rms_over_peak": errors,
+        "moment9_relative_rms": dict(zip(("M0e", "M0i", "M2e", "M2i"), identity.tolist(), strict=True)),
         "midplane_relative_rmse": dict(
             zip(ref["check_names"].tolist(), (flow[:, 0] / flow[:, 1]).tolist(), strict=True)
         ),
@@ -210,9 +213,35 @@ def review(folders, scorefile, tablefile):
         and tablefile.read_text() == floor.table(scores),
         "Pilot table not reproducible",
     )
+    projected = scores["moment9"]
+    check("runs" in projected, "Nonpositive density in moment9 reference; inspect before proceeding")
     for sid, path in paths.items():
         _, ref = floor.load(path)
         details[sid]["transport_check"] = check_transport(ref, scores["runs"][sid])
+        recovered = floor.moment_run(ref)
+        details[sid]["moment9_transport_check"] = check_transport(recovered, projected["runs"][sid])
+        # Do not assume that dividing cell averages recovers weak DG division.
+        details[sid]["moment9_vs_native_rms"] = {
+            key: [
+                float(np.sqrt(np.mean((recovered[key] - ref[key]) ** 2))),
+                float(np.sqrt(np.mean(ref[key] ** 2))),
+            ]
+            for s in ("e", "i")
+            for k in ("n", "u", "Tpar", "Tperp", "T", "Gamma", "thermal")
+            for key in [k + s]
+        }
+        details[sid]["moment9_vs_native_windows"] = {
+            region: {
+                side: {
+                    k: floor.distance(
+                        scores["runs"][sid][region][side][k], projected["runs"][sid][region][side][k]
+                    )
+                    for k in ("E_y", "E_t", "Gammae", "Gammai", "Qe", "Qi")
+                }
+                for side in ("A", "B")
+            }
+            for region in LOCATIONS
+        }
     return {
         "manifest": PIN,
         "table_sha256": digest(tablefile),

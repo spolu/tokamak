@@ -10,7 +10,7 @@ from scipy.stats import wasserstein_distance
 from e0.catalog import REVISIONS
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, admission, digest
-from e0.physics import EV, MASS
+from e0.physics import CORE, EV, MASS
 from e0.reference import LOCATIONS, WINDOW, last_pair
 
 SIGNALS = ("Te", "Ti", "ne", "ni", "phi")
@@ -256,6 +256,42 @@ def aggregate(pairs):
     return out
 
 
+def persistence(runs):
+    """Exploratory train8 normalization and one-step score, never a validation fit."""
+    if set(runs) != set(PILOT):
+        raise ValueError("Need exactly train8 for pilot persistence")
+    rows = [runs[s] for s in PILOT]
+    for row in rows:
+        if not (
+            0 < int(row["forecast_origins"]) <= int(row["forecast_cells"]) < int(row["cell_count"])
+        ):
+            raise ValueError("Missing eligible persistence targets")
+        for name in ("total", "squares", "forecast_delta_squared"):
+            values = np.asarray(row[name])
+            if (
+                values.shape != (len(CORE),)
+                or not np.isfinite(values).all()
+                or (name != "total" and np.any(values < 0))
+            ):
+                raise ValueError("Bad persistence summary")
+    count = sum(int(x["cell_count"]) for x in rows)
+    # Pooled training frames for normalization. Average scores over runs, not origins.
+    mean = sum(x["total"] for x in rows) / count
+    var = sum(x["squares"] for x in rows) / count - mean**2
+    if not np.all(np.isfinite(var) & (var > 0)):
+        raise ValueError("Degenerate training scale")
+    mse = np.stack([x["forecast_delta_squared"] / int(x["forecast_cells"]) / var for x in rows])
+    return {
+        "fields": CORE,
+        "mean": mean.tolist(),
+        "std": np.sqrt(var).tolist(),
+        "origins": {s: int(runs[s]["forecast_origins"]) for s in PILOT},
+        "mse_by_run": dict(zip(PILOT, mse.tolist(), strict=True)),
+        "mse": mse.mean(axis=0).tolist(),
+        "next_frame_loss": float(mse.mean()),
+    }
+
+
 def floor(paths):
     if len(paths) != 8:
         raise ValueError("Expected eight pilot measurements")
@@ -273,6 +309,7 @@ def floor(paths):
         "cohort": "train8; exploratory, one shape block; not validation",
         "manifest_sha256": PIN,
         "source": checksums,
+        "persistence": persistence(runs),
         "reference_revision": {k: str(v["reference_revision"]) for k, v in runs.items()},
         "thresholds": {k: v.tolist() for k, v in limits.items()},
         "windows": {
@@ -314,7 +351,8 @@ def table(scores):
         "| Metric | Unit | Edge | Separatrix | SOL |",
         "|---|---|---:|---:|---:|",
     ]
-    for key, label, unit, scale in fields:
+
+    def discrepancy(key, scale):
         cells = []
         for loc in LOCATIONS:
             item = scores["summary"][loc][key]
@@ -329,7 +367,87 @@ def table(scores):
                 + ("†" if item["inconclusive_pairs"] else "")
                 + ("‡" if item["drift_pairs"] else "")
             )
+        return cells
+
+    for key, label, unit, scale in fields:
+        lines.append("| " + " | ".join([label, unit, *discrepancy(key, scale)]) + " |")
+
+    lines += [
+        "",
+        "## Signed fluxes",
+        "",
+        "Median across runs for A / B separately; do not subtract these medians to obtain the discrepancy.",
+        "",
+        "| Quantity | Unit | Edge | Separatrix | SOL |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for key, label, unit, scale in fields:
+        if key not in ("Qe", "Qi", "Gammae", "Gammai"):
+            continue
+        cells = []
+        for loc in LOCATIONS:
+            vals = [
+                np.median([scores["runs"][sid][loc][side][key] for sid in PILOT]) for side in ("A", "B")
+            ]
+            cells.append(" / ".join(f"{scale * x:+.4g}" for x in vals))
         lines.append("| " + " | ".join([label, unit, *cells]) + " |")
+
+    lines += [
+        "",
+        "## Components and tails",
+        "",
+        "Absolute discrepancy, median / P90. Spectral bands divide the non-DC bins into thirds.",
+        "",
+        "| Metric | Unit | Edge | Separatrix | SOL |",
+        "|---|---|---:|---:|---:|",
+    ]
+    extra = []
+    for s in SPECIES:
+        for component in ("par", "perp"):
+            extra.append((f"Q{component}{s}", f"Q{s} · {component}", "MW/m²", 1e-6))
+    for axis in ("y", "t"):
+        for band in ("low", "mid", "high"):
+            extra.append((f"E_{axis}_{band}", f"Energy · {axis} · {band}", "J/m³ per bin", 1))
+    for key in SIGNALS:
+        unit, scale = ("10¹⁹ m⁻³", 1e-19) if key.startswith("n") else ("V" if key == "phi" else "eV", 1)
+        if key != "ne":
+            extra.extend(
+                [
+                    (key + "_pdf", key + " · Wasserstein", unit, scale),
+                    (key + "_tau_us", key + " · temporal", "µs", 1),
+                    (key + "_length_m", key + " · binormal", "mm", 1e3),
+                ]
+            )
+        for tail in ("lower", "upper"):
+            extra.append((key + "_" + tail, key + " · " + tail, "percentage points", 100))
+    for key, label, unit, scale in extra:
+        lines.append("| " + " | ".join([label, unit, *discrepancy(key, scale)]) + " |")
+
+    lines += [
+        "",
+        "## Edge-to-separatrix gradients",
+        "",
+        "| Field | Unit | Median / P90 absolute discrepancy |",
+        "|---|---|---:|",
+    ]
+    for key, item in scores["summary"]["edge_to_separatrix"].items():
+        unit = "m⁻⁴" if key.startswith("n") else "V/m" if key == "phi" else "eV/m"
+        med, high = item["median_p90"]
+        lines.append(f"| {key} | {unit} | {med:.4g} / {high:.4g} |")
+
+    p = scores["persistence"]
+    lines += [
+        "",
+        "## Persistence · +2 µs",
+        "",
+        "Pilot fit and evaluation on train8 only. Eight consecutive history frames required. Equal run weights.",
+        "",
+        "| Field | Standardized MSE |",
+        "|---|---:|",
+    ]
+    for name, value in zip(p["fields"], p["mse"], strict=True):
+        lines.append(f"| {name} | {value:.5g} |")
+    lines.append(f"| **Next-frame loss** | **{p['next_frame_loss']:.5g}** |")
     return "\n".join(lines) + "\n"
 
 

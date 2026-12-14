@@ -1,6 +1,6 @@
-# E0 · pilot cost checkpoint — 14 December 2026, 17:02 CET
+# E0 · pilot cost checkpoint — 14 December 2026, 22:11 CET
 
-**Train8 only.** Five partial archives, no verified full capture. All post-pilot scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** The gateway returned the correct parameter table at 22:01 CET. For 00221 it returned HTTP 200 without a Content-Range, so recovery compares the saved 134.86 GB from byte zero. No verified full capture at this checkpoint. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
 
 ## Correlated transfer failure
 

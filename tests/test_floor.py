@@ -26,6 +26,12 @@ def toy(i):
         "weight": np.ones((3, 24)) / 24,
         "x_m": np.array([0.017, 0.04, 0.087]),
         "frame": np.arange(200),
+        "cell_count": 200 + i,
+        "forecast_cells": 192 + i,
+        "forecast_origins": 192 + i,
+        "total": np.zeros(9),
+        "squares": np.full(9, (200 + i) * 4.0),
+        "forecast_delta_squared": np.full(9, (192 + i) * 4.0 * i),
         "reference_revision": "6362e2a19fa5",
         "time_s": np.arange(200) * 2e-6,
     }
@@ -80,6 +86,13 @@ def test_train8_reference(tmp_path):
     json.dumps(result, allow_nan=False)
     assert "Not the validation scorecard" in f.table(result)
     assert "3.5 / 6.3" in f.table(result)
+    assert "Signed fluxes" in f.table(result)
+    assert "Density fluctuation" in f.table(result)
+    assert "Energy · y · low" in f.table(result)
+    assert "Next-frame loss" in f.table(result)
+    assert_allclose(result["persistence"]["mse"], 3.5)
+    assert_allclose(result["persistence"]["next_frame_loss"], 3.5)
+    assert_allclose(result["persistence"]["std"], 2.0)
     for loc in ("edge", "separatrix", "SOL"):
         q = result["summary"][loc]
         assert_allclose(q["Te"]["median_p90"], [3.5, 6.3])

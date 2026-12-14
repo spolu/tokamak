@@ -12,7 +12,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-**Stop after train8.** The current queue contains only 00192–00195 and 00220–00223. Review extraction quality, integrity, cost and the exploratory reference before deciding on train32. No validation, test or other training payloads are queued. For planning only, E1–E2 would add the shared 16 validation runs and 24 further training runs; E3 would add 32 more training runs. Those 72 additional runs total 22.273 TB. Never substitute another run.
+**Train8 first, then train32.** The pilot queue contains only 00192–00195 and 00220–00223. Verify all eight exports, reconstruction, cadence, sizes and the exploratory comparison table before processing the 24 additional train32 runs (8.295 TB). Reuse the eight pilot exports. Stop at 32 training runs. Validation, test, training beyond train32, model fitting and solver reruns are outside this queue. Never substitute another run.
 
 ## Reproduce the metadata check
 

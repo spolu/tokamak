@@ -3,7 +3,14 @@ import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 
 from e0.physics import drift
-from e0.reference import last_pair, midplane, moments_for_persistence, plane, reference_revision
+from e0.reference import (
+    forecast_targets,
+    last_pair,
+    midplane,
+    moments_for_persistence,
+    plane,
+    reference_revision,
+)
 
 
 def test_window_support():
@@ -47,6 +54,23 @@ def test_raw_persistence():
         assert_allclose(a["squares"], (truth**2).sum(axis=dims))
         assert_allclose(
             a["delta_squared"], (np.diff(truth, axis=0)[np.diff(ids) == 1] ** 2).sum(axis=dims)
+        )
+
+
+def test_eligible_persistence_across_batches():
+    f = np.r_[np.arange(12), np.arange(13, 25)]
+    # Targets 8..11 then 21..24. Input history must start after a gap.
+    assert_array_equal(f[1:][forecast_targets(f)], [8, 9, 10, 11, 21, 22, 23, 24])
+    assert not forecast_targets(np.arange(8)).any()
+    with pytest.raises(ValueError):
+        forecast_targets([0, 2, 2])
+    x = np.arange(len(f) * 9, dtype=float).reshape(len(f), 9, 1, 1, 1) ** 2
+    expected = [i for i in range(8, len(f)) if np.all(np.diff(f[i - 8 : i + 1]) == 1)]
+    for batch in (1, 5, 8, 24):
+        result = moments_for_persistence(x, f, batch=batch)
+        assert result["forecast_origins"] == result["forecast_cells"] == 8
+        assert_allclose(
+            result["forecast_delta_squared"], sum((x[i] - x[i - 1]) ** 2 for i in expected).ravel()
         )
 
 

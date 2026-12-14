@@ -14,6 +14,7 @@ from e0.physics import CORE, EV, UNITS
 RHO = (0.9, 1.0, 1.2)
 LOCATIONS = ("edge", "separatrix", "SOL")
 WINDOW = 100
+HISTORY = 8
 
 
 def midplane(x, z):
@@ -62,14 +63,32 @@ def reference_revision(revisions, frame):
     return revisions[-1]
 
 
+def forecast_targets(frame):
+    """Mask over transitions: eight consecutive input frames plus the target."""
+    frame = np.asarray(frame)
+    if (
+        frame.ndim != 1
+        or frame.dtype.kind not in "iu"
+        or len(frame) < 2
+        or np.any(frame[1:] <= frame[:-1])
+    ):
+        raise ValueError("Invalid frame IDs")
+    eligible = np.zeros(len(frame) - 1, dtype=bool)
+    # Strictly increasing integer IDs: span of eight implies every intervening frame.
+    eligible[HISTORY - 1 :] = frame[HISTORY:] - frame[:-HISTORY] == HISTORY
+    return eligible
+
+
 def moments_for_persistence(x, frame, batch=8, *, revisions=None):
     """Per-field training statistics and raw squared increments. Count transitions, not files."""
     if len(frame) != len(x) or x.ndim != 5 or x.shape[1] != 9:
         raise ValueError("Invalid core shape")
     total, squares, se = np.zeros((3, 9), dtype=np.float64)
     adjacent = np.diff(frame) == 1
-    # Keep every true +2 us pair in the protocol baseline. Also report the
-    # contribution across solver changes so their sensitivity is measurable.
+    # Keep all adjacent increments for diagnostics, but E1 scores only origins
+    # with a complete eight-frame input. The mask spans processing batches.
+    eligible = forecast_targets(frame)
+    forecast_se = np.zeros_like(se)
     switch = np.zeros_like(adjacent)
     if revisions is not None:
         rev = np.asarray(revisions)
@@ -88,6 +107,7 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
         left = max(0, i - 1)
         d = np.diff(np.asarray(x[left:j], dtype=np.float64), axis=0)
         se += (d[adjacent[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
+        forecast_se += (d[eligible[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
         switch_se += (d[switch[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
     return {
         "total": total,
@@ -95,6 +115,9 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
         "cell_count": cells * len(frame),
         "delta_squared": se,
         "transition_cells": int(adjacent.sum()) * cells,
+        "forecast_cells": int(eligible.sum()) * cells,
+        "forecast_origins": int(eligible.sum()),
+        "forecast_delta_squared": forecast_se,
         "revision_switch_cells": int(switch.sum()) * cells,
         "revision_switch_delta_squared": switch_se,
     }

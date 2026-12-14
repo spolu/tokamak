@@ -4,6 +4,8 @@
 
 Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **[Protocol frozen](artifacts/m/CD2-protocol.md).** All twelve arms passed the [training-only pilot](artifacts/m/CD2-smoke.json). [Three-seed amendment](artifacts/m/CD2-resume-timing.md) · 36 fits on four M nodes, seeds 17–19. The [original admission](artifacts/m/CD2-launch-status.md) was reduced at the user's request before any fit finished. Keep the 26-epoch ceiling and carry forward every completed epoch. No replay, D-only ablation or official test evaluation.
 
+**[Conservative shells · seeds 17–19](artifacts/m/CD2-shells-results.md).** C2.4 0.44776 vs D2.4 0.45004. The .4 decoder did not recover the .1 loss. D worsened on all seeds; C showed no clear change. Shells ran in about 34% of windows. Numerical balance does not validate the learned flows.
+
 **[Thermodynamics · seeds 17–19](artifacts/m/CD2-thermo-results.md).** C2.1 0.44625 vs D2.1 0.44167. Error rose 8.68% and 7.29% vs .3, respectively. All seeds worsened, both on the 765 shots with verified SI density and on the 492 direct-fallback shots. The comparison tests the full decoder, not positivity alone.
 
 **[Flux-surface context · seeds 17–19](artifacts/m/CD2-flux-results.md).** C2.3 0.41061 vs D2.3 0.41166. C won all three head-to-head comparisons, but each family improved on only one seed vs its own .2 baseline. Closed contours increased for both.

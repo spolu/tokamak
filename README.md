@@ -18,7 +18,7 @@ A test: predict when a temperature rise reaches a distant radius after short, in
 
 [Training resumed](artifacts/m/CD2-resume-timing.md) on four H100s: six cumulative stages, two spatial mixers and three matched seeds. The [frozen protocol](artifacts/m/CD2-protocol.md) keeps every window, including direct fallback when magnetic geometry or units do not support conservative updates. [Scaling results](artifacts/m/CD2-scale-results.md): error fell 0.56% for C and 1.05% for D vs matched M-1 seeds. C2.0 led by 0.39%. [Earlier magnetic prediction](artifacts/m/CD2-geometry-results.md) reversed the ranking: D2.2 led by 0.37%, but both models reconstructed fewer closed boundaries. [Sharing information along predicted surfaces](artifacts/m/CD2-flux-results.md) improved closure but reduced forecast error on only one seed per family.
 
-[The thermodynamic decoder](artifacts/m/CD2-thermo-results.md) raised C’s error by 8.68% and D’s by 7.29% vs the preceding stage. Both worsened on all three seeds. D2.2 remains best in this screen (0.41003).
+[The thermodynamic decoder](artifacts/m/CD2-thermo-results.md) raised C’s error by 8.68% and D’s by 7.29% vs the preceding stage. Both worsened on all three seeds. [Adding conservative shells](artifacts/m/CD2-shells-results.md) did not recover that loss. D2.2 remains best in this screen (0.41003).
 
 ## M-1 · Ten-frame past-only forecasts
 

@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Conservative shells](CD2-shells-results.md) · Numerical balance passed. Shells covered about 34% of windows. D worsened on all seeds vs .1, C showed no clear change. Verified all 200 paired intervals through .4.
+
 [Thermodynamics](CD2-thermo-results.md) · Error rose on all seeds in both families, including on the direct fallback. Verified all 160 paired intervals through .1.
 
 [Flux-surface context](CD2-flux-results.md) · C2.3 beat D2.3 on all three seeds. Neither improved consistently over its geometry-only baseline. Verified all 120 paired intervals through .3.

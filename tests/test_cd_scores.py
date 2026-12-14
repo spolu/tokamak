@@ -61,6 +61,54 @@ def test_common_contours_by_contrast(scores):
         recon.fields(ids, values, scores.pairs([0]))
 
 
+def test_coverage_counts_origins_not_tokens(scores):
+    import cd_coverage
+    import torch
+
+    calibrated = torch.tensor([[True, True], [False, False], [True, True]])
+    masks = {
+        "confined": torch.tensor([[True, True], [True, False], [False, False]]),
+        "physical": calibrated.clone(),
+        "shell": torch.tensor([[True, True], [False, False], [False, False]]),
+    }
+    assert cd_coverage.counts(masks, calibrated) == {
+        "confined": {"windows": 2, "sites": 3},
+        "physical": {"windows": 2, "sites": 4},
+        "shell": {"windows": 1, "sites": 2},
+    }
+    for i in [1, 2]:
+        bad = masks["shell"].clone()
+        bad[i, 0] = True
+        with pytest.raises(ValueError, match="Unsupported"):
+            cd_coverage.counts({**masks, "shell": bad}, calibrated)
+    with pytest.raises(ValueError, match="Invalid"):
+        cd_coverage.counts({**masks, "confined": masks["confined"].float()}, calibrated)
+
+
+def test_unit_split_checks_reference_and_membership(scores, monkeypatch):
+    from types import SimpleNamespace
+
+    import cd_coverage
+
+    def mock_score(ids, values, stats, evaluator_std):
+        per_shot = {i: float(values[ids == i].mean()) for i in np.unique(ids)}
+        return {"per_shot": per_shot, "nrmse": np.mean(list(per_shot.values()))}
+
+    monkeypatch.setattr(cd_coverage, "score", mock_score)
+    ids = np.array([5, 5, 6, 7])
+    inputs = (SimpleNamespace(shot_id=ids, take=lambda subset: ids[subset]), np.array([3, 5, 2, 0]))
+    si = ids == 5
+    audit = {"stats": None, "evaluator_std": None}
+    result = cd_coverage.unit_scores(*inputs, si, audit, 2.0)
+    assert result["unit_supported"] == {"shots": 1, "windows": 2, "nrmse": 4.0}
+    assert result["unit_unspecified"] == {"shots": 2, "windows": 2, "nrmse": 1.0}
+    with pytest.raises(ValueError, match="reproduce"):
+        cd_coverage.unit_scores(*inputs, si, audit, 2.5)
+    si[0] = False
+    with pytest.raises(ValueError, match="Mixed"):
+        cd_coverage.unit_scores(*inputs, si, audit, 2.0)
+
+
 def test_interaction_on_shared_support(scores):
     labels = scores.pairs([0])[-1]
     maps = {

@@ -4,6 +4,8 @@
 
 Focus on **D2** (temporal and spatial attention). Keep **C2** (temporal attention and Fourier mixing) as the matched control. Encode physical identities in the model, test approximate physics as soft biases, and leave the transport law learnable. **[Protocol frozen](artifacts/m/CD2-protocol.md).** All twelve arms passed the [training-only pilot](artifacts/m/CD2-smoke.json). [Three-seed amendment](artifacts/m/CD2-resume-timing.md) · 36 fits on four M nodes, seeds 17–19. The [original admission](artifacts/m/CD2-launch-status.md) was reduced at the user's request before any fit finished. Keep the 26-epoch ceiling and carry forward every completed epoch. No replay, D-only ablation or official test evaluation.
 
+**[Flux-surface context · seeds 17–19](artifacts/m/CD2-flux-results.md).** C2.3 0.41061 vs D2.3 0.41166. C won all three head-to-head comparisons, but each family improved on only one seed vs its own .2 baseline. Closed contours increased for both.
+
 **[Magnetic geometry · seeds 17–19](artifacts/m/CD2-geometry-results.md).** D2.2 0.41003 vs C2.2 0.41155. D cut error by 0.68% vs scale and 1.72% vs M-1D. C showed no clear gain vs scale. Both improved magnetic gradients but closed fewer contours (63.4% each).
 
 **[Scale · seeds 17–19](artifacts/m/CD2-scale-results.md).** C2.0 0.41125 vs M-1C 0.41355; D2.0 0.41284 vs M-1D 0.41721. Both scaled models beat their baselines on 2/3 seeds. C2.0 led by 0.39%; D2.0 improved contour closure from 68.0% to 77.8%. Scale alone, before physics interventions.

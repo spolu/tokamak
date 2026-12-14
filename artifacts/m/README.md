@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Flux-surface context](CD2-flux-results.md) · C2.3 beat D2.3 on all three seeds. Neither improved consistently over its geometry-only baseline. Verified all 120 paired intervals through .3.
+
 [Magnetic geometry](CD2-geometry-results.md) · D2.2 led C2.2 by 0.37% on mean profile error. Both models reduced magnetic gradient error but closed fewer contours. Verified all 80 paired intervals through .2.
 
 [Scale · all three seeds](CD2-scale-results.md) · Six new fits, six matched M-1 references, all 40 paired intervals verified. C2.0 led on profile error; D2.0 reconstructed more closed contours.
@@ -15,6 +17,8 @@
 Private root: `artifacts/runs/cd2/1797194199/screen3/`. Follow `tail -F artifacts/runs/cd2/1797194199/screen3/train{1,2,3,4}/campaign.log`. The initial ledger is `artifacts/runs/cd2/leases.json`; add elapsed seconds from `screen3/leases.json` once. The per-fit ledgers already carry prior training seconds. The [reviewer](../../scripts/cd_review.py) checks the first two matched scale seeds separately, then each full six-fit stage. It writes private aggregates and completion markers, never email or Git commits.
 
 Offline only, after all six fits for a given pair and all predecessors have returned: `uv run --locked python scripts/cd_scores.py --through 0` and `uv run --locked python scripts/cd_reconstruction.py --through 0` for scale. Subsequent suffixes: 2, 3, 1, 4, 5. Final review requires all four completion markers, hashes and settled leases. Keep the per-shot files private. The scripts do not start machines, train, or publish.
+
+After a stage passes both reviews, `uv run --locked python scripts/cd_coverage.py 3` checks panel hashes and reports native support at the forecast origin by window and site. Repeat with suffixes 1, 4 and 5 as they finish. For .3 and .1 the script also splits errors by the same verified density-unit metadata (765 supported and 492 unspecified shots) and checks that the two groups reproduce the all-shot score. Only .1 uses the unit-dependent decoder in that comparison.
 
 ## M-1 status
 

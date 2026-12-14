@@ -15,6 +15,8 @@ RHO = (0.9, 1.0, 1.2)
 LOCATIONS = ("edge", "separatrix", "SOL")
 WINDOW = 100
 HISTORY = 8
+POSITIVE = ("ne", "ni", "Tpar_e", "Tpar_i", "Tperp_e", "Tperp_i")
+THERMODYNAMIC = [CORE.index(k) for k in POSITIVE]
 
 
 def midplane(x, z):
@@ -89,6 +91,11 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
     # with a complete eight-frame input. The mask spans processing batches.
     eligible = forecast_targets(frame)
     forecast_se = np.zeros_like(se)
+    # Influence diagnostics only. Never clip a state or omit a transition.
+    largest = np.zeros((len(CORE), 10))
+    nonpositive = np.zeros(len(POSITIVE), dtype=np.int64)
+    flagged_se = np.zeros_like(se)
+    flagged_cells = 0
     switch = np.zeros_like(adjacent)
     if revisions is not None:
         rev = np.asarray(revisions)
@@ -105,10 +112,23 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
         total += v.sum(axis=(0, 2, 3, 4))
         squares += (v * v).sum(axis=(0, 2, 3, 4))
         left = max(0, i - 1)
-        d = np.diff(np.asarray(x[left:j], dtype=np.float64), axis=0)
-        se += (d[adjacent[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
-        forecast_se += (d[eligible[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
-        switch_se += (d[switch[left : j - 1]] ** 2).sum(axis=(0, 2, 3, 4))
+        block = np.asarray(x[left:j], dtype=np.float64)
+        bad = block[:, THERMODYNAMIC] <= 0
+        nonpositive += bad[i - left :].sum(axis=(0, 2, 3, 4))
+        flagged = bad.any(axis=1)
+        sq = np.diff(block, axis=0) ** 2
+        se += sq[adjacent[left : j - 1]].sum(axis=(0, 2, 3, 4))
+        switch_se += sq[switch[left : j - 1]].sum(axis=(0, 2, 3, 4))
+        selected = eligible[left : j - 1]
+        if selected.any():
+            q = sq[selected]
+            forecast_se += q.sum(axis=(0, 2, 3, 4))
+            endpoints = (flagged[:-1] | flagged[1:])[selected]
+            flagged_cells += int(endpoints.sum())
+            flagged_se += np.moveaxis(q, 1, -1)[endpoints].sum(axis=0)
+            merged = np.concatenate([largest, np.moveaxis(q, 1, 0).reshape(len(CORE), -1)], axis=1)
+            merged.partition(-10, axis=1)
+            largest = merged[:, -10:].copy()
     return {
         "total": total,
         "squares": squares,
@@ -118,6 +138,10 @@ def moments_for_persistence(x, frame, batch=8, *, revisions=None):
         "forecast_cells": int(eligible.sum()) * cells,
         "forecast_origins": int(eligible.sum()),
         "forecast_delta_squared": forecast_se,
+        "forecast_top10_squared": largest.sum(axis=1),
+        "nonpositive": nonpositive,
+        "flagged_cells": flagged_cells,
+        "flagged_delta_squared": flagged_se,
         "revision_switch_cells": int(switch.sum()) * cells,
         "revision_switch_delta_squared": switch_se,
     }

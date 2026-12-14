@@ -74,6 +74,32 @@ def test_eligible_persistence_across_batches():
         )
 
 
+def test_persistence_influence_does_not_change_score():
+    f = np.r_[np.arange(12), np.arange(13, 25)]
+    x = np.arange(len(f) * 9 * 3, dtype=float).reshape(len(f), 9, 3, 1, 1) + 1
+    x[:, 2:4] *= -1  # Negative flow is not a positivity failure.
+    x[9, 4, 0] = -1e8
+    x[10, 0, 0] = 0
+    x[12, 1, 1] = -2  # Right after gap, no eligible endpoint.
+    x[20, 7, 2] = -1
+    mask = forecast_targets(f)
+    q = np.diff(x, axis=0)[mask] ** 2
+    indices = np.flatnonzero(mask) + 1
+    flagged = np.zeros((len(q), 3), dtype=bool)
+    flagged[np.isin(indices, [9, 10, 11]), 0] = True
+    flagged[np.isin(indices, [20, 21]), 2] = True
+    for batch in (1, 5, 8, 24):
+        r = moments_for_persistence(x, f, batch=batch)
+        assert_array_equal(r["nonpositive"], [1, 1, 1, 0, 0, 1])
+        assert r["flagged_cells"] == 5
+        assert_allclose(r["forecast_delta_squared"], q.sum(axis=(0, 2, 3, 4)))
+        assert_allclose(r["flagged_delta_squared"], np.moveaxis(q, 1, -1)[flagged].sum(axis=(0, 1, 2)))
+        assert_allclose(
+            r["forecast_top10_squared"],
+            np.sort(q.transpose(1, 0, 2, 3, 4).reshape(9, -1))[:, -10:].sum(axis=1),
+        )
+
+
 def test_midplane_round_trip():
     shape = (36, 24, 16)
     rng = np.random.default_rng(5)

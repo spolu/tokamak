@@ -35,6 +35,10 @@ def toy(i):
         "total": np.zeros(9),
         "squares": np.full(9, (200 + i) * 4.0),
         "forecast_delta_squared": np.full(9, (192 + i) * 4.0 * i),
+        "forecast_top10_squared": np.full(9, 10 * 4.0 * i),
+        "flagged_delta_squared": np.zeros(9),
+        "flagged_cells": 0,
+        "nonpositive": np.zeros(6, dtype=int),
         "reference_revision": "6362e2a19fa5",
         "time_s": np.arange(200) * 2e-6,
     }
@@ -45,6 +49,21 @@ def toy(i):
         data["Gamma" + tag] = gamma
         data["thermal" + tag] = 1.5 * EV * data["T" + tag] * gamma
     return data
+
+
+def test_influence():
+    data = toy(1)
+    data["flagged_cells"] = 5
+    data["flagged_delta_squared"][4] = 20
+    data["Tpare"][0, 1, 1] = -2
+    checks = f.influence(data)
+    assert checks["plane_nonpositive"]["Tpar_e"] == 1
+    assert_allclose(checks["top10_share"], 10 / 193)
+    assert_allclose(checks["flagged_share"][4], 5 / 193)
+    assert f.influence(toy(0))["top10_share"] == [None] * 9
+    data["forecast_top10_squared"][0] = 10000
+    with pytest.raises(ValueError, match="decomposition"):
+        f.influence(data)
 
 
 def test_covariance_sign_and_offsets():
@@ -190,6 +209,7 @@ def test_train8_reference(tmp_path):
     assert "Density fluctuation" in f.table(result)
     assert "Energy · y · low" in f.table(result)
     assert "Next-frame loss" in f.table(result)
+    assert "Sensitivity to individual cells" in f.table(result)
     assert_allclose(result["persistence"]["mse"], 3.5)
     assert_allclose(result["persistence"]["next_frame_loss"], 3.5)
     assert_allclose(result["persistence"]["std"], 2.0)

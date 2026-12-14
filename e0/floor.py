@@ -11,7 +11,7 @@ from e0.catalog import REVISIONS
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, admission, digest
 from e0.physics import CORE, EV, MASS
-from e0.reference import LOCATIONS, WINDOW, last_pair
+from e0.reference import LOCATIONS, POSITIVE, WINDOW, last_pair
 
 SIGNALS = ("Te", "Ti", "ne", "ni", "phi")
 SPECIES = ("e", "i")
@@ -256,6 +256,43 @@ def aggregate(pairs):
     return out
 
 
+def influence(row):
+    """Report concentration on the original support. Do not mask the score."""
+    total = np.asarray(row["forecast_delta_squared"])
+
+    def share(key):
+        part = np.asarray(row[key])
+        if (
+            part.shape != total.shape
+            or not np.isfinite(part).all()
+            or np.any(part < 0)
+            or np.any(part > total * (1 + 1e-10))
+        ):
+            raise ValueError("Invalid persistence decomposition")
+        return [float(p / t) if t else None for p, t in zip(part, total, strict=True)]
+
+    count = np.asarray(row["nonpositive"])
+    if (
+        count.shape != (len(POSITIVE),)
+        or count.dtype.kind not in "iu"
+        or np.any(count < 0)
+        or np.any(count > row["cell_count"])
+        or not 0 <= int(row["flagged_cells"]) <= int(row["forecast_cells"])
+    ):
+        raise ValueError("Bad support counts")
+    out = {
+        "nonpositive": dict(zip(POSITIVE, count.tolist(), strict=True)),
+        "cells": int(row["cell_count"]),
+        "flagged_transitions": int(row["flagged_cells"]),
+        "transitions": int(row["forecast_cells"]),
+        "top10_share": share("forecast_top10_squared"),
+        "flagged_share": share("flagged_delta_squared"),
+    }
+    # Plane uses Tpare etc., while CORE uses Tpar_e.
+    out["plane_nonpositive"] = {key: int(np.sum(row[key.replace("_", "")] <= 0)) for key in POSITIVE}
+    return out
+
+
 def persistence(runs):
     """Exploratory train8 normalization and one-step score, never a validation fit."""
     if set(runs) != set(PILOT):
@@ -286,6 +323,7 @@ def persistence(runs):
         "mean": mean.tolist(),
         "std": np.sqrt(var).tolist(),
         "origins": {s: int(runs[s]["forecast_origins"]) for s in PILOT},
+        "influence": {s: influence(runs[s]) for s in PILOT},
         "mse_by_run": dict(zip(PILOT, mse.tolist(), strict=True)),
         "mse": mse.mean(axis=0).tolist(),
         "next_frame_loss": float(mse.mean()),
@@ -448,6 +486,37 @@ def table(scores):
     for name, value in zip(p["fields"], p["mse"], strict=True):
         lines.append(f"| {name} | {value:.5g} |")
     lines.append(f"| **Next-frame loss** | **{p['next_frame_loss']:.5g}** |")
+    lines += [
+        "",
+        "### Sensitivity to individual cells",
+        "",
+        "No masking. Shares of each field’s squared copy error within a run. Top ten = ten largest cell transitions. Flagged = nonpositive density or directional temperature in either species at either endpoint, same cell. A zero denominator has no share.",
+        "",
+        "| Field | Top ten · median / max | Flagged · median / max |",
+        "|---|---:|---:|",
+    ]
+    info = list(p["influence"].values())
+    for i, name in enumerate(p["fields"]):
+        values = []
+        for key in ("top10_share", "flagged_share"):
+            shares = [row[key][i] for row in info]
+            values.append(
+                "unresolved"
+                if None in shares
+                else f"{100 * np.median(shares):.4g}% / {100 * max(shares):.4g}%"
+            )
+        lines.append("| " + " | ".join([name, *values]) + " |")
+    lines += [
+        "",
+        "Nonpositive cell counts. Full grid includes all times; midplane counts only the three reference radii in A and B.",
+        "",
+        "| Field | Full grid | Midplane |",
+        "|---|---:|---:|",
+    ]
+    for key in POSITIVE:
+        lines.append(
+            f"| {key} | {sum(r['nonpositive'][key] for r in info):,} | {sum(r['plane_nonpositive'][key] for r in info):,} |"
+        )
     return "\n".join(lines) + "\n"
 
 

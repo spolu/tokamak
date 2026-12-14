@@ -2,6 +2,21 @@
 
 **14 December 2026 · partial archives.** These are extraction checks, not a passed pilot, a scientific floor estimate or evidence of training quality. Selected complete members only. Neither data nor per-cell derivatives are published. [Attribution and release terms](README.md)
 
+## Rare native cells dominate the one-step error
+
+**Two prefixes, not a train8 score.** Scanned the complete electron BiMaxwellian members in the saved prefixes of 00220 (frames 0–520) and 00221 (0–524). Used the native float64 DG cell means over the full 36 × 24 × 16 grid. For each field separately, divided the sum of the ten largest squared copy errors by the sum of all squared copy errors at eligible +2 µs targets, starting at frame 8. This share is invariant to a fixed per-field standardization. Two transitions can touch the same outlier.
+
+| Run | Eligible cell transitions | Density | Parallel flow | Parallel temperature | Perpendicular temperature |
+|---|---:|---:|---:|---:|---:|
+| 00220 | 7091712 | 0.022% | 93.48% | **99.97%** | 93.35% |
+| 00221 | 7147008 | 0.021% | 67.75% | **96.09%** | 76.55% |
+
+The largest absolute parallel-temperature cell in each prefix occurs at frame 65 (~130 µs), with negative cell-mean density. That single cell accounts for 95.6% and 39.5%, respectively, of the within-run sum of squared deviations of parallel temperature from its own mean. **The scale as well as the loss can be dominated by a few cells.** The three candidate midplane cuts in the final 200 observed frames had no nonpositive electron densities or directional temperatures. That does not clear other fields, earlier times, or the full grid.
+
+Cross-check: decoded native 3D MPI boxes separately from Postgkyl for frames 55, 60, 65, 70, 75, 425 and 520 in both prefixes. All BiMaxwellian coefficients matched exactly. Reintegrating the simultaneous 5D electron distributions reproduced the native parallel flow and both directional temperature diagnostics, including the spikes (maximum component-wise relative DG L2 < 3.6 × 10⁻¹³). The [solver](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/zero/gk_maxwellian_moments.c#L154-L197) divides by the Jacobian-weighted density before removing the spatial Jacobian from the saved density. Both worst cells have negative weighted density and activate the [corner fallback](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/core/ker/bin_op/binop_div_set_3d_ser_p1.c). These are native diagnostic values, not float32 conversion artifacts. This does not establish why the density became negative.
+
+**No filtering.** Retain all runs, frames and values. The [pilot table](../../e0/floor.py) will report raw persistence plus concentration and nonpositive-state checks on the actual float32 exports. Separate any subsequent proposal to change the training objective or support from this extraction audit.
+
 ## Two magnetic fields, two different jobs
 
 The release contains both `bmag` (interior projection) and `bmag_corn` (corner projection). The [Gkeyll moment dispatcher](https://github.com/ammarhakim/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/zero/gkyl_mom_gyrokinetic_priv.h#L585-L598) reads **geo_corn.bmag** for M2⊥. By contrast, the [PyGkyl analysis](https://github.com/Antoinehoff/personal_gkyl_scripts/blob/f8320cb183adfc5eba520c997cc7bf8ef679bfe5/pygkyl/pygkyl/classes/dataparam.py#L86-L88) uses **bmag** for radial drift. Preserve both. Using the latter for perpendicular velocity integration gave an erroneous ~0.3–0.4% residual on the initial probes.

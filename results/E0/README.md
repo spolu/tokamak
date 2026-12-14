@@ -24,6 +24,10 @@ uv run --locked python -m e0.manifest .e0/source
 uv run --locked pytest -q
 ```
 
+The [prefix probe](../../e0/probe.py) reads complete members from an in-progress pilot download. It never writes training data. The [catalog](../../e0/catalog.py) only accepts a complete archive with a matching readback hash. It rejects duplicate paths and mismatched native clocks, and enumerates missing frames. [DG checks](../../e0/physics.py) use the solver's constants, modal basis and mapped velocity coordinates, not moments of the reduced cell-mean export.
+
+Estimate time and cost with `uv run --locked python -m e0.estimate --machine DEV1-L --workers 4 --process-min MINUTES --wait-min MINUTES --remaining LOG...`. Use the measured repeated-run overhead, including tape retries, and simultaneous streams of the chosen type. A single observed rate does not establish parallel scalability. Estimates include worker compute, IPv4, 430 GB per worker (system + temporary scratch), and one 1 TB export volume during the campaign. They exclude VAT, ongoing retention and any separately billed data transfer. The estimator never starts workers or contacts HPSS.
+
 The [pilot fetcher](../../e0/fetch.py) accepts a five-digit ID and an existing private scratch directory. One transfer per directory, exact listed byte count, SHA-256 on ingress and disk readback, no automatic replay of a tape GET. The public listing does not supply independent payload hashes. Keep scratch, original archives and exports outside Git.
 
 Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930), [paper](https://arxiv.org/abs/2605.01117v3), [release terms](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/SCANDATA.md). Scientific non-commercial use; confirm attribution and co-authorship with the authors before publishing results or releasing derivatives.

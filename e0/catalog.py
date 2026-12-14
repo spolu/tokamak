@@ -1,0 +1,239 @@
+"""Index completed pilot captures. Preserve native clocks, gaps and provenance."""
+
+import argparse
+import json
+import math
+import os
+import re
+import tarfile
+from collections import Counter, defaultdict
+from pathlib import Path, PurePosixPath
+
+import numpy as np
+
+from e0.fetch import atomic
+from e0.manifest import PIN, admission, digest
+from e0.native import decode, header
+
+STEP = 2e-6
+SPECIES = ("elc", "ion")
+BM = "BiMaxwellianMoments"
+REQUIRED = ("field", *(s + "_" + BM for s in SPECIES))
+
+
+def verify(path):
+    row = admission(path.stem)
+    marker = json.loads(path.with_suffix(".json").read_text())
+    if (
+        path.suffix != ".tar"
+        or path.is_symlink()
+        or marker["manifest_sha256"] != PIN
+        or marker["id"] != row["id"]
+        or marker["bytes"] != row["listed_bytes"]
+        or path.stat().st_size != row["listed_bytes"]
+        or digest(path) != marker["sha256"]
+    ):
+        raise ValueError("Need a complete, verified pilot capture")
+    return row, marker
+
+
+def timing(points, step):
+    """No interpolation. Use nominal frame IDs only to identify missing outputs."""
+    frames = np.array(sorted(points), dtype=np.int64)
+    times = np.array([points[i] for i in frames], dtype=np.float64)
+    if (
+        len(frames) < 2
+        or frames[0] < 0
+        or frames[-1] > 10000
+        or not np.isfinite(times).all()
+        or np.any(np.diff(times) <= 0)
+    ):
+        raise ValueError("Non-monotone, invalid or insufficient timestamps")
+    spans = np.diff(frames)
+    dt = np.diff(times)
+    if step is None:
+        step = math.gcd(*spans)
+    if step not in (1, 5, 10) or not np.any(spans == step):
+        raise ValueError("Cannot identify native cadence")
+    if np.any(frames % step) or np.any(abs(times - frames * STEP) > 100e-9):
+        raise ValueError("Frame IDs inconsistent with clock")
+    return {
+        "step": step,
+        "count": len(frames),
+        "first_s": float(times[0]),
+        "last_s": float(times[-1]),
+        "dt_min_med_max_s": np.quantile(dt[spans == step], [0, 0.5, 1]).tolist(),
+        "missing": sorted(set(range(0, int(frames[-1]) + 1, step)) - points.keys()),
+    }
+
+
+def common(points, keys):
+    shared = sorted(set.intersection(*(set(points[k]) for k in keys)))
+    result = {}
+    for i in shared:
+        ts = [points[k][i] for k in keys]
+        if not all(math.isfinite(t) for t in ts) or max(ts) - min(ts) > 1e-12:
+            raise ValueError(f"Native clocks disagree at frame {i}")
+        result[i] = ts[0]
+    return result
+
+
+def describe(h):
+    return {
+        "dtype": h.dtype,
+        "cells": list(h.cells),
+        "lower": list(h.lower),
+        "upper": list(h.upper),
+        "components": h.components,
+        "type": h.kind,
+        "basis": h.meta.get("basisType"),
+        "order": h.meta.get("polyOrder"),
+        "revision": h.meta.get("Git_commit_hash"),
+    }
+
+
+class Archive:
+    def __init__(self, path, *, temp=None):
+        self.path = path
+        self.temp = temp
+        self.fd = None
+
+    def __enter__(self):
+        self.row, self.marker = verify(self.path)
+        self.fd = self.path.open("rb")
+        try:
+            self.index()
+        except BaseException:
+            self.fd.close()
+            raise
+        return self
+
+    def __exit__(self, *args):
+        self.fd.close()
+
+    def index(self):
+        root = "gkeyll_tcv_miller_scan_" + self.row["id"]
+        self.entries = {}
+        self.layouts = {}
+        self.clocks = defaultdict(dict)
+        skipped = []
+        with tarfile.open(fileobj=self.fd, mode="r:") as tar:
+            for f in tar:
+                name = PurePosixPath(f.name)
+                if (
+                    name.is_absolute()
+                    or ".." in name.parts
+                    or not name.parts
+                    or name.parts[0] != root
+                    or not (f.isdir() or f.isfile())
+                ):
+                    raise ValueError(f"Unexpected path {name!s}")
+                if f.isdir():
+                    continue
+                if f.offset_data + f.size > self.marker["bytes"]:
+                    raise ValueError("Truncated tar member")
+                if name.suffix != ".gkyl":
+                    skipped.append([str(name), f.size])
+                    continue
+                if (
+                    not name.name.startswith(root + "-")
+                    or len(name.parts) != 2
+                    or not 1 <= f.size <= 1024**3
+                ):
+                    raise ValueError(f"Wrong run or unsupported member: {name}")
+                token = name.stem.removeprefix(root + "-")
+                match = re.fullmatch(r"([A-Za-z0-9_]+?)_(\d+)", token)
+                key, frame = (match[1], int(match[2])) if match else (token, None)
+                if not re.fullmatch(r"[A-Za-z0-9_]+", key) or (key, frame) in self.entries:
+                    raise ValueError(f"Unexpected/duplicate member: {name}")
+                self.entries[key, frame] = (f.offset_data, f.size)
+                h = header(os.pread(self.fd.fileno(), min(68000, f.size), f.offset_data))
+                layout = describe(h)
+                if self.layouts.setdefault(key, layout) != layout:
+                    raise ValueError(f"Layout changed: {name}")
+                if frame is not None:
+                    if h.kind == 2 or h.meta.get("frame") != frame:
+                        raise ValueError(f"Native frame mismatch: {name}")
+                    self.clocks[key][frame] = h.meta["time"]
+            end = tar.offset
+        self.fd.seek(end)
+        if self.marker["bytes"] - end < 1024 or any(
+            any(chunk) for chunk in iter(lambda: self.fd.read(1 << 20), b"")
+        ):
+            raise ValueError("Unexpected trailing archive content")
+        self.skipped = skipped
+
+    def inventory(self):
+        return {
+            "source": self.row,
+            "capture": self.marker,
+            "other_members": self.skipped,
+            "layouts": self.layouts,
+            "counts": Counter(k for k, _ in self.entries),
+            "time_s": self.clocks,
+        }
+
+    def read(self, key, frame=None):
+        offset, size = self.entries[key, frame]
+        raw = os.pread(self.fd.fileno(), size, offset)
+        if len(raw) != size:
+            raise ValueError("Short read")
+        h, axes, v = decode(raw, self.temp)
+        if (
+            describe(h) != self.layouts[key]
+            or frame is not None
+            and (frame, h.meta["time"]) != (h.meta["frame"], self.clocks[key][frame])
+        ):
+            raise ValueError("Metadata changed after indexing")
+        return axes, v
+
+    def check(self):
+        times = common(self.clocks, REQUIRED)
+        kinetic = common(self.clocks, SPECIES)
+        both = common(self.clocks, REQUIRED + SPECIES)
+        if not both:
+            raise ValueError("No simultaneous snapshots")
+        layout = self.layouts["field"]
+        cells = layout["cells"]
+        if cells not in ([32, 24, 16], [36, 24, 16]):
+            raise ValueError("Unexpected spatial resolution")
+        for key in REQUIRED + SPECIES:
+            dims = [12, 8] if key in SPECIES else []
+            item = self.layouts[key]
+            if (
+                item["cells"] != cells + dims
+                or item["order"] != 1
+                or item["basis"] != ("gkhybrid" if dims else "serendipity")
+                or any(item[k][:3] != layout[k] for k in ("lower", "upper"))
+            ):
+                raise ValueError(f"Unexpected basis or grid: {key}")
+        missing = {
+            k: sorted(set(times) - set(v))
+            for k, v in self.clocks.items()
+            if k not in SPECIES and not k.endswith("_source")
+        }
+        incomplete = sorted(set.union(*(set(self.clocks[k]) for k in REQUIRED)) - times.keys())
+        return (
+            times,
+            kinetic,
+            {
+                "core": timing(times, 1),
+                "kinetic": timing(kinetic, None),
+                "incomplete_core": incomplete,
+                "missing_by_field": missing,
+                "noncoincident_kinetic": sorted(
+                    set.union(*(set(self.clocks[k]) for k in SPECIES)) - both.keys()
+                ),
+            },
+        )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("path", type=Path)
+    p.add_argument("output", type=Path)
+    args = p.parse_args()
+    os.umask(0o077)
+    with Archive(args.path) as a:
+        atomic(args.output, a.inventory())
+        print(json.dumps(a.check()[-1], indent=2))

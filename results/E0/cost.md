@@ -1,8 +1,31 @@
-# E0 · pilot cost checkpoint — 14 December 2026, 22:11 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 00:07 CET
 
-**Train8 → train32 only.** The gateway returned the correct parameter table at 22:01 CET. For 00221 it returned HTTP 200 without a Content-Range, so recovery compares the saved 134.86 GB from byte zero. No verified full capture at this checkpoint. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** Two correlated interruptions. 686.67 GB saved (38.51% of train8), no verified full archive. Estimated spend through this checkpoint: **€6.36** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
 
-## Correlated transfer failure
+## Second interruption · 14 December, 23:55 CET
+
+At 22:01 the gateway returned the correct 7,965-byte parameter table. Two workers received HTTP 200 without a Content-Range. Both compared their entire saved prefixes byte for byte before appending. The third request (00193) returned an HPSS login error. The two active streams then truncated at **23:55:04**, only 0.153 s apart by the workers’ file modification times, despite starting at different times.
+
+| Run | Replayed GB | New GB | Saved GB | Listed GB | Received |
+|---|---:|---:|---:|---:|---:|
+| 00220 | 131.59 | 46.73 | 178.32 | 197.74 | 90.2% |
+| 00221 | 134.86 | 36.50 | 171.37 | 196.85 | 87.1% |
+
+Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A range request alone does not establish that the gateway can resume a download. The cause of the synchronized stops is unknown. A fresh metadata check passed at 00:02 on 15 December. One worker began rechecking the 00193 checkpoint before another GET. Keep incomplete inputs separate from verified exports.
+
+### Pilot spend to date
+
+Estimate from 12 worker leases through 00:07 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+
+| Resource | Hours | EUR |
+|---|---:|---:|
+| PRO2-S | 11.780 | 2.63 |
+| DEV1-L | 2.241 | 0.10 |
+| IPv4 | 14.021 | 0.07 |
+| 430 GB disk pairs | 63.745 | 3.56 |
+| **Total** | | **6.36** |
+
+## First correlated interruption · 14 December, 16:31 CET
 
 At 16:31:28–29 CET the four remaining streams all ended within 0.73 s of one another (partial-file modification times). All four reported curl error 18, despite different start times, byte counts and healthy progress beforehand. At 16:57 a request for the public 7,965-byte parameter table returned HTTP 200 with a 290-byte HPSS login error. This suggests a shared failure; the cause is unconfirmed. Neither a fixed byte limit nor a fixed connection timeout follows from these observations.
 
@@ -14,9 +37,9 @@ At 16:31:28–29 CET the four remaining streams all ended within 0.73 s of one a
 | 00220 | 131.59 | 197.74 | 66.5% |
 | 00221 | 134.86 | 196.85 | 68.5% |
 
-**603.44 GB saved, not 603.44 GB verified.** Three other runs have no payload. Pause workers after hashing the partial files. Back off and check the small table against its frozen bytes before requesting another archive. Try 00221 first. Only an exact 206 Content-Range plus matching overlap establishes resumption; a 200 response requires replaying and comparing the entire existing prefix. [Recovery checks](../../e0/recover.py)
+**603.44 GB saved after the first interruption.** Three other runs had no payload. Workers were parked after hashing the partial files. Compare the small table against its frozen bytes before requesting another archive. Only an exact 206 Content-Range plus matching overlap establishes resumption; a 200 response requires replaying and comparing the entire existing prefix. [Recovery checks](../../e0/recover.py)
 
-Depending on range support, 1.180–1.783 TB would have to cross the network if all remaining requests succeeded on the next attempt. This excludes repeated failures. Do not extrapolate a completion date from the earlier concurrent rates.
+Do not extrapolate a completion date from the earlier concurrent rates.
 
 ## Current increment: 24 more training runs, no validation
 

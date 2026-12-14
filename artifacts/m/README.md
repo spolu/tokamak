@@ -4,6 +4,8 @@
 
 ## C2/D2 · Training in progress
 
+[Thermodynamics](CD2-thermo-results.md) · Error rose on all seeds in both families, including on the direct fallback. Verified all 160 paired intervals through .1.
+
 [Flux-surface context](CD2-flux-results.md) · C2.3 beat D2.3 on all three seeds. Neither improved consistently over its geometry-only baseline. Verified all 120 paired intervals through .3.
 
 [Magnetic geometry](CD2-geometry-results.md) · D2.2 led C2.2 by 0.37% on mean profile error. Both models reduced magnetic gradient error but closed fewer contours. Verified all 80 paired intervals through .2.

@@ -1,6 +1,12 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 13:16 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 13:56 CET
 
-**Train8 → train32 only.** 764.38 GB saved (42.87% of train8). Five partial archives, three without payload, **0/8 complete**. One Paris worker replaying 00220; six others and the Los Angeles worker stopped. Estimated spend through this checkpoint: **€14.16 + US$0.31** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 764.38 GB saved (42.87% of train8). Five partial archives, three without payload, **0/8 complete**. One Paris worker downloading 00220; six others and the Los Angeles worker stopped. Estimated spend through this checkpoint: **€14.57 + US$0.34** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Paris retry survived 13:55:04 CET (12:55:04 UTC)
+
+**The immediate retry of 00220 survived its first hourly boundary.** All 12 samples within 16 s of 13:55:04 showed the same active retry making progress. The file grew from 99.30 GB just before the boundary to 99.38 GB 2.46 s after. This response was ~60 min old, versus ~65 min for the preceding failure. One such pair does not establish a connection age limit or a reliable restart strategy.
+
+By 13:56:37 the retry had matched the entire 95.42 GB from the failed request byte for byte and reached **101.95 of 197.74 GB**. This still adds no offsets beyond the separate 178.32 GB checkpoint. Total worker traffic reached at least **1.873 TB**, including at least **1.108 TB** of repeated offsets (~59.2%). Finishing the network transfer before 14:55:04 would take **27.32 MB/s** from here. The average so far (27.61 MB/s) leaves only ~37 seconds of margin. File verification is separate and can continue offline after receipt.
 
 ## Paris immediate retry · 15 December, 12:55 CET (11:55 UTC)
 
@@ -8,7 +14,7 @@
 
 An observer hashed the separate partial as it grew, confirmed the failure and verified the parameter table before issuing **one retry 0.93 s after the error log**. Despite requesting a range overlapping the cut, it received HTTP 200 from byte zero at 12:55:05. At 13:16:36 the retry had replayed **33.22 GB** at 25.74 MB/s on average. Its log measures incoming bytes; the separate partial stays at 95.42 GB while the recovery code compares those bytes, and the original checkpoint remains untouched. No new coverage yet. No further retries queued.
 
-The next boundaries are 13:55:04 and 14:55:04 (response ages ~60 and ~120 minutes). From 13:16:36, finishing before the latter would require 27.85 MB/s sustained, close to the latest five-minute rate of 27.82 MB/s. Neither survival nor that rate is assured. Pilot traffic has reached at least **1.804 TB**, including at least **1.040 TB (57.6%)** over previously retained offsets. This counts worker archive transfers, not the separate browser experiment.
+The two boundaries identified for the retry were 13:55:04 and 14:55:04 (response ages ~60 and ~120 minutes). From 13:16:36, finishing before the latter would require 27.85 MB/s sustained, close to the latest five-minute rate of 27.82 MB/s. Neither survival nor that rate is assured. Pilot traffic has reached at least **1.804 TB**, including at least **1.040 TB (57.6%)** over previously retained offsets. This counts worker archive transfers, not the separate browser experiment.
 
 ## Los Angeles trial · 15 December, 10:55 CET (09:55 UTC)
 
@@ -104,17 +110,17 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Scaleway estimate from 18 worker leases through 13:16:36 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Scaleway estimate from 18 worker leases through 13:56:37 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 23.388 | 5.224 |
+| PRO2-S | 24.055 | 5.373 |
 | DEV1-L | 2.241 | 0.096 |
-| IPv4 | 25.629 | 0.128 |
-| 430 GB disk pairs | 155.865 | 8.713 |
-| **Total** | | **14.161** |
+| IPv4 | 26.296 | 0.131 |
+| 430 GB disk pairs | 160.533 | 8.974 |
+| **Total** | | **14.575** |
 
-Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Including the retained disk since shutdown brings the GCP estimate to **US$0.31** at 13:16:36. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
+Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Including the retained disk since shutdown brings the GCP estimate to **US$0.34** at 13:56:37. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
 
 ## First correlated interruption · 14 December, 16:31 CET
 

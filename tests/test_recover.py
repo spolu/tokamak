@@ -111,16 +111,23 @@ def test_refuse_replay_before_read(tmp_path, monkeypatch):
     assert partial.read_bytes() == data
 
 
-def test_real_tail_plan():
-    offset = rc.tail_offset(178_324_299_154)
-    assert offset == 178_315_910_144
-    assert rc.admission("00220")["listed_bytes"] - offset == 19_428_890_112
-    assert (8 << 20) <= 178_324_299_154 - offset < (8 << 20) + 512
+@pytest.mark.parametrize(
+    "saved,offset,length",
+    [
+        (178_324_299_154, 178_315_910_144, 19_428_890_112),
+        (197_021_824_764, 197_013_435_904, 731_364_352),
+    ],
+)
+def test_real_tail_plan(saved, offset, length):
+    assert rc.tail_offset(saved) == offset
+    assert rc.admission("00220")["listed_bytes"] - offset == length
+    assert (8 << 20) <= saved - offset < (8 << 20) + 512
     with pytest.raises(ValueError, match="Not enough"):
         rc.tail_offset(rc.OVERLAP)
 
 
-def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch):
+@pytest.mark.parametrize("extra", [252, 402])
+def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch, extra):
     # Exercise multiple real 4 MiB blocks, including the block straddling the cut.
     sid = "00220"
     root = f"gkeyll_tcv_miller_scan_{sid}"
@@ -134,7 +141,7 @@ def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch):
         member.size = len(payload)
         archive.addfile(member, io.BytesIO(payload))
     data = stream.getvalue()
-    previous = (9 << 20) + 402
+    previous = (9 << 20) + extra
     offset = rc.tail_offset(previous)
     assert offset == 1 << 20
     prefix, suffix = data[:previous], data[offset:]
@@ -149,7 +156,7 @@ def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch):
     for blob, error in [
         (suffix[1:], "length"),
         (suffix[:-1] + b"!", "ending"),
-        (suffix[: rc.OVERLAP] + b"!" * 402 + suffix[rc.OVERLAP + 402 :], "differs"),
+        (suffix[: rc.OVERLAP] + b"!" * extra + suffix[rc.OVERLAP + extra :], "differs"),
     ]:
         tail.write_bytes(blob)
         with pytest.raises(ValueError, match=error):

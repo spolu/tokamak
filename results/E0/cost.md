@@ -1,6 +1,14 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 05:03 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 08:00 CET
 
-**Train8 → train32 only.** 764.38 GB saved (42.87% of train8), no verified full archive. Estimated spend through this checkpoint: **€9.77** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 764.38 GB saved (42.87% of train8), no verified full archive. Estimated spend through this checkpoint: **€11.38** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Solo trial · 15 December, 06:07–08:00 CET
+
+**The original response did not reach the 07:55 test.** On 00220, the first bytes arrived at 06:07:17. The transfer continued past 06:55:04 at age 47:47 and had replayed 115.54 GB by the 07:27:52 observation (~24 MB/s). At 07:27:58 the worker stopped the download during an automatic Ubuntu update. This was **not** an observed gateway failure.
+
+The unattended upgrade log lists six explicit restarts of the download service; the system journal confirms them between 07:27:58 and 07:31:29. The final process verified the saved prefix and received a new HTTP 200 response from byte zero at 07:36:45. **This different response was only 18:19 old at 07:55:04.** It advanced from 24.43 GB at 07:54:15 to 27.70 GB at 07:56:15. The next observation at 08:55:04 would test a stream age of 78:19 if uninterrupted.
+
+At 08:00:15 the replacement response had replayed 33.95 GB. The saved 178.32 GB prefix had not changed. Including the two observed responses, at least **1,586 GB** have arrived across the pilot, of which at least **821 GB** repeated saved data. These are lower bounds because the service restarts overwrote the first log; the separate monitor retained rounded progress. No other pilot was active. For future launches the worker now claims each attempt once before opening the log, refusing a second invocation even if the operating system explicitly restarts the service. Automatic updates remain enabled.
 
 ## Prospective timing check · 15 December, 04:55 CET
 
@@ -22,7 +30,7 @@ For each observed `:55:04` boundary, measure elapsed time from the first logged 
 
 These ranges summarize the observed samples, not fitted limits. The four off-cycle failures at 16:31 are separate. The sample is small, correlated and selected by successful starts. It suggests an hourly event affecting older transfers, not a proven mechanism or a guaranteed safe window.
 
-**Next trial:** one 00220 recovery, no concurrent tape downloads, after a fresh metadata check. If data starts at 06:07 CET, the stream would be 48 minutes old at 06:55. Finishing before 07:55:04 requires **30.50 MB/s** over the full response, compared with 31.99 MB/s for the earlier solo 00193 transfer. A 06:12 start would require 31.98 MB/s. This tests whether one pilot can finish, not whether the larger train32 files are practical through this gateway.
+**Plan at 05:03:** one 00220 recovery, no concurrent tape downloads, after a fresh metadata check. If data starts at 06:07 CET, the stream would be 48 minutes old at 06:55. Finishing before 07:55:04 requires **30.50 MB/s** over the full response, compared with 31.99 MB/s for the earlier solo 00193 transfer. A 06:12 start would require 31.98 MB/s. This tests whether one pilot can finish, not whether the larger train32 files are practical through this gateway.
 
 ## Prospective timing check · 15 December, 03:55 CET
 
@@ -72,15 +80,15 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Estimate from 16 worker leases through 05:03:18 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Estimate from 17 worker leases through 08:00:15 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 18.240 | 4.075 |
+| PRO2-S | 20.228 | 4.518 |
 | DEV1-L | 2.241 | 0.096 |
-| IPv4 | 20.482 | 0.102 |
-| 430 GB disk pairs | 98.313 | 5.496 |
-| **Total** | | **9.769** |
+| IPv4 | 22.469 | 0.112 |
+| 430 GB disk pairs | 118.957 | 6.650 |
+| **Total** | | **11.377** |
 
 ## First correlated interruption · 14 December, 16:31 CET
 

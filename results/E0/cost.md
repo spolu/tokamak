@@ -1,8 +1,28 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 00:07 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 02:25 CET
 
-**Train8 → train32 only.** Two correlated interruptions. 686.67 GB saved (38.51% of train8), no verified full archive. Estimated spend through this checkpoint: **€6.36** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 760.85 GB saved (42.67% of train8), no verified full archive. Estimated spend through this checkpoint: **€7.90** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
 
-## Second interruption · 14 December, 23:55 CET
+## Single-stream interruption · 15 December, 01:55 CET
+
+00193 received HTTP 200 without a Content-Range. From 00:09:01 to 01:55:03 CET the stream averaged **31.99 MB/s**. It matched 129.41 GB of existing data and appended 74.18 GB. The last write was at **01:55:04.480 CET**: 203.58 of 242.36 GB (84.0%). No other pilot was downloading when it stopped. Both attempts to open 00221 during this transfer had returned an HPSS login error, including one after an exact parameter-table match. A healthy metadata probe does not guarantee a healthy archive request.
+
+Across the five original nonempty transfers and three full-prefix replays, **1,156.71 GB** of archive data arrived. Of that, **395.86 GB (34.2%)** repeated already saved bytes. This counts archive bytes, not HTTP overhead or error pages. No recovery has returned a usable HTTP 206 yet.
+
+### Timing evidence and transfer risk
+
+The last two interruptions fell in the same second of the hour **two hours apart**, despite different start times, byte counts and numbers of active downloads. The first 00192 failure was also near 15:55 CET on 14 December. Its last logged position was 78.442 GB at 15:54:49. The final 0.375 GB would take ~15 s at the previous 30 s rate; the first inactive sample was at 15:55:26. That time is an **estimate**, not a file timestamp. Four other streams continued through 15:55, then failed together at 16:31. These observations do not establish a periodic outage, its cause or a fixed connection lifetime.
+
+**Sensitivity, not a forecast:** if every request needed to finish within a two-hour window, the maximum file size would be `MB/s × (7,200 − startup seconds) / 1,000` GB. This assumes a start at the beginning of the window and no HTTP resume. Count the frozen [pilot sizes](../../Gkeyll%20TCV%20run%20splits.json) and the [24 additional sizes](../../e0/train32.py) at or below that threshold.
+
+| Per stream | Startup | Capacity | Train8 files that fit | Additional train32 files that fit |
+|---|---:|---:|---:|---:|
+| 26 MB/s | 0 min | 187.2 GB | 0/8 | 0/24 |
+| 32 MB/s | 0 min | 230.4 GB | 4/8 | 0/24 |
+| 32 MB/s | 15 min | 201.6 GB | 2/8 | 0/24 |
+
+The smallest additional file is 317.08 GB. It would require **44.04 MB/s** even with zero startup. More workers cannot shorten one file's transfer at a fixed per-stream rate. If the pattern persists, seek a staged, resumable transfer (e.g. an author-provided [Globus collection](https://docs.nersc.gov/services/globus/)) or extraction near the source rather than scaling up repeated full downloads. No alternate source assumed.
+
+## Paired interruption · 14 December, 23:55 CET
 
 At 22:01 the gateway returned the correct 7,965-byte parameter table. Two workers received HTTP 200 without a Content-Range. Both compared their entire saved prefixes byte for byte before appending. The third request (00193) returned an HPSS login error. The two active streams then truncated at **23:55:04**, only 0.153 s apart by the workers’ file modification times, despite starting at different times.
 
@@ -13,17 +33,17 @@ At 22:01 the gateway returned the correct 7,965-byte parameter table. Two worker
 
 Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A range request alone does not establish that the gateway can resume a download. The cause of the synchronized stops is unknown. A fresh metadata check passed at 00:02 on 15 December. One worker began rechecking the 00193 checkpoint before another GET. Keep incomplete inputs separate from verified exports.
 
-### Pilot spend to date
+## Pilot spend to date
 
-Estimate from 12 worker leases through 00:07 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Estimate from 14 worker leases through 02:25 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 11.780 | 2.63 |
+| PRO2-S | 14.585 | 3.26 |
 | DEV1-L | 2.241 | 0.10 |
-| IPv4 | 14.021 | 0.07 |
-| 430 GB disk pairs | 63.745 | 3.56 |
-| **Total** | | **6.36** |
+| IPv4 | 16.826 | 0.08 |
+| 430 GB disk pairs | 79.845 | 4.46 |
+| **Total** | | **7.90** |
 
 ## First correlated interruption · 14 December, 16:31 CET
 

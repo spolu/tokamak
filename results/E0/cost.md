@@ -1,6 +1,14 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 09:43 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 10:57 CET
 
-**Train8 → train32 only.** 764.38 GB saved (42.87% of train8). Five partial archives, three without payload, **0/8 complete**. All seven workers stopped. Estimated spend through this checkpoint: **€12.44** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 764.38 GB saved (42.87% of train8). Five partial archives, three without payload, **0/8 complete**. All seven Paris workers and the Los Angeles worker stopped. Estimated spend through this checkpoint: **€12.92 + US$0.22** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Los Angeles trial · 15 December, 10:55 CET (09:55 UTC)
+
+**Moving closer to Berkeley did not improve this download.** One Los Angeles worker requested 00220 from byte zero with the [pilot fetcher](../../e0/fetch.py). No other downloads ran. It received **19.78 of 197.74 GB (10.0%)**, averaging **5.45 MB/s** versus **22.16 MB/s** for the last solo Paris replay of the same archive. The Los Angeles prefix ends well before the 178.32 GB already retained in Paris. It adds no coverage; we did not compare the two files byte for byte.
+
+The worker verified the parameter table before requesting the archive at about 09:54:38 CET. The 118 progress samples advanced monotonically through 19.62 GB at 10:54:41. The serial log then recorded `ValueError` at 19,776,218,812 bytes and exit 1 after disk sync at **10:55:05**. This is the time the script reported failure, not a precise network disconnect timestamp. It is consistent with the earlier `:55` pattern, well before the five-hour client timeout or six-hour VM stop limit. The trial changed provider, client, machine and time as well as region. It does not isolate a cause.
+
+Across the pilot we received at least **1.675 TB** of archive data. At least **911 GB (54.4%)** covered offsets already saved. No further requests are queued. For the next attempt, prefer extraction near the source or a disk-staged transfer with verified resume support.
 
 ## Solo trial outcome · 15 December, 08:55 CET
 
@@ -88,15 +96,17 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Estimate from 17 worker leases through 09:43:11 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Scaleway estimate from 17 worker leases through 10:57:26 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
 | PRO2-S | 21.943 | 4.902 |
 | DEV1-L | 2.241 | 0.096 |
 | IPv4 | 24.185 | 0.121 |
-| 430 GB disk pairs | 130.968 | 7.321 |
-| **Total** | | **12.440** |
+| 430 GB disk pairs | 139.629 | 7.805 |
+| **Total** | | **12.924** |
+
+Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
 
 ## First correlated interruption · 14 December, 16:31 CET
 

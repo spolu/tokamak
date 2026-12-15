@@ -1,6 +1,28 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 04:06 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 05:03 CET
 
-**Train8 → train32 only.** 760.85 GB saved (42.67% of train8), no verified full archive. Estimated spend through this checkpoint: **€9.19** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 764.38 GB saved (42.87% of train8), no verified full archive. Estimated spend through this checkpoint: **€9.77** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Prospective timing check · 15 December, 04:55 CET
+
+**00221 crossed 03:55 but failed at 04:55:03.4 CET**, within a second of the [time chosen in advance](https://github.com/spolu/tokamak/commit/fbae5be5fc13e2d0f79b16401bec17e2def0c453). Interruptions at consecutive hours rule out a single event every two hours as the explanation for all the recent cuts. Other streams crossed the same minute successfully. This is not a documented NERSC timeout.
+
+We sampled the same NTP-synchronized worker 39 s before and 16 and 86 s after 04:55:04. It had passed its previous checkpoint and was appending new bytes. The last file write was at **04:55:03.403**, followed by the truncation log at **04:55:03.757**. At 174.89 of 196.85 GB, it was 21.96 GB short. We verified the old prefix, hashed the extended file and stopped the worker. All seven pilot workers were then stopped, protected and without public IPs.
+
+Across the last two requests that returned archive data (00220 and 00221), only **3.53 of 279.84 GB (1.26%)** were new. Cumulatively, 672.18 of 1,436.55 GB (46.8%) repeated already saved archive bytes. For each run, count the maximum prefix received as saved bytes and the sum of all nonempty response sizes minus that maximum as repeated bytes. This works here because every nonempty response started at byte zero.
+
+### Does the age of the stream matter?
+
+For each observed `:55:04` boundary, measure elapsed time from the first logged response bytes, not worker boot or request initiation. Count a crossing only when the same response continued to advance after the boundary. Multiple rows can reflect the same request at different hours.
+
+| Age at boundary (min:s) | Continued | Stopped near boundary |
+|---|---:|---:|
+| 22:01–48:12 | 9 | 0 |
+| 56:25 | 0 | 1 estimated (00192) |
+| 82:01–108:12 | 0 | 5 timestamped |
+
+These ranges summarize the observed samples, not fitted limits. The four off-cycle failures at 16:31 are separate. The sample is small, correlated and selected by successful starts. It suggests an hourly event affecting older transfers, not a proven mechanism or a guaranteed safe window.
+
+**Next trial:** one 00220 recovery, no concurrent tape downloads, after a fresh metadata check. If data starts at 06:07 CET, the stream would be 48 minutes old at 06:55. Finishing before 07:55:04 requires **30.50 MB/s** over the full response, compared with 31.99 MB/s for the earlier solo 00193 transfer. A 06:12 start would require 31.98 MB/s. This tests whether one pilot can finish, not whether the larger train32 files are practical through this gateway.
 
 ## Prospective timing check · 15 December, 03:55 CET
 
@@ -15,7 +37,7 @@ Both workers reported synchronized clocks. We sampled their transfer services, l
 
 At 04:06:32, 00221 had compared 86.22 GB. Across all attempts to that point, **587.03 of 1,347.88 GB (43.6%)** were repeated archive bytes. No additional unique bytes arrived in these two attempts by the checkpoint. The failed worker was stopped and its public IP released.
 
-**Next check: 04:55:04 CET, not just 05:55:04.** If the same 00221 request is still transferring then, its age will be 104 min 03 s. The recent two-hour spacing could also reflect an hourly event affecting only some streams. All four observed crossings at even hours involved younger streams: 00220 and 00221 at 22:55:04 (42:34 and 48:12 elapsed), 00193 at 00:55:04 (46:03) and 00220 at 02:55:04 (22:01). This small, selected sample establishes neither a duration threshold nor a service policy. Stream ages use the first logged response bytes, not request initiation or time on tape.
+**Why check 04:55:04 CET?** At that point 00221 would be 104 min 03 s old. The two-hour spacing could also reflect an hourly event affecting only some streams. All four earlier crossings at even hours involved younger streams: 00220 and 00221 at 22:55:04 (42:34 and 48:12 elapsed), 00193 at 00:55:04 (46:03) and 00220 at 02:55:04 (22:01). This small, selected sample establishes neither a duration threshold nor a service policy. Stream ages use the first logged response bytes, not request initiation or time on tape.
 
 ## Single-stream interruption · 15 December, 01:55 CET
 
@@ -50,15 +72,15 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Estimate from 16 worker leases through 04:06:32 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Estimate from 16 worker leases through 05:03:18 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 17.311 | 3.867 |
+| PRO2-S | 18.240 | 4.075 |
 | DEV1-L | 2.241 | 0.096 |
-| IPv4 | 19.553 | 0.098 |
-| 430 GB disk pairs | 91.690 | 5.125 |
-| **Total** | | **9.186** |
+| IPv4 | 20.482 | 0.102 |
+| 430 GB disk pairs | 98.313 | 5.496 |
+| **Total** | | **9.769** |
 
 ## First correlated interruption · 14 December, 16:31 CET
 

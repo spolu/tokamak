@@ -1,6 +1,14 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 08:00 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 09:43 CET
 
-**Train8 → train32 only.** 764.38 GB saved (42.87% of train8), no verified full archive. Estimated spend through this checkpoint: **€11.38** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 764.38 GB saved (42.87% of train8). Five partial archives, three without payload, **0/8 complete**. All seven workers stopped. Estimated spend through this checkpoint: **€12.44** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Solo trial outcome · 15 December, 08:55 CET
+
+**00220 failed at 08:55:03.953 CET, not during another system update.** The replacement response started at 07:36:45, survived 07:55 and ended at age 78 min 19 s, within 0.05 s of the [08:55:04 observation time chosen in advance](https://github.com/spolu/tokamak/commit/9ca2e10). It replayed 104.12 of 197.74 GB at 22.16 MB/s, all within the 178.32 GB already saved. Finishing in that interval would have required 42.08 MB/s. This was the only transfer. Neither the Paris network path nor the server side has been isolated as the cause.
+
+The monitoring client lost connectivity and missed the scheduled samples around 08:55. After restoring SSH access, we retrieved the worker's own records: the same service process started at 07:31:29, logged 157 increasing progress samples, then reported a truncated response. The last log write was at 08:55:03.919; the system journal recorded exit status 1 at 08:55:03.953, with no intervening service restart. The partial file's size and modification time did not change. The monitoring gap delayed shutdown by ~48 min (~€0.18 compute and IPv4). We verified all seven workers stopped, protected and without public IPs at 09:43. Storage continues at **€0.3913/h**.
+
+Across the pilot, at least **1,656 GB** of archive data arrived, of which at least **891 GB (53.8%)** repeated already saved bytes. These lower bounds include the 115.54 GB observed before the update and the 104.12 GB replacement response. No further Paris replay is queued.
 
 ## Solo trial · 15 December, 06:07–08:00 CET
 
@@ -80,15 +88,15 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Estimate from 17 worker leases through 08:00:15 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Estimate from 17 worker leases through 09:43:11 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 20.228 | 4.518 |
+| PRO2-S | 21.943 | 4.902 |
 | DEV1-L | 2.241 | 0.096 |
-| IPv4 | 22.469 | 0.112 |
-| 430 GB disk pairs | 118.957 | 6.650 |
-| **Total** | | **11.377** |
+| IPv4 | 24.185 | 0.121 |
+| 430 GB disk pairs | 130.968 | 7.321 |
+| **Total** | | **12.440** |
 
 ## First correlated interruption · 14 December, 16:31 CET
 

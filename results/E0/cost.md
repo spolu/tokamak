@@ -1,16 +1,31 @@
-# E0 · pilot cost checkpoint — 15 December 2026, 02:25 CET
+# E0 · pilot cost checkpoint — 15 December 2026, 04:06 CET
 
-**Train8 → train32 only.** 760.85 GB saved (42.67% of train8), no verified full archive. Estimated spend through this checkpoint: **€7.90** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 760.85 GB saved (42.67% of train8), no verified full archive. Estimated spend through this checkpoint: **€9.19** before VAT. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Prospective timing check · 15 December, 03:55 CET
+
+**One of two active transfers failed at 03:55:04 CET.** We chose that time in advance because the previous two incidents occurred at 23:55:04 and 01:55:04. The timing pattern repeated, but the other transfer continued. We do not know the cause.
+
+Both workers reported synchronized clocks. We sampled their transfer services, log timestamps, cumulative response positions and saved file sizes ~40 seconds before, then ~16 and ~86 seconds after 03:55:04 CET. Both requests were still comparing existing bytes, so their partial-file modification times would **not** date this incident.
+
+| Run | First response bytes (CET) | Stream age at 03:55:04 | Observation |
+|---|---:|---:|---|
+| 00220 | 02:33:03 | 82 min 01 s | Error log updated at 03:55:04.448; service exited at 03:55:04. Truncated at 104.95 of 197.74 GB. Saved prefix unchanged at 178.32 GB. |
+| 00221 | 03:11:01 | 44 min 03 s | Same request continued from 66.34 GB at 03:55:02 to 68.07 GB at 03:56:02. Saved prefix unchanged at 171.37 GB. |
+
+At 04:06:32, 00221 had compared 86.22 GB. Across all attempts to that point, **587.03 of 1,347.88 GB (43.6%)** were repeated archive bytes. No additional unique bytes arrived in these two attempts by the checkpoint. The failed worker was stopped and its public IP released.
+
+**Next check: 04:55:04 CET, not just 05:55:04.** If the same 00221 request is still transferring then, its age will be 104 min 03 s. The recent two-hour spacing could also reflect an hourly event affecting only some streams. All four observed crossings at even hours involved younger streams: 00220 and 00221 at 22:55:04 (42:34 and 48:12 elapsed), 00193 at 00:55:04 (46:03) and 00220 at 02:55:04 (22:01). This small, selected sample establishes neither a duration threshold nor a service policy. Stream ages use the first logged response bytes, not request initiation or time on tape.
 
 ## Single-stream interruption · 15 December, 01:55 CET
 
 00193 received HTTP 200 without a Content-Range. From 00:09:01 to 01:55:03 CET the stream averaged **31.99 MB/s**. It matched 129.41 GB of existing data and appended 74.18 GB. The last write was at **01:55:04.480 CET**: 203.58 of 242.36 GB (84.0%). No other pilot was downloading when it stopped. Both attempts to open 00221 during this transfer had returned an HPSS login error, including one after an exact parameter-table match. A healthy metadata probe does not guarantee a healthy archive request.
 
-Across the five original nonempty transfers and three full-prefix replays, **1,156.71 GB** of archive data arrived. Of that, **395.86 GB (34.2%)** repeated already saved bytes. This counts archive bytes, not HTTP overhead or error pages. No recovery has returned a usable HTTP 206 yet.
+Through the 01:55 interruption, across the five original nonempty transfers and three full-prefix replays, **1,156.71 GB** of archive data arrived. Of that, **395.86 GB (34.2%)** repeated already saved bytes. This counts archive bytes, not HTTP overhead or error pages. No recovery has returned a usable HTTP 206 yet.
 
 ### Timing evidence and transfer risk
 
-The last two interruptions fell in the same second of the hour **two hours apart**, despite different start times, byte counts and numbers of active downloads. The first 00192 failure was also near 15:55 CET on 14 December. Its last logged position was 78.442 GB at 15:54:49. The final 0.375 GB would take ~15 s at the previous 30 s rate; the first inactive sample was at 15:55:26. That time is an **estimate**, not a file timestamp. Four other streams continued through 15:55, then failed together at 16:31. These observations do not establish a periodic outage, its cause or a fixed connection lifetime.
+The 23:55 and 01:55 interruptions fell in the same second of the hour **two hours apart**, despite different start times, byte counts and numbers of active downloads. The first 00192 failure was also near 15:55 CET on 14 December. Its last logged position was 78.442 GB at 15:54:49. The final 0.375 GB would take ~15 s at the previous 30 s rate; the first inactive sample was at 15:55:26. That time is an **estimate**, not a file timestamp. Four other streams continued through 15:55, then failed together at 16:31. These observations do not establish a periodic outage, its cause or a fixed connection lifetime.
 
 **Sensitivity, not a forecast:** if every request needed to finish within a two-hour window, the maximum file size would be `MB/s × (7,200 − startup seconds) / 1,000` GB. This assumes a start at the beginning of the window and no HTTP resume. Count the frozen [pilot sizes](../../Gkeyll%20TCV%20run%20splits.json) and the [24 additional sizes](../../e0/train32.py) at or below that threshold.
 
@@ -20,7 +35,7 @@ The last two interruptions fell in the same second of the hour **two hours apart
 | 32 MB/s | 0 min | 230.4 GB | 4/8 | 0/24 |
 | 32 MB/s | 15 min | 201.6 GB | 2/8 | 0/24 |
 
-The smallest additional file is 317.08 GB. It would require **44.04 MB/s** even with zero startup. More workers cannot shorten one file's transfer at a fixed per-stream rate. If the pattern persists, seek a staged, resumable transfer (e.g. an author-provided [Globus collection](https://docs.nersc.gov/services/globus/)) or extraction near the source rather than scaling up repeated full downloads. No alternate source assumed.
+The smallest additional file is 317.08 GB. It would require **44.04 MB/s** even with zero startup. More workers cannot shorten one file's transfer at a fixed per-stream rate. If the pattern persists, prefer source-side extraction or a transfer staged **on disk** before sending off-site. [NERSC](https://docs.nersc.gov/services/globus/#globus-transfers-and-the-hpss-tape-archive) notes that direct HPSS Globus transfers cannot resume either. One option is for the authors to stage the pilot on CFS and share a [read-only guest collection](https://docs.nersc.gov/filesystems/sharing/#sharing-data-outside-of-nersc). No alternate source assumed.
 
 ## Paired interruption · 14 December, 23:55 CET
 
@@ -35,15 +50,15 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Estimate from 14 worker leases through 02:25 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Estimate from 16 worker leases through 04:06:32 CET and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 14.585 | 3.26 |
-| DEV1-L | 2.241 | 0.10 |
-| IPv4 | 16.826 | 0.08 |
-| 430 GB disk pairs | 79.845 | 4.46 |
-| **Total** | | **7.90** |
+| PRO2-S | 17.311 | 3.867 |
+| DEV1-L | 2.241 | 0.096 |
+| IPv4 | 19.553 | 0.098 |
+| 430 GB disk pairs | 91.690 | 5.125 |
+| **Total** | | **9.186** |
 
 ## First correlated interruption · 14 December, 16:31 CET
 

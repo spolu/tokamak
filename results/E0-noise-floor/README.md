@@ -1,6 +1,6 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**Inputs verified for nine continuations; no simulated outputs yet.** How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
+**First continuation underway; 0/9 verified endpoints at 14:13 CET on 16 December.** How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
 
 Use a single [train8](../E0/README.md) simulation, `00193` (κ = 1.7, δ = −0.6, 0.5 MW). Use three checkpoints and three branches at each. Advance once to the archived **next 3D timestamp**, not one solver timestep or one kinetic output interval. Each restart takes many adaptive timesteps. No fitting or test data.
 
@@ -39,6 +39,19 @@ uv run --locked python -m e0.noise_run deck tcv_miller_scan_input.c PRIVATE/rest
 ```
 
 [Preparation](../../e0/noise.py) reads the original MPI layout and saves replacement coefficients, not rounded kinetic exports. The [bounded driver](../../e0/noise_run.py) verifies the source digest, retains the original physics setup and restart call, bounds the simulation name, and replaces the normal output loop. It writes the recomputed origin diagnostics **before** advancing and limits the last solver step to land on the exact archived target. Input files are never used as writable output paths. Each case requires its own new directory and a matching revision-specific executable. A process exit alone does not certify a result.
+
+## First control: live origin check (not an endpoint)
+
+Both solver revisions linked on the dual RTX node. At 14:08:40 CET the queue started 25-A on GPU 0. The solver loaded the two archived MPI blocks per species on a single GPU and wrote the recomputed origin before its first update. Compared with the archived frame 25, across all 13,824 cells:
+
+| Channel(s) | Relative RMS of cell means | Relative DG L2 | Different float32 cell means |
+|---|---:|---:|---:|
+| Eight moments (range over channels) | 5.39–6.06 × 10⁻¹³ | 1.41–1.49 × 10⁻¹² | 1 of 110,592 (electron M1) |
+| Potential | 2.54 × 10⁻⁵ | 3.22 × 10⁻⁵ | 1,142 of 13,824 |
+
+The potential difference is 1.06 × 10⁻⁴ of the archived 25→26 RMS increment. The recomputed potential is close, **not identical**. This only tests restart initialization against the source, not C versus A or the evolved frame. Confirm against the completed receipt before treating these as final.
+
+The first 50 updates advanced 0.123 µs (6.15% of the interval) in 195 s after the origin write, about 3.90 s/update. Sampled GPU memory peaked at 18,705 MiB of 32,623 MiB during this early check. This fits one GPU so far. Neither the adaptive timestep nor throughput is guaranteed to persist.
 
 ## Running and scoring on Blackwell
 

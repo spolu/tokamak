@@ -1,6 +1,6 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**First continuation underway; 0/9 verified endpoints at 14:13 CET on 16 December.** How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
+**1/9 verified endpoints on 16 December.** The first unchanged restart completed. Its largest errors are in the binormal mean of electron M1 and potential. How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
 
 Use a single [train8](../E0/README.md) simulation, `00193` (κ = 1.7, δ = −0.6, 0.5 MW). Use three checkpoints and three branches at each. Advance once to the archived **next 3D timestamp**, not one solver timestep or one kinetic output interval. Each restart takes many adaptive timesteps. No fitting or test data.
 
@@ -27,7 +27,7 @@ Report full-grid per-field RMS differences at the origin and endpoint, in native
 - Read the stopped worker's existing partial archive on a read-only mount. Copied and independently hashed **377 complete members (3,447,970,409 bytes)** including six native distribution files and matched references. All decoded with Postgkyl. Source worker stopped and IP released after 114 s (~€0.007 compute/IP). No additional archive download or verified full export.
 - Verified both MPI blocks per distribution on the 36 × 24 × 16 × 12 × 8 grid, 48 float64 coefficients per cell. Reassembled all 18 branch/species files independently and matched their planned SHA-256 values.
 - **C changes the kinetic state without changing the eight moment contractions.** Across both species and all three origins, relative coefficient L2 changes were 5.72 × 10⁻⁴ to 6.30 × 10⁻⁴ for C, and 5.72 × 10⁻¹¹ to 6.30 × 10⁻¹¹ for B. Reintegrated the arrays with [our contraction code](../../e0/physics.py) and independently with the [native C kernels](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/ker/gyrokinetic_mom/gyrokinetic_mom_3x2v_ser_p1.c), identical in both revisions. For C all coefficients of M0, M1, M2par and M2perp **before spatial Jacobian division** matched A bit-for-bit. M3perp changed in every case (relative L2 8.77 × 10⁻⁵ to 3.62 × 10⁻⁴). B changed M1 and M2par, not M0 or M2perp.
-- The partial archive lacks `jacobgeo`. These are comparisons of velocity contractions at fixed geometry, not an absolute validation of density. The solver must regenerate the geometry and potential. **The ninth channel, ϕ, still requires a post-restart check.**
+- The partial archive lacks `jacobgeo`. These are comparisons of velocity contractions at fixed geometry, not an absolute validation of density. The solver must regenerate the geometry and potential. The C versus A comparison must also check the ninth channel, ϕ, after each restart.
 
 ## Reproduction
 
@@ -40,7 +40,7 @@ uv run --locked python -m e0.noise_run deck tcv_miller_scan_input.c PRIVATE/rest
 
 [Preparation](../../e0/noise.py) reads the original MPI layout and saves replacement coefficients, not rounded kinetic exports. The [bounded driver](../../e0/noise_run.py) verifies the source digest, retains the original physics setup and restart call, bounds the simulation name, and replaces the normal output loop. It writes the recomputed origin diagnostics **before** advancing and limits the last solver step to land on the exact archived target. Input files are never used as writable output paths. Each case requires its own new directory and a matching revision-specific executable. A process exit alone does not certify a result.
 
-## First control: live origin check (not an endpoint)
+## First control: verified origin and endpoint
 
 Both solver revisions linked on the dual RTX node. At 14:08:40 CET the queue started 25-A on GPU 0. The solver loaded the two archived MPI blocks per species on a single GPU and wrote the recomputed origin before its first update. Compared with the archived frame 25, across all 13,824 cells:
 
@@ -49,9 +49,31 @@ Both solver revisions linked on the dual RTX node. At 14:08:40 CET the queue sta
 | Eight moments (range over channels) | 5.39–6.06 × 10⁻¹³ | 1.41–1.49 × 10⁻¹² | 1 of 110,592 (electron M1) |
 | Potential | 2.54 × 10⁻⁵ | 3.22 × 10⁻⁵ | 1,142 of 13,824 |
 
-The potential difference is 1.06 × 10⁻⁴ of the archived 25→26 RMS increment. The recomputed potential is close, **not identical**. This only tests restart initialization against the source, not C versus A or the evolved frame. Confirm against the completed receipt before treating these as final.
+The origin potential difference was 3.20 mV RMS, or 1.06 × 10⁻⁴ of the archived 25→26 RMS increment. The recomputed potential is close, **not identical**.
 
-The first 50 updates advanced 0.123 µs (6.15% of the interval) in 195 s after the origin write, about 3.90 s/update. Sampled GPU memory peaked at 18,705 MiB of 32,623 MiB during this early check. This fits one GPU so far. Neither the adaptive timestep nor throughput is guaranteed to persist.
+### 25-A → frame 26: unchanged restart versus archive
+
+**At the next timestamp, seven fields differ by less than 1% of their archived change. Electron M1 and potential differ by about 28% of their respective changes.** This is a material restart mismatch even though the origin matched closely. The control reached exactly 52.00082548 µs (rounded here). Both species' restart digests were unchanged. We retrieved and verified all 22 selected output files and independently read the serial and MPI blocks to reproduce the nine field comparisons at both times.
+
+RMS is over all 13,824 cell means. The two percentage columns after absolute RMS divide it by the RMS of archived frame 26 and of the archived 26 − 25 change, respectively. Relative DG L2 uses the archived frame 26 coefficients. The last column counts cells whose means differ after float32 rounding, not the magnitude of the difference.
+
+| Field | RMS difference (native units) | % of field | % of step | Relative DG L2 (%) | Float32 cells changed |
+|---|---:|---:|---:|---:|---:|
+| Electron M0 | 1.479e15 | 0.00650 | 0.205 | 0.0157 | 13,810 |
+| Ion M0 | 1.425e15 | 0.00632 | 0.142 | 0.00695 | 13,523 |
+| Electron M1 | 9.706e23 | 23.12 | 28.52 | 20.15 | 13,824 |
+| Ion M1 | 2.701e20 | 0.180 | 0.781 | 0.171 | 13,822 |
+| Electron M2par | 3.747e29 | 0.0340 | 0.931 | 0.0629 | 13,821 |
+| Ion M2par | 1.732e25 | 0.00800 | 0.137 | 0.00869 | 13,680 |
+| Electron M2perp | 1.772e29 | 0.00828 | 0.180 | 0.0156 | 13,806 |
+| Ion M2perp | 3.353e25 | 0.00750 | 0.128 | 0.00878 | 13,539 |
+| Potential (V) | 8.544 | 6.844 | 28.37 | 11.34 | 13,824 |
+
+**The two largest discrepancies are almost entirely in the binormal mean.** Let `e = restart − archive` at frame 26. The share `mean(mean_y(e)²) / mean(e²)` is 99.959% for electron M1 and 99.99998% for potential. The ten largest cell errors account for only 4.25% and 1.63% of the respective squared errors. Subtracting the y mean at each (x, z) from both the error and the archived increment gives fluctuation RMS differences of **0.589%** and **0.0521%** of their fluctuation increments. This additional diagnostic does not replace the full-field comparison. It is not evidence that the mean can be ignored, or that a particular hardware or solver difference caused the mismatch.
+
+The solver took **836 accepted updates in 3,366 s** (56 min 6 s, including setup) on GPU 0. Peak sampled GPU memory: 18,705 MiB of 32,623 MiB. The [adaptive Runge–Kutta code](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/apps/gyrokinetic_update_ssp_rk3.c#L144-L237) retries at a smaller timestep, counting stage-3 retries in both failure counters. The reported counts reconcile exactly: 3 × 836 accepted stages + 2 × (614 − 9) + 3 × 9 = 3,745 forward-Euler calls. No failed trajectory or process restart.
+
+This single control measures reproduction of the archive, **not** kinetic closure uncertainty. B and C must be compared with the matched A, not directly with the archive.
 
 ## Running and scoring on Blackwell
 

@@ -1,6 +1,14 @@
-# E0 · pilot cost checkpoint — 16 December 2026, 08:16 CET
+# E0 · pilot cost checkpoint — 16 December 2026, 11:03 CET
 
-**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All seven Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€22.89 + US$1.10** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All eight Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€25.23 + US$1.21** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Eight parallel workers · 16 December, 11:03 CET (10:03 UTC)
+
+**Three rounds of remote metadata checks failed on all eight workers. No archive GETs were issued.** At 10:18 the local preflight matched the frozen parameter table. All eight workers started in parallel. On the new eighth worker the initial lock check created a root-owned file, blocking the download account. The worker shut down before requesting data. After verifying the failed service, untouched scratch file and absent requests, we corrected the lock ownership and rejoined the same schedule. No other worker restarted.
+
+All eight received the 10:32 start time, but the per-worker parameter table checks failed around 10:31, 10:46 and 11:02. The worker logs distinguish these failures from archive transfers but do not identify an HTTP status or cause. The earlier local success does not establish gateway availability 12 minutes later. These are **not** eight interrupted downloads or a measured concurrency limit.
+
+During the wait we [decoded 1,691 aligned nine-field frames](pilot-checks.md#what-the-five-partial-archives-contain) from three existing prefixes. The terminal inventories reproduced all five nonempty starting inventories exactly. All workers stopped, with protection restored and temporary IPs released, by 11:03:15. Further health checks run locally while compute is off. The archive budget remains one request plus one retry per incomplete pilot within the original time limit.
 
 ## Retry interrupted before the expected boundary · 16 December, 07:49 CET (06:49 UTC)
 
@@ -134,17 +142,17 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Scaleway estimate from 21 worker leases through 08:16:39 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Scaleway estimate from 30 worker leases through 11:03:30 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 29.072 | 6.494 |
-| DEV1-L | 2.241 | 0.096 |
-| IPv4 | 31.313 | 0.157 |
-| 430 GB disk pairs | 288.871 | 16.148 |
-| **Total** | | **22.894** |
+| PRO2-S | 34.182 | 7.635 |
+| DEV1-L | 2.981 | 0.128 |
+| IPv4 | 37.163 | 0.186 |
+| 430 GB disk pairs | 309.082 | 17.278 |
+| **Total** | | **25.227** |
 
-Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Assuming the disk remained provisioned and the VM stopped, the GCP estimate is **US$1.10** at 08:16:39 on 16 December. A fresh status check required reauthentication. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
+Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Assuming the disk remained provisioned and the VM stopped, the GCP estimate is **US$1.21** at 11:03:30 on 16 December. A fresh status check required reauthentication. Retained disks across both providers, including the eighth Paris worker, cost **~€10.73 + US$0.99 per day**. No disk deletion included.
 
 ## First correlated interruption · 14 December, 16:31 CET
 

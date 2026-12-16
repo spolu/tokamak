@@ -96,7 +96,9 @@ def assemble(source, dest, recipe, patch=None):
         raise ValueError("Checkpoint readback mismatch")
 
 
-def launch(root, origin, branch):
+def launch(root, origin, branch, *, timeout_s=3000):
+    if origin not in REVISIONS or branch not in ("A", "B", "C") or not 1 <= timeout_s <= 10800:
+        raise ValueError("Invalid case or timeout")
     root = root.resolve()
     inputs = root / "inputs"
     plan = json.loads((inputs / "plan.json").read_bytes())
@@ -135,7 +137,7 @@ def launch(root, origin, branch):
             stdout=log,
             stderr=subprocess.STDOUT,
             check=True,
-            timeout=3000,
+            timeout=timeout_s,
         )
     elapsed = time.monotonic() - start
     (reached,) = [
@@ -169,10 +171,11 @@ if __name__ == "__main__":
     run.add_argument("root", type=Path)
     run.add_argument("origin", type=int, choices=REVISIONS)
     run.add_argument("branch", choices=("A", "B", "C"))
+    run.add_argument("--timeout-s", type=int, default=3000)
     args = parser.parse_args()
     if args.action == "deck":
         result = deck(args.source.read_bytes())
         with args.output.open("x") as f:
             f.write(result)
     else:
-        launch(args.root, args.origin, args.branch)
+        launch(args.root, args.origin, args.branch, timeout_s=args.timeout_s)

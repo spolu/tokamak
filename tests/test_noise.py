@@ -1,4 +1,5 @@
 import hashlib
+import json
 import struct
 
 import msgpack
@@ -8,7 +9,7 @@ import pytest
 from e0.manifest import digest
 from e0.native import decode, header
 from e0.noise import CHANGES, ORIGINS, blocks, check_change, check_frame, perturb
-from e0.noise_run import REVISIONS, assemble, deck
+from e0.noise_run import REVISIONS, assemble, deck, launch
 from e0.physics import moments
 
 
@@ -93,3 +94,26 @@ def test_unchanged_control_and_guards(tmp_path):
     zero = np.zeros((1, 48))
     with pytest.raises(ValueError, match="Ineffective"):
         check_change(zero, zero, "C", integrate)
+
+
+def test_launch_cannot_overwrite_or_extend_case(tmp_path):
+    with pytest.raises(ValueError, match="timeout"):
+        launch(tmp_path, 25, "A", timeout_s=10801)
+    plan = {
+        "id": "00193",
+        "controls": [1.7, -0.6, 0.5],
+        "cases": [{"origin": 25, "branch": "A", "times_s": [50e-6, 52e-6], "revision": REVISIONS[550]}],
+    }
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    path = inputs / "plan.json"
+    path.write_text(json.dumps(plan))
+    with pytest.raises(ValueError, match="revision or clock"):
+        launch(tmp_path, 25, "A")
+    plan["cases"][0]["revision"] = REVISIONS[25]
+    path.write_text(json.dumps(plan))
+    existing = tmp_path / "runs" / "25-A"
+    existing.mkdir(parents=True)
+    with pytest.raises(FileExistsError):
+        launch(tmp_path, 25, "A")
+    assert not list(existing.iterdir())

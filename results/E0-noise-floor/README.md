@@ -14,7 +14,7 @@ These times follow [Hoffmann et al., §IV.A](https://arxiv.org/pdf/2605.01117v3#
 
 ## Paired design
 
-- **A — unchanged.** Reload the exact saved electron and ion distributions. Compare A to the archived next frame to measure restart mismatch. The source run used two A100s; the target is one H100. Rebuilding the field, resetting adaptive timesteps and source state, or changing the parallel reduction order can change the trajectory.
+- **A — unchanged.** Reload the exact saved electron and ion distributions. Compare A to the archived next frame to measure restart mismatch. The source run used two A100s; the restart target is one RTX PRO 4500 Blackwell GPU per branch. Rebuilding the field, resetting adaptive timesteps and source state, or changing the parallel reduction order can change the trajectory.
 - **B — tiny perturbation.** Add a small parallel-velocity slope to both species (zero-based hybrid mode 4, ε = 10⁻¹⁰). **B − A** measures sensitivity to that perturbation plus numerical variability. It does not isolate roundoff.
 - **C — unresolved kinetic perturbation.** Change the mixed parallel-velocity × magnetic-moment coefficient (mode 15, ε = 10⁻³). **C − A** probes sensitivity to kinetic information absent from one `moment9` snapshot. It does not establish a lower bound for a model given eight history frames. B and C differ in both magnitude and direction.
 
@@ -39,3 +39,24 @@ uv run --locked python -m e0.noise_run deck tcv_miller_scan_input.c PRIVATE/rest
 ```
 
 [Preparation](../../e0/noise.py) reads the original MPI layout and saves replacement coefficients, not rounded kinetic exports. The [bounded driver](../../e0/noise_run.py) verifies the source digest, retains the original physics setup and restart call, bounds the simulation name, and replaces the normal output loop. It writes the recomputed origin diagnostics **before** advancing and limits the last solver step to land on the exact archived target. Input files are never used as writable output paths. Each case requires its own new directory and a matching revision-specific executable. A process exit alone does not certify a result.
+
+## Running and scoring on Blackwell
+
+One Paris node with two 32 GB RTX PRO 4500 Blackwell Server Edition GPUs, driver 580.178.04. Build each pinned solver separately with CUDA 12.8.1 (`sm_120`), cuDSS 0.7.1, SuperLU 7.0.0 and OpenBLAS. The pinned solver sources include `cuDSS.h`; the toolkit directory aliases that filename to the newer `cudss.h`. No source kernel changes. Supply the correct 12-character `GIT_TIP` when building from tarballs. Check the linked libraries and GPU architecture before admission.
+
+Use a separate `PRIVATE/<revision>/restart` executable and matching `libg0gyrokinetic.so` per revision. With dependencies on the library search path, an example for the first control is:
+
+```sh
+CUDA_VISIBLE_DEVICES=0 python3 -m e0.noise_run run PRIVATE 25 A
+uv run --locked python -m e0.noise_score PRIVATE 25 A
+```
+
+Start 25-A alone. Check peak memory, step timing, timestamps, field finiteness and archive agreement before parallel work. Keep all three branches of an origin on the same physical GPU. All runs are single-rank. The solver's [serial reader](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/core/zero/array_rio.c#L301) iterates MPI ranges. The [restart routine](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/apps/gyrokinetic.c#L2898) recomputes the evolving field from the distributions, not from an archived potential. Time-integrated boundary-flux restart diagnostics are disabled in this deck.
+
+[Scoring](../../e0/noise_score.py) checks the source plan, both species’ restart digests, output digests, matching executable within each pair, exact timestamps, physical grid, polynomial order and solver revision. At each endpoint report the following, separately per channel:
+
+- Cell-mean RMS difference in native units, divided separately by the reference RMS and by the archived RMS one-step increment. The denominator for the increment is the same for all branches. A zero denominator yields no ratio.
+- Relative L2 and bitwise equality over **all eight DG coefficients** per cell. Float32 equality of cell means alone can hide a nonzero difference.
+- Count of cells that would differ after float32 export. For the two supplementary M3perp checks only, use the existing export unit of 10³⁰ s⁻³ before casting. Electron M3perp exceeds unscaled float32 range in these checkpoints. Compute RMS differences from float64 values, not from the cast.
+
+The live `--initial-only` preview lacks the solver completion receipt and is not a verified result. An archive-against-itself test on the RTX host passed for all three origins and both endpoints, including M3perp. That tests the scoring path, not restart fidelity.

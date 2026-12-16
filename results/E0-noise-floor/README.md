@@ -4,6 +4,8 @@
 
 ## Results so far
 
+[One-step standardized MSE](loss.md) uses the E1 formula with provisional scales from three archived starts. The A/B loss averages **0.003269**, or **2.67%** of persistence. This is a sensitivity comparison, not a model loss floor. The field-specific RMS percentages below use a different denominator.
+
 Percentages compare RMS differences to the **archived one-frame increment** of each field. Fluctuation columns subtract the binormal mean at each (x, z) from both numerator and denominator before computing RMS. [All nine fields, both timestamps and float32 counts](comparisons.md).
 
 | Origin | Comparison | Steps | Wall (min) | Potential | Potential fluct. | Electron M1 | Electron M1 fluct. |

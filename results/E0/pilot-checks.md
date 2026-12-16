@@ -1,6 +1,24 @@
 # Train8 · native diagnostic checks
 
-**14 December 2026 · partial archives.** These are extraction checks, not a passed pilot, a scientific floor estimate or evidence of training quality. Selected complete members only. Neither data nor per-cell derivatives are published. [Attribution and release terms](README.md)
+**14–16 December 2026 · partial archives.** These are extraction checks, not a passed pilot, a scientific floor estimate or evidence of training quality. Selected complete members only. Neither data nor per-cell derivatives are published. [Attribution and release terms](README.md)
+
+## What the five partial archives contain
+
+**16 December · inventory from earlier scans, not new downloads.** The tar files are uncompressed. Each complete member before the cut can be read separately. Members are grouped by diagnostic, not by simulation time: a third of an archive can contain hundreds of electron frames but no matching ion series. Ignore the interrupted member. No missing quantity or time step is filled in.
+
+| Run | Retained GB | Electron 3D frames per moment seen | Electron 5D snapshots seen | Estimated GB through ion moments |
+|---|---:|---:|---:|---:|
+| 00192 | 78.82 | 624 | 125 | 188.72 |
+| 00193 | 203.58 | 645 | 129 | 194.92 |
+| 00194 | 128.76 | 660 | 132 | 198.90 |
+| 00220 | 197.02 | 521 | 105 | 158.84 |
+| 00221 | 174.89 | 525 | 105 | 158.44 |
+
+The first two count columns come from complete tar members, not a check of every payload. We counted **2,975 frames per electron moment** (`M0`, `M1`, `M2par`, `M2perp`) and **596 electron distributions**. On the observed 36 × 24 × 16 grid, those four fields would occupy 658 MB as float32 cell means. The electron distributions would add 3.16 GB at 12 × 8 velocity cells per spatial cell. These sizes exclude metadata and other diagnostics. We also saw 521 and 525 potential frames for 00220 and 00221 respectively. An earlier scan of 00220 reached 77 ion distributions; that count is not a continuous time interval. The current larger cuts have not been fully indexed.
+
+**Estimate, not evidence of ion coverage.** In 00221 we saw the start of the ion distributions near the archive midpoint. Assume the same ordering as for electrons: distributions, then BiMaxwellian, Hamiltonian and seven scalar moment series, before the large source files. Add to half the listed size the observed electron counts times the corresponding native member sizes (509,608,382; 3,539,281; 2,654,545; and 885,073 bytes per scalar file, respectively), rounding each file up to a 512-byte boundary and adding a 512-byte tar header. This puts **00220, 00221 and 00193** past the estimated end of the ion moments by ~38, 16 and 9 GB respectively. Differences in ordering, source output or species coverage could invalidate this estimate.
+
+If all nine native series line up in those three runs, they would give **1,691 frames (~842 MB)** of `moment9` values before history requirements. First index the retained files and intersect by run, frame, grid, native time and solver revision. Check geometry separately: even complete moments and potential do not establish that the spatial Jacobian and maps needed for transport and reconstruction are present. Partial checks cannot certify a complete run, the final pair of windows or the train8 baseline.
 
 ## Rare native cells dominate the one-step error
 

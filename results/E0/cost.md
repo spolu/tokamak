@@ -1,6 +1,14 @@
-# E0 · pilot cost checkpoint — 16 December 2026, 06:06 CET
+# E0 · pilot cost checkpoint — 16 December 2026, 08:16 CET
 
-**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. One Paris worker replaying 00220; the other six and the Los Angeles worker stopped. Estimated spend through this checkpoint: **€21.61 + US$1.01** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All seven Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€22.89 + US$1.10** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Retry interrupted before the expected boundary · 16 December, 07:49 CET (06:49 UTC)
+
+**The 05:55:10 replay of 00220 reached 190,745,564,643 bytes (96.46%) before a `ChunkedEncodingError` at 07:49:53.** It crossed 06:55 and averaged 27.71 MB/s over 6,883 s. The remaining 7.00 GB would have taken ~253 s at that rate. The worker reported the error **311 s before** 07:55:04. The service start time did not change. The repeated `:55` events do not explain all interruptions, and a pace fast enough to finish before the next one is no guarantee of success.
+
+Both overnight replays matched the saved bytes but added **zero new bytes in 372.42 GB**. Cumulative worker traffic reached at least **2.340 TB**, of which at least **1.557 TB (66.5%)** repeated retained offsets. A final worker session rehashed the 197,021,824,764-byte checkpoint successfully at 08:13:49. The gateway ignored Range again at 08:14:11. With too little time left to replay the archive, the worker closed the HTTP 200 response without streaming its body and stopped at 08:15:15. No second parallel worker was admitted.
+
+[What can be read from partial archives](pilot-checks.md#what-the-five-partial-archives-contain) · [731.36 MB staged recovery for 00220](resume.md#smallest-useful-request-to-the-data-owner)
 
 ## Overnight gateway checks and replay · 16 December, 05:55 CET (04:55 UTC)
 
@@ -126,17 +134,17 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Scaleway estimate from 20 worker leases through 06:06:10 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Scaleway estimate from 21 worker leases through 08:16:39 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 27.183 | 6.072 |
+| PRO2-S | 29.072 | 6.494 |
 | DEV1-L | 2.241 | 0.096 |
-| IPv4 | 29.424 | 0.147 |
-| 430 GB disk pairs | 273.648 | 15.297 |
-| **Total** | | **21.612** |
+| IPv4 | 31.313 | 0.157 |
+| 430 GB disk pairs | 288.871 | 16.148 |
+| **Total** | | **22.894** |
 
-Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Including the retained disk since shutdown brings the GCP estimate to **US$1.01** at 06:06:10 on 16 December. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
+Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Assuming the disk remained provisioned and the VM stopped, the GCP estimate is **US$1.10** at 08:16:39 on 16 December. A fresh status check required reauthentication. Retained disks across both providers continue to cost **~€9.39 + US$0.99 per day**. No disk deletion included.
 
 ## First correlated interruption · 14 December, 16:31 CET
 

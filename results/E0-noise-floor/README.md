@@ -18,7 +18,11 @@ Percentages compare RMS differences to the **archived one-frame increment** of e
 | 550 | A − archive | 710 | 48.5 | 67.91% | 0.748% | 28.56% | 3.356% |
 | 550 | B − A | 712 | 49.7 | 15.01% | 0.192% | 24.52% | 2.876% |
 
-The archived potential discrepancy exceeded the 50% review threshold for 125-A and 550-A. Both controls remain flagged and are used only for the paired comparisons. The threshold concerns A versus the archive, not C versus A. We verified all 154 selected files from the seven completed cases, reproduced the scores with Postgkyl and independently checked the serialized DG blocks. The last two C branches are still running.
+The archived potential discrepancy exceeded the 50% review threshold for 125-A and 550-A. Both controls remain flagged and are used only for the paired comparisons. The threshold concerns A versus the archive, not C versus A. We verified all 154 selected files from the seven completed cases, reproduced the scores with Postgkyl and independently checked the serialized DG blocks.
+
+**125-C and 550-C are unconfirmed, not counted as failures or successes.** At the last successful observation (20:13:31 CET), the solvers had advanced 67.5% and 84.6% of their respective intervals. The monitoring Mac slept and lost connectivity before collection. No endpoint receipts from these branches reached the local mirror. The 80 GB root disk is retained.
+
+The shutdown guard depended on that same Mac. Scaleway recorded a successful stop request at 21:36:00 CET, **71 seconds after the 21:34:49 cutoff**. IP cleanup and protection finished at 21:54:42. The stop request and cleanup times are not precise compute billing boundaries. Verified the node stopped, protected and without a public IP. Counting all RTX lease time through cleanup at the full rate gives a conservative **€19.37** estimate before tax, excluding storage outside the leases. For future runs, enforce the deadline on infrastructure independent of the monitoring laptop.
 
 ## Checkpoints
 

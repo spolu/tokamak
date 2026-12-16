@@ -1,6 +1,8 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**1/9 verified endpoints on 16 December.** The first unchanged restart completed. Its largest errors are in the binormal mean of electron M1 and potential. How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
+**Paused on 16 December: 3/9 endpoints computed and verified, 2 accepted.** The [first paired comparison](#first-paired-result-25-b-versus-25-a) shows a large potential difference concentrated in the binormal mean. The [second unchanged restart](#review-stop-125-a-versus-archive) exceeded the archive discrepancy threshold.
+
+How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
 
 Use a single [train8](../E0/README.md) simulation, `00193` (κ = 1.7, δ = −0.6, 0.5 MW). Use three checkpoints and three branches at each. Advance once to the archived **next 3D timestamp**, not one solver timestep or one kinetic output interval. Each restart takes many adaptive timesteps. No fitting or test data.
 
@@ -75,6 +77,52 @@ The solver took **836 accepted updates in 3,366 s** (56 min 6 s, including setup
 
 This single control measures reproduction of the archive, **not** kinetic closure uncertainty. B and C must be compared with the matched A, not directly with the archive.
 
+## First paired result: 25-B versus 25-A
+
+**The tiny perturbation produces a measurable difference after 2 µs, concentrated in the binormal mean.** Both restarts ran on GPU 0 with the same executable and reached the exact same time. At the origin, the relative RMS changes in electron and ion M1 were 3.15 × 10⁻¹⁰ and 1.43 × 10⁻¹⁰. The potential difference was 1.56 × 10⁻¹² V RMS. B took 835 updates (3,391 s), one fewer than A. The adaptive timestep sequences already differ at the first logged update.
+
+Below, both RMS columns use native units. The last four columns refer to the endpoint. The field and DG denominators use **A**, while the step denominator remains the **archived** frame 26 − 25 increment, not the B − A difference.
+
+| Field | Origin RMS | Endpoint RMS | % of field | % of step | Relative DG L2 (%) | Float32 cells changed |
+|---|---:|---:|---:|---:|---:|---:|
+| Electron M0 | 6052 | 6.288e+14 | 0.002763 | 0.08737 | 0.0125 | 13,797 |
+| Ion M0 | 5910 | 5.732e+14 | 0.002543 | 0.05707 | 0.003018 | 13,646 |
+| Electron M1 | 1.328e+15 | 3.051e+23 | 7.303 | 8.965 | 6.353 | 13,824 |
+| Ion M1 | 2.084e+13 | 9.344e+19 | 0.06226 | 0.2703 | 0.05993 | 13,773 |
+| Electron M2par | 4.223e+20 | 3.1e+29 | 0.02814 | 0.7708 | 0.04768 | 13,819 |
+| Ion M2par | 3.409e+17 | 7.028e+24 | 0.003247 | 0.05561 | 0.003672 | 13,752 |
+| Electron M2perp | 6.665e+17 | 1.464e+29 | 0.006838 | 0.1488 | 0.0131 | 13,816 |
+| Ion M2perp | 1.408e+14 | 1.371e+25 | 0.003067 | 0.05213 | 0.00401 | 13,683 |
+| Potential (V) | 1.562e-12 | 7.66 | 6.159 | 25.44 | 10.32 | 13,824 |
+
+The binormal mean accounts for 99.959% of the electron M1 and 99.99999% of the potential squared differences. The fluctuation differences are **0.186% and 0.0414%** of their respective archived fluctuation increments. No cells were dropped.
+
+The spatial pattern matters. Over all cell means, the cosine similarity `dot(u,v)/(‖u‖ ‖v‖)` between `u = B − A` and `v = A − archive` at frame 26 is **−0.99981 for electron M1 and −0.99990 for potential**. The perturbation moved the solution closer to the archive on these fields, not toward a new, independent pattern. This one pair cannot separate sensitivity to the perturbation from numerical effects, including timestep selection. It does not measure a random noise floor.
+
+## Review stop: 125-A versus archive
+
+**The unchanged restart reached frame 126 but failed the archive agreement check.** The automated queue required every A endpoint RMS discrepancy to be at most 50% of its archived RMS increment. Potential was the only exception: **13.906 V / 25.023 V = 55.57%**. That is 6.32% of the archived potential RMS, not 55.57% of the field. At initialization, relative moment RMS differences were 5.43–6.40 × 10⁻¹³ and relative potential RMS difference was 5.02 × 10⁻⁵. GPU 1 took 736 updates (2,890 s). The denominators here use archived frame 126 and the 126 − 125 increment.
+
+| Field | Origin RMS | Endpoint RMS | % of field | % of step | Relative DG L2 (%) | Float32 cells changed |
+|---|---:|---:|---:|---:|---:|---:|
+| Electron M0 | 1.059e+07 | 1.736e+15 | 0.009453 | 0.08379 | 0.02341 | 13,815 |
+| Ion M0 | 1.053e+07 | 2.105e+15 | 0.01154 | 0.08226 | 0.01454 | 13,805 |
+| Electron M1 | 2.422e+12 | 7.753e+23 | 20.22 | 20.1 | 17.13 | 13,824 |
+| Ion M1 | 1.791e+11 | 1.947e+20 | 0.0672 | 0.2239 | 0.0686 | 13,813 |
+| Electron M2par | 4.656e+20 | 3.447e+29 | 0.04168 | 0.4449 | 0.06418 | 13,820 |
+| Ion M2par | 1.015e+17 | 2.199e+25 | 0.01177 | 0.07656 | 0.01442 | 13,815 |
+| Electron M2perp | 9.159e+20 | 1.571e+29 | 0.009733 | 0.08626 | 0.02176 | 13,823 |
+| Ion M2perp | 1.852e+17 | 3.904e+25 | 0.01146 | 0.0819 | 0.01432 | 13,798 |
+| Potential (V) | 0.01107 | 13.91 | 6.317 | 55.57 | 10.57 | 13,824 |
+
+The binormal mean accounts for 99.9968% of the potential discrepancy’s squared magnitude. Only 0.456% is attributable to a single global offset; this is **not** a constant potential shift. Two of 16 z planes (zero-based 3 and 5) account for 90.2% of the total. The potential discrepancy after subtracting the y mean is 0.0786 V RMS, **0.327% of the fluctuation increment**. For electron M1 the corresponding ratio is 1.89%. Across the two origins, the full-field A − archive patterns have cosine similarity −0.9933 (potential) and +0.9812 (electron M1). The recurring spatial structure merits investigation; the cause remains unresolved.
+
+### Verification and shutdown
+
+All three solver receipts match the planned restart inputs, executable digest and exact clocks. We verified all 66 selected files against their digests, reproduced the scores offline with Postgkyl and checked the nine fields independently from the serialized blocks. Output integrity and archive agreement are separate checks. **25-A and 25-B passed; 125-A remains flagged**, not a faithful archive reproduction by the stated criterion.
+
+125-A triggered review at 15:53 CET. The already-running 25-B finished at 16:01. No more branches started. The node stopped at 16:26 CET, protected and without a public IP. Estimated 2.806 h × €2.8354/h = **€7.96** including compute, IPv4 and disk for this lease, before tax. The retained 80 GB disk costs ~€0.25/day. No C branch has run, so **there is no result yet for unresolved kinetic information**.
+
 ## Running and scoring on Blackwell
 
 One Paris node with two 32 GB RTX PRO 4500 Blackwell Server Edition GPUs, driver 580.178.04. Build each pinned solver separately with CUDA 12.8.1 (`sm_120`), cuDSS 0.7.1, SuperLU 7.0.0 and OpenBLAS. The pinned solver sources include `cuDSS.h`; the toolkit directory aliases that filename to the newer `cudss.h`. No source kernel changes. Supply the correct 12-character `GIT_TIP` when building from tarballs. Check the linked libraries and GPU architecture before admission.
@@ -82,7 +130,7 @@ One Paris node with two 32 GB RTX PRO 4500 Blackwell Server Edition GPUs, driver
 Use a separate `PRIVATE/<revision>/restart` executable and matching `libg0gyrokinetic.so` per revision. With dependencies on the library search path, an example for the first control is:
 
 ```sh
-CUDA_VISIBLE_DEVICES=0 python3 -m e0.noise_run run PRIVATE 25 A
+CUDA_VISIBLE_DEVICES=0 python3 -m e0.noise_run run PRIVATE 25 A --timeout-s 5400
 uv run --locked python -m e0.noise_score PRIVATE 25 A
 ```
 

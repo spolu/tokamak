@@ -1,6 +1,12 @@
-# E0 · pilot cost checkpoint — 16 December 2026, 11:03 CET
+# E0 · pilot cost checkpoint — 16 December 2026, 12:27 CET
 
-**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All eight Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€25.23 + US$1.21** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+**Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All eight Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€27.30 + US$1.27** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
+
+## Second metadata failure across eight workers · 16 December, 12:27 CET (11:27 UTC)
+
+**Across both sessions, the workers failed 48 of 48 parameter-table checks and issued zero archive requests.** The local check reported an HPSS login failure at 11:17, then returned the exact table at 11:33. All eight workers reverified their starting files and received the same 11:55:06 start time. None could retrieve the expected table at 11:54, 12:09 or 12:25. The logs do not establish whether the difference came from timing, client, location or gateway behavior.
+
+The second session cost ~€1.45 for compute and IPv4. All eight terminal checkpoint lengths and hashes matched their starting values. The inventories were unchanged. The last lease closed at 12:27:30; we verified all workers stopped, protected and without public IPs. Check gateway health locally before spending more compute: a single successful local check has twice failed to predict availability at the scheduled start.
 
 ## Eight parallel workers · 16 December, 11:03 CET (10:03 UTC)
 
@@ -142,17 +148,17 @@ Only **83.23 GB of 349.69 GB** transferred in this attempt were new (23.8%). A r
 
 ## Pilot spend to date
 
-Scaleway estimate from 30 worker leases through 11:03:30 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
+Scaleway estimate from 38 worker leases through 12:27:39 CET on 16 December and elapsed disk time since provisioning, including stopped periods. Account for machine changes at restart. Charge one address per active lease and 430 GB per provisioned worker. These are elapsed-time estimates at the catalog rates below, not a Scaleway invoice. Excludes VAT, separately billed transfers and unrelated infrastructure.
 
 | Resource | Hours | EUR |
 |---|---:|---:|
-| PRO2-S | 34.182 | 7.635 |
-| DEV1-L | 2.981 | 0.128 |
-| IPv4 | 37.163 | 0.186 |
-| 430 GB disk pairs | 309.082 | 17.278 |
-| **Total** | | **25.227** |
+| PRO2-S | 40.346 | 9.013 |
+| DEV1-L | 3.878 | 0.166 |
+| IPv4 | 44.224 | 0.221 |
+| 430 GB disk pairs | 320.302 | 17.905 |
+| **Total** | | **27.305** |
 
-Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Assuming the disk remained provisioned and the VM stopped, the GCP estimate is **US$1.21** at 11:03:30 on 16 December. A fresh status check required reauthentication. Retained disks across both providers, including the eighth Paris worker, cost **~€10.73 + US$0.99 per day**. No disk deletion included.
+Separately, the Los Angeles GCP VM ran for 63 min 28 s. Estimated **US$0.22** at ~$0.161/h for E2 standard (4 vCPU, 16 GiB), $0.005/h for IPv4 and $0.12/GiB-month for 250 GiB of balanced persistent disk (730 h/month). Compute Engine confirmed the VM stopped at 10:57:26 CET and released its ephemeral IP. Assuming the disk remained provisioned and the VM stopped, the GCP estimate is **US$1.27** at 12:27:39 on 16 December. A fresh status check required reauthentication. Retained disks across both providers, including the eighth Paris worker, cost **~€10.73 + US$0.99 per day**. No disk deletion included.
 
 ## First correlated interruption · 14 December, 16:31 CET
 

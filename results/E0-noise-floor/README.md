@@ -1,0 +1,41 @@
+# E0-noise-floor · one-frame Gkeyll restarts
+
+**Inputs verified for nine continuations; no simulated outputs yet.** How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
+
+Use a single [train8](../E0/README.md) simulation, `00193` (κ = 1.7, δ = −0.6, 0.5 MW). Use three checkpoints and three branches at each. Advance once to the archived **next 3D timestamp**, not one solver timestep or one kinetic output interval. Each restart takes many adaptive timesteps. No fitting or test data.
+
+| Phase to probe | Native frame | Start → target (µs) | Solver revision |
+|---|---:|---:|---|
+| Initial transient | 25 | 50.001747 → 52.000825 | [75c25360e3de](https://github.com/gkeyllorg/gkeyll/tree/75c25360e3deae1c3209b9c8ba1b8a197560d170) |
+| E×B development window | 125 | 250.002249 → 252.003449 | 75c25360e3de |
+| Late turbulence | 550 | 1100.031751 → 1102.031572 | [6362e2a19fa5](https://github.com/gkeyllorg/gkeyll/tree/6362e2a19fa52eb7fc095023a14a2939504ecacc) |
+
+These times follow [Hoffmann et al., §IV.A](https://arxiv.org/pdf/2605.01117v3#page=4), not a claim that every run makes the same transition at exactly 250 µs. An edge flow proxy rises locally over 240–260 µs, but a stronger rise already occurs around 60–80 µs. We checked the RMS over radial cells 5–11 of `−∂x mean_y(ϕ) / mean_y(B)` at the outboard midplane (cell 8), using cell means and centered differences. This proxy does not reconstruct the full drift. Late-time particle energy varies less over the ±10 µs neighborhood than at either earlier origin. This does not establish stationarity. The solver revision also changes between the second and third checkpoints. Compare **within** origins, not only across them.
+
+## Paired design
+
+- **A — unchanged.** Reload the exact saved electron and ion distributions. Compare A to the archived next frame to measure restart mismatch. The source run used two A100s; the target is one H100. Rebuilding the field, resetting adaptive timesteps and source state, or changing the parallel reduction order can change the trajectory.
+- **B — tiny perturbation.** Add a small parallel-velocity slope to both species (zero-based hybrid mode 4, ε = 10⁻¹⁰). **B − A** measures sensitivity to that perturbation plus numerical variability. It does not isolate roundoff.
+- **C — unresolved kinetic perturbation.** Change the mixed parallel-velocity × magnetic-moment coefficient (mode 15, ε = 10⁻³). **C − A** probes sensitivity to kinetic information absent from one `moment9` snapshot. It does not establish a lower bound for a model given eight history frames. B and C differ in both magnitude and direction.
+
+Both additions are `ε × f₀ × cos(2π(j+½)/24)` in each velocity cell, where `f₀` is the native constant coefficient and `j` the global binormal index. Leave the outermost x and z cells unchanged to avoid directly perturbing boundary data. No clipping, masking or filtering of evaluated cells. This is a prescribed numerical perturbation, not a sampled distribution of physically likely states.
+
+Report full-grid per-field RMS differences at the origin and endpoint, in native units and relative to the archived one-step change when nonzero. Report initial field mismatch separately. A slight departure from the archive does not invalidate the paired comparisons. Investigate large discrepancies, especially in the starting moments or potential, before attributing divergence to unresolved physics. One trajectory per branch cannot estimate a stochastic noise distribution, a Lyapunov exponent or an irreducible error floor.
+
+## Input checks · 16 December 2026
+
+- Read the stopped worker's existing partial archive on a read-only mount. Copied and independently hashed **377 complete members (3,447,970,409 bytes)** including six native distribution files and matched references. All decoded with Postgkyl. Source worker stopped and IP released after 114 s (~€0.007 compute/IP). No additional archive download or verified full export.
+- Verified both MPI blocks per distribution on the 36 × 24 × 16 × 12 × 8 grid, 48 float64 coefficients per cell. Reassembled all 18 branch/species files independently and matched their planned SHA-256 values.
+- **C changes the kinetic state without changing the eight moment contractions.** Across both species and all three origins, relative coefficient L2 changes were 5.72 × 10⁻⁴ to 6.30 × 10⁻⁴ for C, and 5.72 × 10⁻¹¹ to 6.30 × 10⁻¹¹ for B. Reintegrated the arrays with [our contraction code](../../e0/physics.py) and independently with the [native C kernels](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/ker/gyrokinetic_mom/gyrokinetic_mom_3x2v_ser_p1.c), identical in both revisions. For C all coefficients of M0, M1, M2par and M2perp **before spatial Jacobian division** matched A bit-for-bit. M3perp changed in every case (relative L2 8.77 × 10⁻⁵ to 3.62 × 10⁻⁴). B changed M1 and M2par, not M0 or M2perp.
+- The partial archive lacks `jacobgeo`. These are comparisons of velocity contractions at fixed geometry, not an absolute validation of density. The solver must regenerate the geometry and potential. **The ninth channel, ϕ, still requires a post-restart check.**
+
+## Reproduction
+
+Follow the [source attribution and usage terms](../E0/README.md). Keep the native data, branches and run manifests private. For each origin stage the original `elc` and `ion` files, the nine required diagnostic files at both timestamps, both `mapc2p_vel` files and `bmag_corn`, preserving basenames. Use the [published scan input](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/tcv_miller_scan_input.c).
+
+```sh
+uv run --locked python -m e0.noise PRIVATE/native PRIVATE/inputs
+uv run --locked python -m e0.noise_run deck tcv_miller_scan_input.c PRIVATE/restart.c
+```
+
+[Preparation](../../e0/noise.py) reads the original MPI layout and saves replacement coefficients, not rounded kinetic exports. The [bounded driver](../../e0/noise_run.py) verifies the source digest, retains the original physics setup and restart call, bounds the simulation name, and replaces the normal output loop. It writes the recomputed origin diagnostics **before** advancing and limits the last solver step to land on the exact archived target. Input files are never used as writable output paths. Each case requires its own new directory and a matching revision-specific executable. A process exit alone does not certify a result.

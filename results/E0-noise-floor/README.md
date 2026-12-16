@@ -1,6 +1,24 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**Resumed on 16 December: 3/9 endpoints verified, 2 accepted and 1 flagged.** The [first paired comparison](#first-paired-result-25-b-versus-25-a) shows a large potential difference concentrated in the binormal mean. The [second unchanged restart](#review-stop-125-a-versus-archive) exceeded the archive discrepancy threshold.
+**16 December: 7/9 endpoints verified, including the first A/B/C triple.** At frame 25, A and C started with identical float32 values in all nine observed fields. Two microseconds later, their potential differed by **15.26 V RMS**, almost entirely in the binormal mean. The tiny B perturbation also produced a large difference in nearly the same spatial pattern, with opposite sign. These observations do not isolate kinetic closure error.
+
+## Results so far
+
+Percentages compare RMS differences to the **archived one-frame increment** of each field. Fluctuation columns subtract the binormal mean at each (x, z) from both numerator and denominator before computing RMS. [All nine fields, both timestamps and float32 counts](comparisons.md).
+
+| Origin | Comparison | Steps | Wall (min) | Potential | Potential fluct. | Electron M1 | Electron M1 fluct. |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 25 | A − archive | 836 | 56.1 | 28.37% | 0.052% | 28.52% | 0.589% |
+| 25 | B − A | 835 | 56.5 | 25.44% | 0.041% | 8.96% | 0.186% |
+| 25 | C − A | 834 | 56.2 | **50.69%** | **0.079%** | **6.31%** | **0.135%** |
+| 125 | A − archive | 736 | 48.2 | 55.57% | 0.327% | 20.10% | 1.893% |
+| 125 | B − A | 737 | 48.2 | 45.11% | 0.258% | 15.41% | 1.465% |
+| 550 | A − archive | 710 | 48.5 | 67.91% | 0.748% | 28.56% | 3.356% |
+| 550 | B − A | 712 | 49.7 | 15.01% | 0.192% | 24.52% | 2.876% |
+
+The archived potential discrepancy exceeded the 50% review threshold for 125-A and 550-A. Both controls remain flagged and are used only for the paired comparisons. The threshold concerns A versus the archive, not C versus A. We verified all 154 selected files from the seven completed cases, reproduced the scores with Postgkyl and independently checked the serialized DG blocks. The last two C branches are still running.
+
+## Checkpoints
 
 How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
 
@@ -121,13 +139,19 @@ The binormal mean accounts for 99.9968% of the potential discrepancy’s squared
 
 All three solver receipts match the planned restart inputs, executable digest and exact clocks. We verified all 66 selected files against their digests, reproduced the scores offline with Postgkyl and checked the nine fields independently from the serialized blocks. Output integrity and archive agreement are separate checks. **25-A and 25-B passed; 125-A remains flagged**, not a faithful archive reproduction by the stated criterion.
 
-125-A triggered review at 15:53 CET. The already-running 25-B finished at 16:01. No more branches started. The node stopped at 16:26 CET, protected and without a public IP. Estimated 2.806 h × €2.8354/h = **€7.96** including compute, IPv4 and disk for this lease, before tax. The retained 80 GB disk costs ~€0.25/day. No C branch has run, so **there is no result yet for unresolved kinetic information**.
+125-A triggered review at 15:53 CET. The already-running 25-B finished at 16:01. No other branches started on the first lease. The node stopped at 16:26 CET, protected and without a public IP. Estimated 2.806 h × €2.8354/h = **€7.96** including compute, IPv4 and disk for this lease, before tax. The retained 80 GB disk costs ~€0.25/day.
 
-## Continuation and provisional origin check
+## Continuation after review
 
 After review, retain 125-A **only as a paired control**, not as a successful reproduction of the archive. For the remaining runs, record any A endpoint discrepancy above 50% of the archived step as a warning rather than rejecting paired comparisons. Keep the restart, clock, field, finiteness and input checks. The same instance restarted with one different physical GPU. Both devices have the original model and driver. The controller rechecked the executable, previous three results and two builds before starting 25-C and 550-A at 17:54 CET. It did not repeat any branch. Frame 125 retains its original GPU; 550-A/B/C share one GPU. **25-C cannot use the same physical GPU as 25-A/B**; this comparison includes that extra source of numerical variability.
 
-**25-C versus 25-A at initialization only:** all 124,416 float32 cell means (13,824 × 9) compare equal, including the recomputed potential. Native float64 arrays are not bitwise equal. The largest relative cell RMS difference across the eight moments is 3.09 × 10⁻¹⁵; potential differs by 1.34 × 10⁻¹⁴. Meanwhile, M3perp relative DG L2 differences are 3.38 × 10⁻⁴ (electrons) and 1.21 × 10⁻⁴ (ions). These are solver diagnostics after restart, not the pre-geometry contractions above. This establishes that the two starts look identical at the intended forecast precision, not that they evolve differently. Confirm with the completed receipt before interpreting the endpoint.
+### First closure comparison: 25-C versus 25-A
+
+**At the origin**, all 124,416 float32 cell means (13,824 × 9) compare equal, including the recomputed potential. Native float64 arrays are not bitwise equal. The largest relative cell RMS difference across the eight moments is 3.09 × 10⁻¹⁵; potential differs by 1.34 × 10⁻¹⁴. Meanwhile, M3perp relative DG L2 differences are 3.38 × 10⁻⁴ (electrons) and 1.21 × 10⁻⁴ (ions). These are solver diagnostics after restart, not the pre-geometry contractions above.
+
+**At the endpoint**, 123,968 of 124,416 float32 values differ. That count measures visibility, not magnitude. C − A is 50.69% of the archived step for potential (12.27% of the A endpoint RMS), 6.31% for electron M1, 1.61% for electron M2par and below 0.25% for each other field. For potential, 99.999987% of the squared difference is in the binormal mean. The residual fluctuation difference is only 5.46 mV RMS. No fluctuation difference exceeds 0.135% of its archived fluctuation increment at this origin.
+
+**Can we attribute this difference to hidden kinetic information?** Not from this triple alone. The potential difference C − A is 1.99 times as large as B − A but points almost exactly in the opposite direction (cosine −0.99990). Electron M1 also has opposite sign in this spatial comparison (cosine −0.99737) and is smaller for C than B. Both comparisons resemble the spatial pattern of the restart mismatch, up to sign. A, B and C took 836, 835 and 834 adaptive updates, respectively, and C used a different physical GPU. Numerical sensitivity remains a competing explanation. The two other origins use the same physical GPU within each triple; even those comparisons cannot estimate run-to-run variance without repeats.
 
 ## Running and scoring on Blackwell
 

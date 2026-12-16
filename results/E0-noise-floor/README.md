@@ -1,8 +1,12 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**16 December: 7/9 endpoints verified, including the first A/B/C triple.** At frame 25, A and C started with identical float32 values in all nine observed fields. Two microseconds later, their potential differed by **15.26 V RMS**, almost entirely in the binormal mean. The tiny B perturbation also produced a large difference in nearly the same spatial pattern, with opposite sign. These observations do not isolate kinetic closure error.
+**17 December 2026 · 9/9 endpoints verified.** All three A/B/C triples finished. The collection-only reboot retrieved the two outstanding cases; it did not rerun the solver. Seven endpoints passed without a warning. Two unchanged controls exceeded the archive agreement threshold. Both passed file integrity checks and remain flagged.
 
-## Results so far
+The full technical report, loss tables and field comparisons are in the local `draft/` directory, excluded from Git pending confirmation of the [dataset’s publication and co-authorship terms](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/SCANDATA.md). See the [requested reference](https://doi.org/10.1088/1741-4326/ae4eff) and [dataset record](https://doi.org/10.5281/zenodo.20146930).
+
+## Interim results · first seven collected cases
+
+At frame 25, A and C started with identical float32 values in all nine observed fields. Two microseconds later, their potential differed by **15.26 V RMS**, almost entirely in the binormal mean. The tiny B perturbation also produced a large difference in nearly the same spatial pattern, with opposite sign. These observations do not isolate kinetic closure error.
 
 [One-step standardized MSE](loss.md) uses the E1 formula with provisional scales from three archived starts. The A/B loss averages **0.003269**, or **2.67%** of persistence. This is a sensitivity comparison, not a model loss floor. The field-specific RMS percentages below use a different denominator.
 
@@ -18,11 +22,13 @@ Percentages compare RMS differences to the **archived one-frame increment** of e
 | 550 | A − archive | 710 | 48.5 | 67.91% | 0.748% | 28.56% | 3.356% |
 | 550 | B − A | 712 | 49.7 | 15.01% | 0.192% | 24.52% | 2.876% |
 
-The archived potential discrepancy exceeded the 50% review threshold for 125-A and 550-A. Both controls remain flagged and are used only for the paired comparisons. The threshold concerns A versus the archive, not C versus A. We verified all 154 selected files from the seven completed cases, reproduced the scores with Postgkyl and independently checked the serialized DG blocks.
+The archived potential discrepancy exceeded the 50% review threshold for 125-A and 550-A. Both controls remain flagged and are used only for the paired comparisons. The threshold concerns A versus the archive, not C versus A. For this interim table, we verified the 154 files from the first seven collected cases, reproduced the scores with Postgkyl and independently checked the serialized DG blocks.
 
-**125-C and 550-C are unconfirmed, not counted as failures or successes.** At the last successful observation (20:13:31 CET), the solvers had advanced 67.5% and 84.6% of their respective intervals. The monitoring Mac slept and lost connectivity before collection. No endpoint receipts from these branches reached the local mirror. The 80 GB root disk is retained.
+### Collection and cost
 
-The shutdown guard depended on that same Mac. Scaleway recorded a successful stop request at 21:36:00 CET, **71 seconds after the 21:34:49 cutoff**. IP cleanup and protection finished at 21:54:42. The stop request and cleanup times are not precise compute billing boundaries. Verified the node stopped, protected and without a public IP. Counting all RTX lease time through cleanup at the full rate gives a conservative **€19.37** estimate before tax, excluding storage outside the leases. For future runs, enforce the deadline on infrastructure independent of the monitoring laptop.
+The monitoring Mac slept and lost connectivity before it copied 125-C and 550-C. Both branches had finished on 16 December (550-C at 20:20:29 CET and 125-C at 20:27:36). The shutdown guard depended on that same Mac. Scaleway recorded a successful stop request at 21:36:00 CET, **71 seconds after the 21:34:49 cutoff**. IP cleanup and protection finished at 21:54:42. The stop request and cleanup times are not precise compute billing boundaries.
+
+On 17 December we started the retained instance solely to retrieve the two outstanding receipts, diagnostic files and logs. A guest shutdown timer backed up the local guard. Retrieval and cleanup took **73 seconds** (~€0.06). All 198 selected diagnostic files across nine cases verified locally. We confirmed the node stopped, protected and without a public IP. Counting all RTX lease time through cleanup at the full rate gives a conservative **€19.42** estimate before tax, excluding storage outside the leases. The retained 80 GB disk costs ~€0.25/day.
 
 ## Checkpoints
 
@@ -141,15 +147,15 @@ The spatial pattern matters. Over all cell means, the cosine similarity `dot(u,v
 
 The binormal mean accounts for 99.9968% of the potential discrepancy’s squared magnitude. Only 0.456% is attributable to a single global offset; this is **not** a constant potential shift. Two of 16 z planes (zero-based 3 and 5) account for 90.2% of the total. The potential discrepancy after subtracting the y mean is 0.0786 V RMS, **0.327% of the fluctuation increment**. For electron M1 the corresponding ratio is 1.89%. Across the two origins, the full-field A − archive patterns have cosine similarity −0.9933 (potential) and +0.9812 (electron M1). The recurring spatial structure merits investigation; the cause remains unresolved.
 
-### Verification and shutdown
+### First lease: verification and shutdown
 
-All three solver receipts match the planned restart inputs, executable digest and exact clocks. We verified all 66 selected files against their digests, reproduced the scores offline with Postgkyl and checked the nine fields independently from the serialized blocks. Output integrity and archive agreement are separate checks. **25-A and 25-B passed; 125-A remains flagged**, not a faithful archive reproduction by the stated criterion.
+The three first-lease solver receipts match the planned restart inputs, executable digest and exact clocks. We verified all 66 selected files against their digests, reproduced the scores offline with Postgkyl and checked the nine fields independently from the serialized blocks. Output integrity and archive agreement are separate checks. **25-A and 25-B passed; 125-A remains flagged**, not a faithful archive reproduction by the stated criterion.
 
 125-A triggered review at 15:53 CET. The already-running 25-B finished at 16:01. No other branches started on the first lease. The node stopped at 16:26 CET, protected and without a public IP. Estimated 2.806 h × €2.8354/h = **€7.96** including compute, IPv4 and disk for this lease, before tax. The retained 80 GB disk costs ~€0.25/day.
 
 ## Continuation after review
 
-After review, retain 125-A **only as a paired control**, not as a successful reproduction of the archive. For the remaining runs, record any A endpoint discrepancy above 50% of the archived step as a warning rather than rejecting paired comparisons. Keep the restart, clock, field, finiteness and input checks. The same instance restarted with one different physical GPU. Both devices have the original model and driver. The controller rechecked the executable, previous three results and two builds before starting 25-C and 550-A at 17:54 CET. It did not repeat any branch. Frame 125 retains its original GPU; 550-A/B/C share one GPU. **25-C cannot use the same physical GPU as 25-A/B**; this comparison includes that extra source of numerical variability.
+After review, retain 125-A **only as a paired control**, not as a successful reproduction of the archive. For the remaining runs, record any A endpoint discrepancy above 50% of the archived step as a warning rather than rejecting paired comparisons. Keep the restart, clock, field, finiteness and input checks. The same instance restarted with one different physical GPU. Both devices have the original model and driver. The controller rechecked the executable, previous three results and two builds before starting 25-C and 550-A at 17:54 CET. It did not repeat any branch. Frame 125 retains its original GPU; 550-A/B/C share one GPU. **25-C used a different physical GPU from 25-A/B**; this comparison includes that extra source of numerical variability.
 
 ### First closure comparison: 25-C versus 25-A
 
@@ -177,5 +183,11 @@ Start 25-A alone. Check peak memory, step timing, timestamps, field finiteness a
 - Cell-mean RMS difference in native units, divided separately by the reference RMS and by the archived RMS one-step increment. The denominator for the increment is the same for all branches. A zero denominator yields no ratio.
 - Relative L2 and bitwise equality over **all eight DG coefficients** per cell. Float32 equality of cell means alone can hide a nonzero difference.
 - Count of cells that would differ after float32 export. For the two supplementary M3perp checks only, use the existing export unit of 10³⁰ s⁻³ before casting. Electron M3perp exceeds unscaled float32 range in these checkpoints. Compute RMS differences from float64 values, not from the cast.
+
+With the complete `PRIVATE/runs/<origin>-<branch>/` directories, including all nine `reached.json` receipts, recompute the [standardized loss](../../e0/noise_loss.py) offline. Keep the output private. Require all three origins for every comparison before interpreting a final mean; the scorer can also report subsets while branches are pending.
+
+```sh
+uv run --locked python -m e0.noise_loss PRIVATE
+```
 
 The live `--initial-only` preview lacks the solver completion receipt and is not a verified result. An archive-against-itself test on the RTX host passed for all three origins and both endpoints, including M3perp. That tests the scoring path, not restart fidelity.

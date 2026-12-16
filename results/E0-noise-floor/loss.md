@@ -1,5 +1,7 @@
 # E0-noise-floor · scoring restarts like a one-step forecast
 
+**Interim snapshot (7/9).** The two pending entries describe the collection state at the time of this table, not missing solver branches. See [final status](README.md) and [offline scoring instructions](README.md#running-and-scoring-on-blackwell).
+
 **A/B measures sensitivity to a small perturbation, not a lower bound on model loss.** Over three starts in run `00193`, the discrepancy is **0.003269 standardized MSE**, 2.67% of persistence. Electron M1 accounts for 88.16% of this discrepancy and potential for 11.84%. The binormal mean accounts for 99.03% of the discrepancy, but only 4.13% of persistence loss.
 
 We use the [E1 objective](../../PROTOCOL.md#shared-training-objective) at H = 1 with **provisional scales**. The official train32 statistics are unavailable. For each of nine channels, pool the 41,472 cells of the three **archived starting frames** (25, 125, 550) to estimate one population standard deviation. Do not fit on the endpoints or the new branches. The shared centering mean cancels. Use the same scales for every pair; never normalize by each field's step size. These selected frames need not represent the training distribution. With one start at a time omitted from the scale fit but all three origins still scored, the A/B to persistence ratio ranges from 2.58% to 2.71%. That is a sensitivity check, not a confidence interval.

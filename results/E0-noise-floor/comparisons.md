@@ -1,5 +1,7 @@
 # E0-noise-floor · field comparisons
 
+**Interim snapshot (7/9).** Collection has since finished. See [final status](README.md) for the scope of the local nine-case report.
+
 [Design, interpretation and limitations](README.md) · [Scoring code](../../e0/noise_score.py). Each comparison uses all 13,824 cells of run `00193`. A is compared with the archive; B and C are compared with A at the same origin. Controls at 125 and 550 exceeded the 50% archive-step review threshold for potential. They are retained for paired analysis, not certified archive reproduction.
 
 - Start and end: RMS difference of cell means, in native units (M0: m⁻³; M1: m⁻² s⁻¹; M2: m⁻¹ s⁻²; potential: V). Other columns concern the endpoint only.

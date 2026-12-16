@@ -4,21 +4,22 @@
 
 ## What the five partial archives contain
 
-**16 December · inventory from earlier scans, not new downloads.** The tar files are uncompressed. Each complete member before the cut can be read separately. Members are grouped by diagnostic, not by simulation time: a third of an archive can contain hundreds of electron frames but no matching ion series. Ignore the interrupted member. No missing quantity or time step is filled in.
+**16 December, 10:57 CET · 1,691 consecutive nine-field frames across three runs.** We decoded every `moment9` member on the observed time axes of 00193, 00220 and 00221. All three have both species and potential at every observed electron frame. This confirms the [earlier size-based prediction](https://github.com/spolu/tokamak/commit/c684bf7), not the end of any simulation. The five prefixes total 783.07 GB; none is a complete archive.
 
-| Run | Retained GB | Electron 3D frames per moment seen | Electron 5D snapshots seen | Estimated GB through ion moments |
-|---|---:|---:|---:|---:|
-| 00192 | 78.82 | 624 | 125 | 188.72 |
-| 00193 | 203.58 | 645 | 129 | 194.92 |
-| 00194 | 128.76 | 660 | 132 | 198.90 |
-| 00220 | 197.02 | 521 | 105 | 158.84 |
-| 00221 | 174.89 | 525 | 105 | 158.44 |
+| Run | Saved GB | Electron 4 | Ion 4 | Potential | Matched `moment9` frames | Matched 5D pairs | Cut inside |
+|---|---:|---:|---:|---:|---|---:|---|
+| 00192 | 78.82 | 624 | 0 | 0 | — | 0 | Electron source |
+| 00193 | 203.58 | 645 | 645 | 645 | 0–644 | 129 | Ion source |
+| 00194 | 128.76 | 660 | 0 | 660 | — | 9 | Ion distribution |
+| 00220 | 197.02 | 521 | 521 | 521 | 0–520 | 105 | Ion source Hamiltonian moments |
+| 00221 | 174.89 | 525 | 525 | 525 | 0–524 | 105 | Ion source |
+| **Total** | **783.07** | **2,975** | **1,691** | **2,351** | **1,691** | **348** | |
 
-The first two count columns come from complete tar members, not a check of every payload. We counted **2,975 frames per electron moment** (`M0`, `M1`, `M2par`, `M2perp`) and **596 electron distributions**. On the observed 36 × 24 × 16 grid, those four fields would occupy 658 MB as float32 cell means. The electron distributions would add 3.16 GB at 12 × 8 velocity cells per spatial cell. These sizes exclude metadata and other diagnostics. We also saw 521 and 525 potential frames for 00220 and 00221 respectively. An earlier scan of 00220 reached 77 ion distributions; that count is not a continuous time interval. The current larger cuts have not been fully indexed.
+**Inventory.** Each worker verified the saved prefix against its disk SHA-256 before any new archive request. The [scanner](../../e0/prefix.py) read headers of complete members only. Species columns count frames with all four native moments (`M0`, `M1`, `M2par`, `M2perp`). All matched 3D fields have exactly equal native timestamps within each frame and share a 36 × 24 × 16 grid and solver revision. The three runs also have the original `core` diagnostics on the same frames, and 339 simultaneous pairs of distribution headers every fifth frame (~10 µs). The other nine pairs, from 00194, are **not** contiguous. The tar groups files by quantity, not simulation time.
 
-**Estimate, not evidence of ion coverage.** In 00221 we saw the start of the ion distributions near the archive midpoint. Assume the same ordering as for electrons: distributions, then BiMaxwellian, Hamiltonian and seven scalar moment series, before the large source files. Add to half the listed size the observed electron counts times the corresponding native member sizes (509,608,382; 3,539,281; 2,654,545; and 885,073 bytes per scalar file, respectively), rounding each file up to a 512-byte boundary and adding a 512-byte tar header. This puts **00220, 00221 and 00193** past the estimated end of the ion moments by ~38, 16 and 9 GB respectively. Differences in ordering, source output or species coverage could invalidate this estimate.
+**Payload check.** For the three matched runs, reread all **15,219** target members (13,469,946,057 bytes). The [native decoder](../../e0/native.py) checked element sizes and MPI box coverage, then Postgkyl decoded all eight float64 DG coefficients per cell. All coefficients and float32 cell means (constant mode divided by √8) were finite. We rechecked run, frame, time and revision, with no interpolation or filtering. This was an in-memory check, not a stored export. The nine fields alone would occupy **841,549,824 bytes** at float32. Eight-frame histories leave **1,667** one-step targets, not independent samples.
 
-If all nine native series line up in those three runs, they would give **1,691 frames (~842 MB)** of `moment9` values before history requirements. First index the retained files and intersect by run, frame, grid, native time and solver revision. Check geometry separately: even complete moments and potential do not establish that the spatial Jacobian and maps needed for transport and reconstruction are present. Partial checks cannot certify a complete run, the final pair of windows or the train8 baseline.
+**Missing geometry.** No prefix contains `jacobgeo` or `mapc2p`. The available frames support preliminary persistence and field statistics, not the prescribed radial transport or absolute 5D moment reconstruction checks. The last 200 observed frames of each matched run stay within one solver revision, but an incomplete tar cannot certify that those are the final windows. No train8 baseline, training normalization or train32 admission follows from this scan.
 
 ## Rare native cells dominate the one-step error
 

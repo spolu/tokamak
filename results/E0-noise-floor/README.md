@@ -1,6 +1,6 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
-**Paused on 16 December: 3/9 endpoints computed and verified, 2 accepted.** The [first paired comparison](#first-paired-result-25-b-versus-25-a) shows a large potential difference concentrated in the binormal mean. The [second unchanged restart](#review-stop-125-a-versus-archive) exceeded the archive discrepancy threshold.
+**Resumed on 16 December: 3/9 endpoints verified, 2 accepted and 1 flagged.** The [first paired comparison](#first-paired-result-25-b-versus-25-a) shows a large potential difference concentrated in the binormal mean. The [second unchanged restart](#review-stop-125-a-versus-archive) exceeded the archive discrepancy threshold.
 
 How much does a small change in the kinetic state affect the next observed frame? Do different distributions with the same eight resolved moments also predict the same next frame?
 
@@ -123,6 +123,12 @@ All three solver receipts match the planned restart inputs, executable digest an
 
 125-A triggered review at 15:53 CET. The already-running 25-B finished at 16:01. No more branches started. The node stopped at 16:26 CET, protected and without a public IP. Estimated 2.806 h × €2.8354/h = **€7.96** including compute, IPv4 and disk for this lease, before tax. The retained 80 GB disk costs ~€0.25/day. No C branch has run, so **there is no result yet for unresolved kinetic information**.
 
+## Continuation and provisional origin check
+
+After review, retain 125-A **only as a paired control**, not as a successful reproduction of the archive. For the remaining runs, record any A endpoint discrepancy above 50% of the archived step as a warning rather than rejecting paired comparisons. Keep the restart, clock, field, finiteness and input checks. The same instance restarted with one different physical GPU. Both devices have the original model and driver. The controller rechecked the executable, previous three results and two builds before starting 25-C and 550-A at 17:54 CET. It did not repeat any branch. Frame 125 retains its original GPU; 550-A/B/C share one GPU. **25-C cannot use the same physical GPU as 25-A/B**; this comparison includes that extra source of numerical variability.
+
+**25-C versus 25-A at initialization only:** all 124,416 float32 cell means (13,824 × 9) compare equal, including the recomputed potential. Native float64 arrays are not bitwise equal. The largest relative cell RMS difference across the eight moments is 3.09 × 10⁻¹⁵; potential differs by 1.34 × 10⁻¹⁴. Meanwhile, M3perp relative DG L2 differences are 3.38 × 10⁻⁴ (electrons) and 1.21 × 10⁻⁴ (ions). These are solver diagnostics after restart, not the pre-geometry contractions above. This establishes that the two starts look identical at the intended forecast precision, not that they evolve differently. Confirm with the completed receipt before interpreting the endpoint.
+
 ## Running and scoring on Blackwell
 
 One Paris node with two 32 GB RTX PRO 4500 Blackwell Server Edition GPUs, driver 580.178.04. Build each pinned solver separately with CUDA 12.8.1 (`sm_120`), cuDSS 0.7.1, SuperLU 7.0.0 and OpenBLAS. The pinned solver sources include `cuDSS.h`; the toolkit directory aliases that filename to the newer `cudss.h`. No source kernel changes. Supply the correct 12-character `GIT_TIP` when building from tarballs. Check the linked libraries and GPU architecture before admission.
@@ -134,7 +140,7 @@ CUDA_VISIBLE_DEVICES=0 python3 -m e0.noise_run run PRIVATE 25 A --timeout-s 5400
 uv run --locked python -m e0.noise_score PRIVATE 25 A
 ```
 
-Start 25-A alone. Check peak memory, step timing, timestamps, field finiteness and archive agreement before parallel work. Keep all three branches of an origin on the same physical GPU. All runs are single-rank. The solver's [serial reader](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/core/zero/array_rio.c#L301) iterates MPI ranges. The [restart routine](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/apps/gyrokinetic.c#L2898) recomputes the evolving field from the distributions, not from an archived potential. Time-integrated boundary-flux restart diagnostics are disabled in this deck.
+Start 25-A alone. Check peak memory, step timing, timestamps, field finiteness and archive agreement before parallel work. Keep all three branches of an origin on the same physical GPU where possible; record any reassignment. All runs are single-rank. The solver's [serial reader](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/core/zero/array_rio.c#L301) iterates MPI ranges. The [restart routine](https://github.com/gkeyllorg/gkeyll/blob/75c25360e3deae1c3209b9c8ba1b8a197560d170/gyrokinetic/apps/gyrokinetic.c#L2898) recomputes the evolving field from the distributions, not from an archived potential. Time-integrated boundary-flux restart diagnostics are disabled in this deck.
 
 [Scoring](../../e0/noise_score.py) checks the source plan, both species’ restart digests, output digests, matching executable within each pair, exact timestamps, physical grid, polynomial order and solver revision. At each endpoint report the following, separately per channel:
 

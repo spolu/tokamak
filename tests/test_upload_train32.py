@@ -1,4 +1,3 @@
-import argparse
 import base64
 import gzip
 import hashlib
@@ -21,16 +20,54 @@ def test_frozen_roster():
     )
     assert send.PIN == manifest.PIN
     assert list(send.RUNS.items()) == [(r["id"], r["listed_bytes"]) for r in expected]
-    assert len(send.RUNS) == 32 and send.PILOT == manifest.PILOT
+    assert len(send.RUNS) == 32 and tuple(send.RUNS)[:8] == manifest.PILOT
     assert sum(send.RUNS.values()) == 10_077_913_553_408
     assert all(Path(r["archive"]).name == send.name(r["id"]) for r in expected)
     assert max(send.RUNS.values()) <= 1000 * send.PART
-    args = argparse.Namespace(train8=False, remaining=False, only=["00140", "00220"])
-    assert send.select(args) == ["00220", "00140"]
-    for bad in (["00192", "00192"], ["00196"], ["../00221"]):
-        args.only = bad
+    names = [send.name(r["id"]) for r in expected]
+    folder = Path(__file__).resolve().parents[1] / "results/E0"
+    assert (folder / "train32-files.txt").read_text().splitlines() == names
+    lines = (folder / "upload.md").read_text().splitlines()
+    assert [s for s in lines if s.startswith("gkeyll_tcv_miller_scan_")] == names
+
+
+def test_single_archive_by_path(tmp_path, monkeypatch):
+    staging = tmp_path / "source with spaces"
+    staging.mkdir()
+    path = synthetic(staging)
+    script = tmp_path / "bundle" / "upload_train32.py"
+    monkeypatch.setattr(send, "__file__", str(script))
+    monkeypatch.chdir(tmp_path)
+    ticket = Mock(return_value={"items": {"00192": "chosen", "00193": "not chosen"}})
+    monkeypatch.setattr(send, "ticket", ticket)
+    transfer = Mock()
+    monkeypatch.setattr(send, "upload", transfer)
+    send.main([str(path.relative_to(tmp_path))])
+    ticket.assert_called_once_with(script.with_name("train32.ticket.gz"))
+    transfer.assert_called_once()
+    src, key, size, item = transfer.call_args.args
+    assert Path(src.name).resolve() == path and src.closed
+    assert (key, size, item) == (path.name, send.RUNS["00192"], "chosen")
+
+
+def test_refuse_batch_and_unapproved_paths(tmp_path, monkeypatch):
+    path = synthetic(tmp_path)
+    link = tmp_path / send.name("00193")
+    link.symlink_to(path)
+    monkeypatch.setattr(send, "ticket", Mock(return_value={"items": {}}))
+    network = Mock()
+    monkeypatch.setattr(send, "request", network)
+    for args in ([], [str(path), str(link)], ["--source", str(tmp_path)]):
+        with pytest.raises(SystemExit) as exc:
+            send.main(args)
+        assert exc.value.code == 2
+    for bad in (tmp_path, link, tmp_path / send.name("00196"), tmp_path / "00192.tar"):
         with pytest.raises(send.UploadError):
-            send.select(args)
+            send.main([str(bad)])
+    send.ticket.assert_not_called()
+    with pytest.raises(send.UploadError, match="not covered"):
+        send.main([str(path)])
+    network.assert_not_called()
 
 
 def test_ticket_validation(tmp_path, monkeypatch):

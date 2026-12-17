@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload the 32 original Gkeyll TCV tar files to a private, pre-authorized Scaleway bucket.
+"""Upload one original Gkeyll TCV train32 archive. Rerun the same command to resume.
 
 Python 3.9+, standard library only. Never print or forward a ticket or signed URL.
 """
@@ -61,8 +61,6 @@ RUNS = {
     "00146": 324_489_641_472,
     "00147": 329_155_846_656,
 }
-PILOT = tuple(RUNS)[:8]
-REMAINING = tuple(RUNS)[8:]
 
 
 class UploadError(Exception):
@@ -267,64 +265,18 @@ def upload(stream, key, size, item, jobs, part_size=PART):
     print(f"{key}: complete · SHA256 {full.hexdigest()}", flush=True)
 
 
-def select(args):
-    chosen = PILOT if args.train8 else REMAINING if args.remaining else args.only or RUNS
-    check(len(chosen) == len(set(chosen)) and set(chosen) <= set(RUNS), "Duplicate or unknown ID")
-    return [s for s in RUNS if s in chosen]
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("archive", type=Path, help="path to one original train32 .tar file")
+    path = parser.parse_args(argv).archive
+    sid = next((s for s in RUNS if name(s) == path.name), None)
+    check(sid is not None, f"Not a train32 archive: {path.name}. See train32-files.txt")
+    check(path.is_file() and not path.is_symlink(), f"Expected a regular file: {path}")
 
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, help="directory containing the original .tar files")
-    parser.add_argument("--ticket", type=Path, help="private .ticket.gz file, used only for uploads")
-    parser.add_argument(
-        "--jobs",
-        type=int,
-        choices=range(1, 5),
-        default=2,
-        help="parallel parts of one file (default 2)",
-    )
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument("--train8", action="store_true", help="eight pilots only")
-    group.add_argument("--remaining", action="store_true", help="24 non-pilots only")
-    group.add_argument("--only", nargs="+", metavar="ID", help="specific five-digit IDs")
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--list", action="store_true", help="print exact filenames and sizes; no network")
-    mode.add_argument("--check", action="store_true", help="check selected files; no network")
-    mode.add_argument("--probe", action="store_true", help="check remote status without uploading")
-    mode.add_argument("--upload", action="store_true", help="upload selected files, pilots first")
-    args = parser.parse_args()
-    ids = select(args)
-    if args.list:
-        for sid in ids:
-            print(name(sid), RUNS[sid])
-        print(len(ids), "archives;", sum(RUNS[s] for s in ids), "bytes")
-        return
-    if args.upload or args.probe:
-        check(args.ticket, "Specify --ticket PATH")
-        doc = ticket(args.ticket)
-        ids = [sid for sid in ids if sid in doc["items"]]
-        check(ids, "No selected runs in this ticket")
-        expiry = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(doc["expires"]))
-        print(f"Paris: {doc['bucket']} · {len(ids)} archives · expires {expiry}", flush=True)
-        if args.probe:
-            for sid in ids:
-                item = doc["items"][sid]
-                if present(item, name(sid), RUNS[sid]):
-                    print(sid, "present at expected size", flush=True)
-                else:
-                    print(sid, f"{len(parts(item))}/{len(item['parts'])} parts stored", flush=True)
-            return
-    check(args.source and args.source.is_dir(), "Specify --source DIR")
-    for sid in ids:
-        path = args.source / name(sid)
-        check(not path.is_symlink() and path.is_file(), f"Expected a regular file: {path.name}")
-        with path.open("rb") as src:
-            if args.check:
-                inspect_file(src, path.name, RUNS[sid])
-                print(path.name, "size, root and terminator OK")
-            else:
-                upload(src, path.name, RUNS[sid], doc["items"][sid], args.jobs)
+    doc = ticket(Path(__file__).resolve().with_name("train32.ticket.gz"))
+    check(sid in doc["items"], f"{path.name}: not covered by this ticket")
+    with path.open("rb") as src:
+        upload(src, path.name, RUNS[sid], doc["items"][sid], jobs=2)
 
 
 if __name__ == "__main__":

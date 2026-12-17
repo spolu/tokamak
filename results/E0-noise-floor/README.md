@@ -2,7 +2,9 @@
 
 **17 December 2026 · 9/9 endpoints verified.** All three A/B/C triples finished. The collection-only reboot retrieved the two outstanding cases; it did not rerun the solver. Seven endpoints passed without a warning. Two unchanged controls exceeded the archive agreement threshold. Both passed file integrity checks and remain flagged.
 
-The full technical report, loss tables and field comparisons are in the local `draft/` directory, excluded from Git pending confirmation of the [dataset’s publication and co-authorship terms](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/SCANDATA.md). See the [requested reference](https://doi.org/10.1088/1741-4326/ae4eff) and [dataset record](https://doi.org/10.5281/zenodo.20146930).
+**Nine-case report:** [PDF](draft/report.pdf) · [Markdown](draft/report.md). Across three starts in run `00193`, restarting Gkeyll gave **93.8% lower one-step MSE than persistence**. Matching that result from eight observed frames would be a strong empirical benchmark, not evidence of an irreducible loss floor. No model was trained.
+
+Working draft based on the [TCV Miller scan](https://doi.org/10.5281/zenodo.20146930) by Antoine C.D. Hoffmann et al. See the [simulation study](https://doi.org/10.1088/1741-4326/ae4eff) and [usage terms](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/SCANDATA.md). Author approval and co-authorship remain unconfirmed.
 
 ## Interim results · first seven collected cases
 

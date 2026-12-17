@@ -295,8 +295,10 @@ def inspect_file(stream, key, size):
     stream.seek(0)
     head = tarfile.TarInfo.frombuf(stream.read(512), "utf-8", "strict")
     check(head.isdir() and head.name.rstrip("/") == key[:-4], f"{key}: unexpected tar root")
-    stream.seek(-1024, os.SEEK_END)
-    check(stream.read(1024) == bytes(1024), f"{key}: missing tar terminator")
+    # The original htar archives can end in just one zero block. Never repad the source.
+    block = tarfile.BLOCKSIZE
+    stream.seek(-block, os.SEEK_END)
+    check(stream.read(block) == bytes(block), f"{key}: missing tar terminator")
     stream.seek(0)
     return identity(s)
 

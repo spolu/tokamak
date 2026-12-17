@@ -163,16 +163,21 @@ def test_progress_cleanup_on_error(capsys):
     assert "complete" not in capsys.readouterr().out
 
 
-def test_resume_and_skip(tmp_path, monkeypatch, capsys):
-    path = synthetic(tmp_path)
-    data = path.read_bytes()
+@pytest.mark.parametrize("blocks", [1, 2], ids=["htar", "tar"])
+def test_resume_and_skip(tmp_path, monkeypatch, capsys, blocks):
+    path = synthetic(tmp_path, "00036")
+    header = path.read_bytes()[:512]
+    member = tarfile.TarInfo(path.stem + "/example")
+    member.size = 512
+    data = header + member.tobuf() + b"x" * 512 + bytes(512 * blocks)
+    path.write_bytes(data)
     item = {
         "head": "tar",
         "check_head": "sidecar",
         "checksum": "sha",
         "listing": "index",
         "finish": "final",
-        "parts": ["1", "2", "3", "4"],
+        "parts": [str(i + 1) for i in range(len(data) // 512)],
     }
     uploaded = {1: data[:512]}
     stored = {}
@@ -216,16 +221,17 @@ def test_resume_and_skip(tmp_path, monkeypatch, capsys):
         send.upload(f, path.name, len(data), item, 2, 512)
         send.upload(f, path.name, len(data), item, 2, 512)
     output = capsys.readouterr().out
-    assert "00192.tar  25.0%" in output
+    assert f"00036.tar  {100 / len(item['parts']):.1f}%" in output
     assert output.count("100.0%") == 1 and output.count("complete  SHA256") == 1
-    assert sorted(puts) == [2, 3, 4] and stored["tar"] == data
+    assert sorted(puts) == list(range(2, len(item["parts"]) + 1))
+    assert stored["tar"] == path.read_bytes() == data
     assert stored["sidecar"] == f"{hashlib.sha256(data).hexdigest()}  {path.name}\n".encode()
     assert len(stored["sidecar"]) == send.digest_size(path.name)
     stored.clear()
     uploaded[1] = b"!" * 512
     with path.open("rb") as f, pytest.raises(send.UploadError, match="differs"):
         send.upload(f, path.name, len(data), item, 1, 512)
-    assert not stored and len(puts) == 3
+    assert not stored and len(puts) == len(item["parts"]) - 1
 
 
 def test_bad_files(tmp_path):
@@ -235,9 +241,16 @@ def test_bad_files(tmp_path):
             send.inspect_file(src, path.name, 1)
         with pytest.raises(send.UploadError, match="tar root"):
             send.inspect_file(src, send.name("00221"), 2048)
-    path.write_bytes(path.read_bytes()[:-1] + b"!")
-    with path.open("rb") as src, pytest.raises(send.UploadError, match="terminator"):
-        send.inspect_file(src, path.name, 2048)
+    original = path.read_bytes()
+    path.write_bytes(original[:-512])
+    with path.open("rb") as src, pytest.raises(send.UploadError, match="expected"):
+        send.inspect_file(src, path.name, len(original))
+    for offset in (-512, -1):
+        broken = bytearray(original)
+        broken[offset] = 1
+        path.write_bytes(broken)
+        with path.open("rb") as src, pytest.raises(send.UploadError, match="terminator"):
+            send.inspect_file(src, path.name, len(original))
 
 
 def test_http_retries_no_secret_or_redirect(monkeypatch, capsys):

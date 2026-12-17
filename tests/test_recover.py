@@ -126,8 +126,8 @@ def test_real_tail_plan(saved, offset, length):
         rc.tail_offset(rc.OVERLAP)
 
 
-@pytest.mark.parametrize("extra", [252, 402])
-def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch, extra):
+@pytest.mark.parametrize("extra,blocks", [(252, 1), (402, 2)])
+def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch, extra, blocks):
     # Exercise multiple real 4 MiB blocks, including the block straddling the cut.
     sid = "00220"
     root = f"gkeyll_tcv_miller_scan_{sid}"
@@ -140,7 +140,8 @@ def test_offline_resume_non_aligned_checkpoint(tmp_path, monkeypatch, extra):
         member = tarfile.TarInfo(root + "/synthetic")
         member.size = len(payload)
         archive.addfile(member, io.BytesIO(payload))
-    data = stream.getvalue()
+        end = archive.offset
+    data = stream.getvalue()[: end + blocks * tarfile.BLOCKSIZE]
     previous = (9 << 20) + extra
     offset = rc.tail_offset(previous)
     assert offset == 1 << 20

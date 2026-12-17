@@ -73,6 +73,28 @@ def test_revision_is_not_layout(tmp_path):
         index(order=2)
 
 
+def test_htar_padding(tmp_path):
+    path = tmp_path / "00192.tar"
+    member = tarfile.TarInfo("gkeyll_tcv_miller_scan_00192/note")
+    member.size = 512
+    content = member.tobuf() + b"x" * member.size
+    archive = Archive(path)
+    archive.row = {"id": "00192"}
+
+    def index(padding):
+        path.write_bytes(content + padding)
+        archive.marker = {"bytes": path.stat().st_size}
+        with path.open("rb") as archive.fd:
+            archive.index()
+
+    for blocks in (1, 2):
+        index(bytes(512 * blocks))
+        assert archive.skipped == [[member.name, member.size]]
+    for bad in (b"", bytes(511), bytes(513), bytes(512) + b"!" * 512 + bytes(512)):
+        with pytest.raises(ValueError, match="trailing archive content"):
+            index(bad)
+
+
 def test_time_model():
     r = transfer(
         "Mon Dec 14 13:52:48 2026 00192 waiting for HPSS tape\n2026-12-14T13:58:39Z 4194304 1000000000 0.01 MB/s\n2026-12-14T13:59:09Z 724194304 1000000000 1.94 MB/s"

@@ -57,6 +57,19 @@ def copy(src, dest, expected):
     return sha.hexdigest()
 
 
+def check_tar_ending(stream, size):
+    """Check the final block of an exact-size capture or block-aligned recovery tail."""
+    # Original htar files can have just one zero block. The catalog checks all padding.
+    block = tarfile.BLOCKSIZE
+    if (
+        size < block
+        or size % block
+        or stream.seek(-block, os.SEEK_END) != size - block
+        or stream.read(block) != bytes(block)
+    ):
+        raise ValueError("Invalid tar ending")
+
+
 def fetch(row, root):
     sid = row["id"]
     size = row["listed_bytes"]
@@ -102,9 +115,7 @@ def fetch(row, root):
         if digest(partial) != sha:
             raise OSError("Local readback hash mismatch")
         with partial.open("rb") as f:
-            f.seek(-1024, 2)
-            if any(f.read()):
-                raise ValueError("Incomplete tar terminator")
+            check_tar_ending(f, size)
         partial.rename(path)
         atomic(
             marker,

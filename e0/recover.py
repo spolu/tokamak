@@ -11,7 +11,7 @@ from pathlib import Path
 
 import requests
 
-from e0.fetch import atomic
+from e0.fetch import atomic, check_tar_ending
 from e0.manifest import PIN, admission, digest
 
 CHUNK = 4 << 20
@@ -121,9 +121,7 @@ def append_staged(f, path, sha256, offset, previous, total):
         info = os.fstat(src.fileno())
         if os.path.samestat(info, os.fstat(f.fileno())) or info.st_size != total - offset:
             raise ValueError("Wrong staged tail or length")
-        src.seek(-1024, os.SEEK_END)
-        if src.read() != bytes(1024):
-            raise ValueError("Invalid staged tar ending")
+        check_tar_ending(src, total - offset)
         src.seek(0)
         if hashlib.file_digest(src, "sha256").hexdigest() != sha256:
             raise ValueError("Staged tail checksum mismatch")
@@ -181,9 +179,7 @@ def recover(sid, root, previous, prefix_sha256, *, staged_tail=None, require_ran
             hash_region(f.fileno(), previous, total, whole, readback)
             if readback.digest() != received:
                 raise OSError("Changed recovery bytes")
-            f.seek(-1024, 2)
-            if any(f.read()) or f.tell() != total:
-                raise ValueError("Invalid tar ending")
+            check_tar_ending(f, total)
         partial.rename(path)
         atomic(
             marker,

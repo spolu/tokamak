@@ -176,8 +176,11 @@ class Archive:
                     self.clocks[key][frame] = h.meta["time"]
             end = tar.offset
         self.fd.seek(end)
-        if self.marker["bytes"] - end < 1024 or any(
-            any(chunk) for chunk in iter(lambda: self.fd.read(1 << 20), b"")
+        padding = self.marker["bytes"] - end
+        if (
+            padding < tarfile.BLOCKSIZE
+            or padding % tarfile.BLOCKSIZE
+            or any(any(chunk) for chunk in iter(lambda: self.fd.read(1 << 20), b""))
         ):
             raise ValueError("Unexpected trailing archive content")
         self.skipped = skipped

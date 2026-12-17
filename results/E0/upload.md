@@ -43,7 +43,7 @@ Progress advances when the server confirms a part (normally 512 MiB). Previously
 
 - If interrupted, wait for the previous processes to exit, then rerun the same command. It rereads the source to verify checksums but uploads only missing parts. Completed files at the expected size with a checksum file are skipped.
 - Keep the ticket private. If it expires, ask for a replacement. For a checksum or size mismatch, send us the filename and error message, not the ticket.
-- Each completed upload prints a SHA-256 digest. Please retain the originals until we confirm receipt.
+- Each completed upload prints a SHA-256 digest.
 
 ## Requested archives
 

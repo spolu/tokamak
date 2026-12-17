@@ -1,0 +1,185 @@
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+import tarfile
+import time
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from e0 import manifest
+from e0 import upload_train32 as send
+
+
+def test_frozen_roster():
+    expected = sorted(
+        (r for r in manifest.runs() if 0 < r["geometry_first_train_size"] <= 32),
+        key=lambda r: (r["geometry_first_train_size"], r["id"]),
+    )
+    assert send.PIN == manifest.PIN
+    assert list(send.RUNS.items()) == [(r["id"], r["listed_bytes"]) for r in expected]
+    assert len(send.RUNS) == 32 and send.PILOT == manifest.PILOT
+    assert sum(send.RUNS.values()) == 10_077_913_553_408
+    assert all(Path(r["archive"]).name == send.name(r["id"]) for r in expected)
+    assert max(send.RUNS.values()) <= 1000 * send.PART
+    args = argparse.Namespace(train8=False, remaining=False, only=["00140", "00220"])
+    assert send.select(args) == ["00220", "00140"]
+    for bad in (["00192", "00192"], ["00196"], ["../00221"]):
+        args.only = bad
+        with pytest.raises(send.UploadError):
+            send.select(args)
+
+
+def test_ticket_validation(tmp_path, monkeypatch):
+    sid = "00192"
+    monkeypatch.setattr(send, "PART", send.RUNS[sid])
+    bucket = "gkeyll-train32-0123456789"
+    url = "https://" + bucket + ".s3.fr-par.scw.cloud/" + send.name(sid)
+    sign = "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=synthetic"
+    item = {f: url + sign for f in ("head", "listing", "finish")}
+    item.update(
+        checksum=url + ".sha256" + sign,
+        check_head=url + ".sha256" + sign,
+        parts=[url + sign + "&uploadId=1&partNumber=1"],
+    )
+    doc = {
+        "version": 1,
+        "manifest": send.PIN,
+        "part": send.PART,
+        "bucket": bucket,
+        "expires": int(time.time()) + 600,
+        "items": {sid: item},
+    }
+    path = tmp_path / "test.ticket.gz"
+
+    def save(obj):
+        path.write_bytes(gzip.compress(json.dumps(obj).encode()))
+        path.chmod(0o600)
+
+    save(doc)
+    assert send.ticket(path) == doc
+    path.chmod(0o644)
+    with pytest.raises(send.UploadError, match="chmod"):
+        send.ticket(path)
+    for bad in (
+        {"expires": 0},
+        {"manifest": "stale"},
+        {"items": {"00008": item}},
+        {"items": {sid: item | {"head": "https://other.invalid/" + sign}}},
+        {"items": {sid: item | {"parts": [url + sign + "&uploadId=1&partNumber=2"]}}},
+    ):
+        save(doc | bad)
+        with pytest.raises(send.UploadError):
+            send.ticket(path)
+
+
+def synthetic(tmp_path):
+    key = send.name("00192")
+    h = tarfile.TarInfo(key[:-4])
+    h.type = tarfile.DIRTYPE
+    path = tmp_path / key
+    path.write_bytes(h.tobuf() + b"x" * 512 + bytes(1024))
+    return path
+
+
+def test_resume_and_skip(tmp_path, monkeypatch):
+    path = synthetic(tmp_path)
+    data = path.read_bytes()
+    item = {
+        "head": "tar",
+        "check_head": "sidecar",
+        "checksum": "sha",
+        "listing": "index",
+        "finish": "final",
+        "parts": ["1", "2", "3", "4"],
+    }
+    uploaded = {1: data[:512]}
+    stored = {}
+    puts = []
+
+    def etag(b):
+        return '"' + send.md5(b).hex() + '"'
+
+    def request(method, url, body=None, headers=None, allow=()):
+        if method == "HEAD":
+            if url not in stored:
+                assert 404 in allow
+                return 404, {}, b""
+            return 200, {"Content-Length": len(stored[url]), "ETag": etag(stored[url])}, b""
+        if method == "GET":
+            rows = "".join(
+                f"<Part><PartNumber>{i}</PartNumber><Size>{len(b)}</Size><ETag>{etag(b)}</ETag></Part>"
+                for i, b in uploaded.items()
+            )
+            return (
+                200,
+                {},
+                f'<ListPartsResult xmlns="urn:bucket"><IsTruncated>false</IsTruncated>{rows}</ListPartsResult>'.encode(),
+            )
+        if method == "PUT":
+            assert base64.b64decode(headers["Content-MD5"]) == send.md5(body)
+            if url == "sha":
+                assert headers["If-None-Match"] == "*"
+                stored["sidecar"] = body
+            else:
+                puts.append(int(url))
+                uploaded[int(url)] = body
+            return 200, {"ETag": etag(body)}, b""
+        assert method == "POST" and url == "final" and "sidecar" in stored
+        assert body.index(b"<PartNumber>1") < body.index(b"<PartNumber>4")
+        stored["tar"] = b"".join(uploaded[i] for i in sorted(uploaded))
+        return 200, {}, b"<CompleteMultipartUploadResult/>"
+
+    monkeypatch.setattr(send, "request", request)
+    with path.open("rb") as f:
+        send.upload(f, path.name, len(data), item, 2, 512)
+        send.upload(f, path.name, len(data), item, 2, 512)
+    assert sorted(puts) == [2, 3, 4] and stored["tar"] == data
+    assert stored["sidecar"] == f"{hashlib.sha256(data).hexdigest()}  {path.name}\n".encode()
+    assert len(stored["sidecar"]) == send.digest_size(path.name)
+    stored.clear()
+    uploaded[1] = b"!" * 512
+    with path.open("rb") as f, pytest.raises(send.UploadError, match="differs"):
+        send.upload(f, path.name, len(data), item, 1, 512)
+    assert not stored and len(puts) == 3
+
+
+def test_bad_files(tmp_path):
+    path = synthetic(tmp_path)
+    with path.open("rb") as src:
+        with pytest.raises(send.UploadError, match="expected"):
+            send.inspect_file(src, path.name, 1)
+        with pytest.raises(send.UploadError, match="tar root"):
+            send.inspect_file(src, send.name("00221"), 2048)
+    path.write_bytes(path.read_bytes()[:-1] + b"!")
+    with path.open("rb") as src, pytest.raises(send.UploadError, match="terminator"):
+        send.inspect_file(src, path.name, 2048)
+
+
+def test_http_retries_no_secret_or_redirect(monkeypatch, capsys):
+    con = Mock()
+    monkeypatch.setattr(send.http.client, "HTTPSConnection", lambda *a, **kw: con)
+    monkeypatch.setattr(send.time, "sleep", lambda s: None)
+
+    def response(code):
+        obj = Mock(status=code)
+        obj.read.return_value = b"sensitive"
+        return obj
+
+    link = "https://example.invalid/sensitive?token=hidden"
+    con.getresponse.side_effect = [
+        OSError(link),
+        response(503),
+        response(200),
+        response(307),
+        response(403),
+    ]
+    assert send.request("PUT", link, b"sample")[0] == 200
+    for _ in range(2):
+        with pytest.raises(send.UploadError) as err:
+            send.request("PUT", link, b"sample")
+        assert "hidden" not in str(err.value)
+    assert con.request.call_count == 5 and "hidden" not in capsys.readouterr().out

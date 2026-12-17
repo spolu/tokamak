@@ -1,4 +1,5 @@
 /.e0/
+*.ticket.gz
 /results/E0-noise-floor/draft/
 /.venv/
 /.cache/

@@ -16,6 +16,8 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 
 ## Train8 → train32
 
+[Author upload guide](upload.md) · [Standalone Python uploader](../../e0/upload_train32.py). The private staging set is **32 training runs including train8** (10.078 TB), not the 48-run training-plus-validation row above. Staging a file does not certify it or authorize processing the extra 24 before pilot review.
+
 The [offline review](../../e0/review.py) takes the eight private worker summaries, the machine-readable pilot scores and their Markdown table. It checks the three export manifests against the workers’ recorded checksums and sizes, aligns the clocks, verifies both species’ moment support, reproduces the complete table and recomputes signed transport using a separate covariance calculation. This supplements the workers’ full payload readbacks; it cannot replace them.
 
 ```sh

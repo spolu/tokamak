@@ -18,6 +18,7 @@ import ssl
 import stat
 import sys
 import tarfile
+import threading
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -203,6 +204,63 @@ def send_part(link, payload, expected):
     check(tag(meta) == expected.hex(), "Part checksum mismatch")
 
 
+def duration(seconds):
+    minutes, seconds = divmod(math.ceil(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return (f"{hours}h{minutes:02d}" if hours else str(minutes)) + f"m{seconds:02d}s"
+
+
+class Progress:
+    """Report server-confirmed parts, including while a PUT is blocked or retrying."""
+
+    def __init__(self, key, size, stored):
+        self.label = key.removeprefix("gkeyll_tcv_miller_scan_")
+        self.size = size
+        self.stored = stored
+        self.sent = 0
+        self.started = None
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self.report, daemon=True)
+
+    def send(self, link, payload, expected):
+        with self.lock:
+            if self.started is None:
+                self.started = time.monotonic()
+        send_part(link, payload, expected)
+        with self.lock:
+            self.sent += len(payload)
+
+    def line(self, *, complete=False):
+        with self.lock:
+            sent = self.sent
+            elapsed = time.monotonic() - self.started if self.started is not None else 0
+        done = self.stored + sent
+        remaining = self.size - done
+        rate = sent / elapsed if elapsed > 0 else 0
+        speed = f"{rate / 1e6:.1f}" if rate else "--"
+        eta = duration(remaining / rate) if rate else "--"
+        if not remaining:
+            eta = "0m00s" if complete else "--  verifying"
+        percent = min(99.9, 100 * done / self.size) if remaining else 100
+        return (
+            f"{self.label}  {percent:.1f}%  {done / 1e9:.1f}/{self.size / 1e9:.1f} GB"
+            f"  {speed} MB/s  ETA {eta}"
+        )
+
+    def report(self):
+        while not self.stop.wait(10):
+            print(self.line(), flush=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join()
+
+
 def finish(item, key, sha, expected):
     check(parts(item) == expected, "Remote part inventory changed; no completion")
     body = f"{sha}  {key}\n".encode("ascii")
@@ -250,11 +308,14 @@ def upload(stream, key, size, item, jobs, part_size=PART):
         print(f"{key}: already present at expected length, skipping", flush=True)
         return
     existing = parts(item)
-    print(f"{key}: {len(existing)}/{len(item['parts'])} parts stored; checking source", flush=True)
+    for i, (n, _) in existing.items():
+        check(n == min(part_size, size - (i - 1) * part_size), f"{key}: wrong stored size for part {i}")
+    progress = Progress(key, size, sum(n for n, _ in existing.values()))
+    print(f"{progress.line()}  {len(existing)}/{len(item['parts'])} parts stored", flush=True)
     full = hashlib.sha256()
     expected = {}
     pending = set()
-    with futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    with progress, futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         for i, link in enumerate(item["parts"], 1):
             if len(pending) >= jobs:
                 done, pending = futures.wait(pending, return_when=futures.FIRST_COMPLETED)
@@ -270,15 +331,13 @@ def upload(stream, key, size, item, jobs, part_size=PART):
             if i in existing:
                 check(existing[i] == expected[i], f"{key}: remote part {i} differs, stopping")
             else:
-                pending.add(pool.submit(send_part, link, payload, digest))
+                pending.add(pool.submit(progress.send, link, payload, digest))
             del payload
-            if i % 10 == 0:
-                print(f"{key}: read {i}/{len(item['parts'])} parts", flush=True)
         for task in pending:
             task.result()
-    check(stream.tell() == size and identity(os.fstat(stream.fileno())) == sig, "Source changed")
-    finish(item, key, full.hexdigest(), expected)
-    print(f"{key}: complete · SHA256 {full.hexdigest()}", flush=True)
+        check(stream.tell() == size and identity(os.fstat(stream.fileno())) == sig, "Source changed")
+        finish(item, key, full.hexdigest(), expected)
+    print(f"{progress.line(complete=True)}  complete  SHA256 {full.hexdigest()}", flush=True)
 
 
 def main(argv=None):
@@ -304,7 +363,7 @@ if __name__ == "__main__":
         sys.exit("Interrupted. Rerun the same command to resume.")
     except UploadError as err:
         sys.exit(str(err))
-    except Exception as err:  # noqa: BLE001 — signed URLs must never reach stderr.
+    except Exception as err:  # noqa: BLE001 - signed URLs must never reach stderr.
         # Report only the error class; HTTP exceptions can include a bearer URL.
         sys.exit(
             f"Stopped: {type(err).__name__}. Check files, ticket and connectivity; contact recipient."

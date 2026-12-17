@@ -4,7 +4,7 @@ Thank you for helping with the [TCV scan](https://doi.org/10.5281/zenodo.2014693
 
 ## Upload
 
-Extract the private bundle on an authorized transfer host with Python 3.9+ and outbound HTTPS. Keep `upload.ticket.gz` beside `upload.py`. No installation, cloud account or API key is needed.
+Extract the private bundle on an authorized Linux or macOS transfer host with Python 3.9+ and direct outbound HTTPS. Keep `upload.ticket.gz` beside `upload.py`. No installation, cloud account or API key is needed.
 
 ```sh
 umask 077
@@ -14,6 +14,14 @@ python3 upload.py /path/to/gkeyll_tcv_miller_scan_00036.tar
 ```
 
 Replace the example path with the path to **one original file on disk**. Keep the original filename and contents. If the file is on tape, stage it to disk first.
+
+Every 10 seconds the script shows confirmed progress, average upload speed and estimated time remaining:
+
+```text
+00036.tar  42.3%  150.4/355.6 GB  87.2 MB/s  ETA 39m14s
+```
+
+Progress advances when the server confirms a part (normally 512 MiB). Previously stored parts count toward progress, not speed. Speed and ETA show `--` until the first new part is confirmed.
 
 - Run separate commands for different files in parallel if you like. Allow about 1 GiB of buffers per process. Do not start two uploads of the same archive.
 - If interrupted, rerun the same command. It rereads the source to verify checksums but uploads only missing parts. Completed files at the expected size with a checksum file are skipped.

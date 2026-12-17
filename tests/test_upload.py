@@ -130,7 +130,40 @@ def synthetic(tmp_path, sid="00192"):
     return path
 
 
-def test_resume_and_skip(tmp_path, monkeypatch):
+def test_confirmed_progress_and_heartbeat(monkeypatch, capsys):
+    # A resumed prefix must not inflate speed, and a failed PUT must not advance it.
+    clock = Mock(return_value=100.0)
+    monkeypatch.setattr(send.time, "monotonic", clock)
+    progress = send.Progress(send.name("00036"), send.RUNS["00036"], 149_528_000_000)
+    assert "42.0%  149.5/355.6 GB  -- MB/s  ETA --" in progress.line()
+    part = Mock(side_effect=[send.UploadError("bad checksum"), None, None])
+    monkeypatch.setattr(send, "send_part", part)
+    with pytest.raises(send.UploadError):
+        progress.send("a", range(436_000_000), b"")
+    assert progress.sent == 0
+    progress.send("b", range(436_000_000), b"")
+    progress.send("a", range(436_000_000), b"")
+    clock.return_value = 110.0
+    wait = Mock(side_effect=[False, True])
+    monkeypatch.setattr(progress.stop, "wait", wait)
+    progress.report()
+    assert [call.args for call in wait.call_args_list] == [(10,), (10,)]
+    line = capsys.readouterr().out.strip()
+    assert line == "00036.tar  42.3%  150.4/355.6 GB  87.2 MB/s  ETA 39m14s"
+    assert line in Path("results/E0/upload.md").read_text()
+    assert send.duration(3599.8) == "1h00m00s"
+
+
+def test_progress_cleanup_on_error(capsys):
+    progress = send.Progress("example.tar", 100, 100)
+    with pytest.raises(send.UploadError), progress:
+        assert "verifying" in progress.line()
+        raise send.UploadError("completion failed")
+    assert not progress.thread.is_alive()
+    assert "complete" not in capsys.readouterr().out
+
+
+def test_resume_and_skip(tmp_path, monkeypatch, capsys):
     path = synthetic(tmp_path)
     data = path.read_bytes()
     item = {
@@ -182,6 +215,9 @@ def test_resume_and_skip(tmp_path, monkeypatch):
     with path.open("rb") as f:
         send.upload(f, path.name, len(data), item, 2, 512)
         send.upload(f, path.name, len(data), item, 2, 512)
+    output = capsys.readouterr().out
+    assert "00192.tar  25.0%" in output
+    assert output.count("100.0%") == 1 and output.count("complete  SHA256") == 1
     assert sorted(puts) == [2, 3, 4] and stored["tar"] == data
     assert stored["sidecar"] == f"{hashlib.sha256(data).hexdigest()}  {path.name}\n".encode()
     assert len(stored["sidecar"]) == send.digest_size(path.name)

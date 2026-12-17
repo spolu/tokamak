@@ -12,7 +12,7 @@ tar -xzf upload-private.tar.gz
 cd upload
 ```
 
-Keep the original filenames and contents. If the files are on tape, stage them to disk first. From the `upload` directory, choose one of the following options. Do not run two uploads of the same archive at once.
+Keep the original filenames and contents. From the `upload` directory, choose one of the following options. Do not run two uploads of the same archive at once.
 
 ### One archive
 

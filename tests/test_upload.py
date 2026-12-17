@@ -10,44 +10,52 @@ from unittest.mock import Mock
 import pytest
 
 from e0 import manifest
-from e0 import upload_train32 as send
+from e0 import upload as send
 
 
 def test_frozen_roster():
-    expected = sorted(
-        (r for r in manifest.runs() if 0 < r["geometry_first_train_size"] <= 32),
-        key=lambda r: (r["geometry_first_train_size"], r["id"]),
-    )
+    rows = manifest.runs()
+    train = [
+        r for r in rows if r["geometry_role"] == "fit" and 0 < r["geometry_first_train_size"] <= 32
+    ]
+    valid = [r for r in rows if r["geometry_role"] == "select"]
+    expected = sorted(train + valid, key=lambda r: r["id"])
     assert send.PIN == manifest.PIN
+    assert (len(train), len(valid), len(send.RUNS)) == (32, 16, 48)
     assert list(send.RUNS.items()) == [(r["id"], r["listed_bytes"]) for r in expected]
-    assert len(send.RUNS) == 32 and tuple(send.RUNS)[:8] == manifest.PILOT
-    assert sum(send.RUNS.values()) == 10_077_913_553_408
+    assert set(manifest.PILOT) <= send.RUNS.keys()
+    assert not any(r["id"] in send.RUNS for r in rows if r["geometry_role"] == "test")
+    assert sum(send.RUNS.values()) == 14_705_134_269_440
     assert all(Path(r["archive"]).name == send.name(r["id"]) for r in expected)
     assert max(send.RUNS.values()) <= 1000 * send.PART
     names = [send.name(r["id"]) for r in expected]
     folder = Path(__file__).resolve().parents[1] / "results/E0"
-    assert (folder / "train32-files.txt").read_text().splitlines() == names
-    lines = (folder / "upload.md").read_text().splitlines()
+    assert (folder / "archives.txt").read_text().splitlines() == names
+    guide = (folder / "upload.md").read_text()
+    assert "python3 upload.py " in guide
+    assert not any(word in guide.lower() for word in ("train8", "train32", "validation", "pilot"))
+    lines = guide.splitlines()
     assert [s for s in lines if s.startswith("gkeyll_tcv_miller_scan_")] == names
 
 
-def test_single_archive_by_path(tmp_path, monkeypatch):
+@pytest.mark.parametrize("sid", ["00192", "00044", "00255"])
+def test_single_archive_by_path(tmp_path, monkeypatch, sid):
     staging = tmp_path / "source with spaces"
     staging.mkdir()
-    path = synthetic(staging)
-    script = tmp_path / "bundle" / "upload_train32.py"
+    path = synthetic(staging, sid)
+    script = tmp_path / "bundle" / "upload.py"
     monkeypatch.setattr(send, "__file__", str(script))
     monkeypatch.chdir(tmp_path)
-    ticket = Mock(return_value={"items": {"00192": "chosen", "00193": "not chosen"}})
+    ticket = Mock(return_value={"items": {sid: "chosen", "00193": "not chosen"}})
     monkeypatch.setattr(send, "ticket", ticket)
     transfer = Mock()
     monkeypatch.setattr(send, "upload", transfer)
     send.main([str(path.relative_to(tmp_path))])
-    ticket.assert_called_once_with(script.with_name("train32.ticket.gz"))
+    ticket.assert_called_once_with(script.with_name("upload.ticket.gz"))
     transfer.assert_called_once()
     src, key, size, item = transfer.call_args.args
     assert Path(src.name).resolve() == path and src.closed
-    assert (key, size, item) == (path.name, send.RUNS["00192"], "chosen")
+    assert (key, size, item) == (path.name, send.RUNS[sid], "chosen")
 
 
 def test_refuse_batch_and_unapproved_paths(tmp_path, monkeypatch):
@@ -113,8 +121,8 @@ def test_ticket_validation(tmp_path, monkeypatch):
             send.ticket(path)
 
 
-def synthetic(tmp_path):
-    key = send.name("00192")
+def synthetic(tmp_path, sid="00192"):
+    key = send.name(sid)
     h = tarfile.TarInfo(key[:-4])
     h.type = tarfile.DIRTYPE
     path = tmp_path / key

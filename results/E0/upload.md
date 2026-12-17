@@ -1,16 +1,16 @@
 # Gkeyll TCV Miller scan · upload guide for Antoine
 
-Thank you for helping with the [TCV scan](https://doi.org/10.5281/zenodo.20146930). Please send whichever of the 32 original tar archives below you can. **One command uploads one archive.** The first eight are the priority and are included in the 32.
+Thank you for helping with the [TCV scan](https://doi.org/10.5281/zenodo.20146930). Could you upload the 48 original tar archives listed below? Any order is fine. **One command uploads one archive.**
 
 ## Upload
 
-Extract the private bundle on an authorized transfer host with Python 3.9+ and outbound HTTPS. Keep `train32.ticket.gz` beside `upload_train32.py`. No installation, cloud account or API key is needed.
+Extract the private bundle on an authorized transfer host with Python 3.9+ and outbound HTTPS. Keep `upload.ticket.gz` beside `upload.py`. No installation, cloud account or API key is needed.
 
 ```sh
 umask 077
-tar -xzf train32-upload-private.tar.gz
-cd train32-upload
-python3 upload_train32.py /path/to/gkeyll_tcv_miller_scan_00192.tar
+tar -xzf upload-private.tar.gz
+cd upload
+python3 upload.py /path/to/gkeyll_tcv_miller_scan_00036.tar
 ```
 
 Replace the example path with the path to **one original file on disk**. Keep the original filename and contents. If the file is on tape, stage it to disk first.
@@ -22,28 +22,21 @@ Replace the example path with the path to **one original file on disk**. Keep th
 
 ## Requested archives
 
-[Plain text list](train32-files.txt) · one filename per line · 10.078 TB total.
-
-### First eight · train8
-
-```text
-gkeyll_tcv_miller_scan_00192.tar
-gkeyll_tcv_miller_scan_00193.tar
-gkeyll_tcv_miller_scan_00194.tar
-gkeyll_tcv_miller_scan_00195.tar
-gkeyll_tcv_miller_scan_00220.tar
-gkeyll_tcv_miller_scan_00221.tar
-gkeyll_tcv_miller_scan_00222.tar
-gkeyll_tcv_miller_scan_00223.tar
-```
-
-### Other 24 · remainder of train32
+[Plain text list](archives.txt) · one filename per line · 14.705 TB total.
 
 ```text
 gkeyll_tcv_miller_scan_00036.tar
 gkeyll_tcv_miller_scan_00037.tar
 gkeyll_tcv_miller_scan_00038.tar
 gkeyll_tcv_miller_scan_00039.tar
+gkeyll_tcv_miller_scan_00044.tar
+gkeyll_tcv_miller_scan_00045.tar
+gkeyll_tcv_miller_scan_00046.tar
+gkeyll_tcv_miller_scan_00047.tar
+gkeyll_tcv_miller_scan_00048.tar
+gkeyll_tcv_miller_scan_00049.tar
+gkeyll_tcv_miller_scan_00050.tar
+gkeyll_tcv_miller_scan_00051.tar
 gkeyll_tcv_miller_scan_00056.tar
 gkeyll_tcv_miller_scan_00057.tar
 gkeyll_tcv_miller_scan_00058.tar
@@ -64,6 +57,22 @@ gkeyll_tcv_miller_scan_00144.tar
 gkeyll_tcv_miller_scan_00145.tar
 gkeyll_tcv_miller_scan_00146.tar
 gkeyll_tcv_miller_scan_00147.tar
+gkeyll_tcv_miller_scan_00192.tar
+gkeyll_tcv_miller_scan_00193.tar
+gkeyll_tcv_miller_scan_00194.tar
+gkeyll_tcv_miller_scan_00195.tar
+gkeyll_tcv_miller_scan_00220.tar
+gkeyll_tcv_miller_scan_00221.tar
+gkeyll_tcv_miller_scan_00222.tar
+gkeyll_tcv_miller_scan_00223.tar
+gkeyll_tcv_miller_scan_00224.tar
+gkeyll_tcv_miller_scan_00225.tar
+gkeyll_tcv_miller_scan_00226.tar
+gkeyll_tcv_miller_scan_00227.tar
+gkeyll_tcv_miller_scan_00252.tar
+gkeyll_tcv_miller_scan_00253.tar
+gkeyll_tcv_miller_scan_00254.tar
+gkeyll_tcv_miller_scan_00255.tar
 ```
 
 Private staging for scientific, non-commercial work. [Dataset source and usage terms](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/SCANDATA.md).

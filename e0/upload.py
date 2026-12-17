@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload one original Gkeyll TCV train32 archive. Rerun the same command to resume.
+"""Upload one original Gkeyll TCV archive. Rerun the same command to resume.
 
 Python 3.9+, standard library only. Never print or forward a ticket or signed URL.
 """
@@ -24,22 +24,22 @@ import xml.etree.ElementTree as ET
 from concurrent import futures
 from pathlib import Path
 
-# Frozen geometry training ladder. Checked against e0.manifest in the repository tests.
+# Requested archive IDs and byte counts, checked against the source manifest.
 PIN = "b4143ea96c5e437f22a1174d61c610075f89c7414fd0f8efe621e3e1bbdcae2f"
 PART = 512 << 20
 RUNS = {
-    "00192": 234_576_595_456,
-    "00193": 242_362_428_928,
-    "00194": 246_904_524_288,
-    "00195": 256_759_888_384,
-    "00220": 197_744_800_256,
-    "00221": 196_849_850_880,
-    "00222": 202_255_911_424,
-    "00223": 205_530_690_048,
     "00036": 355_608_119_808,
     "00037": 344_702_645_248,
     "00038": 351_283_813_376,
     "00039": 348_504_999_424,
+    "00044": 378_506_714_624,
+    "00045": 354_314_908_672,
+    "00046": 354_284_077_056,
+    "00047": 350_579_057_152,
+    "00048": 351_563_391_488,
+    "00049": 351_408_085_504,
+    "00050": 349_368_805_888,
+    "00051": 348_474_012_160,
     "00056": 328_261_899_776,
     "00057": 317_075_863_040,
     "00058": 320_474_794_496,
@@ -60,6 +60,22 @@ RUNS = {
     "00145": 323_408_079_360,
     "00146": 324_489_641_472,
     "00147": 329_155_846_656,
+    "00192": 234_576_595_456,
+    "00193": 242_362_428_928,
+    "00194": 246_904_524_288,
+    "00195": 256_759_888_384,
+    "00220": 197_744_800_256,
+    "00221": 196_849_850_880,
+    "00222": 202_255_911_424,
+    "00223": 205_530_690_048,
+    "00224": 222_247_375_360,
+    "00225": 229_971_292_672,
+    "00226": 231_021_811_200,
+    "00227": 232_227_534_336,
+    "00252": 216_406_863_360,
+    "00253": 220_793_813_504,
+    "00254": 216_251_870_720,
+    "00255": 219_801_102_336,
 }
 
 
@@ -267,13 +283,15 @@ def upload(stream, key, size, item, jobs, part_size=PART):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("archive", type=Path, help="path to one original train32 .tar file")
+    parser.add_argument(
+        "archive", type=Path, help="path to one original .tar file listed in archives.txt"
+    )
     path = parser.parse_args(argv).archive
     sid = next((s for s in RUNS if name(s) == path.name), None)
-    check(sid is not None, f"Not a train32 archive: {path.name}. See train32-files.txt")
+    check(sid is not None, f"Not a requested archive: {path.name}. See archives.txt")
     check(path.is_file() and not path.is_symlink(), f"Expected a regular file: {path}")
 
-    doc = ticket(Path(__file__).resolve().with_name("train32.ticket.gz"))
+    doc = ticket(Path(__file__).resolve().with_name("upload.ticket.gz"))
     check(sid in doc["items"], f"{path.name}: not covered by this ticket")
     with path.open("rb") as src:
         upload(src, path.name, RUNS[sid], doc["items"][sid], jobs=2)

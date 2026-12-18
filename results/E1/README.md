@@ -1,4 +1,8 @@
-# E1 · Axial-T pilot checks
+# E1 · Axial-T
+
+**[Completed H=1 fit and loss curves](h1.md)** · 0.021676 validation MSE at +2 µs, 86.37% below persistence. Next: test whether the model preserves fluctuations when it feeds back its own predictions.
+
+## Pilot checks
 
 18 December 2026 · [Plan](PLAN.md) · [RTX 4500 benchmark](rtx4500.md) · [Code and reproduction](../../e1/README.md) · [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t)
 

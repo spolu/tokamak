@@ -18,7 +18,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 
 [Author upload guide](upload.md) · [Archive list](archives.txt) · [Standalone Python uploader](../../e0/upload.py). The 48 requested archives cover the 32 training runs and 16 validation runs shared by E1 and E2 (14.705 TB). No geometry-test runs are included. Private staging does not certify an archive. The [updated plan](PLAN.md) separates capture, extraction, readback, review and scoring.
 
-**[Remaining 208 run IDs](remaining-run-ids.txt) · 62.938 TB.** One five-digit ID per line, matching `gkeyll_tcv_miller_scan_NNNNN.tar`. Excludes all 48 archives already received. Includes the 16 test archives for private storage only: keep them sealed on receipt, outside extraction, training and validation. The original upload ticket does not cover this list.
+**[Remaining 208 run IDs](remaining-run-ids.txt) · 62.938 TB.** One five-digit ID per line, matching `gkeyll_tcv_miller_scan_NNNNN.tar`. Excludes all 48 archives already received. Includes the 16 test archives for private storage only: keep them sealed on receipt, outside extraction, training and validation. Use the [208-archive guide](upload-208.md) and its separate private bundle, not the original 48-archive ticket.
 
 The [offline review](../../e0/review.py) takes the eight private worker summaries, the machine-readable pilot scores and their Markdown table. It checks the three export manifests against the workers’ recorded checksums and sizes, aligns the clocks, verifies both species’ moment support, reproduces the complete table and recomputes signed transport using a separate covariance calculation. This supplements the workers’ full payload readbacks; it cannot replace them.
 

@@ -41,10 +41,10 @@ Fit normalization on train32 only. Freeze the loader, units, clocks, missing-fra
 
 Apply the frozen recipe to all 16 validation runs. A separate opt-in and the same reviewed pilot evidence are required. Extract per-run summaries independently; only score after fitting all scales and thresholds on the 32 training runs. Fill the E1 persistence and E3 Gkeyll-vs-Gkeyll columns, reporting both geometry groups separately. Do not tune against these results. The exploratory train8 tables do not replace them. The protocol’s other 192 training runs and all 16 sealed test runs remain outside this campaign.
 
-## 6. Private storage and cleanup
+## 6. Storage and cleanup
 
-Store arrays individually in a separate private Paris Multi-AZ bucket under `v1/{train,validation}/<id>/`. Preserve the three bundles, native clock and revision indices, full reconstruction, reference and stability summaries. A run counts as stored only after every file matches its local SHA-256 on a fresh GET and the object listing matches the inventory. Write `_verified.json` last, without overwriting existing keys. Keep the bucket identity, manifests and capabilities private.
+Keep original archives private. The [reduced exports](EXTRACT.md) use a separate Paris Multi-AZ bucket with public listing and read-only access under `v1/{train,validation}/<id>/`. Preserve the three bundles, native clock and revision indices, reconstruction, reference and stability summaries. A run counts as stored only after every file matches its local SHA-256 on a fresh GET and the object listing matches the inventory. Write `_verified.json` last, without overwriting existing keys. Never publish credentials, signed URLs or private logs.
 
 For each of the 40 new runs, enforce the approved lease (four hours maximum, 3½ hours for the 15K allocation). After independent export verification, release the temporary IP, delete the worker and both dedicated volumes, then verify all three resource types are absent in Scaleway. Match IDs against creation receipts. Stop failed workers for inspection and complete cleanup once resolved. Preserve both object buckets.
 
-The eight pilot servers were deleted after export readback. The active controllers check the original disk inventory before recording each cleanup. Remove the approved detached historical disks only after those checks finish, then verify their absence.
+The eight pilot servers were deleted after export readback. The first 27 workers checked the original disk inventory before recording each cleanup. After those checks, all 23 approved historical disks (3.96 TB) were deleted and verified absent. Take a fresh resource inventory before the next wave.

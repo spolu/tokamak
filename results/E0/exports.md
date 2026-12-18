@@ -1,8 +1,8 @@
-# E0 · Private export layout
+# E0 · Export layout
 
 [Plan](PLAN.md) · [Pilot checks](train8.md) · [Frozen roster](splits.json) · [Use and attribution](README.md)
 
-The raw archives and the reduced datasets live in **different private Paris buckets**. Read the latter with authorized, read-only access. Storage locations, credentials, per-run digests and raw measurements are not part of this repository.
+The original archives stay private. [Reduced exports](EXTRACT.md) support anonymous HTTPS listing and downloads at `https://gkeyll-e0-exports-f85fc9a5dd59.s3.fr-par.scw.cloud/`. List [training runs](https://gkeyll-e0-exports-f85fc9a5dd59.s3.fr-par.scw.cloud/?list-type=2&prefix=v1%2Ftrain%2F&delimiter=%2F) or [validation runs](https://gkeyll-e0-exports-f85fc9a5dd59.s3.fr-par.scw.cloud/?list-type=2&prefix=v1%2Fvalidation%2F&delimiter=%2F) as XML. An upload may appear before it is complete.
 
 ## Discover a run
 

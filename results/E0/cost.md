@@ -1,5 +1,11 @@
 # E0 · acquisition and processing costs
 
+## First 27 additional runs · 18 December, 13:13 CET
+
+18 training and 9 validation runs passed archive checks, export audits and full object readback. 9.417 TB in, 114.66 GB across three bundles out. All 27 temporary workers, 54 disks and temporary IPs were removed. Creation to deletion: median 62.3 min, maximum 72.2 min. Total elapsed: 82.6 min. Estimated **€7.97** before tax (€6.26 compute and IPs, €1.71 disks). The remaining 6 training and 7 validation runs are deferred.
+
+Including train8, the first 35 runs reduced **11.20 TB to 135.74 GB** of bundles (82.5× smaller), or 136.29 GB with evidence and manifests. [Paris storage](https://www.scaleway.com/en/pricing/storage/) per 730 hours: €2.19 for these Multi-AZ exports and €118 for all 48 original archives in One Zone. At the same rate the 240 non-test originals would cost €585/month, all 256 €623/month. Excludes tax and external downloads.
+
 ## Durable pilot copy · 18 December, 11:45 CET
 
 The eight pilot disks were mounted read-only. Copying their three bundles and supporting evidence added about €0.03 compute and temporary IPv4. All 272 objects (21,179,357,387 bytes including audit and reference files) passed full SHA-256 readback. Eight additional [completion manifests](exports.md) were verified. All pilot machines then stopped, protection restored and addresses released; their disks were not deleted. Paris Standard Multi-AZ at €0.000022/GB/h costs about €0.34 per 730 hours for this copy, separate from the original archives.

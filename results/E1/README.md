@@ -1,6 +1,8 @@
 # E1 · Axial-T
 
-**[Completed H=1 fit and loss curves](h1.md)** · 0.021676 validation MSE at +2 µs, 86.37% below persistence. Next: test whether the model preserves fluctuations when it feeds back its own predictions.
+- **[H=1 forecast](h1.md)** · 0.021676 full validation MSE at +2 µs, 86.37% below persistence.
+- **[Paired H=4 fits](h4.md)** · 0.058961 vs 0.082511 at +8 µs for H=1 → H=4 vs direct H=4. The first path used twice as many predicted training frames.
+- **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each.
 
 ## Pilot checks
 

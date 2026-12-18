@@ -59,6 +59,16 @@ See [the frozen schedule and output schema](../results/E1/h1.md). On a separatel
 
 Plot `curves.csv` against `step` or `elapsed_s`. Compare `train_loss` and `valid_loss` **within** each scope: `monitor` uses fixed windows, `full` scores the entire panel. Only `full` checkpoints participate in selection. The `batch_train_loss` column in `updates.csv` measures the sampled batch before each update and is not directly paired with validation.
 
+## Matched 200k fits
+
+[Experimental design](../results/E1/direct200.md). Use one independent process per model with exactly one visible H100, a shared **read-only** input cache and distinct empty output paths. Call `forecast.matched.launch(root, dest, revision, publish, guard, horizon=4)` or `horizon=8` with the same verification and lease requirements as H=1. Each process checks two disposable updates before initializing a fresh seed-17 model. Run neither against the sealed test panel.
+
+- `frames = examples * horizon = 32 * step` in both fits. `training_s` excludes evaluations, checkpoint transfers and setup.
+- `valid_loss` measures +2 µs after a fresh history. Select only on full rows using this column.
+- `valid_lead_4` measures +8 µs on histories with four targets. Use it for comparisons across **all** models, not the four-lead average `valid_h4_loss` or `valid_h8_lead_4`.
+- `valid_h8_lead_8` measures +16 µs; `valid_h8_loss` averages all eight leads. Both require histories with eight targets. Blank fields mean no measurement, not zero. Training counterparts have the `train_` prefix; four- and eight-step training scores use fixed windows only.
+- Each fit emits 359 objects, including 50 checkpoints, 51 fixed-window rows, three full rows and 250 fragments of 25 updates each. Compare the last checkpoint at 200k even if another wins selection.
+
 ## Interfaces
 
 - `data.load(root, case)` checks the two clocks, revisions, field labels, geometry and controls. It packs one float32 state per frame. `origins` returns positions of the last history frame, not the target.

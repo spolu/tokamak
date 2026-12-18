@@ -21,6 +21,12 @@ Each example starts with eight real frames. Append model outputs directly. Compu
 - Compare **+8 µs** using lead four alone from the same 12,480 origins as the [earlier replay](h4.md#retrospective-8-µs-comparison), not the shorter H=8 support. At 200k also compare leads through **+16 µs** and the eight-step average on 12,416 validation windows. Average windows within each run before equal weighting of runs. The validation set has two geometry groups and is not the sealed test panel.
 - Publish overlaid train and validation losses against cumulative predicted frames (log scale). Report measured GPU time separately. An advantage over direct H=4 at equal frames would not isolate curriculum alone: the H=1 phase also has more optimizer updates and starting histories.
 
+## Initialization and memory checks
+
+[Fit revision](https://github.com/spolu/tokamak/commit/0d19f7db18b43b09e8a8b53f4695ac775d3ef399) · [Plot code](direct200.py) · [Reproduction and column definitions](../../e1/README.md#matched-200k-fits)
+
+Both H100s used the same verified 90,384,356,533 bytes of input and reproduced the train32 transforms and persistence baselines. With all frames resident, the two-update memory checks peaked at **59.49 GiB for H=4** and **59.27 GiB for H=8**. Both fit without activation recomputation. After resetting the seeds, the two models agreed before training on both fixed panels, by run, lead and field. Initial validation MSE was 1.351127 at +8 µs and 1.348982 at +16 µs.
+
 ## Execution
 
 One dedicated Paris dual-H100 SXM worker, one independent process per GPU. Both read the same verified inputs. Store immutable logs and snapshots privately under logical IDs `e1/direct200-01/h4` and `e1/direct200-01/h8`. Log every update and checkpoint every 125 updates. Verify outputs before deleting the worker, 160 GB boot volume, temporary IPv4 and dedicated SSH group. Three and a half hours maximum, €23.26 before tax at planned rates, no automatic replacement.

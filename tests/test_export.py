@@ -103,7 +103,14 @@ def test_restarted_series():
 def test_bundle(monkeypatch, tmp_path):
     monkeypatch.setattr(ex, "Archive", Example)
     source = Path("00192.tar")
-    ex.export(source, tmp_path)
+
+    def preflight(archive, clocks):
+        root = tmp_path / "00192.partial"
+        assert (root / "catalog.json").is_file() and (root / "core/geometry.npz").is_file()
+        assert not (root / "kinetic/distribution.npy").exists()
+        assert archive.row["id"] == "00192"
+
+    ex.export(source, tmp_path, before_reduce=preflight)
     dst = tmp_path / "00192"
     rpt = json.loads((dst / "report.json").read_text())
     assert len(rpt["exports"]) == 3

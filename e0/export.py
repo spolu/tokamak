@@ -302,7 +302,8 @@ def bundle(path):
     return {"bytes": sum(x["bytes"] for x in files.values()), "files": files}
 
 
-def export(path, dest, temp=None, *, extension=False, prefix=None):
+def export(path, dest, temp=None, *, extension=False, prefix=None, before_reduce=None):
+    """Allow a parallel pilot to check its catalog and wait for the first run's approval."""
     sid = capture_row(path.stem, extension=extension)["id"]
     final = dest / sid
     root = dest / (sid + ".partial")
@@ -319,6 +320,9 @@ def export(path, dest, temp=None, *, extension=False, prefix=None):
         dg, geo, spacing = geometry(a, core)
         indexed = time.monotonic()
         print(time.ctime(), sid, len(times), len(ktimes), "indexed", flush=True)
+        if before_reduce is not None:
+            before_reduce(a, clocks)
+        admitted = time.monotonic()
         quality = kinetic(a, phase, dg, ktimes)
         atomic(root / "reconstruction.json", quality)
         reduced = time.monotonic()
@@ -336,7 +340,8 @@ def export(path, dest, temp=None, *, extension=False, prefix=None):
             "roundtrip_relative_p50_p90_max": errors,
             "elapsed_s": {
                 "hash_index_geometry": indexed - start,
-                "kinetic": reduced - indexed,
+                "preflight": admitted - indexed,
+                "kinetic": reduced - admitted,
                 "fields_series": decoded - reduced,
                 "hash_exports": time.monotonic() - decoded,
             },

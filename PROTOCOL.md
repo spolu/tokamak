@@ -208,18 +208,20 @@ Train on 32 runs. Keep the same 16 validation runs through E3. Use the native gr
 
 Standardize each field with its training mean and standard deviation. Report mean squared error (MSE) over cells and forecast origins within each run, then average runs equally. **Next-frame loss** is the equally weighted mean of the nine field MSEs.
 
+[E0 validation](results/E0/validation.md): **12,528 origins in 16 runs**. Use the [frozen train32 scales](results/E0/train32-scales.json). Persistence loss by (κ, |δ|): 0.15906822 for (1.2, 0.15), 0.15901872 for (1.8, 0.60).
+
 | Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T |
 | --- | ---: | ---: | ---: | ---: |
-| Electron density · `M0` | TBD | TBD | TBD | TBD |
-| Ion density · `M0` | TBD | TBD | TBD | TBD |
-| Electron parallel momentum density · `M1` | TBD | TBD | TBD | TBD |
-| Ion parallel momentum density · `M1` | TBD | TBD | TBD | TBD |
-| Electron parallel kinetic energy density · `M2par` | TBD | TBD | TBD | TBD |
-| Ion parallel kinetic energy density · `M2par` | TBD | TBD | TBD | TBD |
-| Electron perpendicular kinetic energy density · `M2perp` | TBD | TBD | TBD | TBD |
-| Ion perpendicular kinetic energy density · `M2perp` | TBD | TBD | TBD | TBD |
-| Electrostatic potential | TBD | TBD | TBD | TBD |
-| **Next-frame loss** | **TBD** | **TBD** | **TBD** | **TBD** |
+| Electron density · `M0` | 0.02493895 | TBD | TBD | TBD |
+| Ion density · `M0` | 0.037151427 | TBD | TBD | TBD |
+| Electron parallel momentum density · `M1` | 1.1235814 | TBD | TBD | TBD |
+| Ion parallel momentum density · `M1` | 0.10262793 | TBD | TBD | TBD |
+| Electron parallel kinetic energy density · `M2par` | 0.014663725 | TBD | TBD | TBD |
+| Ion parallel kinetic energy density · `M2par` | 0.036724046 | TBD | TBD | TBD |
+| Electron perpendicular kinetic energy density · `M2perp` | 0.020595461 | TBD | TBD | TBD |
+| Ion perpendicular kinetic energy density · `M2perp` | 0.034027949 | TBD | TBD | TBD |
+| Electrostatic potential | 0.037080336 | TBD | TBD | TBD |
+| **Next-frame loss** | **0.15904347** | **TBD** | **TBD** | **TBD** |
 | **Loss relative to persistence** | **1.00×** | **TBD** | **TBD** | **TBD** |
 
 **Target:** lower next-frame loss than both copying the last frame (persistence) and Local-T. Divide each model’s loss by persistence loss. A ratio of 0.70× means 30% less squared error, not 30% less RMSE.
@@ -256,21 +258,23 @@ Dividing cell averages is not Gkeyll’s weak DG division. Keep the original Gke
 
 Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C vs B). Each cell reports the **median / 90th percentile** discrepancy across the same runs and matched 200 µs windows. Report the edge, separatrix and SOL separately.
 
+[E0 validation · all radii, species, bands, signs and both geometry groups](results/E0/validation.md). Below, each Gkeyll cell gives **edge, separatrix and SOL on separate lines**, in that order. Each line is median / P90. † Under-sampled in at least one pair; ‡ possible drift. The compact table uses electron temperature RMS, electron particle flux, the binormal spectrum and electron density for the correlation, PDF and extreme metrics.
+
 | Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll |
 | --- | --- | --- | --- | --- |
-| Mean electron temperature | TBD | TBD | TBD | TBD |
-| Mean ion temperature | TBD | TBD | TBD | TBD |
-| Mean electron density | TBD | TBD | TBD | TBD |
-| Temperature fluctuation RMS | TBD | TBD | TBD | TBD |
-| Density fluctuation RMS | TBD | TBD | TBD | TBD |
-| Electron conductive heat flux | TBD | TBD | TBD | TBD |
-| Ion conductive heat flux | TBD | TBD | TBD | TBD |
-| Particle flux | TBD | TBD | TBD | TBD |
-| Turbulence energy spectrum | TBD | TBD | TBD | TBD |
-| Temporal correlation scale | TBD | TBD | TBD | TBD |
-| Spatial correlation length | TBD | TBD | TBD | TBD |
-| Fluctuation PDF distance | TBD | TBD | TBD | TBD |
-| Extreme-event frequency | TBD | TBD | TBD | TBD |
+| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD |
+| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD |
+| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD |
+| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD |
+| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD |
+| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD |
+| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD |
+| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD |
+| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD |
+| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD |
+| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD |
+| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD |
+| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD |
 
 Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Add AFNO-T only if E2c runs.
 

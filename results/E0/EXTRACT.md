@@ -1,6 +1,6 @@
 # E0 · Gkeyll TCV extracts
 
-**Forecast turbulence from 3D fields.** Keep 5D snapshots to test what those fields miss. The [first 35 runs](cost.md) shrank from 11.20 TB to 135.74 GB across three bundles (82.5× smaller).
+**Forecast turbulence from 3D fields.** Keep 5D snapshots to test what those fields miss. All [32 training and 16 validation runs](train32.md) shrank from 14.705 TB to 177.15 GB across three bundles (83.0× smaller), 177.88 GB with evidence and manifests. [Training scales](train32-scales.json) · [Validation baselines](validation.md) · [Storage costs](cost.md).
 
 We [check each archive](../../e0/stage.py) against the sender’s SHA-256 and verify moments using the full discontinuous Galerkin coefficients. We [export](../../e0/export.py) float32 cell averages at native times, without clipping or interpolation.
 

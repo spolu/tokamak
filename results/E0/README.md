@@ -1,6 +1,9 @@
 # E0 · Gkeyll reference audit
 
-**[Extraction and public downloads](EXTRACT.md)** · [File layout and verification](exports.md) · [Train8 review](train8.md). The eight pilots yielded 4,734 3D frames and 949 paired kinetic snapshots in 21.09 GB. All 48 requested archives are staged privately. The [plan](PLAN.md) covers 32 training and 16 validation runs. Fit scales on training only.
+**[Train32 and validation complete](train32.md)** · [Public downloads](EXTRACT.md) · [Frozen train32 scales](train32-scales.json) · [Validation scorecards](validation.md) · [Reproduction](exports.md#reproduce-the-e0-baselines)
+
+32 training and 16 validation runs, 39,782 frames, 7,975 kinetic pairs. All 177.88 GB of reduced exports passed readback. The +2 µs `moment9` validation persistence MSE is **0.15904347** over 12,528 eligible targets. The Gkeyll A–B comparison shows drift and limited support for some observables. No sealed test data were used.
+
 [Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Restart tests and staged recovery](resume.md) · [Train8 reference method](train8-method.md) · [Native checks](pilot-checks.md) · [E0-noise-floor: paired restarts](../E0-noise-floor/README.md)
 
 All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://portal.nersc.gov/archive/home/a/ah1032/www/gkeyll_tcv_miller_scan/). This verifies identity, **not** payload integrity. Each of the 32 blocks holds both signs and all four powers. The 224 training runs occupy 28 blocks. Validation uses (1.2, 0.15) and (1.8, 0.60); sealed test uses (1.1, 0.30) and (1.7, 0.45). Coordinates are (κ, |δ|). The separate E7 roles do not change these assignments. Never form a union of the two training populations.
@@ -12,7 +15,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-**Train8 first, then train32.** The pilot queue contains only 00192–00195 and 00220–00223. Verify all eight exports, reconstruction, cadence, sizes and the exploratory comparison table before processing the 24 additional train32 runs (8.295 TB). Reuse the eight pilot exports. Stop at 32 training runs plus the separately authorized validation cohort. Test access, training beyond train32, model fitting and solver reruns remain outside this queue. Never substitute another run.
+**Train8 first, then train32.** The [eight pilots](train8.md) covered 00192–00195 and 00220–00223. After reviewing reconstruction, cadence, sizes and exploratory comparisons, we reused all eight exports and processed 24 additional train32 runs (8.295 TB) plus the separately authorized validation cohort. Test access, training beyond train32, model fitting and solver reruns remain outside this queue. Never substitute another run.
 
 ## Train8 → train32
 

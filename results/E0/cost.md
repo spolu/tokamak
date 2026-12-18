@@ -1,8 +1,21 @@
 # E0 · acquisition and processing costs
 
+## All 48 verified · 18 December, 15:03 CET
+
+[Train32 and validation](train32.md) are complete. The last 13 runs (six training, seven validation) processed 3,505,292,996,608 bytes into 41.41 GB of bundles. Four PRO2-S and nine BASIC3 workers used 4,162 GB of temporary 15K storage. Creation to deletion: median 42.9 min, maximum 58.2 min. Elapsed to full web verification: 58.4 min. Estimated **€2.35** before tax (€1.82 compute and IPv4, €0.53 disks). This counts both boot intervals of [00255](exports.md#validation-00255--mpi-restart), with the original deadline, disks and archive. No second download.
+
+The 40 post-pilot jobs cost about **€10.32**, including their dedicated storage. This excludes acquisition, earlier pilot infrastructure, restart experiments, ongoing object storage and external downloads. All 40 workers, their 80 disks and temporary IPs were removed. The eight pilot workers and their 16 disks were also deleted after durable readback. Earlier entries below describe the resource state at each checkpoint.
+
+| Retained data | GB (decimal) | Estimated € / 730 h |
+|---|---:|---:|
+| Private One Zone · 48 originals | 14,705.13 | 118.08 |
+| Public Standard Multi-AZ · 1,680 objects | 177.88 | 2.86 |
+
+The three bundles occupy 19.846 GB core, 72.637 GB extended and 84.670 GB kinetic. [Paris pricing](https://www.scaleway.com/en/pricing/storage/): €0.000011 and €0.000022 per GB-hour respectively, before tax. Additional archive uploads, incomplete multipart storage and external downloads are separate.
+
 ## First 27 additional runs · 18 December, 13:13 CET
 
-18 training and 9 validation runs passed archive checks, export audits and full object readback. 9.417 TB in, 114.66 GB across three bundles out. All 27 temporary workers, 54 disks and temporary IPs were removed. Creation to deletion: median 62.3 min, maximum 72.2 min. Total elapsed: 82.6 min. Estimated **€7.97** before tax (€6.26 compute and IPs, €1.71 disks). The remaining 6 training and 7 validation runs are deferred.
+18 training and 9 validation runs passed archive checks, export audits and full object readback. 9.417 TB in, 114.66 GB across three bundles out. All 27 temporary workers, 54 disks and temporary IPs were removed. Creation to deletion: median 62.3 min, maximum 72.2 min. Total elapsed: 82.6 min. Estimated **€7.97** before tax (€6.26 compute and IPs, €1.71 disks). At this checkpoint the remaining 6 training and 7 validation runs were deferred.
 
 Including train8, the first 35 runs reduced **11.20 TB to 135.74 GB** of bundles (82.5× smaller), or 136.29 GB with evidence and manifests. [Paris storage](https://www.scaleway.com/en/pricing/storage/) per 730 hours: €2.19 for these Multi-AZ exports and €118 for all 48 original archives in One Zone. At the same rate the 240 non-test originals would cost €585/month, all 256 €623/month. Excludes tax and external downloads.
 

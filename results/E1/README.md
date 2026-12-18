@@ -5,6 +5,19 @@
 - **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each. [Train and validation curves](direct200-loss.png) · [Data](direct200-loss.csv) · [Plot code](direct200_loss.py)
 - **[Direct H=1 at 200k](h1-200k.md)** · 50,000 updates at batch 4, with both reset and free four-step scoring throughout training.
 
+## First shared checkpoint · 4,000 predicted frames
+
+Fixed windows, not full validation. H=1 loss measures the reset forecast. H=4 loss averages four forecasts without further observations. The +8 µs column uses the fourth forecast only.
+
+| Training path | Updates | H=1 train | H=1 valid | H=4 train | H=4 valid | Valid +8 µs |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct H=1 | 1,000 | 0.084270 | 0.083650 | 0.097675 | 0.096675 | 0.109277 |
+| Direct H=4 | 125 | 0.215523 | 0.221603 | 0.214455 | 0.218918 | 0.220903 |
+| Direct H=8 | 125 | 0.248117 | 0.254861 | 0.242890 | 0.248006 | 0.248011 |
+| H=1 → H=4, still in H=1 | 1,000 | 0.080950 | 0.079561 | 0.096383 | 0.094419 | 0.109270 |
+
+At this point direct H=1 has completed warmup. Direct H=4 and H=8 are only halfway through warmup, with one eighth as many optimizer updates. The original H=1 stage used a shorter schedule. These early differences do not establish which path wins at 200k frames.
+
 ## Direct H=4 vs H=8 · matched checkpoints
 
 ![H=1 reset, four-step mean and fourth-step train and validation MSE against training compute](direct200-loss.png)

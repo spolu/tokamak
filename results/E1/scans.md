@@ -31,4 +31,8 @@ Use the original eight-frame support: 26,870 training and 12,528 validation orig
 - Full reset scores on training and validation and full four-step validation at 40k, 100k and 200k predicted frames. Report 200k separately from selection by minimum full reset validation MSE (earlier on ties). Report fluctuation correlation and retained RMS alongside MSE. The batch comparison reuses the control's measured scores, not interpolated values.
 - Private immutable output prefixes: `e1/scan-01/context-{4,8,16,32}/` and `e1/scan-01/batch-{8,16,32}/`. Up to four temporary single-H100 workers in Paris, reusing verified read-only staging across the two rounds. Release workers after verifying their assigned results.
 
-[Schedule](../../e1/forecast/scan.py) · [Window construction](../../e1/forecast/panels.py) · [Pairing and causality tests](../../e1/tests/test_scan.py)
+## Execution plan
+
+Start the longest contexts first, only after the current three fits are verified. No more than four GPUs. One job at a time per GPU: context 32 alone, context 16 then batch 32, context 8 then batch 16, context 4 then batch 8. Reinitialize from scratch for each setting. A worker does not wait for other workers before release. At €2.8923 per GPU-hour including disk and IPv4, the four lease limits of 16, 12, 8 and 7 hours give a combined scan ceiling of €124.37 before tax and persistent storage.
+
+[Training revision](https://github.com/spolu/tokamak/commit/ed215e6b7fca2080994fb9d1dc8091d50dba3910) · [Schedule](../../e1/forecast/scan.py) · [Window construction](../../e1/forecast/panels.py) · [Pairing tests](../../e1/tests/test_scan.py) · [Plot code](scan_loss.py)

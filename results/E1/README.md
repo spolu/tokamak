@@ -4,6 +4,7 @@
 - **[Paired H=4 fits](h4.md)** · 0.058961 vs 0.082511 at +8 µs for H=1 → H=4 vs direct H=4. The first path used twice as many predicted training frames. [Complete +8 µs replay](lead4.md) · [Log-scale comparison](lead4-overlay.png)
 - **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each. [Train and validation curves](direct200-loss.png) · [Data](direct200-loss.csv) · [Plot code](direct200_loss.py)
 - **[Direct H=1 at 200k](h1-200k.md)** · 50,000 updates at batch 4, with both reset and free four-step scoring throughout training.
+- **[H=1 context and batch scans](scans.md)** · compare settings 4, 8, 16 and 32 with matched origins within each scan. [Plot code](scan_loss.py)
 
 ## First shared checkpoint · 4,000 predicted frames
 

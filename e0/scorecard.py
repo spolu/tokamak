@@ -12,7 +12,7 @@ from e0 import floor, moment9, review
 from e0.fetch import atomic
 from e0.manifest import PILOT, PIN, digest
 from e0.physics import CORE
-from e0.reference import LOCATIONS, WINDOW
+from e0.reference import HISTORY, LOCATIONS, RHO, WINDOW
 from e0.train32 import increment, validation_runs
 
 
@@ -90,7 +90,11 @@ def fit(rows, fields):
 
     def pooled(key):
         values = np.stack([rows[s][key] for s in train]).astype(np.float64)
-        if values.shape != (32, len(fields)) or not np.isfinite(values).all():
+        if (
+            values.shape != (len(train), len(fields))
+            or not np.isfinite(values).all()
+            or (key == "squares" and np.any(values < 0))
+        ):
             raise ValueError("Invalid field sums")
         return values.sum(axis=0) / cells
 
@@ -125,6 +129,28 @@ def freeze(training):
         "moment9": fit(projected, moment9.FIELDS),
         "core": fit(training, CORE),
     }
+
+
+def calibration(frozen):
+    """Public training-only handoff. Exclude individual export receipts and measurements."""
+    train, _, _ = cohorts()
+    if frozen["manifest_sha256"] != PIN or set(frozen["training_reports"]) != set(train):
+        raise ValueError("Wrong calibration cohort")
+    out = {
+        "training_ids": list(train),
+        "history_frames": HISTORY,
+        "eligible_origins": sum(frozen["training_origins"].values()),
+        "statistics": "population mean and std over all training frame cells, native units",
+        "thresholds": "3 times median training A-window fluctuation RMS, per radius",
+        "r_over_a": dict(zip(LOCATIONS, RHO, strict=True)),
+        "threshold_order": list(LOCATIONS),
+    }
+    for key in ("moment9", "core"):
+        scale = frozen[key]
+        ref = scale["reference"]
+        out[key] = {k: scale[k] for k in ("fields", "cell_count", "mean", "std", "thresholds")}
+        out[key]["median_abs_flux_A"] = None if ref is None else ref["median_abs_flux_A"]
+    return out
 
 
 def persistence(rows, scales, ids):
@@ -203,6 +229,7 @@ def score(validation, frozen):
         frozen["manifest_sha256"] != PIN
         or set(training) != set(train)
         or len(set(training.values())) != len(train)
+        or not all(re.fullmatch("[0-9a-f]{64}", h) for h in training.values())
         or set(training.values()).intersection(evidence.values())
         or frozen["window_frames"] != WINDOW
         or frozen["block_frames"] != floor.BLOCK
@@ -246,7 +273,18 @@ def table(scores):
         "A and B are consecutive 200 µs windows of one trajectory, not independent repeats.",
         "The forecast state is moment9. Core diagnostics are a separate cross-check.",
         "All runs contribute equally. Edge, separatrix and SOL: r/a = 0.9, 1.0, 1.2.",
+        "",
+        "## +2 µs persistence · moment9",
+        "",
+        "| Field | All | " + " | ".join(groups) + " |",
+        "|---|---:|---:|---:|",
     ]
+    state = scores["moment9"]
+    panels = [state["persistence"], *(state["groups"][g]["persistence"] for g in groups)]
+    for i, field in enumerate(moment9.FIELDS):
+        lines.append(f"| `{field}` | " + " | ".join(f"{p['mse'][i]:.8g}" for p in panels) + " |")
+    lines.append("| **Loss** | " + " | ".join(f"**{p['next_frame_loss']:.8g}**" for p in panels) + " |")
+    lines.append("| Origins | " + " | ".join(f"{sum(p['origins'].values()):,}" for p in panels) + " |")
     for key in ("moment9", "core"):
         record = scores[key]
         for label, ids in [("All validation", valid), *groups.items()]:
@@ -270,11 +308,13 @@ def main():
     train, valid, _ = cohorts()
     args.out.mkdir(mode=0o700)
     scales = args.out / "train32.json"
-    atomic(scales, freeze(load({i: args.summaries / i for i in train}, validation=False)))
+    fitted = freeze(load({i: args.summaries / i for i in train}, validation=False))
+    atomic(scales, fitted)
+    atomic(args.out / "train32-scales.json", calibration(fitted))
     pin = digest(scales)
     val = load({i: args.summaries / i for i in valid}, validation=True)
     frozen = json.loads(scales.read_bytes())
-    if pin != digest(scales):
+    if pin != digest(scales) or frozen != fitted:
         raise ValueError("Training evidence changed")
     scores = score(val, frozen)
     scores["training_sha256"] = pin

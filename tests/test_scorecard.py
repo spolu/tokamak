@@ -42,6 +42,12 @@ def test_training_support_and_a_only(frozen):
         frozen["core"]["std"], np.sqrt(4 + np.average((np.arange(32) - mean) ** 2, weights=w))
     )
     assert frozen["core"]["cell_count"] == w.sum()
+    public = sc.calibration(frozen)
+    assert tuple(public["training_ids"]) == TRAIN
+    assert public["moment9"]["std"] == frozen["moment9"]["std"]
+    assert public["eligible_origins"] == w.sum() - 32 * 8
+    assert public["threshold_order"] == ["edge", "separatrix", "SOL"]
+    assert not any(h in json.dumps(public) for h in frozen["training_reports"].values())
     rows = {s: row(s, i % 4 + 1) for i, s in enumerate(TRAIN)}
     expected = 3 * np.median([r["Te"][:100].std(axis=(0, 2)) for r in rows.values()], axis=0)
     assert_allclose(frozen["core"]["thresholds"]["Te"], expected)
@@ -82,7 +88,8 @@ def test_validation_against_train32(frozen):
     text = sc.table(scores)
     assert "unresolved (15/16)" in text and "train8" not in text
     assert all(name in text for name in GROUPS)
-    assert text == sc.table(json.loads(json.dumps(scores, allow_nan=False)))
+    assert "| **Loss** | **8.5** | **4.5** | **12.5** |" in text
+    assert text == sc.table(json.loads(json.dumps(scores, allow_nan=False, sort_keys=True)))
 
 
 def test_wrong_split_or_evidence(frozen):

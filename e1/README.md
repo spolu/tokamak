@@ -37,6 +37,22 @@ uv run --locked python -m forecast.smoke .private/inputs
 
 The first command recomputes scales, persistence and fluctuation diagnostics from the arrays before comparing all 72 pilot run/field losses with the independent reference sums. The second runs one full-resolution CPU forward/backward pass on a real eight-frame history. It makes no optimizer update. Neither is validation.
 
+## Dedicated H100 probe (separate approval required)
+
+On a dedicated, time-limited worker with the verified pilot cache and exactly one visible H100:
+
+```sh
+uv sync --locked --no-dev
+uv run --locked --no-dev python -u -m forecast.probe .private/inputs
+```
+
+This command **does perform disposable optimizer updates**. It never uses validation and does not retain a checkpoint. Do not start a GPU just to run the unit tests. The probe checks for `HOLD` under the input root and a 20-minute deadline between updates. Use a separate job timeout, guest shutdown and external lease guard; the Python timeout cannot stop a blocked driver.
+
+- Compare FP32 with BF16 autocast on the same initial weights and one training window. Stop for inspection if relative loss change exceeds 2% or gradient cosine falls below 0.98. These are engineering checks, not scientific thresholds.
+- Repeat that batch for 32 AdamW updates (seed 17, LR 0.0003). Require loss reduction; time a local save and a verified restore after perturbing a parameter. Discard these weights.
+- Reset the model and sampler for each timing configuration. H=1: B=1/4/8/16. H=4: B=1/4. H=16: B=1/2. H=64: B=1. Use activation recomputation for H>1. At most 87 warmup and timed updates combined. Record OOM explicitly and skip larger batches at that horizon.
+- JSON lines report data load, scale fitting, checkpoint I/O, synchronized update time including sampling and host-to-device copies, origins/s, predicted frames/s and peak allocated/reserved GPU bytes. Provisioning, staging and teardown are separate. Do not extrapolate training cost from CPU checks.
+
 ## Interfaces
 
 - `data.load(root, case)` checks the two clocks, revisions, field labels, geometry and controls. It packs one float32 state per frame. `origins` returns positions of the last history frame, not the target.

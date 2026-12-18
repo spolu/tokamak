@@ -4,6 +4,8 @@
 
 [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t) · [Frozen split manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Pilot measurements](../E0/train8.md)
 
+**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. Next: [dedicated H100 probe](../../e1/README.md#dedicated-h100-probe-separate-approval-required).
+
 ## Scope and first decision
 
 E1 owns the forecast loader, Axial-T, training and the one-step scorecard. It consumes verified exports read-only. It does not operate the extraction fleet, change exports, run Gkeyll, open the test panel or fit any E2 comparator. Keep code and its environment under `e1/`, reports under `results/E1/`, and private state outside Git. Use separate controllers and machines. No GPU reservation until the data and code checks below pass and a budget is agreed.

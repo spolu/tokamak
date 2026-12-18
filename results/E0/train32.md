@@ -71,7 +71,7 @@ We rescored the [nine continuations](../E0-noise-floor/draft/report.md) of train
 | A vs tiny perturbation B | 0.002781 | 2.68% | 99.05% |
 | A vs hidden change C | 0.001367 | 1.32% | 99.63% |
 
-Keep the 125-A and 550-A control warnings. The denominator is persistence on the **same three starts**, not the held-out 0.15904347. Restart fidelity and sensitivity are empirical comparisons; neither gives an irreducible model loss.
+Keep the 125-A and 550-A control warnings. The denominator is persistence on the **same three starts**, not the held-out 0.15904347. Restart fidelity and sensitivity are empirical comparisons; neither gives an irreducible model loss. The [clock and ω_H audit](../E0-noise-floor/clock.md) finds a closely matching spatial mode but no timestep-convergence proof.
 
 ## Reproduction
 

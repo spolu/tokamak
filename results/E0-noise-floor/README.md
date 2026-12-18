@@ -1,5 +1,7 @@
 # E0-noise-floor · one-frame Gkeyll restarts
 
+**[18 December · Adaptive clocks and ω_H](clock.md).** 550-A and C accepted 710 steps each, but all 29 logged step sizes differed. A cold-electron calculation predicts a spatial mode pair that captures 87.5–89.0% of the mean-y potential gap’s radial gradient energy. This makes timestep convergence a priority, not a proven explanation. [Figure](clock.png) · [Frozen-scale comparisons](../E0/train32.md#existing-kinetic-restart-comparisons)
+
 **17 December 2026 · 9/9 endpoints verified.** All three A/B/C triples finished. The collection-only reboot retrieved the two outstanding cases; it did not rerun the solver. Seven endpoints passed without a warning. Two unchanged controls exceeded the archive agreement threshold. Both passed file integrity checks and remain flagged.
 
 **Nine-case report:** [PDF](draft/report.pdf) · [Markdown](draft/report.md). Across three starts in run `00193`, restarting Gkeyll gave **93.8% lower one-step MSE than persistence**. Matching that result from eight observed frames would be a strong empirical benchmark, not evidence of an irreducible loss floor. No model was trained.

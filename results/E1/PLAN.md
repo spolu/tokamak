@@ -4,7 +4,7 @@
 
 [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t) · [Frozen split manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Pilot measurements](../E0/train8.md)
 
-**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. The approved [single-GPU probe](../../e1/README.md#dedicated-gpu-probe-separate-approval-required) changed from an unavailable H100 to one RTX PRO 6000 Blackwell. Do not mix the two devices’ throughput or cost estimates.
+**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. The [single-GPU probe](rtx4500.md) passed on an RTX PRO 4500 Blackwell after an unsuccessful RTX 6000 boot. All four horizons fit. Next: verify train32 and validation coverage before sizing the first H=1 fit.
 
 ## Scope and first decision
 
@@ -36,7 +36,7 @@ On the measured 36 × 24 × 16 grid, each 2 × 2 × 2 patch contains 72 values. 
 
 Proposed implementation choices, to freeze before the first full fit: factorized learned spatial positions, six spatial heads, separate layer norms per sublayer, GELU, and one conditioning projection of patch-local `jacobgeo`, `bmag`, three `b_i` and six `gij` components plus κ, signed δ and prescribed power. Normalize conditioning from training only, recording constant features. This design has about 3.62M parameters including the decoder. Verify the count in code.
 
-**First paid experiment:** one dedicated Scaleway RTX PRO 6000 Blackwell with an E1-only name, scratch, input access and shutdown guard. Limit the lease to 45 minutes, including staging and cleanup. First overfit a fixed small training batch; compare FP32 and BF16 losses and gradients. Then measure sustained examples/s, peak memory, staging time and checkpoint overhead on real shapes. Probe H=1, 4, 16 and 64 with activation checkpointing as needed. Quote time and cost from measured throughput before committing to the full fit. Verify all required outputs off the worker, then release the IP, delete the worker and dedicated disks, and confirm their absence. Never borrow an E0 worker or modify its access rules.
+**First paid experiment:** one dedicated Scaleway GPU at a time with an E1-only name, scratch, input access and shutdown guard. Limit the lease to 45 minutes, including staging and cleanup. First overfit a fixed small training batch; compare FP32 and BF16 losses and gradients. Then measure sustained examples/s, peak memory, staging time and checkpoint overhead on real shapes. Probe H=1, 4, 16 and 64 with activation checkpointing as needed. Quote time and cost from measured throughput before committing to the full fit. Verify all required outputs off the worker, then release the IP, delete the worker and dedicated disks, and confirm their absence. Never borrow an E0 worker or modify its access rules.
 
 ## 3. Full-data gates and training
 

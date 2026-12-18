@@ -1,6 +1,6 @@
 # E1 · Axial-T pilot checks
 
-18 December 2026 · [Plan](PLAN.md) · [Code and reproduction](../../e1/README.md) · [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t)
+18 December 2026 · [Plan](PLAN.md) · [RTX 4500 benchmark](rtx4500.md) · [Code and reproduction](../../e1/README.md) · [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t)
 
 **A forecast with zero binormal fluctuations cuts next-frame MSE by 50.94% on train8.** It beats full persistence in all eight pilot runs. This is a diagnostic on one training shape group, not a validation result and not a trained model. It shows why beating persistence alone cannot establish that a model predicts turbulence.
 
@@ -40,12 +40,12 @@ Electron M1 fluctuations alone contribute **77.86% of persistence error**. Remov
 - Fit population statistics on all 4,734 training frames, each cell once, in float64. Score 4,670 eligible next frames after eight consecutive inputs. Include all eight revision-switch transitions; they contribute 0.134% of total persistence MSE.
 - Compare the independent results with stored reference sums **after scoring**. All 72 run/field losses matched within 8.89 × 10⁻¹⁶ absolute MSE. Maximum top-ten transition share: 0.05653% of a run/field SSE.
 - Eligible origins at H = 1, 4, 16, 64: 4,670 / 4,646 / 4,550 / 4,166. These counts describe overlapping windows, not independent samples.
-- The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. GPU precision, throughput, memory and generalization remain unmeasured.
+- The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. See the [GPU precision, throughput and memory checks](rtx4500.md). Generalization remains unmeasured.
 
 ## E1.2 · First GPU attempt, 18 December
 
 **No GPU measurement.** The [probe](../../e1/forecast/probe.py) at revision `def9499` targeted one dedicated RTX PRO 6000 Blackwell (96 GB) in Paris. The provider reported a running instance but the guest never published its SSH host fingerprint. TCP 22 refused the connection and the serial console showed no guest output. One reboot under the same deadline did not restore access. These observations do not identify a root cause.
 
-No deployment, input transfer, GPU update or checkpoint occurred. Do not count the lease as training time. Independent inventory checks confirmed removal of the exact server, 80 GB root disk, temporary IPv4 and security group. Creation through cleanup took 939 s, conservatively **€0.76** before tax at €2.8954/hour including storage and IP. A new probe requires a new allocation decision.
+No deployment, input transfer, GPU update or checkpoint occurred. Do not count the lease as training time. Independent inventory checks confirmed removal of the exact server, 80 GB root disk, temporary IPv4 and security group. Creation through cleanup took 939 s, conservatively **€0.76** before tax at €2.8954/hour including storage and IP. A separately approved [RTX 4500 probe](rtx4500.md) subsequently passed at all four horizons.
 
 Pilot-only normalization and smoke-test state must not enter the full fit. Private inputs, digests and checkpoints remain outside Git. See [source attribution and use conditions](../E0/README.md). Scientific working notes, not a publication or derivative data release. Author clearance remains unconfirmed.

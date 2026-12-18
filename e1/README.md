@@ -53,6 +53,12 @@ This command **does perform disposable optimizer updates**. It never uses valida
 - Reset the model and sampler for each timing configuration. H=1: B=1/4/8/16. H=4: B=1/4. H=16: B=1/2. H=64: B=1. Use activation recomputation for H>1. At most 87 warmup and timed updates combined. Record OOM explicitly and skip larger batches at that horizon.
 - JSON lines report data load, scale fitting, checkpoint I/O, synchronized update time including sampling and host-to-device copies, origins/s, predicted frames/s and peak allocated/reserved GPU bytes. Provisioning, staging and teardown are separate. Do not extrapolate training cost from CPU checks.
 
+## Full H=1 fit
+
+See [the frozen schedule and output schema](../results/E1/h1.md). On a separately authorized worker, `forecast.fit.launch(root, dest, revision, publish, guard, gpu="rtx4500b")` runs the full experiment. Use the complete train32 and validation exports including `reference.npz` plus the pinned training scale file in the repository. Supply a new destination, exact source revision, a `publish(path)` callback that verifies private object readback before returning, and a `guard()` that raises on a hold or deadline. Neither callback provisions resources. Keep independent shutdown and cleanup guards.
+
+Plot `curves.csv` against `step` or `elapsed_s`. Compare `train_loss` and `valid_loss` **within** each scope: `monitor` uses fixed windows, `full` scores the entire panel. Only `full` checkpoints participate in selection. The `batch_train_loss` column in `updates.csv` measures the sampled batch before each update and is not directly paired with validation.
+
 ## Interfaces
 
 - `data.load(root, case)` checks the two clocks, revisions, field labels, geometry and controls. It packs one float32 state per frame. `origins` returns positions of the last history frame, not the target.

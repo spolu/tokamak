@@ -4,7 +4,7 @@
 
 [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t) · [Frozen split manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Pilot measurements](../E0/train8.md)
 
-**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. The [single-GPU probe](rtx4500.md) passed on an RTX PRO 4500 Blackwell after an unsuccessful RTX 6000 boot. All four horizons fit. Next: verify train32 and validation coverage before sizing the first H=1 fit.
+**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. The [single-GPU probe](rtx4500.md) passed on an RTX PRO 4500 Blackwell after an unsuccessful RTX 6000 boot. All four horizons fit. [Train32 and validation passed the full-array checks](h1.md#full-data-checks--before-optimization). The first H=1 fit uses all 32 training runs.
 
 ## Scope and first decision
 

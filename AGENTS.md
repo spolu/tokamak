@@ -39,3 +39,7 @@ and pushing.
 ## Structure
 
 `archive/` contains previous experimental protocols and explorations.
+
+## Communication
+
+Use the terse skill for all writing and communication.

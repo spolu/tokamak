@@ -1,4 +1,4 @@
-"""E1 H=1. One immutable training schedule; no validation feedback to the optimizer."""
+"""E1 fixed training schedules. Validation never feeds back to the optimizer."""
 
 import csv
 import json
@@ -30,6 +30,7 @@ class Schedule:
     initialization: str = "scratch"
     parent_sha256: str | None = None
     sample_seed: int | None = None
+    eight_every: int | None = None
 
     def multiplier(self, index):
         # LambdaLR receives zero for the first optimizer update.
@@ -87,8 +88,14 @@ def train(
     bf16=True,
 ):
     """publish(path) must return only after durable, independent checksum verification."""
-    if plan.horizon not in (1, 4):
-        raise ValueError("Unsupported training horizon")
+    if plan.horizon not in (1, 4, 8) or (plan.horizon == 8 and not plan.eight_every):
+        raise ValueError("Unsupported horizon or missing eight-step checks")
+    if plan.eight_every is not None and (
+        plan.eight_every <= 0
+        or plan.eight_every % plan.recover_every
+        or plan.updates % plan.eight_every
+    ):
+        raise ValueError("Misaligned eight-step checks")
     if train_panel.name != "train32" or valid_panel.name != "validation":
         raise ValueError("Wrong panels")
     if (
@@ -140,9 +147,8 @@ def train(
         valid_loss = right["mse"] if full else right
         rollout = {}
         extra = {}
-        if plan.horizon == 4:
-            # The full selection criterion remains reset H=1 MSE. Also track the
-            # actual four-step training objective and errors at each lead.
+        if plan.horizon in (4, 8):
+            # Always score the same +8 µs support, including after H=8 training.
             for panel, key in ((train_panel, "train"), (valid_panel, "valid")):
                 if full and key == "train":
                     continue
@@ -152,6 +158,20 @@ def train(
                 extra[f"{key}_h4_loss"] = report["mse"]
                 for lead, value in enumerate(report["lead_mse"], 1):
                     extra[f"{key}_lead_{lead}"] = value
+        eight = {}
+        if plan.eight_every and (
+            (full and step == plan.updates) or (not full and step % plan.eight_every == 0)
+        ):
+            # H=8 has fewer valid windows. Do not mix its first four leads with H=4.
+            for panel, key in ((train_panel, "train"), (valid_panel, "valid")):
+                if full and key == "train":
+                    continue
+                guard()
+                report = panel.free_scores(model, 8, full=full, bf16=bf16)
+                eight[key] = report
+                extra[f"{key}_h8_loss"] = report["mse"]
+                for lead, value in enumerate(report["lead_mse"], 1):
+                    extra[f"{key}_h8_lead_{lead}"] = value
         row = {
             "step": step,
             "examples": step * plan.batch,
@@ -173,6 +193,8 @@ def train(
         payload = {"curve": row, "checkpoint_sha256": checkpoint}
         if rollout:
             payload["rollout"] = rollout
+        if eight:
+            payload["eight"] = eight
         if full:
             payload.update(train32=left, validation=right)
         record(f"{'scores' if full else 'monitor'}/{step:05d}.json", payload)

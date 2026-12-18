@@ -92,6 +92,7 @@ class Panel:
         self.eligible = []
         self.probes = []
         self.four = []
+        self.eight = []
         self.monitor = monitor
         start = 0
         for r in runs:
@@ -100,6 +101,7 @@ class Panel:
                 raise ValueError("Not enough origins for monitor")
             self.eligible.append(targets)
             self.four.append(origins(r.frame, 4) + start)
+            self.eight.append(origins(r.frame, 8) + start)
             # Fixed midpoint in each of 16 equal-count strata, including short trajectories.
             self.probes.append(
                 targets[(2 * np.arange(monitor) + 1) * len(targets) // (2 * monitor)]
@@ -119,44 +121,53 @@ class Panel:
     def inputs(self, ids, t):
         return self.frames[t[:, None] + self.lags], self.geo[ids], self.controls[ids]
 
+    def support(self, horizon):
+        if horizon not in (1, 4, 8):
+            raise ValueError("Expected H=1, H=4 or H=8")
+        rows = {1: self.eligible, 4: self.four, 8: self.eight}[horizon]
+        if any(len(row) == 0 for row in rows):
+            raise ValueError("Incomplete rollout support")
+        return rows
+
     def sample(self, rng, size, *, horizon=1):
         if self.name != "train32":
             raise ValueError("Only train32 is available to the optimizer")
-        if horizon not in (1, 4):
-            raise ValueError("Expected H=1 or H=4")
-        eligible = self.four if horizon == 4 else self.eligible
+        eligible = self.support(horizon)
         rows = rng.integers(len(self.runs), size=size)
         offsets = [rng.choice(eligible[i]) for i in rows]
         ids, t = torch.as_tensor([rows.tolist(), offsets], dtype=torch.long, device=self.device)
         future = t[:, None] + torch.arange(1, horizon + 1, device=self.device)
         return (*self.inputs(ids, t), self.frames[future])
 
-    @torch.inference_mode()
     def four_scores(self, model, *, full, batch=8, bf16=True):
-        """Four free steps per true history. Score all leads on identical support."""
+        return self.free_scores(model, 4, full=full, batch=batch, bf16=bf16)
+
+    @torch.inference_mode()
+    def free_scores(self, model, horizon, *, full, batch=8, bf16=True):
+        """Every lead uses the same eligible histories within this rollout horizon."""
         model.eval()
         errors = []
         counts = []
         with torch.autocast(self.frames.device.type, dtype=torch.bfloat16, enabled=bf16):
-            for j, row in enumerate(self.four):
-                if not len(row) or (not full and len(row) < self.monitor):
-                    raise ValueError("Not enough four-step origins")
+            for j, row in enumerate(self.support(horizon)):
+                if not full and len(row) < self.monitor:
+                    raise ValueError("Not enough rollout origins")
                 if not full:
                     row = row[(2 * np.arange(self.monitor) + 1) * len(row) // (2 * self.monitor)]
                 counts.append(len(row))
-                total = torch.zeros((4, len(FIELDS)), device=self.device, dtype=torch.float64)
+                total = torch.zeros((horizon, len(FIELDS)), device=self.device, dtype=torch.float64)
                 for t in torch.as_tensor(row, device=self.device).split(batch):
                     hist, geo, ctrl = self.inputs(torch.full_like(t, j), t)
-                    for lead in range(4):
+                    for lead in range(horizon):
                         pred = model(hist, geo, ctrl).float()
                         diff = pred.double() - self.frames[t + lead + 1]
                         total[lead] += diff.square().mean((2, 3, 4)).sum(0)
-                        if lead < 3:
+                        if lead + 1 < horizon:
                             hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
                 errors.append(total / len(row))
         values = torch.stack(errors).cpu().numpy()
         if not np.isfinite(values).all():
-            raise FloatingPointError("Nonfinite H=4 score")
+            raise FloatingPointError("Nonfinite rollout score")
         return {
             "origins": sum(counts),
             "mse": float(values.mean()),

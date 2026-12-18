@@ -1,5 +1,9 @@
 # E0 · acquisition and processing costs
 
+## Durable pilot copy · 18 December, 11:45 CET
+
+The eight pilot disks were mounted read-only. Copying their three bundles and supporting evidence added about €0.03 compute and temporary IPv4. All 272 objects (21,179,357,387 bytes including audit and reference files) passed full SHA-256 readback. Eight additional [completion manifests](exports.md) were verified. All pilot machines then stopped, protection restored and addresses released; their disks were not deleted. Paris Standard Multi-AZ at €0.000022/GB/h costs about €0.34 per 730 hours for this copy, separate from the original archives.
+
 ## Pilot complete · 18 December, 11:08 CET
 
 [All eight pilot exports passed review](train8.md). From the first worker start at 09:43 to the supplemental checks at 11:08 took about 85 minutes. Estimated incremental compute and temporary IPv4 cost **€1.27** before tax, excluding storage. This includes both guarded recoveries. A service restart also interrupted 00195 before reduction; it resumed from its verified local capture without another object download. All eight CPU workers are stopped, protected and without public IPs. The private exports remain on their persistent volumes.

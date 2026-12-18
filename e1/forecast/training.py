@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import torch
 
-from .data import CONTROLS, FIELDS, HISTORY, STATIC
+from .data import CONTROLS, FIELDS, STATIC
 from .exports import PIN, digest
 from .model import rollout_loss
 
@@ -25,7 +25,7 @@ def contract(model, scales, *, revision, settings):
         "panel": scales.panel,
         "inputs": scales.markers,
         "field_order": FIELDS,
-        "history": HISTORY,
+        "history": model.history,
         "static": tuple(STATIC.items()),
         "controls": CONTROLS,
         "model": {

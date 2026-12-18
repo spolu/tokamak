@@ -24,13 +24,13 @@ class Scores:
     transient_contribution: np.ndarray
 
 
-def score_run(run, scales, predict=None, *, batch=8, predictions=None):
+def score_run(run, scales, predict=None, *, batch=8, predictions=None, history=HISTORY):
     """predict(history, geometry, controls) returns standardized [B,9,X,Y,Z].
 
     Alternatively provide standardized predictions in eligible-origin order.
     With neither, evaluate persistence in float64 on the exported float32 values.
     """
-    offsets = origins(run.frame)
+    offsets = origins(run.frame, history=history)
     if not len(offsets) or batch < 1:
         raise ValueError("No targets or invalid batch size")
     if predictions is not None and (
@@ -57,9 +57,9 @@ def score_run(run, scales, predict=None, *, batch=8, predictions=None):
         elif predict is None:
             pred = (run.fields[t] - mean) / std
         else:
-            ids = t[:, None] + np.arange(1 - HISTORY, 1)
-            history = scales.fields.apply(run.fields[ids], 2)
-            pred = np.asarray(predict(history, geo, ctrl), dtype=np.float64)
+            ids = t[:, None] + np.arange(1 - history, 1)
+            inputs = scales.fields.apply(run.fields[ids], 2)
+            pred = np.asarray(predict(inputs, geo, ctrl), dtype=np.float64)
         if pred.shape != truth.shape or not np.isfinite(pred).all():
             raise ValueError("Invalid prediction")
         error = pred - truth

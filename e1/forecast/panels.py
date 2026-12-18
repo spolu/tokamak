@@ -81,8 +81,32 @@ def baseline(root, runs, panel, scales):
 class Panel:
     """Prestandardize each frame once. All offsets are checked before joining run buffers."""
 
-    def __init__(self, runs, panel, scales, device, *, monitor=MONITOR):
+    def __init__(
+        self,
+        runs,
+        panel,
+        scales,
+        device,
+        *,
+        monitor=MONITOR,
+        history=HISTORY,
+        support_history=None,
+        sample_group=None,
+    ):
         require_scales(runs, panel, scales)
+        # Keep the scored origins fixed even if the model sees a shorter suffix.
+        self.history = history
+        self.support_history = history if support_history is None else support_history
+        if (
+            type(history) is not int
+            or history < 1
+            or type(self.support_history) is not int
+            or self.support_history < history
+        ):
+            raise ValueError("Support must include the complete model history")
+        if sample_group is not None and (type(sample_group) is not int or sample_group < 1):
+            raise ValueError("Invalid sampler group")
+        self.sample_group = sample_group
         self.runs, self.name, self.scales, self.device = runs, panel, scales, device
         self.frames = torch.empty(
             (sum(len(r.frame) for r in runs), *runs[0].fields.shape[1:]),
@@ -96,12 +120,12 @@ class Panel:
         self.monitor = monitor
         start = 0
         for r in runs:
-            targets = origins(r.frame) + start
+            targets = origins(r.frame, history=self.support_history) + start
             if len(targets) < monitor:
                 raise ValueError("Not enough origins for monitor")
             self.eligible.append(targets)
-            self.four.append(origins(r.frame, 4) + start)
-            self.eight.append(origins(r.frame, 8) + start)
+            self.four.append(origins(r.frame, 4, history=self.support_history) + start)
+            self.eight.append(origins(r.frame, 8, history=self.support_history) + start)
             # Fixed midpoint in each of 16 equal-count strata, including short trajectories.
             self.probes.append(
                 targets[(2 * np.arange(monitor) + 1) * len(targets) // (2 * monitor)]
@@ -116,7 +140,7 @@ class Panel:
         self.controls = torch.as_tensor(
             np.stack([scales.controls.apply(r.controls, 0) for r in runs]), device=device
         )
-        self.lags = torch.arange(1 - HISTORY, 1, device=device)
+        self.lags = torch.arange(1 - self.history, 1, device=device)
 
     def inputs(self, ids, t):
         return self.frames[t[:, None] + self.lags], self.geo[ids], self.controls[ids]
@@ -133,9 +157,17 @@ class Panel:
         if self.name != "train32":
             raise ValueError("Only train32 is available to the optimizer")
         eligible = self.support(horizon)
-        rows = rng.integers(len(self.runs), size=size)
-        offsets = [rng.choice(eligible[i]) for i in rows]
-        ids, t = torch.as_tensor([rows.tolist(), offsets], dtype=torch.long, device=self.device)
+        # Draw groups in the same order as the batch-4 control. Larger batches
+        # concatenate the draws before the forward pass, never the gradients.
+        group = self.sample_group or size
+        if size < 1 or size % group:
+            raise ValueError("Batch must contain whole sampler groups")
+        rows, offsets = [], []
+        for _ in range(size // group):
+            chosen = rng.integers(len(self.runs), size=group)
+            rows.extend(chosen.tolist())
+            offsets.extend(rng.choice(eligible[i]) for i in chosen)
+        ids, t = torch.as_tensor([rows, offsets], dtype=torch.long, device=self.device)
         future = t[:, None] + torch.arange(1, horizon + 1, device=self.device)
         return (*self.inputs(ids, t), self.frames[future])
 
@@ -201,7 +233,13 @@ class Panel:
                     if len(jobs) >= 2:
                         jobs[-2].result()
                     jobs.append(
-                        pool.submit(score_run, r, self.scales, predictions=values.cpu().numpy())
+                        pool.submit(
+                            score_run,
+                            r,
+                            self.scales,
+                            predictions=values.cpu().numpy(),
+                            history=self.support_history,
+                        )
                     )
                 else:
                     totals.append((values.double() - self.frames[offsets + 1]).square().mean())
@@ -213,14 +251,24 @@ class Panel:
         return loss
 
 
-def prepare(root, device):
+def prepare(root, device, *, history=HISTORY, support_history=None, sample_group=None):
     train = [load(root, c) for c in cohort("train32")]
     scales = frozen(train)
     training = baseline(root, train, "train32", scales)
     valid = [load(root, c) for c in cohort("validation")]
     validation = baseline(root, valid, "validation", scales)
     return (
-        Panel(train, "train32", scales, device),
-        Panel(valid, "validation", scales, device),
+        Panel(
+            train,
+            "train32",
+            scales,
+            device,
+            history=history,
+            support_history=support_history,
+            sample_group=sample_group,
+        ),
+        Panel(
+            valid, "validation", scales, device, history=history, support_history=support_history
+        ),
         {"train32": training, "validation": validation},
     )

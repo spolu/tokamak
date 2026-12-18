@@ -35,7 +35,7 @@ def rotate(x, cos, sin):
 class AxisAttention(nn.Module):
     """Batch independent lines. Temporal attention alone uses rotary positions and a causal mask."""
 
-    def __init__(self, width, heads, temporal=False):
+    def __init__(self, width, heads, temporal=False, *, history=HISTORY):
         super().__init__()
         if heads < 1 or width < 1 or width % heads or (width // heads) % 2:
             raise ValueError("Need an even integer head width")
@@ -45,7 +45,7 @@ class AxisAttention(nn.Module):
         self.out = nn.Linear(width, width)
         if temporal:
             d = width // heads
-            angle = torch.outer(torch.arange(HISTORY), 10000.0 ** (-torch.arange(0, d, 2) / d))
+            angle = torch.outer(torch.arange(history), 10000.0 ** (-torch.arange(0, d, 2) / d))
             self.register_buffer("cos", angle.cos(), persistent=False)
             self.register_buffer("sin", angle.sin(), persistent=False)
 
@@ -65,11 +65,11 @@ class AxisAttention(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, width, heads):
+    def __init__(self, width, heads, *, history=HISTORY):
         super().__init__()
         self.norms = nn.ModuleList(nn.LayerNorm(width) for _ in range(5))
         self.spatial = AxisAttention(width, heads)
-        self.time = AxisAttention(width, heads, temporal=True)
+        self.time = AxisAttention(width, heads, temporal=True, history=history)
         self.mlp = nn.Sequential(
             nn.Linear(width, 4 * width), nn.GELU(), nn.Linear(4 * width, width)
         )
@@ -83,8 +83,11 @@ class Block(nn.Module):
 
 
 class AxialT(nn.Module):
-    def __init__(self, grid=GRID, width=192, heads=6, depth=6):
+    def __init__(self, grid=GRID, width=192, heads=6, depth=6, *, history=HISTORY):
         super().__init__()
+        if type(history) is not int or history not in (4, 8, 16, 32):
+            raise ValueError("Unsupported history length")
+        self.history = history
         if len(grid) != 3 or any(n <= 0 or n % 2 for n in grid) or depth < 1:
             raise ValueError("Invalid grid or depth")
         self.grid = tuple(grid)
@@ -93,18 +96,20 @@ class AxialT(nn.Module):
         self.position = nn.ParameterList(nn.Parameter(torch.empty(n // 2, width)) for n in grid)
         for pos in self.position:
             nn.init.normal_(pos, std=0.02)
-        self.blocks = nn.ModuleList(Block(width, heads) for _ in range(depth))
+        self.blocks = nn.ModuleList(Block(width, heads, history=history) for _ in range(depth))
         self.norm = nn.LayerNorm(width)
         self.decoder = nn.Linear(width, len(FIELDS) * 8)
 
     def encode(self, history, geometry, controls):
         batch = history.shape[0]
         if (
-            history.shape != (batch, HISTORY, len(FIELDS), *self.grid)
+            history.shape != (batch, self.history, len(FIELDS), *self.grid)
             or geometry.shape != (batch, sum(STATIC.values()), *self.grid)
             or controls.shape != (batch, len(CONTROLS))
         ):
-            raise ValueError("Expected eight moment9 frames, static geometry and three controls")
+            raise ValueError(
+                f"Expected {self.history} moment9 frames, static geometry and three controls"
+            )
         x = self.encoder(patchify(history))
         geo = patchify(geometry)
         ctrl = controls[:, None, None, None, :].expand(*geo.shape[:-1], -1)

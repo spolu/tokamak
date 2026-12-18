@@ -100,6 +100,12 @@ def train(
     if train_panel.name != "train32" or valid_panel.name != "validation":
         raise ValueError("Wrong panels")
     if (
+        model.history != train_panel.history
+        or model.history != valid_panel.history
+        or train_panel.support_history != valid_panel.support_history
+    ):
+        raise ValueError("Mismatched model context or evaluation support")
+    if (
         plan.updates % plan.recover_every
         or plan.recover_every % plan.log_every
         or not plan.select_at
@@ -120,6 +126,10 @@ def train(
     }
     if track_four:
         settings["track_four"] = True
+    if train_panel.sample_group is not None or train_panel.support_history != model.history:
+        settings.update(
+            support_history=train_panel.support_history, sample_group=train_panel.sample_group
+        )
     identity = contract(model, train_panel.scales, revision=revision, settings=settings)
     optimizer = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, plan.multiplier)

@@ -32,7 +32,7 @@ class Run:
         return np.array([self.case.kappa, self.case.delta, self.case.power], dtype=np.float64)
 
 
-def origins(frame, horizon=1):
+def origins(frame, horizon=1, *, history=HISTORY):
     """Row offsets of the last true frame. Include revision switches, never cross gaps."""
     ids = np.asarray(frame)
     if (
@@ -42,10 +42,12 @@ def origins(frame, horizon=1):
         or np.any(ids[1:] <= ids[:-1])
         or not isinstance(horizon, int)
         or horizon < 1
+        or type(history) is not int
+        or history < 1
     ):
-        raise ValueError("Invalid frame IDs or horizon")
-    span = HISTORY + horizon - 1
-    return np.flatnonzero(ids[span:] - ids[:-span] == span) + HISTORY - 1
+        raise ValueError("Invalid frame IDs, history or horizon")
+    span = history + horizon - 1
+    return np.flatnonzero(ids[span:] - ids[:-span] == span) + history - 1
 
 
 def columns(core, extra):

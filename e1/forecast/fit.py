@@ -86,6 +86,7 @@ def train(
     *,
     plan=Schedule(),
     bf16=True,
+    track_four=False,
 ):
     """publish(path) must return only after durable, independent checksum verification."""
     if plan.horizon not in (1, 4, 8) or (plan.horizon == 8 and not plan.eight_every):
@@ -117,6 +118,8 @@ def train(
         "scales": SCALE_PIN,
         "validation_markers": [r.marker_sha256 for r in valid_panel.runs],
     }
+    if track_four:
+        settings["track_four"] = True
     identity = contract(model, train_panel.scales, revision=revision, settings=settings)
     optimizer = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, plan.multiplier)
@@ -147,8 +150,8 @@ def train(
         valid_loss = right["mse"] if full else right
         rollout = {}
         extra = {}
-        if plan.horizon in (4, 8):
-            # Always score the same +8 µs support, including after H=8 training.
+        if track_four or plan.horizon in (4, 8):
+            # Evaluation only. The sampler below still uses exactly plan.horizon targets.
             for panel, key in ((train_panel, "train"), (valid_panel, "valid")):
                 if full and key == "train":
                     continue

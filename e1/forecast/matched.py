@@ -1,4 +1,4 @@
-"""E1 · two from-scratch horizons, 32 predicted frames per update, 200k per fit."""
+"""E1 · direct H=1, H=4 and H=8 controls at 200k predicted training frames each."""
 
 import gc
 import time
@@ -13,8 +13,17 @@ from .training import update
 
 
 def schedule(horizon):
+    if horizon == 1:
+        # Keep the original H=1 batch, seeds and 2% warmup fraction.
+        return Schedule(
+            updates=50_000,
+            warmup=1_000,
+            log_every=200,
+            recover_every=1_000,
+            select_at=(10_000, 25_000, 50_000),
+        )
     if horizon not in (4, 8):
-        raise ValueError("This comparison is H=4 vs H=8")
+        raise ValueError("Expected H=1, H=4 or H=8")
     return Schedule(
         horizon=horizon,
         batch=32 // horizon,
@@ -84,4 +93,5 @@ def launch(root, dest, revision, publish, guard, *, horizon):
         publish,
         guard,
         plan=plan,
+        track_four=horizon == 1,
     )

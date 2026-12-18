@@ -83,6 +83,15 @@ def phase_terms(x):
     return result
 
 
+def mean_only(x):
+    """Diagnostic: error after removing all y fluctuations of electron M1 from the copy."""
+    previous, target = x[:-1], x[1:]
+    mean = previous.mean(axis=2, keepdims=True)
+    predicted_error = power(target - mean)
+    a, b = previous - mean, target - target.mean(axis=2, keepdims=True)
+    return np.array([predicted_error, power(a), power(b), float(np.mean(a * b))])
+
+
 def localize(x, ion, frames, revisions, std):
     """Electron M1 only. x and ion are scaled; restore native units for the current identity."""
     de = np.diff(x, axis=0)
@@ -113,6 +122,7 @@ def localize(x, ion, frames, revisions, std):
     return {
         "mode": spec,
         "phase": phase.sum(axis=1),
+        "mean_only": mean_only(x),
         "late": split(np.diff(late, axis=0)),
         "late_mode": modes(np.diff(late, axis=0)),
         "late_time": time_bands(late),
@@ -244,6 +254,9 @@ def panel(rows, ids, std):
     current, ion, cross = np.mean([r["current"] for r in data], axis=0)
     np.testing.assert_allclose(current, ion + electron - 2 * cross, rtol=2e-11)
     shares = [r["field"][ELECTRON, 1] / r["field"][ELECTRON, 0] for r in data]
+    diagnostic, before, after, overlap = np.mean([r["mean_only"] for r in data], axis=0)
+    np.testing.assert_allclose(diagnostic, zero[ELECTRON] + after, rtol=2e-11)
+    np.testing.assert_allclose(residual[ELECTRON], before + after - 2 * overlap, rtol=2e-11, atol=1e-14)
     return {
         "runs": len(ids),
         "origins": sum(r["origins"] for r in data),
@@ -264,6 +277,15 @@ def panel(rows, ids, std):
             for i, name in enumerate(moment9.FIELDS)
         },
         "electron_mean_y_share_min_median_max": np.quantile(shares, [0, 0.5, 1]).tolist(),
+        "remove_electron_m1_fluctuations_only": {
+            "loss": float((mse.sum() - electron + diagnostic) / len(mse)),
+            "electron_mse": float(diagnostic),
+            "target_fluctuation_power": float(after),
+            "observed_fluctuation_lag_cosine": float(overlap / np.sqrt(before * after))
+            if before and after
+            else None,
+            "runs_with_lower_loss": sum(int(r["mean_only"][0] < r["field"][ELECTRON, 0]) for r in data),
+        },
         "electron_error_share": parts,
         "time": regions,
         "time_band_shares": {k: band_shares([r["bands"][k] for r in data]) for k in data[0]["bands"]},

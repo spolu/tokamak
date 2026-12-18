@@ -4,6 +4,8 @@
 
 32 training and 16 validation runs, 39,782 frames, 7,975 kinetic pairs. All 177.88 GB of reduced exports passed readback. The +2 µs `moment9` validation persistence MSE is **0.15904347** over 12,528 eligible targets. The Gkeyll A–B comparison shows drift and limited support for some observables. No sealed test data were used.
 
+**[Why electron M1 dominates](m1.md):** copying the other eight channels and erasing only electron M1’s binormal fluctuations cuts validation MSE by 42.7% without predicting those fluctuations. Check fluctuation power and correlation alongside loss.
+
 [Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Restart tests and staged recovery](resume.md) · [Train8 reference method](train8-method.md) · [Native checks](pilot-checks.md) · [E0-noise-floor: paired restarts](../E0-noise-floor/README.md)
 
 All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://portal.nersc.gov/archive/home/a/ah1032/www/gkeyll_tcv_miller_scan/). This verifies identity, **not** payload integrity. Each of the 32 blocks holds both signs and all four powers. The 224 training runs occupy 28 blocks. Validation uses (1.2, 0.15) and (1.8, 0.60); sealed test uses (1.1, 0.30) and (1.7, 0.45). Coordinates are (κ, |δ|). The separate E7 roles do not change these assignments. Never form a union of the two training populations.

@@ -25,7 +25,7 @@ Every target has eight consecutive true inputs from its own run. Copy the last f
 | κ = 1.8 | 0.15901872 | 77.63% | 0.04830 |
 | **Both** | **0.15904347** | **78.50%** | **0.03708** |
 
-**What dominates the loss?** Electron M1, not a few extreme cells. Across validation runs and moment fields, the largest share attributable to ten individual cell transitions was 0.0713%. For the native electron parallel temperature, the *median* share was 99.986%. Native diagnostic persistence was 21.4624, dominated by ion parallel temperature. Those targets and scales differ from `moment9`; the difference is not a model improvement.
+**[What dominates the loss?](m1.md)** Electron M1, not a few extreme cells. Binormal fluctuations inside the separatrix in that one channel account for 75.39% of all-field persistence loss. Across validation runs and moment fields, the largest share attributable to ten individual cell transitions was 0.0713%. For the native electron parallel temperature, the *median* share was 99.986%. Native diagnostic persistence was 21.4624, dominated by ion parallel temperature. Those targets and scales differ from `moment9`; the difference is not a model improvement.
 
 We retained all nonpositive states. On validation, 2,073,691 of 173,187,072 cell transitions (1.20%) had a nonpositive moment density or inferred directional temperature at either endpoint. None occurred in the paired midplane samples. Training A/B contained one nonpositive inferred ion parallel temperature, but no nonpositive density. See the [full counts and error shares](validation.md). Never mask, clip or substitute a diagnostic.
 

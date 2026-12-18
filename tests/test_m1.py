@@ -29,6 +29,14 @@ def test_movement_ignores_static_profiles_and_counts_endpoints_once():
     assert_allclose(m1.movement((-1.0) ** np.arange(8)[:, None, None, None]), [4, 4, 0, 1, -1])
 
 
+def test_mean_only_deletes_fluctuations_even_when_loss_improves():
+    pattern = np.array([1.0, -1.0])[None, None, :, None]
+    x = (-1.0) ** np.arange(6)[:, None, None, None] * pattern
+    assert_allclose(m1.mean_only(x + 3), [1, 1, 1, -1])
+    assert_allclose(m1.movement(x)[0], 4)
+    assert_allclose(m1.mean_only(x + np.arange(6)[:, None, None, None])[0], 2)
+
+
 def test_phase_rotation_and_time_bands():
     n = 64
     t = np.arange(n)[:, None, None, None]
@@ -71,6 +79,9 @@ def test_equal_run_weights_and_localization(monkeypatch):
     assert_allclose(result["fields"]["elc_M1"]["outside_lcfs_contribution"], 0)
     assert_allclose(result["fields"]["ion_M1"]["final_200_mse"], 5 / 3)
     assert_allclose(result["fluctuation_loss"], 0)
+    flat = result["remove_electron_m1_fluctuations_only"]
+    assert_allclose(flat["loss"], result["loss"])
+    assert flat["observed_fluctuation_lag_cosine"] is None
     assert_allclose(result["electron_error_share"]["radial"], [1, 0, 0])
     assert_allclose(result["electron_error_share"]["mode"], [1, 0, 0])
     assert_allclose(result["parallel_current"]["ion_to_electron_increment_rms"], 4 / 3)

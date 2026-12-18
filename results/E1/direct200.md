@@ -2,6 +2,59 @@
 
 **Question.** Does the advantage of [H=1 → H=4](h4.md) persist when both direct models get the same cumulative number of predicted training frames? Predicting four or eight steps costs more per example than predicting one. This comparison matches forward/backward frame count, not exact FLOPs, wall time or distinct origins.
 
+## Results at 200,000 predicted frames
+
+All paths reached 200k predicted training frames. The table compares final checkpoints, not the best observed +8 µs checkpoint. Each validation run has equal weight. The last two columns describe the **reset +2 µs** electron M1 fluctuation, not its long-run behavior.
+
+| Path | Reset +2 µs | Four-step mean | +8 µs | M1 correlation | M1 retained RMS |
+|---|---:|---:|---:|---:|---:|
+| H=1 → H=4 | 0.023238 | 0.042127 | 0.058961 | 0.839 | 81.7% |
+| Direct H=4 | 0.058972 | 0.070047 | 0.078016 | 0.502 | 44.4% |
+| Direct H=8 | 0.072137 | 0.077600 | 0.081151 | 0.259 | 21.2% |
+
+At +8 µs on all 12,480 four-step validation windows:
+
+- Direct H=4 versus H=1 → H=4: **32.32% higher MSE (0/16 runs lower)**.
+- Direct H=8 versus H=1 → H=4: **37.63% higher MSE (0/16 runs lower)**.
+- Direct H=8 versus direct H=4: **4.02% higher MSE (0/16 runs lower)**.
+
+![Fourth-step error against cumulative predicted frames](direct200-8us.png)
+
+[Direct measurements](direct200.csv) · [Earlier H=1 and H=4 measurements](lead4.csv) · [Rendering code](direct200.py)
+
+## Beyond four steps
+
+Both direct models were also evaluated for eight free steps on all 12,416 eight-step validation windows. At +16 µs direct H=8 versus direct H=4: **3.85% lower MSE (16/16 runs lower)**. This panel has 64 fewer histories than the +8 µs comparison above. The earlier curriculum did not record eight-step evaluation.
+
+| Direct model | Eight-step average | +16 µs |
+|---|---:|---:|
+| H=4 | 0.077548 | 0.088672 |
+| H=8 | 0.080682 | 0.085261 |
+
+![Eighth-step error over training and by forecast lead](direct200-16us.png)
+
+## Full evaluation and checkpoint selection
+
+| Direct fit | Frames | Train +2 µs | Valid +2 µs | Valid four-step mean | Valid +8 µs | Selected |
+|---|---:|---:|---:|---:|---:|---|
+| H=4 | 40,000 | 0.079681 | 0.079061 | 0.083418 | 0.086826 | no |
+| H=4 | 100,000 | 0.071016 | 0.069685 | 0.077252 | 0.082211 | no |
+| H=4 | 200,000 | 0.061034 | 0.058972 | 0.070047 | 0.078016 | yes |
+| H=8 | 40,000 | 0.087533 | 0.086777 | 0.087627 | 0.089091 | no |
+| H=8 | 100,000 | 0.079622 | 0.078441 | 0.081557 | 0.084111 | no |
+| H=8 | 200,000 | 0.073588 | 0.072137 | 0.077600 | 0.081151 | yes |
+
+## Measured resources
+
+| Fit | Training GPU-min | Predicted frames/s | Fit incl. scoring (min) | Peak allocated GiB |
+|---|---:|---:|---:|---:|
+| H=4 | 57.41 | 58.07 | 126.34 | 59.49 |
+| H=8 | 65.32 | 51.03 | 134.67 | 59.27 |
+
+The fits ran in parallel. Training GPU time excludes evaluation and setup. Total dual-H100 lease: 2.423 hours (estimated €16.10 before tax, excluding persistent storage). Verified 359 off-instance outputs per fit, including all 50 checkpoint digests, and independently confirmed deletion of the node, disk, temporary IPv4 and dedicated group.
+
+This comparison uses one seed, 16 runs in two held-out geometry groups and no test cases. The curriculum also changes the optimizer schedule, number of updates and sampled histories. Matching frame count alone cannot separate those effects.
+
 ## Design frozen 18 December 2026
 
 | Training path | Batch | Sampled origins | AdamW updates | Predicted frames |

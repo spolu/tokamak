@@ -91,12 +91,15 @@ class Panel:
         )
         self.eligible = []
         self.probes = []
+        self.four = []
+        self.monitor = monitor
         start = 0
         for r in runs:
             targets = origins(r.frame) + start
             if len(targets) < monitor:
                 raise ValueError("Not enough origins for monitor")
             self.eligible.append(targets)
+            self.four.append(origins(r.frame, 4) + start)
             # Fixed midpoint in each of 16 equal-count strata, including short trajectories.
             self.probes.append(
                 targets[(2 * np.arange(monitor) + 1) * len(targets) // (2 * monitor)]
@@ -116,13 +119,50 @@ class Panel:
     def inputs(self, ids, t):
         return self.frames[t[:, None] + self.lags], self.geo[ids], self.controls[ids]
 
-    def sample(self, rng, size):
+    def sample(self, rng, size, *, horizon=1):
         if self.name != "train32":
             raise ValueError("Only train32 is available to the optimizer")
+        if horizon not in (1, 4):
+            raise ValueError("Expected H=1 or H=4")
+        eligible = self.four if horizon == 4 else self.eligible
         rows = rng.integers(len(self.runs), size=size)
-        offsets = [rng.choice(self.eligible[i]) for i in rows]
+        offsets = [rng.choice(eligible[i]) for i in rows]
         ids, t = torch.as_tensor([rows.tolist(), offsets], dtype=torch.long, device=self.device)
-        return (*self.inputs(ids, t), self.frames[t + 1][:, None])
+        future = t[:, None] + torch.arange(1, horizon + 1, device=self.device)
+        return (*self.inputs(ids, t), self.frames[future])
+
+    @torch.inference_mode()
+    def four_scores(self, model, *, full, batch=8, bf16=True):
+        """Four free steps per true history. Score all leads on identical support."""
+        model.eval()
+        errors = []
+        counts = []
+        with torch.autocast(self.frames.device.type, dtype=torch.bfloat16, enabled=bf16):
+            for j, row in enumerate(self.four):
+                if not len(row) or (not full and len(row) < self.monitor):
+                    raise ValueError("Not enough four-step origins")
+                if not full:
+                    row = row[(2 * np.arange(self.monitor) + 1) * len(row) // (2 * self.monitor)]
+                counts.append(len(row))
+                total = torch.zeros((4, len(FIELDS)), device=self.device, dtype=torch.float64)
+                for t in torch.as_tensor(row, device=self.device).split(batch):
+                    hist, geo, ctrl = self.inputs(torch.full_like(t, j), t)
+                    for lead in range(4):
+                        pred = model(hist, geo, ctrl).float()
+                        diff = pred.double() - self.frames[t + lead + 1]
+                        total[lead] += diff.square().mean((2, 3, 4)).sum(0)
+                        if lead < 3:
+                            hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
+                errors.append(total / len(row))
+        values = torch.stack(errors).cpu().numpy()
+        if not np.isfinite(values).all():
+            raise FloatingPointError("Nonfinite H=4 score")
+        return {
+            "origins": sum(counts),
+            "mse": float(values.mean()),
+            "lead_mse": values.mean((0, 2)).tolist(),
+            "by_run": values.tolist(),
+        }
 
     @torch.inference_mode()
     def measure(self, model, *, full, batch=8, bf16=True):

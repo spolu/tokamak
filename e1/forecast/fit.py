@@ -26,6 +26,10 @@ class Schedule:
     log_every: int = 100
     recover_every: int = 500
     select_at: tuple = (1000, 5000, 10000, 15000, 20000, 25000)
+    horizon: int = 1
+    initialization: str = "scratch"
+    parent_sha256: str | None = None
+    sample_seed: int | None = None
 
     def multiplier(self, index):
         # LambdaLR receives zero for the first optimizer update.
@@ -83,6 +87,8 @@ def train(
     bf16=True,
 ):
     """publish(path) must return only after durable, independent checksum verification."""
+    if plan.horizon not in (1, 4):
+        raise ValueError("Unsupported training horizon")
     if train_panel.name != "train32" or valid_panel.name != "validation":
         raise ValueError("Wrong panels")
     if (
@@ -97,7 +103,7 @@ def train(
         raise FileExistsError("Never overwrite an existing fit")
     dest.mkdir(parents=True)
     settings = asdict(plan) | {
-        "horizon": 1,
+        "recompute": False,
         "device": torch.cuda.get_device_name() if next(model.parameters()).is_cuda else "cpu",
         "bf16": bf16,
         "monitor_per_run": len(train_panel.probes[0]),
@@ -107,7 +113,7 @@ def train(
     identity = contract(model, train_panel.scales, revision=revision, settings=settings)
     optimizer = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, plan.multiplier)
-    rng = np.random.default_rng(plan.seed)
+    rng = np.random.default_rng(plan.seed if plan.sample_seed is None else plan.sample_seed)
     curves, updates = [], []
     device = next(model.parameters()).device
 
@@ -132,6 +138,20 @@ def train(
         right = valid_panel.measure(model, full=full, bf16=bf16)
         train_loss = left["mse"] if full else left
         valid_loss = right["mse"] if full else right
+        rollout = {}
+        extra = {}
+        if plan.horizon == 4:
+            # The full selection criterion remains reset H=1 MSE. Also track the
+            # actual four-step training objective and errors at each lead.
+            for panel, key in ((train_panel, "train"), (valid_panel, "valid")):
+                if full and key == "train":
+                    continue
+                guard()
+                report = panel.four_scores(model, full=full, bf16=bf16)
+                rollout[key] = report
+                extra[f"{key}_h4_loss"] = report["mse"]
+                for lead, value in enumerate(report["lead_mse"], 1):
+                    extra[f"{key}_lead_{lead}"] = value
         row = {
             "step": step,
             "examples": step * plan.batch,
@@ -148,8 +168,11 @@ def train(
             if device.type == "cuda"
             else 0,
         }
+        row.update(extra)
         curves.append(row)
         payload = {"curve": row, "checkpoint_sha256": checkpoint}
+        if rollout:
+            payload["rollout"] = rollout
         if full:
             payload.update(train32=left, validation=right)
         record(f"{'scores' if full else 'monitor'}/{step:05d}.json", payload)
@@ -160,7 +183,8 @@ def train(
         guard()
         lr = optimizer.param_groups[0]["lr"]
         begin = time.monotonic()
-        loss, norm = update(model, optimizer, train_panel.sample(rng, plan.batch), bf16=bf16)
+        batch = train_panel.sample(rng, plan.batch, horizon=plan.horizon)
+        loss, norm = update(model, optimizer, batch, bf16=bf16, recompute=False)
         scheduler.step()
         training_s += time.monotonic() - begin
         updates.append(

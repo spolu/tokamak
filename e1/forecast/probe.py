@@ -1,4 +1,4 @@
-"""Single-H100 engineering probe. Pilot-only, bounded updates, no retained model."""
+"""Single-GPU engineering probe. Pilot-only, bounded updates, no retained model."""
 
 import argparse
 import gc
@@ -153,7 +153,13 @@ def timed(windows, size, warmup, steps, guard):
     }
 
 
-def probe(root):
+def matches_gpu(device, name):
+    if device == "h100":
+        return "H100" in name
+    return device == "rtx6000b" and all(part in name for part in ("RTX", "6000", "Blackwell"))
+
+
+def probe(root, device="h100"):
     started = time.monotonic()
 
     def guard():
@@ -167,10 +173,10 @@ def probe(root):
     guard()
     if (
         torch.cuda.device_count() != 1
-        or "H100" not in torch.cuda.get_device_name(0)
+        or not matches_gpu(device, torch.cuda.get_device_name(0))
         or not torch.cuda.is_bf16_supported()
     ):
-        raise RuntimeError("Requires one visible BF16-capable H100")
+        raise RuntimeError(f"Requires one visible BF16-capable {device}")
     torch.set_num_threads(4)
     torch.manual_seed(SEED)
     torch.set_float32_matmul_precision("highest")
@@ -220,4 +226,6 @@ def probe(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    probe(parser.parse_args().root)
+    parser.add_argument("--device", required=True, choices=["h100", "rtx6000b"])
+    args = parser.parse_args()
+    probe(args.root, args.device)

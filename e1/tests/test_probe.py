@@ -2,7 +2,7 @@ import pytest
 import torch
 
 from forecast.model import AxialT
-from forecast.probe import SCHEDULE, fixed_batch, precision, probe
+from forecast.probe import SCHEDULE, fixed_batch, matches_gpu, precision, probe
 
 
 def test_synthetic_precision_and_fixed_batch():
@@ -26,6 +26,16 @@ def test_synthetic_precision_and_fixed_batch():
     result = fixed_batch(m, opt, batch, lambda: calls.append(1), scheduler=lr)
     assert len(calls) == result["updates"] == lr.last_epoch == 32
     assert result["after"] < result["before"]
+
+
+def test_gpu_selection_is_explicit():
+    name = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+    assert matches_gpu("rtx6000b", name)
+    assert not matches_gpu("h100", name)
+    assert not matches_gpu("rtx6000b", "NVIDIA RTX 6000 Ada Generation")
+    assert not matches_gpu("rtx6000b", "NVIDIA RTX PRO 4500 Blackwell")
+    assert not matches_gpu("rtx6000b", "NVIDIA H100 PCIe")
+    assert matches_gpu("h100", "NVIDIA H100 PCIe")
 
 
 def test_probe_scope_and_hold(tmp_path, monkeypatch):

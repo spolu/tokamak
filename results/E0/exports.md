@@ -27,3 +27,29 @@ Use the five-digit ID from the frozen geometry split, not bucket listing order. 
 | `indexed.json`, `checked.json`, `audit.json` | Catalog and export review receipts. |
 
 The five arrays/indices required to reconstruct a forecast sample and geometry are the first three rows above. Both 3D field files use `[time, channel, x, y, z]` float32. [Moment9](../../e0/moment9.py) reads eight native moment channels from `extended` and potential from `core`. No additional archive or ratio reconstruction is needed. Fit scales and thresholds on training data only. Pair each time series with its own run and never bridge missing frames.
+
+## Validation 00255 · MPI restart
+
+This archive contains **62 additional static files without the run ID**. They are not interchangeable with the run-labelled files: some unused fields differ substantially. Only run-labelled data enter the export. We independently decoded both sets. For the eight exported geometry fields, the maximum absolute difference relative to each field’s peak was below 4 × 10⁻¹². The velocity maps, velocity Jacobians and `bmag_corn` agreed exactly.
+
+Frames 320–324 use four MPI ranks. Frames 325–326 again use two. The labelled files contain 105 complete two-range arrays with extra bytes consistent with in-place rewrites: 59 static and 46 time-dependent. The [catalogue check](../../e0/catalog.py) validates both MPI boxes, exact coverage, native precision and the old four-range extent. Each surplus is exactly two range descriptors’ worth of space (112 bytes in 3D, 176 in 5D). All 59 static tails match the corresponding four-rank file. For the time-dependent arrays we checked the same field’s layout and size at frame 320, not equality across times.
+
+The catalogue records all surplus lengths in `mpi_overhang_bytes` and lists the unlabelled files under `other_members`. The original archive is unchanged. The exception applies only to 00255; the scientific reduction, native clocks and split are unchanged. No value or frame was supplied from an alternate file.
+
+## Reproduce the E0 baselines
+
+No raw tapes, 5D arrays or GPU required. Verify each file against its run’s `_verified.json` before use. For the [32 training and 16 validation IDs](splits.json), arrange these files under `INPUT/<id>/`:
+
+| Local path | Export key relative to the run |
+| --- | --- |
+| `checked.json` | `checked.json` |
+| `summary/{report,catalog,reconstruction}.json` | Same filenames at the run root |
+| `summary/{reference,stability}.npz` | Same filenames at the run root |
+| `summary/<bundle>-index.json` | `<bundle>/index.json` for `core`, `extended`, `kinetic` |
+
+```sh
+uv run --locked python -m e0.scorecard INPUT NEW_OUTPUT
+uv run --locked python -m e0.stability INPUT NEW_OUTPUT
+```
+
+The first command audits training summaries and writes `train32.json` and `train32-scales.json` **before** it reads validation summaries. It then scores all 16 held-out runs and each eight-run geometry group in `validation.json` and `validation.md`. The second command rechecks the paired diagnostics against the full midplane histories and writes `stability.json`. Keep detailed per-run outputs outside Git.

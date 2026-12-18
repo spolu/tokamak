@@ -41,6 +41,12 @@ Fit normalization on train32 only. Freeze the loader, units, clocks, missing-fra
 
 Apply the frozen recipe to all 16 validation runs. A separate opt-in and the same reviewed pilot evidence are required. Extract per-run summaries independently; only score after fitting all scales and thresholds on the 32 training runs. Fill the E1 persistence and E3 Gkeyll-vs-Gkeyll columns, reporting both geometry groups separately. Do not tune against these results. The exploratory train8 tables do not replace them. The protocol’s other 192 training runs and all 16 sealed test runs remain outside this campaign.
 
+### Training references for later comparisons
+
+Freeze separately for `moment9` and native diagnostics, before scoring validation. For each observable and location, retain the median and P90 of absolute train32 A–B discrepancies (`train32.json → <state>.reference.discrepancies`). For later C–B / A–B ratios, use the training median as an absolute reference instead of dividing when the validation median is zero or ≤10⁻⁶ of the training median (a numerical safeguard, not a significance test). Report absolute errors and the training reference in native units; never replace the denominator with a fitted validation constant. A missing or under-sampled reference is inconclusive, not a pass. These are empirical comparisons, not confidence bounds.
+
+For signed flux comparisons across observables, scale the absolute difference by the median of the 32 absolute training A means at the same radius. If that scale vanishes, report only the dimensional discrepancy. Never divide by a near-zero signed validation flux. Report both signed means as well as the discrepancy. Thresholds for extremes are three times the median training A fluctuation RMS per signal and radius. These conventions do not authorize a different cohort or an E7 fit.
+
 ## 6. Storage and cleanup
 
 Keep original archives private. The [reduced exports](EXTRACT.md) use a separate Paris Multi-AZ bucket with public listing and read-only access under `v1/{train,validation}/<id>/`. Preserve the three bundles, native clock and revision indices, reconstruction, reference and stability summaries. A run counts as stored only after every file matches its local SHA-256 on a fresh GET and the object listing matches the inventory. Write `_verified.json` last, without overwriting existing keys. Never publish credentials, signed URLs or private logs.

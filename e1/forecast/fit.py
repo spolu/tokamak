@@ -1,0 +1,242 @@
+"""E1 H=1. One immutable training schedule; no validation feedback to the optimizer."""
+
+import csv
+import json
+import math
+import time
+from dataclasses import asdict, dataclass
+
+import numpy as np
+import torch
+
+from .exports import digest
+from .model import AxialT
+from .panels import SCALE_PIN, prepare
+from .training import contract, save, update
+
+
+@dataclass(frozen=True)
+class Schedule:
+    seed: int = 17
+    batch: int = 4
+    updates: int = 25_000
+    warmup: int = 500
+    peak_lr: float = 3e-4
+    decay: float = 0.01
+    log_every: int = 100
+    recover_every: int = 500
+    select_at: tuple = (1000, 5000, 10000, 15000, 20000, 25000)
+
+    def multiplier(self, index):
+        # LambdaLR receives zero for the first optimizer update.
+        step = index + 1
+        if step <= self.warmup:
+            return step / self.warmup
+        p = min(1.0, (step - self.warmup) / (self.updates - self.warmup))
+        return 0.1 + 0.45 * (1 + math.cos(math.pi * p))
+
+
+def artifacts(plan):
+    yield from ("baseline.json", "identity.json", "updates.csv", "curves.csv", "selection.json")
+    for step in range(plan.log_every, plan.updates + 1, plan.log_every):
+        yield f"updates/{step:05d}.csv"
+    for step in range(0, plan.updates + 1, plan.recover_every):
+        yield f"monitor/{step:05d}.json"
+        if step:
+            yield f"recover/{step:05d}.pt"
+    for step in plan.select_at:
+        yield f"scores/{step:05d}.json"
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x") as f:
+        json.dump(value, f, allow_nan=False, sort_keys=True, default=lambda a: a.tolist())
+
+
+def write_csv(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def select(curves):
+    """Full-panel validation only. Never rank by minibatches or fixed monitoring windows."""
+    return min(
+        (r for r in curves if r["scope"] == "full"), key=lambda r: (r["valid_loss"], r["step"])
+    )
+
+
+def train(
+    model,
+    train_panel,
+    valid_panel,
+    baselines,
+    dest,
+    revision,
+    publish,
+    guard,
+    *,
+    plan=Schedule(),
+    bf16=True,
+):
+    """publish(path) must return only after durable, independent checksum verification."""
+    if train_panel.name != "train32" or valid_panel.name != "validation":
+        raise ValueError("Wrong panels")
+    if (
+        plan.updates % plan.recover_every
+        or plan.recover_every % plan.log_every
+        or not plan.select_at
+        or plan.select_at[-1] != plan.updates
+        or any(i <= 0 or i % plan.recover_every for i in plan.select_at)
+    ):
+        raise ValueError("Inconsistent schedule")
+    if dest.exists():
+        raise FileExistsError("Never overwrite an existing fit")
+    dest.mkdir(parents=True)
+    settings = asdict(plan) | {
+        "horizon": 1,
+        "bf16": bf16,
+        "monitor_per_run": len(train_panel.probes[0]),
+        "scales": SCALE_PIN,
+        "validation_markers": [r.marker_sha256 for r in valid_panel.runs],
+    }
+    identity = contract(model, train_panel.scales, revision=revision, settings=settings)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, plan.multiplier)
+    rng = np.random.default_rng(plan.seed)
+    curves, updates = [], []
+    device = next(model.parameters()).device
+
+    def record(name, data):
+        path = dest / name
+        (write_csv if name.endswith(".csv") else write_json)(path, data)
+        publish(path)
+
+    record("identity.json", identity)
+    record("baseline.json", baselines)
+    start = time.monotonic()
+    training_s = 0.0
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+
+    def point(step, scope, lr, checkpoint):
+        guard()
+        full = scope == "full"
+        begin = time.monotonic()
+        left = train_panel.measure(model, full=full, bf16=bf16)
+        guard()
+        right = valid_panel.measure(model, full=full, bf16=bf16)
+        train_loss = left["mse"] if full else left
+        valid_loss = right["mse"] if full else right
+        row = {
+            "step": step,
+            "examples": step * plan.batch,
+            "scope": scope,
+            "elapsed_s": time.monotonic() - start,
+            "training_s": training_s,
+            "unix_s": time.time(),
+            "eval_s": time.monotonic() - begin,
+            "lr": lr,
+            "train_loss": train_loss,
+            "valid_loss": valid_loss,
+            "origins_s": step * plan.batch / training_s if training_s else 0.0,
+            "peak_allocated": torch.cuda.max_memory_allocated(device)
+            if device.type == "cuda"
+            else 0,
+        }
+        curves.append(row)
+        payload = {"curve": row, "checkpoint_sha256": checkpoint}
+        if full:
+            payload.update(train32=left, validation=right)
+        record(f"{'scores' if full else 'monitor'}/{step:05d}.json", payload)
+        print(json.dumps(row, allow_nan=False), flush=True)
+
+    point(0, "monitor", 0.0, None)
+    for step in range(1, plan.updates + 1):
+        guard()
+        lr = optimizer.param_groups[0]["lr"]
+        begin = time.monotonic()
+        loss, norm = update(model, optimizer, train_panel.sample(rng, plan.batch), bf16=bf16)
+        scheduler.step()
+        training_s += time.monotonic() - begin
+        updates.append(
+            {
+                "step": step,
+                "examples": step * plan.batch,
+                "elapsed_s": time.monotonic() - start,
+                "training_s": training_s,
+                "unix_s": time.time(),
+                "lr": lr,
+                "batch_train_loss": loss,
+                "gradient_norm": norm,
+            }
+        )
+        if step % plan.log_every == 0:
+            record(f"updates/{step:05d}.csv", updates[-plan.log_every :])
+        if step % plan.recover_every == 0:
+            guard()
+            path = dest / f"recover/{step:05d}.pt"
+            h = save(
+                path,
+                model=model,
+                optimizer=optimizer,
+                scheduler=scheduler,
+                rng=rng,
+                step=step,
+                identity=identity,
+            )
+            publish(path)
+            point(step, "monitor", lr, h)
+            if step in plan.select_at:
+                point(step, "full", lr, h)
+    best = select(curves)
+    key = f"recover/{best['step']:05d}.pt"
+    result = {
+        "selected": best,
+        "checkpoint": key,
+        "sha256": digest(dest / key),
+        "updates": plan.updates,
+        "examples": plan.updates * plan.batch,
+        "elapsed_s": time.monotonic() - start,
+        "training_s": training_s,
+    }
+    record("updates.csv", updates)
+    record("curves.csv", curves)
+    record("selection.json", result)
+    return result
+
+
+def launch(root, dest, revision, publish, guard):
+    if (
+        torch.cuda.device_count() != 1
+        or "H100" not in torch.cuda.get_device_name(0)
+        or not torch.cuda.is_bf16_supported()
+    ):
+        raise RuntimeError("Need one H100")
+    guard()
+    plan = Schedule()
+    torch.set_num_threads(4)
+    torch.manual_seed(plan.seed)
+    torch.set_float32_matmul_precision("highest")
+    print(
+        "device", torch.cuda.get_device_name(0), torch.__version__, torch.version.cuda, flush=True
+    )
+    train_panel, valid_panel, baseline = prepare(root, "cuda")
+    guard()
+    print(
+        "baselines verified", baseline["train32"]["mse"], baseline["validation"]["mse"], flush=True
+    )
+    return train(
+        AxialT().cuda(),
+        train_panel,
+        valid_panel,
+        baseline,
+        dest,
+        revision,
+        publish,
+        guard,
+        plan=plan,
+    )

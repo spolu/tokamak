@@ -40,6 +40,8 @@ def check_references(root, runs, scales, scores):
             expected = g["m9_forecast_delta_squared"] / (s.targets * cells) / scales.fields.std**2
             np.testing.assert_allclose(s.mse, expected, rtol=1e-10, atol=0)
             worst = max(worst, float(np.max(abs(s.mse - expected))))
+    if scales.panel == "train32" and all(r.case.role == "select" for r in runs):
+        return worst  # Validation checks increments only. Never refit transforms here.
     mean = sums / n
     std = np.sqrt(squares / n - mean**2)
     np.testing.assert_allclose((scales.fields.mean - mean) / std, 0, atol=1e-10)

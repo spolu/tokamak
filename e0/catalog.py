@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import struct
 import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
@@ -14,7 +15,7 @@ import numpy as np
 from e0.fetch import atomic
 from e0.joined import Joined
 from e0.manifest import PIN, admission, digest
-from e0.native import decode, header, htar_footer
+from e0.native import decode, header, htar_footer, validate
 from e0.stage import readback
 
 STEP = 2e-6
@@ -119,6 +120,32 @@ def describe(h):
     }
 
 
+def two_rank_extent(raw, four_rank, *, static):
+    """00255 only: prove two complete MPI boxes; never infer or replace an array value."""
+    h, other = header(raw), header(four_rank)
+    dim = len(h.cells)
+    excess = 2 * (2 * dim + 1) * 8  # two obsolete (lower, upper, count) records
+    if (
+        dim not in (3, 5)
+        or h.kind != 3
+        or h.dtype != "<f8"
+        or not (
+            h.meta.get("Git_commit_hash") == REVISIONS[-1]
+            or (static and dim == 5 and not h.meta)  # velocity Jacobians carry no metadata
+        )
+        or describe(h) != describe(other)
+        or len(raw) != len(four_rank)
+        or struct.unpack_from("<Q", raw, h.offset) != (2,)
+        or struct.unpack_from("<Q", four_rank, other.offset) != (4,)
+        or not np.isfinite(np.frombuffer(raw[-excess:], dtype="<f8")).all()
+        or (static and (h != other or raw[-excess:] != four_rank[-excess:]))
+    ):
+        raise ValueError("Unexplained MPI overhang")
+    validate(four_rank, other)
+    validate(memoryview(raw)[:-excess], h)
+    return len(raw) - excess
+
+
 class Archive:
     def __init__(self, path, *, temp=None, extension=False, validation=False, prefix=None):
         self.validation = validation
@@ -156,6 +183,8 @@ class Archive:
         self.unframed_revisions = {}
         self.clocks = defaultdict(dict)
         skipped = []
+        alternates = {}
+        restart = self.validation and self.row["id"] == "00255"
         with tarfile.open(fileobj=self.fd, mode="r:") as tar:
             for f in tar:
                 if htar_footer(f, self.fd, self.marker["bytes"]):
@@ -175,6 +204,21 @@ class Archive:
                 if f.offset_data + f.size > self.marker["bytes"]:
                     raise ValueError("Truncated tar member")
                 if name.suffix != ".gkyl":
+                    skipped.append([str(name), f.size])
+                    continue
+                if restart and name.name.startswith("tcv_miller_scan-"):
+                    key = name.stem.removeprefix("tcv_miller_scan-")
+                    if (
+                        f.name != f"{root}/tcv_miller_scan-{key}.gkyl"
+                        or f.type != tarfile.REGTYPE
+                        or f.issparse()
+                        or f.linkname
+                        or (key, None) not in self.entries
+                        or key in alternates
+                        or f.size != self.entries[key, None][1]
+                    ):
+                        raise ValueError("Unexpected unlabelled geometry member")
+                    alternates[key] = (f.offset_data, f.size)
                     skipped.append([str(name), f.size])
                     continue
                 if (
@@ -214,12 +258,40 @@ class Archive:
         ):
             raise ValueError("Unexpected trailing archive content")
         self.skipped = skipped
+        self.overhangs = self.check_restart(alternates) if restart else {}
+
+    def check_restart(self, alternates):
+        """Only validation 00255. Audit static copies and the four-to-two rank transition."""
+        static = {k for k, frame in self.entries if frame is None and self.layouts[k]["type"] != 2}
+        if len(static) != 62 or static != set(alternates):
+            raise ValueError("Unexpected alternate geometry set")
+        changes = {}
+        for (key, frame), (offset, size) in self.entries.items():
+            if frame is None and key in static:
+                other = self.read_at(*alternates[key])
+                if self.layouts[key]["type"] == 1:
+                    if self.read_at(offset, size) != other:
+                        raise ValueError("Conflicting single-range geometry")
+                    validate(other, header(other))
+                    continue
+            elif frame in (325, 326):
+                # 320–324 used four ranks. Compare layout and extent, NOT values across time.
+                other = self.read_at(*self.entries[key, 320])
+            else:
+                continue
+            end = two_rank_extent(self.read_at(offset, size), other, static=frame is None)
+            self.entries[key, frame] = offset, end
+            changes[key if frame is None else f"{key}_{frame}"] = size - end
+        if Counter(changes.values()) != {112: 99, 176: 6}:
+            raise ValueError("Unexpected restart support")
+        return changes
 
     def inventory(self):
         return {
             "source": self.row,
             "capture": self.marker,
             "other_members": self.skipped,
+            **({"mpi_overhang_bytes": self.overhangs} if self.overhangs else {}),
             "layouts": self.layouts,
             "frame_revision": self.revisions,
             "unframed_header_revision": self.unframed_revisions,

@@ -5,7 +5,7 @@ import tarfile
 import msgpack
 import pytest
 
-from e0.catalog import REVISIONS, Archive, common, timing
+from e0.catalog import REVISIONS, Archive, common, timing, two_rank_extent
 from e0.estimate import CPU, IP, after_pilot, concurrent, projection, scope, transfer
 
 
@@ -93,6 +93,39 @@ def test_htar_padding(tmp_path):
     for bad in (b"", bytes(511), bytes(513), bytes(512) + b"!" * 512 + bytes(512)):
         with pytest.raises(ValueError, match="trailing archive content"):
             index(bad)
+
+
+def test_restart_requires_complete_two_rank_array_and_exact_length():
+    def data(parts, *, frame=0):
+        meta = msgpack.packb({"Git_commit_hash": REVISIONS[-1], "frame": frame})
+        raw = struct.pack("<5s3Q", b"gkyl0", 1, 3, len(meta)) + meta
+        raw += struct.pack("<5Q6d3Q", 2, 3, 1, 1, 4, 0, 0, 0, 1, 1, 1, 8, 4, parts)
+        n = 4 // parts
+        for k in range(parts):
+            raw += struct.pack("<7Q", 1, 1, k * n + 1, 1, 1, (k + 1) * n, n) + bytes(n * 8)
+        return raw
+
+    four, two = data(4), data(2)
+    tail = four[-112:]
+    assert two_rank_extent(two + tail, four, static=True) == len(two)
+    assert two_rank_extent(data(2, frame=1) + bytes(112), four, static=False) == len(two)
+    for wrong in (two, two + tail[1:], two + tail + b"!", four, two + bytes(112)):
+        with pytest.raises(ValueError):
+            two_rank_extent(wrong, four, static=True)
+    with pytest.raises(ValueError, match="MPI subrange"):
+        two_rank_extent(two[:-24] + bytes(24) + tail, four, static=True)
+
+
+@pytest.mark.parametrize("sid,valid", [("00255", False), ("00254", True), ("00255", True)])
+def test_unlabelled_cannot_supply_a_missing_field(tmp_path, sid, valid):
+    path = tmp_path / (sid + ".tar")
+    with tarfile.open(path, "w") as t:
+        t.addfile(tarfile.TarInfo(f"gkeyll_tcv_miller_scan_{sid}/tcv_miller_scan-B3.gkyl"))
+    a = Archive(path, validation=valid)
+    a.row = {"id": sid}
+    a.marker = {"bytes": path.stat().st_size}
+    with path.open("rb") as a.fd, pytest.raises(ValueError, match="Wrong run|unlabelled"):
+        a.index()
 
 
 def test_time_model():

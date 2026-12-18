@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 from e0.catalog import REQUIRED, REVISIONS, SPECIES, STEP, common, describe
 from e0.manifest import PIN, admission
-from e0.native import header
+from e0.native import header, htar_footer
 
 MOMENTS = tuple(s + "_" + m for m in ("M0", "M1", "M2par", "M2perp") for s in SPECIES)
 GROUPS = {
@@ -76,6 +76,8 @@ def inventory(path):
                     entry = tar.next()
                     if entry is None:
                         break
+                    if limit == size and htar_footer(entry, src, size):
+                        continue
                     name = PurePosixPath(entry.name)
                     if (
                         name.is_absolute()

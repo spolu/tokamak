@@ -12,8 +12,10 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 
 from e0.fetch import atomic
+from e0.joined import Joined
 from e0.manifest import PIN, admission, digest
-from e0.native import decode, header
+from e0.native import decode, header, htar_footer
+from e0.stage import readback
 
 STEP = 2e-6
 SPECIES = ("elc", "ion")
@@ -31,17 +33,28 @@ def capture_row(sid, *, extension=False):
     return row
 
 
-def verify(path, *, extension=False):
+def verify(path, *, extension=False, prefix=None):
     row = capture_row(path.stem, extension=extension)
     marker = json.loads(path.with_suffix(".json").read_text())
+    cut = marker.get("prefix_bytes", 0)
+    if prefix is not None and (
+        prefix.name != row["id"] + ".part"
+        or prefix.is_symlink()
+        or not prefix.is_file()
+        or prefix.stat().st_size != cut
+        or not 0 < cut <= row["listed_bytes"] - 512
+    ):
+        raise ValueError("Wrong retained prefix")
     if (
-        path.suffix != ".tar"
+        path.suffix != (".tar" if prefix is None else ".suffix")
+        or (prefix is None and cut != 0)
         or path.is_symlink()
+        or not path.is_file()
         or marker["manifest_sha256"] != PIN
         or marker["id"] != row["id"]
         or marker["bytes"] != row["listed_bytes"]
-        or path.stat().st_size != row["listed_bytes"]
-        or digest(path) != marker["sha256"]
+        or path.stat().st_size + cut != row["listed_bytes"]
+        or (digest(path) if prefix is None else readback([prefix, path])) != marker["sha256"]
     ):
         raise ValueError("Need a complete, verified training capture")
     return row, marker
@@ -102,15 +115,16 @@ def describe(h):
 
 
 class Archive:
-    def __init__(self, path, *, temp=None, extension=False):
+    def __init__(self, path, *, temp=None, extension=False, prefix=None):
+        self.prefix = prefix
         self.extension = extension
         self.path = path
         self.temp = temp
         self.fd = None
 
     def __enter__(self):
-        self.row, self.marker = verify(self.path, extension=self.extension)
-        self.fd = self.path.open("rb")
+        self.row, self.marker = verify(self.path, extension=self.extension, prefix=self.prefix)
+        self.fd = self.path.open("rb") if self.prefix is None else Joined(self.prefix, self.path)
         try:
             self.index()
         except BaseException:
@@ -120,6 +134,11 @@ class Archive:
 
     def __exit__(self, *args):
         self.fd.close()
+
+    def read_at(self, offset, size):
+        if isinstance(self.fd, Joined):
+            return self.fd.read_at(offset, size)
+        return os.pread(self.fd.fileno(), size, offset)
 
     def index(self):
         root = "gkeyll_tcv_miller_scan_" + self.row["id"]
@@ -131,6 +150,9 @@ class Archive:
         skipped = []
         with tarfile.open(fileobj=self.fd, mode="r:") as tar:
             for f in tar:
+                if htar_footer(f, self.fd, self.marker["bytes"]):
+                    skipped.append(["htar consistency record", f.size])
+                    continue
                 name = PurePosixPath(f.name)
                 if (
                     name.is_absolute()
@@ -159,7 +181,7 @@ class Archive:
                 if not re.fullmatch(r"[A-Za-z0-9_]+", key) or (key, frame) in self.entries:
                     raise ValueError(f"Unexpected/duplicate member: {name}")
                 self.entries[key, frame] = (f.offset_data, f.size)
-                h = header(os.pread(self.fd.fileno(), min(68000, f.size), f.offset_data))
+                h = header(self.read_at(f.offset_data, min(68000, f.size)))
                 layout = describe(h)
                 if self.layouts.setdefault(key, layout) != layout:
                     raise ValueError(f"Layout changed: {name}")
@@ -199,7 +221,7 @@ class Archive:
 
     def read(self, key, frame=None):
         offset, size = self.entries[key, frame]
-        raw = os.pread(self.fd.fileno(), size, offset)
+        raw = self.read_at(offset, size)
         if len(raw) != size:
             raise ValueError("Short read")
         h, axes, v = decode(raw, self.temp)

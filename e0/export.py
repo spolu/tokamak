@@ -302,7 +302,7 @@ def bundle(path):
     return {"bytes": sum(x["bytes"] for x in files.values()), "files": files}
 
 
-def export(path, dest, temp=None, *, extension=False):
+def export(path, dest, temp=None, *, extension=False, prefix=None):
     sid = capture_row(path.stem, extension=extension)["id"]
     final = dest / sid
     root = dest / (sid + ".partial")
@@ -313,7 +313,7 @@ def export(path, dest, temp=None, *, extension=False):
     for d in (core, extra, phase):
         d.mkdir()
     start = time.monotonic()
-    with Archive(path, temp=temp, extension=extension) as a:
+    with Archive(path, temp=temp, extension=extension, prefix=prefix) as a:
         atomic(root / "catalog.json", a.inventory())
         times, ktimes, clocks = a.check()
         dg, geo, spacing = geometry(a, core)
@@ -353,5 +353,6 @@ if __name__ == "__main__":
     p.add_argument("path", type=Path)
     p.add_argument("dest", type=Path)
     p.add_argument("--temp", type=Path)
+    p.add_argument("--prefix", type=Path, help="Read-only original prefix for a .suffix capture")
     args = p.parse_args()
-    export(args.path, args.dest, args.temp)
+    export(args.path, args.dest, args.temp, prefix=args.prefix)

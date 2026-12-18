@@ -18,8 +18,8 @@ def dg(shape, x):
 
 
 class Example:
-    def __init__(self, path, temp=None, *, extension=False):
-        assert not extension
+    def __init__(self, path, temp=None, *, extension=False, prefix=None):
+        assert not extension and prefix is None
         self.row = {"id": "00192", "kappa": 1.7, "delta": -0.6, "power_MW": 0.1}
         self.marker = {"id": "00192"}
         self.space = (2, 4, 3)

@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import re
 import struct
 import tarfile
 import tempfile
@@ -134,6 +135,28 @@ def decode(raw, temp=None):
     return h, grid, data
 
 
+def htar_footer(entry, stream, size):
+    """Recognize only the final htar consistency record. Never open its supplied path."""
+    if not re.fullmatch(r"/tmp/HTAR_CF_CHK_[0-9]+_[0-9]+", entry.name):
+        return False
+    if (
+        entry.type != tarfile.REGTYPE
+        or entry.issparse()
+        or entry.linkname
+        or entry.size != 256
+        or entry.offset != size - 1536
+        or entry.offset_data != size - 1024
+    ):
+        raise ValueError("Unexpected htar metadata")
+    pos = stream.tell()
+    stream.seek(entry.offset_data)
+    tail = stream.read(1024)
+    stream.seek(pos)
+    if not tail.startswith(b"HTAR_INX\x00\x00\x00\x01") or tail[256:] != bytes(768):
+        raise ValueError("Invalid htar metadata or padding")
+    return True
+
+
 def inspect(path, limit=100, full=False):
     """Small read-only prefix probe while HPSS streams. No partial data accepted for export."""
     if path.suffix not in (".part", ".tar") or (full and path.suffix != ".tar"):
@@ -148,6 +171,8 @@ def inspect(path, limit=100, full=False):
         for entry in tar:
             if entry.offset_data + entry.size > size:
                 break
+            if htar_footer(entry, tar.fileobj, size):
+                continue
             name = PurePosixPath(entry.name)
             if name.is_absolute() or ".." in name.parts or not (entry.isfile() or entry.isdir()):
                 raise ValueError("Unsafe archive member")

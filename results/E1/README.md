@@ -1,8 +1,14 @@
 # E1 · Axial-T
 
 - **[H=1 forecast](h1.md)** · 0.021676 full validation MSE at +2 µs, 86.37% below persistence.
-- **[Paired H=4 fits](h4.md)** · 0.058961 vs 0.082511 at +8 µs for H=1 → H=4 vs direct H=4. The first path used twice as many predicted training frames.
-- **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each.
+- **[Paired H=4 fits](h4.md)** · 0.058961 vs 0.082511 at +8 µs for H=1 → H=4 vs direct H=4. The first path used twice as many predicted training frames. [Complete +8 µs replay](lead4.md) · [Log-scale comparison](lead4-overlay.png)
+- **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each. [Train and validation curves](direct200-loss.png) · [Data](direct200-loss.csv) · [Plot code](direct200_loss.py)
+
+## Direct H=4 vs H=8 · matched checkpoints
+
+![H=1 reset, four-step mean and fourth-step train and validation MSE against training compute](direct200-loss.png)
+
+Color identifies the training horizon. Each panel evaluates **both** models on the same task. The first panel resets history for each +2 µs forecast. The second averages four predictions made without further observations. The third uses only the last of those predictions. Solid and dashed curves use fixed validation and training windows respectively. The horizontal axis counts predicted training frames, not updates or GPU time.
 
 ## Pilot checks
 

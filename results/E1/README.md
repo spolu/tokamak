@@ -1,0 +1,45 @@
+# E1 · Axial-T pilot checks
+
+18 December 2026 · [Plan](PLAN.md) · [Code and reproduction](../../e1/README.md) · [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t)
+
+**A forecast with zero binormal fluctuations cuts next-frame MSE by 50.94% on train8.** It beats full persistence in all eight pilot runs. This is a diagnostic on one training shape group, not a validation result and not a trained model. It shows why beating persistence alone cannot establish that a model predicts turbulence.
+
+## What the two forecasts copy
+
+At each eligible origin, persistence repeats the last true frame. The second forecast repeats only that frame’s mean over the binormal coordinate `y`, separately for every field, radial cell and parallel cell. It broadcasts that mean back over `y`. No future value is used. Both forecasts are scored against the **complete** next frame, without clipping or masking.
+
+| Nine-field MSE at +2 µs | MSE | Relative to persistence |
+|---|---:|---:|
+| Persistence | 0.17249349 | 1.0000× |
+| Last binormal mean only | 0.08462202 | 0.4906× |
+| Axial-T | Not trained | — |
+
+The mean and fluctuation parts of the error are orthogonal. Persistence incurs 0.005014 from changing binormal means and 0.167480 from changing fluctuations. The latter accounts for **97.09%** of total MSE. Erasing fluctuations replaces the fluctuation error with the target fluctuation power. Directly constructing the mean-only forecast and scoring it agreed with this decomposition to 1.12 × 10⁻¹⁶ absolute MSE per field.
+
+| Field | Persistence | Mean only | Share of persistence MSE | Fluctuation correlation | Last RMS | Next RMS |
+|---|---:|---:|---:|---:|---:|---:|
+| `elc_M0` | 0.022127 | 0.012049 | 1.43% | 0.0731 | 0.1086 | 0.1087 |
+| `ion_M0` | 0.032442 | 0.017044 | 2.09% | 0.0395 | 0.1291 | 0.1292 |
+| `elc_M1` | 1.232017 | 0.545075 | 79.36% | −0.1448 | 0.7085 | 0.7090 |
+| `ion_M1` | 0.122151 | 0.075628 | 7.87% | 0.1997 | 0.2702 | 0.2704 |
+| `elc_M2par` | 0.013641 | 0.006120 | 0.88% | −0.1033 | 0.0758 | 0.0759 |
+| `ion_M2par` | 0.033676 | 0.016071 | 2.17% | −0.0395 | 0.1230 | 0.1231 |
+| `elc_M2perp` | 0.019170 | 0.008602 | 1.23% | −0.1022 | 0.0907 | 0.0907 |
+| `ion_M2perp` | 0.029216 | 0.014273 | 1.88% | −0.0196 | 0.1168 | 0.1169 |
+| `phi` | 0.048001 | 0.066738 | 3.09% | 0.6745 | 0.2142 | 0.2144 |
+
+The last three columns compare the true last and next frames after removing each frame’s own binormal mean. Correlation is the normalized inner product over cells and eligible origins within a run. RMS is in training standard deviations. Average each statistic equally across runs. Correlation for a zero-fluctuation forecast is undefined, not zero.
+
+Electron M1 fluctuations alone contribute **77.86% of persistence error**. Removing electron M1 fluctuations accounts for 86.86% of the net reduction. Potential behaves differently: its fluctuations have correlation 0.6745 and erasing them increases its error. Low correlation at a fixed cell need not mean unpredictable motion. Advection can move a coherent structure between saved frames.
+
+**Implication for E1:** keep the prescribed objective and persistence comparison. Also show the mean-only diagnostic, fluctuation correlations and predicted versus true RMS for each field. A model that reduces loss by suppressing fluctuations should be distinguishable from one that tracks them. Recompute the diagnostic with train32 scales on validation; 0.4906× is not a selection threshold. The Local-T comparison remains open.
+
+## Independent verification
+
+- Read only verified pilot exports, never raw archives. Check the split, per-object SHA-256, controls, two native clocks, solver revisions and field/component/unit labels. Assemble eight moments and potential on the 36 × 24 × 16 grid.
+- Fit population statistics on all 4,734 training frames, each cell once, in float64. Score 4,670 eligible next frames after eight consecutive inputs. Include all eight revision-switch transitions; they contribute 0.134% of total persistence MSE.
+- Compare the independent results with stored reference sums **after scoring**. All 72 run/field losses matched within 8.89 × 10⁻¹⁶ absolute MSE. Maximum top-ten transition share: 0.05653% of a run/field SSE.
+- Eligible origins at H = 1, 4, 16, 64: 4,670 / 4,646 / 4,550 / 4,166. These counts describe overlapping windows, not independent samples.
+- The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. GPU precision, throughput, memory and generalization remain unmeasured.
+
+Pilot-only normalization and smoke-test state must not enter the full fit. Private inputs, digests and checkpoints remain outside Git. See [source attribution and use conditions](../E0/README.md). Scientific working notes, not a publication or derivative data release. Author clearance remains unconfirmed.

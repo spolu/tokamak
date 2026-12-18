@@ -1,0 +1,5 @@
+/.venv/
+/.private/
+*.pt
+*.npy
+*.npz

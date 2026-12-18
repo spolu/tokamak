@@ -1,5 +1,11 @@
 # E0 · acquisition and processing costs
 
+## Pilot complete · 18 December, 11:08 CET
+
+[All eight pilot exports passed review](train8.md). From the first worker start at 09:43 to the supplemental checks at 11:08 took about 85 minutes. Estimated incremental compute and temporary IPv4 cost **€1.27** before tax, excluding storage. This includes both guarded recoveries. A service restart also interrupted 00195 before reduction; it resumed from its verified local capture without another object download. All eight CPU workers are stopped, protected and without public IPs. The private exports remain on their persistent volumes.
+
+The author-assisted transfer finished at 11:05 CET: 48 archives, 14.705 TB, all expected lengths and checksum files present, no open multipart uploads. Only the pilots have been read back in full. Storage charges continue while the workers are stopped.
+
 ## Object Storage → eight CPU workers · 18 December, 09:58 CET
 
 **The 32 training archives are staged, not yet accepted.** All eight pilot workers began checking private Paris objects at 09:44–09:45 CET. The [stager](../../e0/stage.py) downloads each object in pinned ranges, computes its SHA-256 in order, compares the retained prefix to its earlier digest and writes only the missing suffix. A separate disk pass checks the combined bytes against the sender's SHA-256. The eight captures require **890.44 GB** of new local archive bytes in addition to the retained 892.55 GB, not another 1.78 TB of local space. The full objects still cross the network.

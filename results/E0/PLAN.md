@@ -2,7 +2,7 @@
 
 18 December 2026 · [Protocol](../../PROTOCOL.md#e0--ground-truth) · [Frozen splits](splits.json) · [Pilot method](train8-method.md)
 
-**Priority: finish train8, then process the other 24 runs in train32.** The 16 validation archives may be staged in parallel. Do not process them without a separate go-ahead. No fitting, simulation, test access or expansion past train32 in this pass.
+**18 December scope update:** [train8 passed review](train8.md). Reuse those eight exports. Process the 24 additions and the 16 validation runs in parallel, one temporary CPU worker per run as capacity allows. The two cohorts are disjoint. No fitting, simulation, test access or expansion past train32 and its validation set.
 
 ## 1. Prove the path on 00222
 
@@ -37,6 +37,12 @@ Reuse all eight accepted exports. Admit [only the 24 additions](../../e0/train32
 
 Fit normalization on train32 only. Freeze the loader, units, clocks, missing-frame rules, diagnostic tolerances and extraction recipe. Record actual sample counts and sizes, repeat the restart comparison with train32 scales and deliver a reproducible manifest for E1. No GPU is required for E0.
 
-## 5. Separate validation decision
+## 5. Validation · approved in parallel with step 4
 
-After approval, apply the frozen recipe to all 16 validation runs. Fill the official E1 persistence and E3 Gkeyll-vs-Gkeyll columns, reporting both geometry groups separately. Do not tune against these results. The exploratory train8 tables do not replace them. The protocol’s other 192 training runs and all 16 sealed test runs remain outside this campaign.
+Apply the frozen recipe to all 16 validation runs. A separate opt-in and the same reviewed pilot evidence are required. Extract per-run summaries independently; only score after fitting all scales and thresholds on the 32 training runs. Fill the E1 persistence and E3 Gkeyll-vs-Gkeyll columns, reporting both geometry groups separately. Do not tune against these results. The exploratory train8 tables do not replace them. The protocol’s other 192 training runs and all 16 sealed test runs remain outside this campaign.
+
+## 6. Private storage and cleanup
+
+Store arrays individually in a separate private Paris Multi-AZ bucket under `v1/{train,validation}/<id>/`. Preserve the three bundles, native clock and revision indices, full reconstruction, reference and stability summaries. A run counts as stored only after every file matches its local SHA-256 on a fresh GET and the object listing matches the inventory. Write `_verified.json` last, without overwriting existing keys. Keep the bucket identity, manifests and capabilities private.
+
+The pilot copies used read-only mounts; their workers and disks remain parked. For each of the 40 new runs, enforce a four-hour maximum lease, release the temporary IP and stop the worker. Only after independent verification may the batch controller remove that exact new worker and its two dedicated volumes. Keep failures stopped for inspection. Never remove raw objects or historical disks.

@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 
 from e0 import moment9
-from e0.catalog import REVISIONS, STEP
-from e0.manifest import PIN, admission, digest
+from e0.catalog import REVISIONS, STEP, capture_row
+from e0.manifest import PIN, digest
 from e0.physics import CORE, EV, UNITS
 
 RHO = (0.9, 1.0, 1.2)
@@ -217,8 +217,8 @@ def plane(core, extended, labels, geometry, ix, iz):
     return {**values, "check_names": list(errors), "check_rmse_rms_max": list(errors.values())}
 
 
-def prepare(root, dest):
-    sid = admission(root.name)["id"]
+def prepare(root, dest, *, extension=False, validation=False):
+    sid = capture_row(root.name, extension=extension, validation=validation)["id"]
 
     def read(name):
         return json.loads((root / name).read_text())

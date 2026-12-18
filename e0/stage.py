@@ -86,19 +86,32 @@ def readback(paths):
     return h.hexdigest()
 
 
-def stage(root, row, url, etag, sha256, *, prefix=None, saved=0, prefix_sha256=None, review=None):
+def stage(
+    root,
+    row,
+    url,
+    etag,
+    sha256,
+    *,
+    prefix=None,
+    saved=0,
+    prefix_sha256=None,
+    review=None,
+    validation=False,
+):
     sid, size = row["id"], row["listed_bytes"]
     if review is None:
+        if validation:
+            raise ValueError("Validation requires reviewed pilot evidence")
         admitted = admission(sid)
     else:
         from e0.train32 import authorize
 
-        admitted = authorize(sid, *review)
+        admitted = authorize(sid, *review, validation=validation)
     u = urlsplit(url)
     if (
         row != admitted
-        or row["geometry_role"] != "fit"
-        or row["geometry_first_train_size"] not in (8, 32)
+        or row["geometry_role"] != ("select" if validation else "fit")
         or u.scheme != "https"
         or not re.fullmatch(r"[a-z0-9-]+\.s3\.fr-par\.scw\.cloud", u.netloc)
         or u.path != f"/gkeyll_tcv_miller_scan_{sid}.tar"

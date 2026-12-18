@@ -9,8 +9,9 @@ from pathlib import Path
 import numpy as np
 
 from e0 import floor
+from e0.catalog import capture_row
 from e0.fetch import atomic
-from e0.manifest import PILOT, PIN, admission, digest
+from e0.manifest import PILOT, PIN, digest
 from e0.physics import CORE, EV, UNITS
 from e0.reference import LOCATIONS, WINDOW, forecast_targets
 
@@ -58,13 +59,13 @@ def moment_errors(reconstruction, frames):
     return out
 
 
-def audit_export(folder):
+def audit_export(folder, *, extension=False, validation=False):
     """Companion files in folder: checked.json, summary/{report, catalog, ...}."""
     checkinfo = read(folder / "checked.json")
     src = folder / "summary"
     report = read(src / "report.json")
     sid = report["id"]
-    row = admission(sid)
+    row = capture_row(sid, extension=extension, validation=validation)
     marker = report["capture"]
     check(
         marker["manifest_sha256"] == PIN
@@ -132,7 +133,7 @@ def audit_export(folder):
                 and catalog["frame_revision"][str(frame)] == r,
                 "Timestamp or revision mismatch",
             )
-    _, ref = floor.load(src / "reference.npz")
+    _, ref = floor.load(src / "reference.npz", extension=extension, validation=validation)
     check(
         str(ref["report_hash"]) == checkinfo["report_sha256"] and str(ref["id"]) == sid,
         "Wrong reference",

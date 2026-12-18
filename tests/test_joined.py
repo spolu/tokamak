@@ -23,7 +23,9 @@ def footer(name=NAME, size=256, kind=tarfile.REGTYPE):
 
 def setup(monkeypatch, path, data, cut=0):
     monkeypatch.setattr(
-        catalog, "capture_row", lambda sid, extension: {"id": sid, "listed_bytes": len(data)}
+        catalog,
+        "capture_row",
+        lambda sid, extension, validation: {"id": sid, "listed_bytes": len(data)},
     )
     path.write_bytes(data[cut:])
     path.with_suffix(".json").write_text(

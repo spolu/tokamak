@@ -32,11 +32,24 @@ def increment():
     return sorted(rows, key=lambda x: (-x["listed_bytes"], x["id"]))
 
 
-def authorize(sid, review, approved_digest):
-    """Caller pins the reviewed evidence hash, never infer approval from a path."""
-    row = capture_row(sid, extension=True)
+def validation_runs():
+    rows = [r for r in runs() if r["geometry_role"] == "select"]
+    if (
+        len(rows) != 16
+        or sum(r["listed_bytes"] for r in rows) != 4_627_220_716_032
+        or sorted(Counter(r["shape_block"] for r in rows).values()) != [8, 8]
+        or any(r["geometry_first_train_size"] != 0 for r in rows)
+    ):
+        raise ValueError("Wrong validation cohort")
+    return sorted(rows, key=lambda x: (-x["listed_bytes"], x["id"]))
+
+
+def authorize(sid, review, approved_digest, *, validation=False):
+    """Caller pins the reviewed evidence and the intended split, never infer from a path."""
+    row = capture_row(sid, extension=not validation, validation=validation)
     raw = review.read_bytes()
-    if row not in increment() or hashlib.sha256(raw).hexdigest() != approved_digest:
+    cohort = validation_runs() if validation else increment()
+    if row not in cohort or hashlib.sha256(raw).hexdigest() != approved_digest:
         raise ValueError("Unreviewed pilot evidence")
     evidence = json.loads(raw)
     hashes = [evidence["table_sha256"], evidence["scores_sha256"]]

@@ -39,6 +39,14 @@ def test_local_prefix_is_read_only(tmp_path, monkeypatch, cut):
         st.stage(tmp_path, row, URL, TAG, sha(data), **args)
 
 
+def test_validation_requires_its_own_scope_and_review(tmp_path):
+    row = admission("00044", pilot=False)
+    for kwargs in ({}, {"validation": True}):
+        with pytest.raises(ValueError):
+            st.stage(tmp_path, row, URL, TAG, "a" * 64, **kwargs)
+    assert not list(tmp_path.iterdir())
+
+
 def test_pinned_ranges(monkeypatch):
     client = Mock()
     monkeypatch.setattr(st.LOCAL, "client", client, raising=False)

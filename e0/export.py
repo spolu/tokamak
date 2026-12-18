@@ -302,9 +302,11 @@ def bundle(path):
     return {"bytes": sum(x["bytes"] for x in files.values()), "files": files}
 
 
-def export(path, dest, temp=None, *, extension=False, prefix=None, before_reduce=None):
+def export(
+    path, dest, temp=None, *, extension=False, validation=False, prefix=None, before_reduce=None
+):
     """Allow a parallel pilot to check its catalog and wait for the first run's approval."""
-    sid = capture_row(path.stem, extension=extension)["id"]
+    sid = capture_row(path.stem, extension=extension, validation=validation)["id"]
     final = dest / sid
     root = dest / (sid + ".partial")
     if final.exists() or root.exists():
@@ -314,7 +316,7 @@ def export(path, dest, temp=None, *, extension=False, prefix=None, before_reduce
     for d in (core, extra, phase):
         d.mkdir()
     start = time.monotonic()
-    with Archive(path, temp=temp, extension=extension, prefix=prefix) as a:
+    with Archive(path, temp=temp, extension=extension, validation=validation, prefix=prefix) as a:
         atomic(root / "catalog.json", a.inventory())
         times, ktimes, clocks = a.check()
         dg, geo, spacing = geometry(a, core)

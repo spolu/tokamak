@@ -1,4 +1,4 @@
-"""Index completed training captures. Preserve native clocks, gaps and provenance."""
+"""Index a completed capture from one explicit cohort. Preserve clocks, gaps and provenance."""
 
 import argparse
 import json
@@ -25,16 +25,21 @@ BM = "BiMaxwellianMoments"
 REQUIRED = ("field", *(s + "_" + BM for s in SPECIES))
 
 
-def capture_row(sid, *, extension=False):
-    """The pilot and the 24-run increment are disjoint. Never admit validation here."""
+def capture_row(sid, *, extension=False, validation=False):
+    """Require one disjoint cohort. Default to the eight reviewed pilots."""
+    if validation:
+        row = admission(sid, pilot=False)
+        if extension or row["geometry_role"] != "select" or row["geometry_first_train_size"] != 0:
+            raise ValueError("Not in the admitted validation cohort")
+        return row
     row = admission(sid, pilot=not extension)
     if row["geometry_role"] != "fit" or row["geometry_first_train_size"] != (32 if extension else 8):
         raise ValueError("Not in the admitted training increment")
     return row
 
 
-def verify(path, *, extension=False, prefix=None):
-    row = capture_row(path.stem, extension=extension)
+def verify(path, *, extension=False, validation=False, prefix=None):
+    row = capture_row(path.stem, extension=extension, validation=validation)
     marker = json.loads(path.with_suffix(".json").read_text())
     cut = marker.get("prefix_bytes", 0)
     if prefix is not None and (
@@ -56,7 +61,7 @@ def verify(path, *, extension=False, prefix=None):
         or path.stat().st_size + cut != row["listed_bytes"]
         or (digest(path) if prefix is None else readback([prefix, path])) != marker["sha256"]
     ):
-        raise ValueError("Need a complete, verified training capture")
+        raise ValueError("Need a complete, verified capture")
     return row, marker
 
 
@@ -115,7 +120,8 @@ def describe(h):
 
 
 class Archive:
-    def __init__(self, path, *, temp=None, extension=False, prefix=None):
+    def __init__(self, path, *, temp=None, extension=False, validation=False, prefix=None):
+        self.validation = validation
         self.prefix = prefix
         self.extension = extension
         self.path = path
@@ -123,7 +129,9 @@ class Archive:
         self.fd = None
 
     def __enter__(self):
-        self.row, self.marker = verify(self.path, extension=self.extension, prefix=self.prefix)
+        self.row, self.marker = verify(
+            self.path, extension=self.extension, validation=self.validation, prefix=self.prefix
+        )
         self.fd = self.path.open("rb") if self.prefix is None else Joined(self.prefix, self.path)
         try:
             self.index()

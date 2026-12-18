@@ -1,6 +1,6 @@
 # E0 · Gkeyll reference audit
 
-**[Train8 review](train8.md) · 8/8 exports verified.** The eight pilots yielded 4,734 3D frames and 949 paired kinetic snapshots in 21.09 GB. The [next step](PLAN.md) is the 24-run train32 increment. All 48 requested archives are staged with sender checksum files. Only the eight pilots have completed full readback and extraction. Validation remains staged only.
+**[Train8 review](train8.md) · 8/8 exports verified.** The eight pilots yielded 4,734 3D frames and 949 paired kinetic snapshots in 21.09 GB. The [next step](PLAN.md) is the 24-run train32 increment. All 48 requested archives are staged with sender checksum files. The pilot exports have passed full readback in a separate private Multi-AZ bucket. The 16 validation runs are now approved for parallel extraction, never for fitting scales.
 [Protocol](../../PROTOCOL.md) · [Frozen manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Verified split index](splits.json) · [Pilot time and cost](cost.md) · [Restart tests and staged recovery](resume.md) · [Train8 reference method](train8-method.md) · [Native checks](pilot-checks.md) · [E0-noise-floor: paired restarts](../E0-noise-floor/README.md)
 
 All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://portal.nersc.gov/archive/home/a/ah1032/www/gkeyll_tcv_miller_scan/). This verifies identity, **not** payload integrity. Each of the 32 blocks holds both signs and all four powers. The 224 training runs occupy 28 blocks. Validation uses (1.2, 0.15) and (1.8, 0.60); sealed test uses (1.1, 0.30) and (1.7, 0.45). Coordinates are (κ, |δ|). The separate E7 roles do not change these assignments. Never form a union of the two training populations.
@@ -12,11 +12,11 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-**Train8 first, then train32.** The pilot queue contains only 00192–00195 and 00220–00223. Verify all eight exports, reconstruction, cadence, sizes and the exploratory comparison table before processing the 24 additional train32 runs (8.295 TB). Reuse the eight pilot exports. Stop at 32 training runs. Validation, test, training beyond train32, model fitting and solver reruns are outside this queue. Never substitute another run.
+**Train8 first, then train32.** The pilot queue contains only 00192–00195 and 00220–00223. Verify all eight exports, reconstruction, cadence, sizes and the exploratory comparison table before processing the 24 additional train32 runs (8.295 TB). Reuse the eight pilot exports. Stop at 32 training runs plus the separately authorized validation cohort. Test access, training beyond train32, model fitting and solver reruns remain outside this queue. Never substitute another run.
 
 ## Train8 → train32
 
-[Author upload guide](upload.md) · [Archive list](archives.txt) · [Standalone Python uploader](../../e0/upload.py). The 48 requested archives cover the 32 training runs and 16 validation runs shared by E1 and E2 (14.705 TB). No geometry-test runs are included. Private staging does not certify the archives or authorize processing beyond the approved cohort.
+[Author upload guide](upload.md) · [Archive list](archives.txt) · [Standalone Python uploader](../../e0/upload.py). The 48 requested archives cover the 32 training runs and 16 validation runs shared by E1 and E2 (14.705 TB). No geometry-test runs are included. Private staging does not certify an archive. The [updated plan](PLAN.md) separates capture, extraction, readback, review and scoring.
 
 The [offline review](../../e0/review.py) takes the eight private worker summaries, the machine-readable pilot scores and their Markdown table. It checks the three export manifests against the workers’ recorded checksums and sizes, aligns the clocks, verifies both species’ moment support, reproduces the complete table and recomputes signed transport using a separate covariance calculation. This supplements the workers’ full payload readbacks; it cannot replace them.
 

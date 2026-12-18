@@ -8,9 +8,9 @@ import numpy as np
 from scipy.stats import wasserstein_distance
 
 from e0 import moment9
-from e0.catalog import REVISIONS
+from e0.catalog import REVISIONS, capture_row
 from e0.fetch import atomic
-from e0.manifest import PILOT, PIN, admission, digest
+from e0.manifest import PILOT, PIN, digest
 from e0.physics import CORE, EV, MASS
 from e0.reference import LOCATIONS, POSITIVE, WINDOW, last_pair
 
@@ -20,10 +20,10 @@ DT_US = 2.0
 BLOCK = 20
 
 
-def load(path):
+def load(path, *, extension=False, validation=False):
     with np.load(path, allow_pickle=False) as archive:
         data = {k: archive[k] for k in archive.files}
-    run = admission(str(data["id"]))["id"]
+    run = capture_row(str(data["id"]), extension=extension, validation=validation)["id"]
     if (
         str(data["manifest"]) != PIN
         or len(data["frame"]) != 2 * WINDOW

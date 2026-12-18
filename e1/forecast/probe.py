@@ -156,7 +156,8 @@ def timed(windows, size, warmup, steps, guard):
 def matches_gpu(device, name):
     if device == "h100":
         return "H100" in name
-    return device == "rtx6000b" and all(part in name for part in ("RTX", "6000", "Blackwell"))
+    model = {"rtx4500b": "4500", "rtx6000b": "6000"}.get(device)
+    return model is not None and all(part in name for part in ("RTX", model, "Blackwell"))
 
 
 def probe(root, device="h100"):
@@ -226,6 +227,6 @@ def probe(root, device="h100"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--device", required=True, choices=["h100", "rtx6000b"])
+    parser.add_argument("--device", required=True, choices=["h100", "rtx6000b", "rtx4500b"])
     args = parser.parse_args()
     probe(args.root, args.device)

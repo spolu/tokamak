@@ -39,11 +39,11 @@ The first command recomputes scales, persistence and fluctuation diagnostics fro
 
 ## Dedicated GPU probe (separate approval required)
 
-On a dedicated, time-limited worker with the verified pilot cache and exactly one visible GPU, specify the authorized device explicitly. Use `--device rtx6000b` for the RTX PRO 6000 Blackwell or `--device h100` for an H100. Timing results are specific to the measured device.
+On a dedicated, time-limited worker with the verified pilot cache and exactly one visible GPU, specify the authorized device explicitly. Use `--device rtx4500b` or `--device rtx6000b` for the corresponding RTX PRO Blackwell, or `--device h100` for an H100. Timing results are specific to the measured device.
 
 ```sh
 uv sync --locked --no-dev
-uv run --locked --no-dev python -u -m forecast.probe .private/inputs --device rtx6000b
+uv run --locked --no-dev python -u -m forecast.probe .private/inputs --device rtx4500b
 ```
 
 This command **does perform disposable optimizer updates**. It never uses validation and does not retain a checkpoint. Do not start a GPU just to run the unit tests. The probe checks for `HOLD` under the input root and a 20-minute deadline between updates. Use a separate job timeout, guest shutdown and external lease guard; the Python timeout cannot stop a blocked driver.

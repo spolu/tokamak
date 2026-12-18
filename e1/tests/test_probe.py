@@ -34,6 +34,9 @@ def test_gpu_selection_is_explicit():
     assert not matches_gpu("h100", name)
     assert not matches_gpu("rtx6000b", "NVIDIA RTX 6000 Ada Generation")
     assert not matches_gpu("rtx6000b", "NVIDIA RTX PRO 4500 Blackwell")
+    assert matches_gpu("rtx4500b", "NVIDIA RTX PRO 4500 Blackwell")
+    assert not matches_gpu("rtx4500b", name)
+    assert not matches_gpu("rtx4500b", "NVIDIA RTX 4500 Ada Generation")
     assert not matches_gpu("rtx6000b", "NVIDIA H100 PCIe")
     assert matches_gpu("h100", "NVIDIA H100 PCIe")
 

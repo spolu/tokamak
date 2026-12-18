@@ -4,11 +4,11 @@
 
 [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t) · [Frozen split manifest](../../Gkeyll%20TCV%20run%20splits.json) · [Pilot measurements](../E0/train8.md)
 
-**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. Next: [dedicated H100 probe](../../e1/README.md#dedicated-h100-probe-separate-approval-required).
+**18 December:** [Offline checks passed](README.md). The last binormal mean alone beats persistence on all eight pilot runs despite predicting zero fluctuations. Include this diagnostic alongside the prescribed score; do not change the objective or use pilot ratios as validation thresholds. The approved [single-GPU probe](../../e1/README.md#dedicated-gpu-probe-separate-approval-required) changed from an unavailable H100 to one RTX PRO 6000 Blackwell. Do not mix the two devices’ throughput or cost estimates.
 
 ## Scope and first decision
 
-E1 owns the forecast loader, Axial-T, training and the one-step scorecard. It consumes verified exports read-only. It does not operate the extraction fleet, change exports, run Gkeyll, open the test panel or fit any E2 comparator. Keep code and its environment under `e1/`, reports under `results/E1/`, and private state outside Git. Use separate controllers and machines. No GPU reservation until the data and code checks below pass and a budget is agreed.
+E1 owns the forecast loader, Axial-T, training and the one-step scorecard. It consumes verified exports read-only. It does not operate the extraction fleet, change exports, run Gkeyll, open the test panel or fit any E2 comparator. Keep code and its environment under `e1/`, reports under `results/E1/`, and private state outside Git. Use separate controllers and machines. Require explicit hardware, time and budget approval before launching a GPU.
 
 The first decision is **Axial-T versus persistence**. Report the ratio of their equally weighted validation MSEs, overall and for each of the two shape groups. Below 1× is a win over persistence. If groups disagree, report the disagreement. The protocol’s additional comparison with Local-T remains open until E2a. Neither one-step accuracy nor inference throughput proves a 100× simulator speedup.
 
@@ -36,7 +36,7 @@ On the measured 36 × 24 × 16 grid, each 2 × 2 × 2 patch contains 72 values. 
 
 Proposed implementation choices, to freeze before the first full fit: factorized learned spatial positions, six spatial heads, separate layer norms per sublayer, GELU, and one conditioning projection of patch-local `jacobgeo`, `bmag`, three `b_i` and six `gij` components plus κ, signed δ and prescribed power. Normalize conditioning from training only, recording constant features. This design has about 3.62M parameters including the decoder. Verify the count in code.
 
-**First paid experiment:** one dedicated Scaleway GPU, initially a single H100 if available, with an E1-only name, scratch, input access and shutdown guard. Propose a short capped lease after offline checks. First overfit a fixed small training batch; compare FP32 and BF16 losses and gradients. Then measure sustained examples/s, peak memory, staging time and checkpoint overhead on real shapes. Probe H=1, 4, 16 and 64 with activation checkpointing as needed. Quote time and cost from measured throughput before committing to the full fit. Shut down and release the IP after each authorized run. Never borrow an E0 worker or modify its access rules.
+**First paid experiment:** one dedicated Scaleway RTX PRO 6000 Blackwell with an E1-only name, scratch, input access and shutdown guard. Limit the lease to 45 minutes, including staging and cleanup. First overfit a fixed small training batch; compare FP32 and BF16 losses and gradients. Then measure sustained examples/s, peak memory, staging time and checkpoint overhead on real shapes. Probe H=1, 4, 16 and 64 with activation checkpointing as needed. Quote time and cost from measured throughput before committing to the full fit. Verify all required outputs off the worker, then release the IP, delete the worker and dedicated disks, and confirm their absence. Never borrow an E0 worker or modify its access rules.
 
 ## 3. Full-data gates and training
 

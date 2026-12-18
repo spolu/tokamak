@@ -42,4 +42,10 @@ Electron M1 fluctuations alone contribute **77.86% of persistence error**. Remov
 - Eligible origins at H = 1, 4, 16, 64: 4,670 / 4,646 / 4,550 / 4,166. These counts describe overlapping windows, not independent samples.
 - The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. GPU precision, throughput, memory and generalization remain unmeasured.
 
+## E1.2 · First GPU attempt, 18 December
+
+**No GPU measurement.** The [probe](../../e1/forecast/probe.py) at revision `def9499` targeted one dedicated RTX PRO 6000 Blackwell (96 GB) in Paris. The provider reported a running instance but the guest never published its SSH host fingerprint. TCP 22 refused the connection and the serial console showed no guest output. One reboot under the same deadline did not restore access. These observations do not identify a root cause.
+
+No deployment, input transfer, GPU update or checkpoint occurred. Do not count the lease as training time. Independent inventory checks confirmed removal of the exact server, 80 GB root disk, temporary IPv4 and security group. Creation through cleanup took 939 s, conservatively **€0.76** before tax at €2.8954/hour including storage and IP. A new probe requires a new allocation decision.
+
 Pilot-only normalization and smoke-test state must not enter the full fit. Private inputs, digests and checkpoints remain outside Git. See [source attribution and use conditions](../E0/README.md). Scientific working notes, not a publication or derivative data release. Author clearance remains unconfirmed.

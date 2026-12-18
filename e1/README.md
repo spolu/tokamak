@@ -37,7 +37,7 @@ uv run --locked python -m forecast.smoke .private/inputs
 
 The first command recomputes scales, persistence and fluctuation diagnostics from the arrays before comparing all 72 pilot run/field losses with the independent reference sums. The second runs one full-resolution CPU forward/backward pass on a real eight-frame history. It makes no optimizer update. Neither is validation.
 
-## Dedicated H100 probe (separate approval required)
+## Dedicated GPU probe (separate approval required)
 
 On a dedicated, time-limited worker with the verified pilot cache and exactly one visible GPU, specify the authorized device explicitly. Use `--device rtx6000b` for the RTX PRO 6000 Blackwell or `--device h100` for an H100. Timing results are specific to the measured device.
 

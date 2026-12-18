@@ -61,13 +61,15 @@ Plot `curves.csv` against `step` or `elapsed_s`. Compare `train_loss` and `valid
 
 ## Matched 200k fits
 
-[Experimental design](../results/E1/direct200.md). Use one independent process per model with exactly one visible H100, a shared **read-only** input cache and distinct empty output paths. Call `forecast.matched.launch(root, dest, revision, publish, guard, horizon=4)` or `horizon=8` with the same verification and lease requirements as H=1. Each process checks two disposable updates before initializing a fresh seed-17 model. Run neither against the sealed test panel.
+[Direct H=4 and H=8](../results/E1/direct200.md) · [Direct H=1](../results/E1/h1-200k.md). Use one independent process per model with exactly one visible H100, a **read-only** input cache and distinct empty output paths. Call `forecast.matched.launch(root, dest, revision, publish, guard, horizon=4)` or `horizon=8` with the same verification and lease requirements as H=1. Each process checks two disposable updates before initializing a fresh seed-17 model. Run neither against the sealed test panel.
 
-- `frames = examples * horizon = 32 * step` in both fits. `training_s` excludes evaluations, checkpoint transfers and setup.
+For the H=1-only control pass `horizon=1` to the same entry point. This uses the original batch of four and scores four-step rollouts without optimizing them. H=1 has no eight-step evaluation. All controls use 50 recovery intervals of 4,000 predicted frames each.
+
+- `frames = examples * horizon` equals `4 * step` for direct H=1 or `32 * step` for direct H=4 and H=8. `training_s` excludes evaluations, checkpoint transfers and setup.
 - `valid_loss` measures +2 µs after a fresh history. Select only on full rows using this column.
 - `valid_lead_4` measures +8 µs on histories with four targets. Use it for comparisons across **all** models, not the four-lead average `valid_h4_loss` or `valid_h8_lead_4`.
 - `valid_h8_lead_8` measures +16 µs; `valid_h8_loss` averages all eight leads. Both require histories with eight targets. Blank fields mean no measurement, not zero. Training counterparts have the `train_` prefix; four- and eight-step training scores use fixed windows only.
-- Each fit emits 359 objects, including 50 checkpoints, 51 fixed-window rows, three full rows and 250 fragments of 25 updates each. Compare the last checkpoint at 200k even if another wins selection.
+- Each fit emits 359 objects, including 50 checkpoints, 51 fixed-window rows, three full rows and 250 fragments of 200 updates (H=1) or 25 updates (H=4 and H=8) each. Compare the last checkpoint at 200k even if another wins selection.
 
 ## Interfaces
 

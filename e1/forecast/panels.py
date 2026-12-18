@@ -125,7 +125,7 @@ class Panel:
         return (*self.inputs(ids, t), self.frames[t + 1][:, None])
 
     @torch.inference_mode()
-    def measure(self, model, *, full, batch=16, bf16=True):
+    def measure(self, model, *, full, batch=8, bf16=True):
         """Independent reset at each origin; full scoring uses original targets in float64."""
         model.eval()
         totals = []

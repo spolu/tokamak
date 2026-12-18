@@ -98,6 +98,7 @@ def train(
     dest.mkdir(parents=True)
     settings = asdict(plan) | {
         "horizon": 1,
+        "device": torch.cuda.get_device_name() if next(model.parameters()).is_cuda else "cpu",
         "bf16": bf16,
         "monitor_per_run": len(train_panel.probes[0]),
         "scales": SCALE_PIN,
@@ -209,13 +210,16 @@ def train(
     return result
 
 
-def launch(root, dest, revision, publish, guard):
+def launch(root, dest, revision, publish, guard, *, gpu="h100"):
+    from .probe import matches_gpu
+
     if (
-        torch.cuda.device_count() != 1
-        or "H100" not in torch.cuda.get_device_name(0)
+        gpu not in ("h100", "rtx4500b")
+        or torch.cuda.device_count() != 1
+        or not matches_gpu(gpu, torch.cuda.get_device_name(0))
         or not torch.cuda.is_bf16_supported()
     ):
-        raise RuntimeError("Need one H100")
+        raise RuntimeError(f"Expected exactly one BF16-capable {gpu}")
     guard()
     plan = Schedule()
     torch.set_num_threads(4)

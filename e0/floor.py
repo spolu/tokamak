@@ -1,4 +1,4 @@
-"""Train8-only, paired, same-run Gkeyll reference. No validation scores or model fits."""
+"""Same-run Gkeyll comparisons. The CLI remains train8 only; see scorecard for validation."""
 
 import argparse
 import os
@@ -29,7 +29,7 @@ def load(path, *, extension=False, validation=False):
         or len(data["frame"]) != 2 * WINDOW
         or str(data["reference_revision"]) not in REVISIONS
     ):
-        raise ValueError("Wrong pilot reference")
+        raise ValueError("Wrong run reference")
     last_pair(data["frame"], data["time_s"])
     if data["ne"].shape != (2 * WINDOW, len(LOCATIONS), 24):
         raise ValueError("Unexpected cutout")
@@ -109,20 +109,25 @@ def block_check(series):
     }
 
 
-def thresholds(runs):
-    """Fixed per-location pilot thresholds. Fit only on A, not on the target B."""
-    if set(runs) != set(PILOT):
-        raise ValueError("Need exactly the eight pilot IDs")
+def thresholds(runs, *, train32=False):
+    """Three times median RMS per field and radius. Only complete training A windows."""
+    ids = PILOT
+    if train32:
+        from e0.train32 import increment
+
+        ids = (*PILOT, *(r["id"] for r in increment()))
+    if set(runs) != set(ids):
+        raise ValueError("Need exactly the requested training IDs")
     out = {}
     for name in SIGNALS:
         rms = []
-        for sid in PILOT:
+        for sid in ids:
             a = runs[sid]
             w = a["weight"]
             rms.append(np.sqrt(average(centered(a[name][:WINDOW], w) ** 2, w)))
         out[name] = 3 * np.median(rms, axis=0)
-        if np.any(out[name] <= 0):
-            raise ValueError("Degenerate pilot scale: " + name)
+        if not np.all(np.isfinite(out[name]) & (out[name] > 0)):
+            raise ValueError("Degenerate training scale: " + name)
     return out
 
 
@@ -238,16 +243,16 @@ def flags(row, key):
     )
 
 
-def aggregate(pairs):
-    if set(pairs) != set(PILOT):
+def aggregate(pairs, *, ids=PILOT):
+    if not ids or len(set(ids)) != len(ids) or set(pairs) != set(ids):
         raise ValueError("No substitutions or missing runs")
     out = {}
     for region in (*LOCATIONS, "edge_to_separatrix"):
         out[region] = {}
-        for key in pairs[PILOT[0]][region]["delta"]:
-            rows = [pairs[sid][region] for sid in PILOT]
+        for key in pairs[ids[0]][region]["delta"]:
+            rows = [pairs[sid][region] for sid in ids]
             values = [a["delta"][key] for a in rows if a["delta"][key] is not None]
-            qs = np.quantile(values, [0.5, 0.9]).tolist() if len(values) == len(PILOT) else None
+            qs = np.quantile(values, [0.5, 0.9]).tolist() if len(values) == len(ids) else None
             entry = {"n": len(values), "median_p90": qs}
             if region in LOCATIONS:
                 status = [flags(row, key) for row in rows]
@@ -458,7 +463,7 @@ def physics_table(scores):
             value = (
                 " / ".join(f"{scale * x:.4g}" for x in qs)
                 if qs is not None
-                else f"unresolved ({item['n']}/8)"
+                else f"unresolved ({item['n']}/{len(scores['runs'])})"
             )
             cells.append(
                 value
@@ -485,7 +490,8 @@ def physics_table(scores):
         cells = []
         for loc in LOCATIONS:
             vals = [
-                np.median([scores["runs"][sid][loc][side][key] for sid in PILOT]) for side in ("A", "B")
+                np.median([run[loc][side][key] for run in scores["runs"].values()])
+                for side in ("A", "B")
             ]
             cells.append(" / ".join(f"{scale * x:+.4g}" for x in vals))
         lines.append("| " + " | ".join([label, unit, *cells]) + " |")
@@ -536,12 +542,17 @@ def physics_table(scores):
     return lines
 
 
-def persistence_table(p):
+def persistence_table(p, *, validation=False):
+    scope = (
+        "Train32 scales, validation targets."
+        if validation
+        else "Pilot fit and evaluation on train8 only."
+    )
     lines = [
         "",
         "### Persistence · +2 µs",
         "",
-        "Pilot fit and evaluation on train8 only. Eight consecutive history frames required. Equal run weights.",
+        scope + " Eight consecutive history frames required. Equal run weights.",
         "",
         "| Field | Standardized MSE |",
         "|---|---:|",

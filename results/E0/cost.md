@@ -1,4 +1,20 @@
-# E0 · pilot cost checkpoint — 16 December 2026, 12:27 CET
+# E0 · acquisition and processing costs
+
+## Object Storage → eight CPU workers · 18 December, 09:58 CET
+
+**The 32 training archives are staged, not yet accepted.** All eight pilot workers began checking private Paris objects at 09:44–09:45 CET. The [stager](../../e0/stage.py) downloads each object in pinned ranges, computes its SHA-256 in order, compares the retained prefix to its earlier digest and writes only the missing suffix. A separate disk pass checks the combined bytes against the sender's SHA-256. The eight captures require **890.44 GB** of new local archive bytes in addition to the retained 892.55 GB, not another 1.78 TB of local space. The full objects still cross the network.
+
+- **2.29 GB/s combined** during the five-minute overlap 09:47–09:52. Interpolate the ordered byte counters at both endpoints. Individual rates: 196–338 MB/s. These are ingress rates, not completed export throughput. No extrapolation to 24 workers yet.
+- At 09:53:02 a service restart during an unattended upgrade interrupted 00193. Its exclusive claim prevented an automatic rerun. Inspection confirmed a zero-length suffix and the existing 203.58 GB prefix. A local handoff error closed the inspection lease before transfer. A new guarded read began at 09:57:39 under the original deadline. Preserve the earlier receipts; never count repeated traffic as added coverage.
+- Seven PRO2-S and one DEV1-L with temporary IPv4s cost **€1.6465 per concurrent hour** before tax, excluding storage. The existing eight disk pairs cost €10.73/day even when stopped. At €0.000011/GB/h, the 48 original archives would add **€3.88/day** once all staged. Incomplete multipart parts also consume storage. No raw-data deletion is assumed.
+
+[Plan and review gates](PLAN.md) · [Upload guide](upload.md). Processing remains restricted to train8, then the 24 additions after scientific review. These estimates are separate from the [restart experiment](../E0-noise-floor/README.md#collection-and-cost).
+
+## Last serial tape pass · 17 December, 17:26 CET
+
+Five workers ran sequentially, skipping three pilots with more than 150 GB retained. Four archive GETs, no retries. **00192 added 109.47 GB** and ended at 188.29 GB (80.27%) at 15:55:03 CET. No other run gained bytes. The five unique prefixes totaled **892.55 GB (50.06%)**, still zero complete tapes. The leases totaled 4.045 worker-hours, approximately **€0.75** compute and IPv4. All five closed before object staging began.
+
+## Historical checkpoint · 16 December, 12:27 CET
 
 **Train8 → train32 only.** 783.07 GB saved (43.92% of train8). Five partial archives, three without payload, **0/8 complete**. All eight Paris workers stopped, protected and without public IPs. Estimated spend through this checkpoint: **€27.30 + US$1.27** before tax. The next phase adds only the 24 missing training runs, not validation or train64. The broader scenarios below are for planning only. No validation or test data inspected. [Protocol](../../PROTOCOL.md) · [Data attribution and usage](README.md) · [Estimator](../../e0/estimate.py)
 

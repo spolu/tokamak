@@ -1,5 +1,9 @@
 # Train8 · native diagnostic checks
 
+**18 December · original archive format.** All eight pilots have the expected root and the same terminal metadata layout: a regular 256-byte `HTAR_INX` consistency record at a numeric `/tmp/HTAR_CF_CHK_…` name, 256 bytes of zero padding and one 512-byte zero block. Verified the actual trailers by bounded reads, not by assuming two zero blocks. [The parser](../../e0/native.py) accepts only this final record shape and never writes an archive path. Header and trailer checks are not a full integrity check. See the [execution plan](PLAN.md).
+
+**17 December · extended 00192 prefix.** The final tape attempt added 109.47 GB to this run. Header support now spans frames 0–623 for both species, potential and `core`, plus 125 paired kinetic frames. That brought header-aligned `moment9` coverage to 2,315 frames in four simulations. The 1,691 decoded frames below refer to the earlier cut, not this new inventory.
+
 **14–16 December 2026 · partial archives.** These are extraction checks, not a passed pilot, a scientific floor estimate or evidence of training quality. Selected complete members only. Neither data nor per-cell derivatives are published. [Attribution and release terms](README.md)
 
 ## What the five partial archives contain

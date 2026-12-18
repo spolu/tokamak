@@ -2,7 +2,9 @@
 
 Every point measures the **fourth forecast alone**. Starting from eight real frames, append each prediction to the history and drop the oldest frame. Do not feed back observations. All models use the same nine-field train32 normalization and equal run weights.
 
-![Fourth-step train and validation MSE against cumulative predicted frames](lead4.png)
+![Fourth-step train and validation MSE on logarithmic compute and loss axes](lead4-overlay.png)
+
+[Separate panels on linear compute](lead4.png) · [Log-scale plot code](h4_stages.py)
 
 [GPU-minute plot](lead4-gpu.png) · [Aggregate measurements](lead4.csv) · [Plot code](lead4.py) · [Replay method](h4.md) · [H=1 fit](h1.md)
 

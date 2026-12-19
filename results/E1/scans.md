@@ -13,6 +13,19 @@
 
 Restrict every model to origins with 32 consecutive inputs and the requisite targets. Supply **only the latest requested suffix** of the past. This keeps targets, revision transitions and available transients identical across the four fits without padding. Extend the temporal rotary positions; keep all learned parameter shapes fixed. Fit the eight-frame reference again on this restricted support. A larger context costs more per target, so compare against predicted frames and measured training time separately.
 
+### Early context check · 12,000 predicted frames
+
+All four runs reached update 3,000 with matching sampler states and learning rates. Independent checkpoint readback verified all four models and AdamW states. These are **fixed-window** scores at 6% of the training budget, not full validation or final rankings.
+
+| Context | Training frames/s | Peak GiB | H=1 train | H=1 valid | H=4 train | H=4 valid | Valid +8 µs |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 63.81 | 21.20 | 0.057611 | 0.056544 | 0.084534 | 0.084360 | 0.109633 |
+| 8 | 38.26 | 23.83 | 0.058271 | 0.057267 | 0.083309 | 0.083074 | 0.105796 |
+| 16 | 22.99 | 29.01 | 0.057753 | 0.056636 | 0.082063 | 0.081592 | 0.103414 |
+| 32 | 12.58 | 39.29 | 0.057905 | 0.056736 | 0.083892 | 0.083137 | 0.107085 |
+
+The 4-frame model processed 5.07× as many targets per training second as the 32-frame model. Reset validation MSE varied by less than 0.0008 across the four contexts. The 16-frame model had the lowest four-step mean and fourth-step MSE at this checkpoint.
+
 ## Batch · context 8
 
 | Physical batch | Updates | Warmup updates | Training frames |

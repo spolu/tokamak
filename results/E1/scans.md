@@ -39,6 +39,19 @@ At 20% of the training budget, extending the history from 4 to 32 frames reduced
 
 All models used the same 10,000 updates, with matching sampler states and learning rates. Independent readback verified all four checkpoints and score files. Full validation uses 12,144 reset and 12,096 four-step origins. Training time excludes setup, checkpoint transfers and evaluation.
 
+### Full context comparison · 100,000 predicted frames
+
+At half the training budget, **8 frames had the lowest validation MSE on all three metrics**. The reset difference between 8 and 32 frames was just 0.000022. At +8 µs, context 8 scored 3.66% lower than context 32 (12 of 16 runs lower), with about one third the training time. Context 32 no longer beat context 4 at +8 µs: its MSE was 0.83% higher, with eight runs favoring each. This is a single-seed intermediate comparison, not a final context choice.
+
+| Context | Reset train | Reset validation | Valid four-step mean | Valid +8 µs | Training GPU-min |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 0.020343 | 0.020136 | 0.048565 | 0.077588 | 26.15 |
+| 8 | 0.020055 | 0.019890 | 0.047462 | 0.075369 | 43.58 |
+| 16 | 0.020134 | 0.019998 | 0.049093 | 0.079507 | 72.54 |
+| 32 | 0.019974 | 0.019912 | 0.048666 | 0.078234 | 132.53 |
+
+Verified all four 25,000-update checkpoints and full score files on the same support as the 40k comparison. Sampler states and learning rates matched.
+
 ## Batch · context 8
 
 | Physical batch | Updates | Warmup updates | Training frames |

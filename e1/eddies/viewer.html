@@ -111,7 +111,17 @@
         color: var(--text);
         background: var(--panel);
       }
+      #outlines,
+      #outlineKey {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
       #outlines {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      #outlines label {
         letter-spacing: 0;
         text-transform: none;
         font-weight: 500;
@@ -122,7 +132,36 @@
         gap: 3px;
       }
       #outlines input {
-        accent-color: var(--a);
+        accent-color: currentColor;
+      }
+      .reference-line {
+        color: #fff;
+      }
+      .forecast-line {
+        color: #c2ff59;
+      }
+      .reference-line::before,
+      .forecast-line::before {
+        display: inline-block;
+        vertical-align: middle;
+        content: "";
+        width: 20px;
+        margin-right: 5px;
+        border-top: 2px solid currentColor;
+      }
+      .forecast-line::before {
+        border-top-style: dashed;
+      }
+      #outlineKey {
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .plane.outlines-only {
+        background: #101a28;
+        outline: 1px solid #354354;
+      }
+      .plane.outlines-only canvas {
+        opacity: 0;
       }
       .plane svg {
         pointer-events: none;
@@ -131,9 +170,22 @@
         width: 100%;
         height: 100%;
         fill: none;
-        stroke: #ffffffbd;
-        stroke-width: 0.082;
-        filter: drop-shadow(0 1px 1px #080f18c9);
+        stroke: #fff;
+        stroke-width: 0.1;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 1px 1px #080f18e0);
+      }
+      .plane .forecast-path {
+        stroke: #c2ff59;
+        stroke-width: 0.14;
+        stroke-dasharray: 0.38 0.24;
+      }
+      .plane.outlines-only svg {
+        stroke-width: 0.13;
+        filter: none;
+      }
+      .plane.outlines-only .forecast-path {
+        stroke-width: 0.16;
       }
       .map-title {
         white-space: nowrap;
@@ -505,7 +557,13 @@
           padding-inline: 48px;
         }
       }
-      @media (max-width: 1020px) {
+      @media (max-width: 1100px) {
+        #outlineKey {
+          display: flex;
+          font-size: 11px;
+          gap: 8px;
+          margin-top: 2px;
+        }
         main {
           padding: 18px 2vw;
         }
@@ -585,6 +643,9 @@
           grid-column: span 2;
           width: calc(50% - 6px);
           margin: auto;
+        }
+        .map:last-child:has(.outlines-only) {
+          width: 100%;
         }
         .tics,
         .ylabels {
@@ -704,8 +765,12 @@
             <div class="map-title">
               <select id="third" aria-label="Right map">
                 <option value="error">Signed error</option>
-                <option value="other">One-step reset</option></select
+                <option value="other">One-step reset</option>
+                <option value="outlines">Compare outlines</option></select
               ><small>Forecast − solver</small>
+              <span id="outlineKey" hidden
+                ><span class="reference-line">Gkeyll</span><span class="forecast-line">FAFT</span></span
+              >
             </div>
             <div class="plane">
               <canvas aria-label="Forecast minus Gkeyll"></canvas>
@@ -717,8 +782,22 @@
           <span id="negative"></span><canvas id="bar" width="384" height="12"></canvas
           ><span id="positive"></span><span id="units"></span
           ><span class="sub"
-            >&nbsp; · &nbsp; Shared asinh scale &nbsp; · &nbsp; Dashed: last closed flux surface</span
-          ><label id="outlines"><input id="contours" type="checkbox" />Gkeyll outlines</label>
+            >&nbsp; · &nbsp; Shared asinh scale &nbsp; · &nbsp; Vertical line: last closed flux
+            surface</span
+          >
+          <span id="outlines" role="group" aria-label="Heatmap overlays">
+            <span>On maps:</span>
+            <label
+              ><input id="contours" type="checkbox" /><span class="reference-line"
+                >Gkeyll outlines</span
+              ></label
+            >
+            <label
+              ><input id="predicted" type="checkbox" /><span class="forecast-line"
+                >FAFT outlines</span
+              ></label
+            >
+          </span>
         </div>
         <div class="timeline">
           <button id="play" type="button">▶ Play</button
@@ -773,10 +852,13 @@
             extremes.
           </p>
           <p>
-            <b>Compare.</b> Use the right map’s menu to show the other forecast instead of the error.
-            Metrics above the maps always compare the middle forecast to Gkeyll. Outlines trace the same
-            Gkeyll fluctuations on the solver and forecast maps at ±1.5 times the Gkeyll fluctuation RMS
-            over the clip on this plane. They are a visual guide, not vortex boundaries.
+            <b>Compare.</b> Select <b>Compare outlines</b> on the right to see Gkeyll (solid white) and
+            the middle forecast (dashed lime) without a heatmap. The two checkboxes independently add
+            outlines to heatmaps. White follows Gkeyll; lime follows each forecast’s own fluctuations,
+            including the alternate forecast if displayed. Both use the same levels: ±1.5 times the
+            Gkeyll fluctuation RMS over this clip on this plane. No forecast outlines appear on input
+            frames. These are guides, not vortex boundaries. The top metrics always compare the middle
+            forecast to Gkeyll.
           </p>
           <p>
             <b>Free rollout</b> starts with Gkeyll frames 347–350 and feeds back the model’s own nine

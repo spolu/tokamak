@@ -2,13 +2,15 @@
 
 [Offline viewer and replay code](../../e1/eddies/) · [Matched model results](README.md) · [FAFT zero-shift](../E2d/FAFT.md)
 
-**Inspect electron density fluctuations first.** Each map shows a radial × binormal plane through the same simulation time. Remove the binormal mean at each radius to reveal structures hidden by the density profile. Turn on **Gkeyll outlines** to compare locations. They mark levels of the solver fluctuation, not measured vortex boundaries.
+**Inspect electron density fluctuations first.** Each map shows a radial × binormal plane through the same simulation time. Remove the binormal mean at each radius to reveal structures hidden by the density profile. Choose **Compare outlines** on the right, or open `index.html#outlines`. Solid white traces Gkeyll; dashed lime traces FAFT zero-shift. Step through +2, +8 and +16 µs, then switch between free rollout and reset at the same target.
 
 ## What the viewer compares
 
 - **Left:** Gkeyll cell averages. The dashed line marks the last closed flux surface. Radius increases outward; the vertical coordinate is periodic. Square cells on screen do not imply equal physical grid spacing.
 - **Middle:** the selected 3,615,240-parameter **FAFT zero-shift** model (`e2/matched-01/faft-zero/recover/50000.pt`), trained at H=1 on 200k examples. In free rollout it sees four initial frames once, then feeds back predictions for all nine fields over the full 3D grid. At +10 µs all four input frames are model outputs.
 - **Right:** forecast minus Gkeyll. Switch the right map to **One-step reset** to see how well the same weights predict the same target from the preceding four *observed* frames. Reset always predicts just 2 µs ahead, even at the end of the movie.
+
+**Gkeyll outlines** and **FAFT outlines** independently control overlays on the heatmaps. Solver contours follow the solver field. Each forecast uses its own fluctuation field, including the alternate forecast when shown. The outlines-only panel compares Gkeyll to the middle forecast regardless of the heatmap toggles. All contours use the same two levels, ±1.5 times the Gkeyll fluctuation RMS over the clip on the selected plane. Holding that threshold fixed makes amplitude loss visible. Contours use the native grid, wrap in y only, and describe excursions, not measured vortex boundaries. No predicted contours appear before the first forecast.
 
 Four validation runs at 1 MW cover both held-out shape groups and both triangularity signs: `00046`, `00050`, `00226`, `00254`. Fixed frame IDs, not selected by forecast quality: input 347–350, targets 351–450. The 100 steps cover 200 µs. Inputs, geometry and controls use the checkpoint’s training transforms. This replay uses FP32 on CPU, not the BF16 full-validation scoring path. The examples illustrate behavior; they do not replace the full validation panel or the E3 transport evaluation. No test cases.
 

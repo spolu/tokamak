@@ -43,9 +43,14 @@ for (const map of document.querySelectorAll(".map")) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `0 0 ${nx} ${ny}`);
   svg.setAttribute("preserveAspectRatio", "none");
-  svg.append(document.createElementNS(svg.namespaceURI, "path"));
+  for (const kind of ["reference", "forecast"]) {
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("class", kind + "-path");
+    svg.append(path);
+  }
   map.querySelector(".plane").append(svg);
 }
+if (location.hash === "#outlines") $("third").value = "outlines";
 for (const t of [0, 2, 4, 8, 16, 32, 64, 128, 200]) {
   const b = document.createElement("button");
   b.textContent = t ? `+${t} µs` : "Last input";
@@ -228,7 +233,7 @@ function raster(canvas, data) {
   }
   ctx.putImageData(img, 0, 0);
 }
-// Marching squares on solver fluctuations. Both sides see the same polylines.
+// Marching squares on a single fluctuation field. Wrap y only.
 function isolines(field, level) {
   const segments = [];
   const value = (i, j) => field[((j + ny) % ny) * nx + i];
@@ -252,6 +257,36 @@ function isolines(field, level) {
       }
     }
   return segments.join("");
+}
+function drawMaps(other) {
+  const right = $("third").value;
+  const compare = right === "outlines";
+  const solver = $("contours").checked;
+  const neural = $("predicted").checked && frame > 0;
+  // Use one physical threshold derived from Gkeyll. Never renormalize the forecast.
+  const contour = (which) => isolines(current.fluct[offset(frame, which)], current.level);
+  const truth = solver || compare ? contour("obs") : "";
+  const prediction = frame > 0 && (neural || compare) ? contour(mode) : "";
+  const alternate = neural && right === "other" ? contour(other) : "";
+  const overlay = [
+    [solver ? truth : "", ""],
+    [solver ? truth : "", neural ? prediction : ""],
+    compare ? [truth, prediction] : [right === "other" && solver ? truth : "", alternate],
+  ];
+  $("outlineKey").hidden = !compare;
+  $("outlineKey").querySelector(".forecast-line").hidden = frame <= 0;
+  labels[2].hidden = compare;
+  maps[2].parentElement.classList.toggle("outlines-only", compare);
+  maps[2].setAttribute(
+    "aria-label",
+    compare ? "Gkeyll and forecast outlines" : $("third").selectedOptions[0].textContent,
+  );
+  maps.forEach((canvas, i) => {
+    if (i !== 2 || !compare) raster(canvas, current.shown[i]);
+    const plane = canvas.parentElement;
+    plane.querySelector(".reference-path").setAttribute("d", overlay[i][0]);
+    plane.querySelector(".forecast-path").setAttribute("d", overlay[i][1]);
+  });
 }
 function trace() {
   if (!current) return;
@@ -344,14 +379,7 @@ function draw() {
   $("third").options[1].textContent = other === "reset" ? "One-step reset" : "Free rollout";
   const both = $("third").value === "other";
   current.shown = [truth, forecast, both ? current.data[offset(frame, other)] : error];
-  maps[2].setAttribute("aria-label", both ? $("third").options[1].textContent : "Forecast minus Gkeyll");
-  const outline = $("contours").checked
-    ? isolines(current.fluct[offset(frame, "obs")], current.level)
-    : "";
-  maps.forEach((canvas, i) => {
-    raster(canvas, current.shown[i]);
-    canvas.parentElement.querySelector("path").setAttribute("d", i === 2 && !both ? "" : outline);
-  });
+  drawMaps(other);
   $("seek").value = frame;
   $("elapsed").textContent = `${sign(2 * frame)} µs`;
   $("time").textContent = `${frame * 2} / 200 µs`;
@@ -411,7 +439,7 @@ $("view").onchange = () => {
     draw();
   }
 };
-for (const name of ["sampling", "third", "contours"]) $(name).onchange = draw;
+for (const name of ["sampling", "third", "contours", "predicted"]) $(name).onchange = draw;
 for (const name of ["free", "reset"])
   $(name).onclick = () => {
     mode = name;

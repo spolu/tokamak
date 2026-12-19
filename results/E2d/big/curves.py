@@ -25,7 +25,11 @@ METRICS = [
 ]
 
 
-def load(path):
+def load(path, *, budget=1_000_000):
+    if budget not in (400_000, 1_000_000):
+        raise ValueError("Unknown target schedule")
+    steps = budget // 4
+    warmup = steps // 50
     data = {}
     rates = {}
     with path.open() as f:
@@ -36,14 +40,22 @@ def load(path):
                 int(r["parameters"]) != MODELS[job][0]
                 or n != 4 * int(r["step"])
                 or n % 10000
-                or not 0 <= n <= 1000000
+                or not 0 <= n <= budget
             ):
                 raise ValueError("Wrong model, batch or checkpoint interval")
             g = data.setdefault(job, {"monitor": {}, "full": {}})
             if n in g[r["scope"]] or (r["scope"] == "full" and (not n or n % 100000)):
                 raise ValueError("Duplicate or off-schedule score")
-            if rates.setdefault(n, r["lr"]) != r["lr"]:
-                raise ValueError("Different learning rates")
+            step = n // 4
+            if step <= warmup:
+                multiplier = step / warmup
+            else:
+                progress = (step - warmup) / (steps - warmup)
+                multiplier = 0.1 + 0.45 * (1 + math.cos(math.pi * progress))
+            if rates.setdefault(n, r["lr"]) != r["lr"] or not math.isclose(
+                float(r["lr"]), 0.0003 * multiplier, rel_tol=1e-10
+            ):
+                raise ValueError("Learning rate does not match the target schedule")
             q = {"targets": n / 1000, "minutes": float(r["training_s"]) / 60}
             for k in ("train", "valid"):
                 q[k + "_loss"] = float(r[k + "_loss"])
@@ -70,13 +82,13 @@ def load(path):
     return data
 
 
-def plot(data, path):
+def plot(data, path, *, title="Million-target schedule"):
     fig, axes = plt.subplots(2, 3, figsize=(15.4, 9.3), sharey="col")
     fig.subplots_adjust(left=0.064, right=0.97, top=0.784, bottom=0.14, wspace=0.20, hspace=0.39)
     fig.text(
         0.035,
         0.925,
-        "FAFT zero-shift   /   Million-target schedule",
+        f"FAFT zero-shift   /   {title}",
         color=INK,
         fontsize=22,
         weight="bold",
@@ -98,7 +110,7 @@ def plot(data, path):
         labelcolor=INK,
         fontsize=12,
     )
-    for i, (axis, title) in enumerate(
+    for i, (axis, xlabel) in enumerate(
         (("targets", "Sampled targets"), ("minutes", "Training GPU-minutes"))
     ):
         for ax, (metric, head) in zip(axes[i], METRICS, strict=True):
@@ -129,14 +141,14 @@ def plot(data, path):
                     ax.plot(row[axis], y, "o", mec=c, mfc="white", ms=7, mew=1.8, zorder=4)
             lo, hi = min(times) * 0.92, max(times) * 1.09
             ticks = (
-                [10, 20, 40, 70, 100, 150, 200, 300, 500, 700, 1000]
+                [10, 20, 40, 70, 100, 200, 400, 700, 1000]
                 if axis == "targets"
                 else [2, 4, 8, 15, 30, 60, 120, 240, 480, 960]
             )
             ticks = [v for v in ticks if lo <= v <= hi]
             ax.set_xlim(lo, hi)
             ax.set_xticks(ticks, labels=[f"{v}k" if axis == "targets" else str(v) for v in ticks])
-            ax.set_xlabel(title, color=MUTED, labelpad=8, size=11)
+            ax.set_xlabel(xlabel, color=MUTED, labelpad=8, size=11)
             lo, hi = min(losses) * 0.88, max(losses) * 1.12
             values = [
                 a * 10.0**b

@@ -31,7 +31,7 @@ These are short forecasts, not transport measurements. At +8 µs the input still
 
 ## Axial-T S/M/L/XL · compute vs time
 
-**Interim · 19 December, 21:47 CET.** S, M and L reached 200k targets. XL reached 104k scored targets. The top row measures estimated training arithmetic; the bottom row measures elapsed training time. Both use the same checkpoints.
+**Interim · 19 December, 22:24 CET.** S, M and L reached 200k targets. XL reached 152k scored targets. Its latest fixed-window reset MSE is 0.011292; its latest full validation remains at 100k. The top row measures estimated training arithmetic; the bottom row measures elapsed training time. Both use the same checkpoints.
 
 [![Axial-T S, M, L and XL: validation and training errors by estimated training FLOPs and measured H100 minutes](axial-compute.png)](axial-compute.png)
 
@@ -42,7 +42,7 @@ These are short forecasts, not transport measurements. At +8 µs the input still
 | S | 96 | 924,648 | 57.30 | 200k | 11.46 |
 | M | 192 | 3,618,696 | 224.67 | 200k | 44.93 |
 | L | 320 | 9,963,272 | 619.06 | 200k | 123.81 |
-| XL | 544 | 28,635,688 | 1,780.12 | 104k | 185.13 |
+| XL | 544 | 28,635,688 | 1,780.12 | 152k | 270.58 |
 
 [Compute estimate](curves.py): multiply the number of training targets by useful forward and backward matrix FLOPs per target. Count two FLOPs per multiply-add. Include the encoders, all three spatial attention calls even though they share weights, causal temporal attention, feed-forward layers and latest-frame decoder. Exclude elementwise operations, optimizer work, kernel overhead and evaluation. These are estimates, not device counters. Training minutes include optimizer updates but exclude evaluation and transfers. M used H100 PCIe; S, L and XL used H100 SXM.
 
@@ -117,7 +117,7 @@ The FAFT variants lead on all three metrics at this time budget. Within Axial-T,
 
 ## Evidence and reproduction
 
-- [Losses · 461 measured records](losses.csv): fixed windows and full scores. Initialization is omitted on logarithmic axes. The dotted line marks the last monitor common to all curves in a row where fits are still running.
+- [Losses · 473 measured records](losses.csv): fixed windows and full scores. Initialization is omitted on logarithmic axes. The dotted line marks the last monitor common to all curves in a row where fits are still running.
 - [Field results](fields.csv): full validation only. Profile and fluctuation MSE add to reset MSE. Retained RMS divides mean predicted fluctuation RMS across runs by mean target fluctuation RMS. The four free leads use their own common origins.
 - [Paired results](pairs.csv): wins count runs with strictly lower MSE for the candidate. Fraction lower = 1 − candidate / baseline, using aggregate MSEs.
 - [Training code](https://github.com/spolu/tokamak/tree/99fd7a71faf399b70070cc15c0978628fda01347/e1) · [40k and 100k spatial results, 10 and 20 minute comparisons](https://github.com/spolu/tokamak/tree/7ac45f20b4c1b7d6609155eff23eb0c9b53c4fdd/results/E2). Verified matching input markers, scales, schedules, sampler states and score digests. Verified 2,154 outputs for the five spatial alternatives and S, including 300 checkpoints. Removed both dedicated nodes and their disks, addresses and security groups. L's completion manifest, selected checkpoint and scores have also been checked. The final node audit waits for XL.

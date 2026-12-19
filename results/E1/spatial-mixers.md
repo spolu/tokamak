@@ -1,6 +1,6 @@
 # What would the spherical Fourier operator look like on a tokamak?
 
-**Design comparison, not a benchmark.** Only Axial-T has trained in this comparison. The [E2 protocol](../../PROTOCOL.md#e2--fourier-vs-attention) specifies FNO-T and optionally AFNO-T. The field-aligned alternatives below are proposals, not changes to those baselines.
+**Design comparison, not a benchmark.** Only Axial-T has trained in this comparison. The [E2 protocol](../../PROTOCOL.md#e2--fourier-vs-attention) includes FNO-T, optional AFNO-T and [FAFT — Field-Aligned Fourier Transformer](../E2d/FAFT.md). FAFT is the hybrid below, not the metric eigenbasis alternative.
 
 ## What changes between models?
 
@@ -20,7 +20,7 @@ Each E1 frame is nine fields on **36 × 24 × 16** cells. The encoder makes **18
 | Axial-T: four shared 192 × 192 matrices | 147,456 |
 | E2b FNO-T: 192 ↔ 32 plus 64 independent complex 32 × 32 maps | 143,360 |
 | E2c AFNO-T: four complex 48 → 192 → 48 networks | 147,456 |
-| Proposed hybrid below | 147,456 |
+| E2d [FAFT](../E2d/FAFT.md) | 147,456 |
 
 Counts assume independent complex matrices as indicated, two real scalars per complex weight. Different reality constraints or real-valued AFNO implementations change the count. The small patch grid makes FFT overhead, bandwidth and projection cost important; asymptotic complexity alone cannot rank throughput.
 
@@ -48,7 +48,7 @@ $$\hat f_k(x,z+2\pi)=e^{i k_y\Delta(x)}\hat f_k(x,z).$$
 
 Across the seam, apply that phase or its inverse to neighboring planes before mixing. Alternatively remove the phase ramp $e^{i k_y\Delta(x)(z+\pi)/(2\pi)}$ by division, Fourier-transform the periodic remainder in z, then restore the ramp. Do not do either on open field lines. For an even real grid, specify how to handle the Nyquist component of fractional shifts; a naive complex phase on that singleton does not give a real shift. Check against the [deck's shift convention](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/tcv_miller_scan_input.c#L1055-L1150). Exact seam treatment requires the native radial positions and subpatch information; one shift per radial patch is an approximation.
 
-One parameter-matched **hybrid** for a first comparison:
+[**FAFT**](../E2d/FAFT.md) uses this parameter-matched hybrid:
 
 | Operation | Spatial weights |
 |---|---:|

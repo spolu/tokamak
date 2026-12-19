@@ -30,7 +30,7 @@ Use the native units. The positive mass factors cancel under per-field standardi
 
 ## Shared training objective
 
-**Axial-T, Local-T, FNO-T and AFNO-T minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
+**Axial-T, Local-T, FNO-T, AFNO-T and FAFT minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
 
 For each forecast origin, the loss is:
 
@@ -68,8 +68,9 @@ Start with **Axial-T at fixed resolution**. Each model uses six transformer bloc
 | **Local-T** · E2a | Use the same attention but only immediate neighbors on each axis. | Does direct access to distant patches help? |
 | **FNO-T** · E2b | Learn a distinct map for each retained Fourier mode. | Is wavelength-specific mixing more efficient? |
 | **AFNO-T** · E2c, optional | Share a nonlinear map across modes within each channel group. | Can the same budget cover more frequencies? |
+| **[FAFT](results/E2d/FAFT.md)** · E2d | Combine radial attention, a binormal Fourier mixer and field-aligned attention. | Does explicitly connecting the ends of closed field lines improve forecasts and transport? |
 
-On a 32 × 24 × 16 grid, Axial-T uses 55,296 attention scores per head per frame versus 2,359,296 for full spatial attention. That is **43× fewer scores**, not a measured speedup.
+On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per head per frame versus 2,985,984 for full spatial attention on the 18 × 12 × 8 patches. That is **45× fewer scores**, not a measured speedup.
 
 ## Data classes
 
@@ -210,19 +211,19 @@ Standardize each field with its training mean and standard deviation. Report mea
 
 [E0 validation](results/E0/validation.md): **12,528 origins in 16 runs**. Use the [frozen train32 scales](results/E0/train32-scales.json). Persistence loss by (κ, |δ|): 0.15906822 for (1.2, 0.15), 0.15901872 for (1.8, 0.60).
 
-| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T |
-| --- | ---: | ---: | ---: | ---: |
-| Electron density · `M0` | 0.02493895 | TBD | TBD | TBD |
-| Ion density · `M0` | 0.037151427 | TBD | TBD | TBD |
-| Electron parallel momentum density · `M1` | 1.1235814 | TBD | TBD | TBD |
-| Ion parallel momentum density · `M1` | 0.10262793 | TBD | TBD | TBD |
-| Electron parallel kinetic energy density · `M2par` | 0.014663725 | TBD | TBD | TBD |
-| Ion parallel kinetic energy density · `M2par` | 0.036724046 | TBD | TBD | TBD |
-| Electron perpendicular kinetic energy density · `M2perp` | 0.020595461 | TBD | TBD | TBD |
-| Ion perpendicular kinetic energy density · `M2perp` | 0.034027949 | TBD | TBD | TBD |
-| Electrostatic potential | 0.037080336 | TBD | TBD | TBD |
-| **Next-frame loss** | **0.15904347** | **TBD** | **TBD** | **TBD** |
-| **Loss relative to persistence** | **1.00×** | **TBD** | **TBD** | **TBD** |
+| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T | FAFT |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Electron density · `M0` | 0.02493895 | TBD | TBD | TBD | TBD |
+| Ion density · `M0` | 0.037151427 | TBD | TBD | TBD | TBD |
+| Electron parallel momentum density · `M1` | 1.1235814 | TBD | TBD | TBD | TBD |
+| Ion parallel momentum density · `M1` | 0.10262793 | TBD | TBD | TBD | TBD |
+| Electron parallel kinetic energy density · `M2par` | 0.014663725 | TBD | TBD | TBD | TBD |
+| Ion parallel kinetic energy density · `M2par` | 0.036724046 | TBD | TBD | TBD | TBD |
+| Electron perpendicular kinetic energy density · `M2perp` | 0.020595461 | TBD | TBD | TBD | TBD |
+| Ion perpendicular kinetic energy density · `M2perp` | 0.034027949 | TBD | TBD | TBD | TBD |
+| Electrostatic potential | 0.037080336 | TBD | TBD | TBD | TBD |
+| **Next-frame loss** | **0.15904347** | **TBD** | **TBD** | **TBD** | **TBD** |
+| **Loss relative to persistence** | **1.00×** | **TBD** | **TBD** | **TBD** | **TBD** |
 
 **Target:** lower next-frame loss than both copying the last frame (persistence) and Local-T. Divide each model’s loss by persistence loss. A ratio of 0.70× means 30% less squared error, not 30% less RMSE.
 
@@ -237,6 +238,8 @@ Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fix
 **E2b · FNO-T.** Replace spatial attention with a 3D Fourier transform on each frame. Project 192 channels to 32 before the transform, apply a distinct learned complex matrix to each of 64 retained modes, transform back and project to 192 channels. Inspect small-eddy spectra and errors near radial boundaries. Never Fourier-transform time.
 
 **E2c · AFNO-T (optional).** Run this second round if FNO-T is competitive but retaining more modes makes it too expensive or it loses fine structure. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
+
+**E2d · [FAFT — Field-Aligned Fourier Transformer](results/E2d/FAFT.md).** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends with a radius-dependent shift on closed field lines only. Leave the scrape-off layer ends open. Match Axial-T’s spatial weight budget and compare with the same FAFT mixer at zero shift to isolate the effect of field-line winding.
 
 **Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. At 32 µs the entire input history is already model-generated.
 
@@ -260,21 +263,21 @@ Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C v
 
 [E0 validation · all radii, species, bands, signs and both geometry groups](results/E0/validation.md). Below, each Gkeyll cell gives **edge, separatrix and SOL on separate lines**, in that order. Each line is median / P90. † Under-sampled in at least one pair; ‡ possible drift. The compact table uses electron temperature RMS, electron particle flux, the binormal spectrum and electron density for the correlation, PDF and extreme metrics.
 
-| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll |
-| --- | --- | --- | --- | --- |
-| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD |
-| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD |
-| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD |
-| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD |
-| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD |
-| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD |
-| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD |
-| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD |
-| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD |
-| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD |
-| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD |
-| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD |
-| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD |
+| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | FAFT vs Gkeyll |
+| --- | --- | --- | --- | --- | --- |
+| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD | TBD |
+| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD | TBD |
+| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD | TBD |
+| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD | TBD |
+| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD | TBD |
+| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD | TBD |
+| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD | TBD |
+| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD | TBD |
+| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD | TBD |
+| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD | TBD |
+| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD | TBD |
+| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD |
+| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD |
 
 Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Add AFNO-T only if E2c runs.
 

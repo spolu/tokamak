@@ -1,5 +1,11 @@
 # E1 · How much can one, two or three observations predict?
 
+[![All seven histories by examples, training time and input-frame uses](context-curves.png)](context-curves.png)
+
+[Full-size curves](context-curves.png) · [365 score records](context-curves.csv) · [Plot code](context_curves.py)
+
+**Context 2 approached context 8 at 40% of the training time.** On full validation at 200k examples, reset MSE was 0.015852 vs 0.015823, and fourth-step MSE was 0.063741 vs 0.062779. Their H100 training times were 34.92 and 87.20 minutes. One seed per setting. The plot uses the saved score records, not a reconstruction from model weights. Context 32 stops at the last measured point; 100k is the last full evaluation for all seven.
+
 **Question.** Does one contemporary snapshot of all nine fields suffice for the next-frame task? Does a second snapshot improve prediction of fluctuations or their evolution through four free steps? This extends the [context scan](scans.md), not the stopped 32-frame or batch-32 fits.
 
 ## Why this test

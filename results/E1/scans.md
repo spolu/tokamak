@@ -2,6 +2,16 @@
 
 **Frozen 18 December 2026.** Optimize only next-frame standardized MSE. Also evaluate four free predictions without gradients. Use the same Axial-T, train32 transforms, 32 training runs, 16 validation runs, AdamW, seed 17 and unmasked native fields as the [200k H=1 control](h1-200k.md). Test cases remain sealed.
 
+## Partial results · 19 December, 07:17 CET
+
+[Full-resolution PNG](scans-partial.png) · [Aggregate CSV](scans-partial.csv) · [Plot code](scans_partial.py)
+
+![Context and batch scans: train and validation MSE through the latest measured checkpoints](scans-partial.png)
+
+Six of eight settings have 200k results, including the reused batch-4 control. Context 32 reached 132k and batch 32 reached 80k. The dotted lines mark the last shared fixed-window checkpoint **within each scan**. Numbers below the plots compare validation loss there, not the endpoints of unequal-length curves. Full-validation scores appear as hollow circles.
+
+At 132k frames, reset MSE varied by less than 0.0004 across contexts. At 80k frames, batch 4 had the lowest reset and four-step mean losses, while batch 16 had the lowest fourth-step error. These are interim fixed-window comparisons, not final rankings.
+
 ## Context · batch 4
 
 | Real frames | History span | Updates | Eligible train +2 µs | Eligible valid +2 µs | Eligible valid four-step |

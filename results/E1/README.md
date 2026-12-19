@@ -1,5 +1,7 @@
 # E1 · Axial-T
 
+[**What the model sees**](training-data.md) · Tokamak cutaway, 3D grid, nine fields and autoregressive feedback. [Open PNG](training-data.png)
+
 - **[H=1 forecast](h1.md)** · 0.021676 full validation MSE at +2 µs, 86.37% below persistence.
 - **[Paired H=4 fits](h4.md)** · 0.058961 vs 0.082511 at +8 µs for H=1 → H=4 vs direct H=4. The first path used twice as many predicted training frames. [Complete +8 µs replay](lead4.md) · [Log-scale comparison](lead4-overlay.png)
 - **[Matched training work](direct200.md)** · compare the curriculum with fresh direct H=4 and H=8 models at 200,000 predicted frames each. [Train and validation curves](direct200-loss.png) · [Data](direct200-loss.csv) · [Plot code](direct200_loss.py)

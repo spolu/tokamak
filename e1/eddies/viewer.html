@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>TCV · Eddy comparison</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #090f18;
+        --panel: #101a28;
+        --line: #293646;
+        --text: #eaf1fa;
+        --sub: #a2b3c9;
+        --a: #63ddcd;
+        --b: #ffbd75;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.35 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1640px;
+        padding: 22px 3.2vw 24px;
+        margin: auto;
+      }
+      header,
+      .row,
+      .keys,
+      .tabs,
+      .timeline,
+      .map-title,
+      .caption,
+      .legend,
+      .status,
+      .time-label,
+      .tics {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      .map-title,
+      .caption,
+      .status,
+      .time-label,
+      .tics {
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 20px;
+        align-items: flex-end;
+      }
+      h1 {
+        font-size: clamp(23px, 2.4vw, 36px);
+        font-weight: 620;
+        letter-spacing: -0.04em;
+        margin: 4px 0 0;
+        line-height: 1.15;
+      }
+      .kicker,
+      label,
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.1em;
+        color: var(--sub);
+        text-transform: uppercase;
+      }
+      .kicker {
+        color: var(--a);
+        letter-spacing: 0.14em;
+      }
+      .sub,
+      .caption,
+      footer,
+      details {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .lower {
+        text-transform: none;
+      }
+      #third {
+        font-size: inherit;
+        font-weight: inherit;
+        min-height: 0;
+        max-width: 100%;
+        padding: 0 2px 0 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px dotted #66829c;
+        border-radius: 0;
+        color: var(--text);
+      }
+      #third option {
+        color: var(--text);
+        background: var(--panel);
+      }
+      #outlines {
+        letter-spacing: 0;
+        text-transform: none;
+        font-weight: 500;
+        cursor: pointer;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      #outlines input {
+        accent-color: var(--a);
+      }
+      .plane svg {
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: #ffffffbd;
+        stroke-width: 0.082;
+        filter: drop-shadow(0 1px 1px #080f18c9);
+      }
+      .map-title {
+        white-space: nowrap;
+      }
+      .map-title small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 800px) {
+        #third {
+          width: 100%;
+          font-size: 12px;
+        }
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+        min-height: 34px;
+        padding: 6px 11px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--sub);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--a);
+        outline-offset: 3px;
+      }
+      button:disabled,
+      select:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .tabs {
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        gap: 2px;
+        background: #0d1623;
+      }
+      .tabs button {
+        background: transparent;
+        color: var(--sub);
+        border: 0;
+        font-weight: 550;
+        min-height: 30px;
+      }
+      .tabs button[aria-pressed="true"] {
+        color: #e9fffc;
+        background: #17413f;
+      }
+      #explanation {
+        text-align: right;
+        margin-top: 5px;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #selectors {
+        display: grid;
+        grid-template-columns: 1.14fr 1.06fr 0.96fr 0.86fr 0.68fr;
+        gap: 14px;
+        border-block: 1px solid var(--line);
+        padding: 13px 0 15px;
+      }
+      label select {
+        display: block;
+        width: 100%;
+        margin-top: 5px;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        letter-spacing: 0;
+        text-transform: none;
+        text-overflow: ellipsis;
+      }
+      .status {
+        margin: 16px 0;
+        min-height: 45px;
+      }
+      .status strong {
+        font-size: 24px;
+        letter-spacing: -0.025em;
+        font-weight: 590;
+      }
+      #elapsed {
+        min-width: 110px;
+      }
+      #stepDetails {
+        line-height: 1.45;
+      }
+      #stepDetails span {
+        display: block;
+      }
+      .metrics {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        margin-left: auto;
+      }
+      .metrics > div {
+        padding: 0 1.6vw;
+        border-left: 1px solid var(--line);
+      }
+      .metrics > div:last-child {
+        padding-right: 0;
+      }
+      .metrics span {
+        display: block;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .metrics strong {
+        font-size: 21px;
+      }
+      #cor {
+        color: var(--a);
+      }
+      #maps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.6vw;
+        margin-left: 40px;
+      }
+      .map-title {
+        margin: 0 0 7px;
+        font-size: 16px;
+        font-weight: 610;
+        min-height: 23px;
+      }
+      .map-title small {
+        font-weight: 450;
+        font-size: 12px;
+        color: var(--sub);
+        white-space: nowrap;
+      }
+      .plane {
+        position: relative;
+        line-height: 0;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .plane canvas {
+        width: 100%;
+        aspect-ratio: 3/2;
+        outline: 1px solid #354354;
+        display: block;
+      }
+      .plane:after {
+        content: "";
+        position: absolute;
+        left: 33.333%;
+        top: 0;
+        bottom: 0;
+        border-left: 1px dashed #e2eff1ab;
+        pointer-events: none;
+      }
+      .cross {
+        display: none;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .cross:before,
+      .cross:after {
+        content: "";
+        position: absolute;
+        background: #fff9;
+        box-shadow: 0 0 2px #0005;
+      }
+      .cross:before {
+        left: var(--xc);
+        width: 1px;
+        top: 0;
+        bottom: 0;
+      }
+      .cross:after {
+        top: var(--yc);
+        height: 1px;
+        left: 0;
+        right: 0;
+      }
+      .hover .cross {
+        display: block;
+      }
+      .tics,
+      .ylabels {
+        position: relative;
+        font-size: 11px;
+        color: var(--sub);
+        margin-top: 7px;
+      }
+      .tics span:nth-child(2) {
+        position: absolute;
+        left: 33.333%;
+        transform: translateX(-50%);
+      }
+      .ylabels {
+        position: absolute;
+        left: -42px;
+        top: 0;
+        bottom: 0;
+        width: 34px;
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin: 0;
+        line-height: 1.1;
+      }
+      .ylabels span:nth-child(2) {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        align-self: center;
+        white-space: nowrap;
+      }
+      .legend {
+        justify-content: center;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--sub);
+        margin: 14px 0 16px;
+        gap: 8px;
+      }
+      #bar {
+        width: clamp(100px, 20vw, 340px);
+        height: 11px;
+        border-radius: 4px;
+        border: 1px solid #304155;
+      }
+      #location {
+        color: #d2e0ed;
+      }
+      #probe {
+        min-height: 16px;
+        font-size: 12px;
+        color: var(--sub);
+        text-align: center;
+      }
+      #play {
+        background: var(--a);
+        border-color: var(--a);
+        color: #082522;
+        font-weight: 650;
+        flex: 0 0 92px;
+        white-space: nowrap;
+      }
+      .timeline {
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        gap: 8px;
+      }
+      .timeline button,
+      .timeline select {
+        min-height: 32px;
+        padding: 4px 10px;
+      }
+      .timeline b {
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 86px;
+        text-align: right;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--a);
+        cursor: pointer;
+        min-width: 70px;
+      }
+      .keys {
+        gap: 4px;
+        margin: 6px 0 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .keys button {
+        color: var(--sub);
+        background: transparent;
+        border: 0;
+        padding: 4px 11px;
+        font-size: 12px;
+        min-height: 24px;
+      }
+      .keys button:hover,
+      .keys button[aria-pressed="true"] {
+        color: var(--text);
+        background: var(--line);
+      }
+      .trace {
+        background: var(--panel);
+        border-radius: 10px;
+        padding: 13px 16px 10px;
+        border: 1px solid #202f42;
+      }
+      .caption {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .caption b {
+        font-size: 14px;
+        color: var(--text);
+        font-weight: 570;
+      }
+      #trace {
+        width: 100%;
+        height: 114px;
+        display: block;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .dot:before {
+        content: "";
+        background: currentColor;
+        display: inline-block;
+        width: 15px;
+        height: 2px;
+        margin: 0 6px 4px 0;
+      }
+      .free {
+        color: var(--a);
+      }
+      .reset {
+        color: var(--b);
+      }
+      footer {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        margin-top: 14px;
+        font-size: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--text);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      details[open] {
+        max-width: 680px;
+      }
+      details p {
+        margin: 9px 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #warning {
+        padding: 16px;
+        background: #4d2e22;
+        margin-top: 8px;
+        border-radius: 5px;
+        color: #ffddbb;
+      }
+      .loading #content {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      @media (min-width: 1750px) {
+        main {
+          padding-inline: 48px;
+        }
+      }
+      @media (max-width: 1020px) {
+        main {
+          padding: 18px 2vw;
+        }
+        #selectors {
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 8px;
+        }
+        .map-title {
+          display: block;
+          font-size: 14px;
+        }
+        .map-title small {
+          display: block;
+        }
+        .keys button {
+          padding: 3px 6px;
+        }
+        .row {
+          gap: 8px;
+        }
+        .metrics strong {
+          font-size: 18px;
+        }
+        .metrics span {
+          font-size: 11px;
+        }
+        .status strong {
+          font-size: 18px;
+        }
+        #elapsed {
+          min-width: 72px;
+        }
+        #stepDetails {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 740px) {
+        main {
+          padding: 14px;
+        }
+        header,
+        .status,
+        footer {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 12px;
+        }
+        #explanation {
+          text-align: left;
+        }
+        #selectors {
+          grid-template-columns: 1fr 1fr;
+        }
+        .metrics {
+          margin: 0;
+          justify-content: space-between;
+          width: 100%;
+        }
+        .metrics > div {
+          padding-left: 0;
+          border: none;
+        }
+        #maps {
+          margin-left: 31px;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+        .map-title {
+          font-size: 13px;
+          min-height: 42px;
+        }
+        .map-title small {
+          font-size: 11px;
+          white-space: normal;
+        }
+        .map:last-child {
+          grid-column: span 2;
+          width: calc(50% - 6px);
+          margin: auto;
+        }
+        .tics,
+        .ylabels {
+          font-size: 9px;
+        }
+        .ylabels span:nth-child(2) {
+          display: none;
+        }
+        .timeline {
+          flex-wrap: wrap;
+        }
+        .timeline input {
+          order: 5;
+          flex-basis: 100%;
+        }
+        .timeline b {
+          margin-left: auto;
+        }
+        .keys button {
+          font-size: 11px;
+          padding: 2px 4px;
+        }
+        .caption {
+          font-size: 12px;
+        }
+        .legend {
+          margin-top: 10px;
+          gap: 6px;
+        }
+        #probe {
+          display: none;
+        }
+        .legend .sub {
+          width: 100%;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body class="loading">
+    <main>
+      <header>
+        <div>
+          <div class="kicker">
+            TCV &nbsp; / &nbsp; Turbulence &nbsp; · &nbsp; Validation &nbsp; / &nbsp; 1 MW
+          </div>
+          <h1>Gkeyll vs FAFT zero-shift</h1>
+        </div>
+        <div>
+          <div class="tabs" role="group" aria-label="Forecast mode">
+            <button id="free" aria-pressed="true">Free rollout</button
+            ><button id="reset" aria-pressed="false">Reset every 2 µs</button>
+          </div>
+          <div id="explanation"></div>
+        </div>
+      </header>
+      <div id="selectors">
+        <label
+          >Run · <span class="lower">κ · δ</span
+          ><select id="case"></select
+        ></label>
+        <label>Field<select id="field"></select></label>
+        <label
+          >Display<select id="view">
+            <option value="fluct">Fluctuation · δf</option>
+            <option value="raw">Full field · f</option>
+          </select></label
+        >
+        <label>Parallel plane<select id="z"></select></label>
+        <label
+          >Rendering<select id="sampling">
+            <option value="linear">Bilinear</option>
+            <option value="native">Native cells</option>
+          </select></label
+        >
+      </div>
+      <div role="alert" id="warning" hidden></div>
+      <section id="content">
+        <div class="status">
+          <div class="row">
+            <strong id="elapsed"></strong>
+            <div id="stepDetails" class="sub"><span id="clock"></span><span id="context"></span></div>
+          </div>
+          <div class="metrics">
+            <div
+              title="Cosine similarity of the two fluctuations on this plane, after subtracting their respective means over y."
+            >
+              <span>Fluctuation correlation</span><strong id="cor"></strong>
+            </div>
+            <div title="Predicted fluctuation RMS divided by Gkeyll fluctuation RMS on this plane.">
+              <span>RMS retained</span><strong id="retained"></strong>
+            </div>
+            <div
+              title="Root mean squared difference in the displayed field, on the 36 × 24 native grid. Units match the legend."
+            >
+              <span>Plane RMSE</span><strong id="rmse"></strong>
+            </div>
+          </div>
+        </div>
+        <div id="maps">
+          <section class="map">
+            <div class="map-title">Gkeyll<small>Solver</small></div>
+            <div class="plane">
+              <canvas aria-label="Gkeyll field"></canvas>
+              <div class="cross"></div>
+              <div class="ylabels"><span>+9.21</span><span>Binormal y · cm</span><span>−9.21</span></div>
+            </div>
+          </section>
+          <section class="map">
+            <div class="map-title">FAFT zero-shift<small>Forecast</small></div>
+            <div class="plane">
+              <canvas aria-label="FAFT zero-shift forecast"></canvas>
+              <div class="cross"></div>
+            </div>
+          </section>
+          <section class="map">
+            <div class="map-title">
+              <select id="third" aria-label="Right map">
+                <option value="error">Signed error</option>
+                <option value="other">One-step reset</option></select
+              ><small>Forecast − solver</small>
+            </div>
+            <div class="plane">
+              <canvas aria-label="Forecast minus Gkeyll"></canvas>
+              <div class="cross"></div>
+            </div>
+          </section>
+        </div>
+        <div class="legend">
+          <span id="negative"></span><canvas id="bar" width="384" height="12"></canvas
+          ><span id="positive"></span><span id="units"></span
+          ><span class="sub"
+            >&nbsp; · &nbsp; Shared asinh scale &nbsp; · &nbsp; Dashed: last closed flux surface</span
+          ><label id="outlines"><input id="contours" type="checkbox" />Gkeyll outlines</label>
+        </div>
+        <div class="timeline">
+          <button id="play" type="button">▶ Play</button
+          ><button id="prev" aria-label="Previous frame">←</button
+          ><button id="next" aria-label="Next frame">→</button>
+          <select id="speed" aria-label="Playback speed">
+            <option value="2">2 fps</option>
+            <option value="5" selected>5 fps</option>
+            <option value="10">10 fps</option>
+            <option value="16">16 fps</option>
+          </select>
+          <input id="seek" type="range" min="-3" max="100" value="4" aria-label="Target time" /><b
+            id="time"
+          ></b>
+        </div>
+        <nav class="keys" id="jumps" aria-label="Jump to forecast time"></nav>
+        <section class="trace">
+          <div class="caption">
+            <b>Eddy alignment over time</b>
+            <div class="row">
+              <span class="dot free">Free rollout</span><span class="dot reset">Reset every 2 µs</span>
+            </div>
+            <span>Fluctuation correlation · this plane</span>
+          </div>
+          <canvas
+            id="trace"
+            aria-label="Correlation versus elapsed time. Select a time to inspect it."
+          ></canvas>
+          <div id="probe"></div>
+        </section>
+      </section>
+      <footer>
+        <span
+          >Gkeyll TCV Miller scan · A. C. D. Hoffmann et al. · Private research view · Not for
+          redistribution</span
+        >
+        <details>
+          <summary>How to read this · shortcuts</summary>
+          <p>
+            <b>What you see.</b> One radial × binormal plane of the 36 × 24 × 16 simulation. Right points
+            outward. The dashed line marks the last closed flux surface. The left 4 cm are confined; the
+            right 8 cm are the scrape-off layer. Cells are drawn square; x and y have different scales.
+            Plane 9 (center +11.25°) is near the outer midplane. This is a field-aligned coordinate
+            slice, not a camera view.
+          </p>
+          <p>
+            <b>Fluctuation</b> subtracts each map’s own mean over the periodic y direction at each
+            radius. These patterns reveal moving turbulent structures, not measured fluid trajectories.
+            Signed error is always forecast minus solver in the chosen display. Cyan is negative, orange
+            is positive. One symmetric scale spans both modes, all times and all three maps for this
+            field and plane. The inverse hyperbolic sine preserves small features without cutting off
+            extremes.
+          </p>
+          <p>
+            <b>Compare.</b> Use the right map’s menu to show the other forecast instead of the error.
+            Metrics above the maps always compare the middle forecast to Gkeyll. Outlines trace the same
+            Gkeyll fluctuations on the solver and forecast maps at ±1.5 times the Gkeyll fluctuation RMS
+            over the clip on this plane. They are a visual guide, not vortex boundaries.
+          </p>
+          <p>
+            <b>Free rollout</b> starts with Gkeyll frames 347–350 and feeds back the model’s own nine
+            fields. At +10 µs all four input frames are synthetic. <b>Reset</b> predicts the same target
+            from its four true predecessors; its horizon is always 2 µs. The first prediction is shared.
+            Labels show nominal elapsed time and the recorded Gkeyll clock.
+          </p>
+          <p>
+            <b>Scores</b> use native cells, never interpolated pixels. Correlation is the normalized dot
+            product of the two fluctuations. 1 means perfect alignment, 0 means no linear alignment. RMS
+            retained compares fluctuation amplitudes, not phases. A similar amplitude need not imply the
+            same eddies, transport or long-run stability. These validation clips at 1 MW are
+            illustrative, not the full scorecard.
+          </p>
+          <p>
+            FAFT zero-shift · 3.62M parameters · 200k training targets · CPU FP32 replay. Native cells
+            shows exact samples; bilinear interpolation is for viewing only. Hover to probe a cell across
+            all maps. Space plays or pauses. ← and → step by 2 µs; hold Shift for 20 µs. Click the plot
+            to jump.
+          </p>
+          <p>
+            Source: Antoine C. D. Hoffmann et al., doi:10.5281/zenodo.20146930 and
+            doi:10.1088/1741-4326/ae4eff. Scientific, non-commercial inspection only.
+          </p>
+        </details>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const config = __EDDY_DATA__;
+      /*LOGIC*/
+    </script>
+  </body>
+</html>

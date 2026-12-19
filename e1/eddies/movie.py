@@ -1,0 +1,172 @@
+"""Optional offline MP4 of the actual viewer. Requires Playwright Chromium and imageio-ffmpeg."""
+
+import argparse
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import imageio_ffmpeg
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1] / ".private/eddies"
+SIZE = {"width": 1600, "height": 900}
+# Keep both forecasts on screen at once. No label, data or colormap changes within a clip.
+STYLE = """
+main{max-width:none;padding:26px 52px}
+#selectors,.timeline,.keys,.status,#probe,#outlines,details,.tabs,#explanation{display:none}
+header{align-items:center;margin-bottom:12px;padding-bottom:19px;border-bottom:1px solid var(--line)}
+header>div:last-child{text-align:right;font-size:19px;color:var(--sub)}
+#stamp{font-size:38px;color:var(--text);font-weight:600;letter-spacing:-.03em}
+#stamp span{font-size:19px;color:var(--sub);letter-spacing:0}
+.kicker{font-size:15px} h1{font-size:38px}
+#brief{margin:2px 0 25px;display:flex;justify-content:space-between;font-size:18px;color:var(--sub)}
+.map-title{font-size:24px;margin-bottom:12px}
+.map-title small{font-size:18px;color:var(--sub)}
+.map:nth-child(2) small{color:var(--a)} .map:nth-child(3) small{color:var(--b)}
+.tics,.ylabels{font-size:14px}.ylabels{width:46px;left:-51px}
+.legend,.legend .sub,.caption,.caption b{font-size:17px}
+.legend{margin:21px 0}
+#trace{height:115px}
+#guide{margin:18px 0 0;font-size:17px;color:var(--text);display:flex;justify-content:space-between}
+footer{font-size:15px;margin-top:12px}
+"""
+
+
+def select(page, sid):
+    # The movie layout hides the form; use its regular slice-loading path.
+    page.evaluate("sid => { $('case').value = sid; loadSlice(); }", sid)
+    page.locator(f'body[data-ready="{sid}-elc_M0-8"]:not(.loading)').wait_for(timeout=6000)
+
+
+def layout(page):
+    page.add_style_tag(content=STYLE)
+    page.select_option("#third", "other")
+    page.evaluate("""() => {
+      document.querySelector('h1').textContent='Electron density fluctuations';
+      document.querySelector('header>div:last-child').insertAdjacentHTML('beforeend','<div id="stamp"></div><div id="run"></div>');
+      const brief=document.createElement('div');brief.id='brief';
+      brief.innerHTML='<span>FAFT zero-shift   ·   Four input frames   ·   2 µs per step</span><span>Plane 9 / 16   ·   36 × 24 cells   ·   Bilinear display</span>';
+      $('maps').before(brief);
+      document.querySelector('footer').insertAdjacentHTML('beforebegin','<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last four solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>');
+      document.querySelectorAll('.map-title')[1].firstChild.textContent='Free rollout';
+      $('third').style.display='none';
+      $('third').before('One-step reset');
+      window.movieFrame = k => {
+        jump(k);
+        const run=current.run;
+        $('stamp').innerHTML=`${sign(2*k)} µs <span> / 200 µs &nbsp; · &nbsp; Frame ${config.start+k}</span>`;
+        $('run').textContent=`Run ${run.id}   ·   κ ${run.k.toFixed(1)}   ·   δ ${sign(run.d)}`;
+        labels[0].textContent=k>0?'Solver reference':'Last input';
+        labels[1].textContent=k>0?'r = '+current.scores.free[k].cor.toFixed(3):'Initial condition';
+        labels[2].textContent=k>0?'r = '+current.scores.reset[k].cor.toFixed(3):'Initial condition';
+      };
+      window.movieFrame(0);
+    }""")
+    if page.evaluate(
+        "document.documentElement.scrollHeight > innerHeight || document.body.scrollWidth > innerWidth"
+    ):
+        raise ValueError("Unexpected viewport overflow")
+
+
+def frame(page, lead):
+    page.evaluate("(k)=>window.movieFrame(k)", lead)
+    return page.screenshot(type="jpeg", quality=97, animations="disabled")
+
+
+def film(page, folder, runs, errors):
+    dest = folder / "eddies.mp4"
+    command = [
+        imageio_ffmpeg.get_ffmpeg_exe(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostdin",
+        "-framerate",
+        "8",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "mjpeg",
+        "-i",
+        "-",
+        "-an",
+        "-vcodec",
+        "libx264",
+        "-threads",
+        "4",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "16",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        str(dest),
+    ]
+    with subprocess.Popen(command, stdin=subprocess.PIPE) as stream:
+        for sid in runs:
+            select(page, sid)
+            for k in range(101):
+                if any(os.path.lexists(p / "HOLD") for p in (ROOT, *ROOT.parents[:3])):
+                    raise RuntimeError("HOLD")
+                jpeg = frame(page, k)
+                if errors:
+                    raise RuntimeError("Viewer failed")
+                # Hold the last input, slow down the first 16 µs, then play all steps at 8 fps.
+                repeats = 8 if k in (0, 100) else (4 if k <= 8 else 1)
+                stream.stdin.write(jpeg * repeats)
+            print("rendered", sid, flush=True)
+        stream.stdin.close()
+        if stream.wait(timeout=45):
+            raise RuntimeError("Movie encoder failed")
+    os.replace(dest, ROOT / "eddies.mp4")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chromium", type=str, help="Optional local Chromium executable")
+    parser.add_argument(
+        "--preview", action="store_true", help="Render one still, without encoding a movie"
+    )
+    args = parser.parse_args()
+    os.umask(0o077)
+    viewer = ROOT / "viewer/index.html"
+    if not viewer.is_file():
+        raise FileNotFoundError(viewer)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            headless=True, executable_path=args.chromium, args=["--disable-background-networking"]
+        )
+        try:
+            page = browser.new_page(viewport=SIZE, device_scale_factor=1)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if route.request.url.startswith(viewer.parent.as_uri() + "/")
+                    else route.abort()
+                ),
+            )
+            page.goto(viewer.as_uri())
+            page.locator("body[data-ready]").wait_for(timeout=6000)
+            runs = page.eval_on_selector_all("#case option", "options => options.map(o=>o.value)")
+            layout(page)
+            with TemporaryDirectory(dir=ROOT) as folder:
+                frame(page, 4)
+                png = Path(folder) / "preview.png"
+                page.screenshot(path=png)
+                if errors:
+                    raise RuntimeError("Page error")
+                os.replace(png, ROOT / "preview.png")
+                if not args.preview:
+                    film(page, Path(folder), runs, errors)
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

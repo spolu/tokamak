@@ -1,4 +1,4 @@
-"""E2d big run: scratch FAFT zero-shift fits on one million targets each."""
+"""E2d: independent FAFT zero-shift fits on the 2× and 5× schedules."""
 
 from functools import partial
 
@@ -8,14 +8,17 @@ from .comparison import build as comparison
 from .fit import EarlyStop, Schedule
 from .mixers import SpatialAblation
 
+DOUBLE_TARGETS = 400_000
 TARGETS = 1_000_000
 STOP = EarlyStop(patience=3, relative_rise=0.01)
 SIZES = ("m", "l", "xl")
 
 
-def schedule():
-    # Keep E2's warmup fraction and LR endpoints; scale the whole cosine to 250k updates.
-    steps = TARGETS // REFERENCE.batch
+def schedule(*, targets=TARGETS):
+    # Keep E2's warmup fraction and LR endpoints; scale the whole cosine to the budget.
+    if type(targets) is not int or targets not in (DOUBLE_TARGETS, TARGETS):
+        raise ValueError("Expected 400k or 1M training targets")
+    steps = targets // REFERENCE.batch
     return Schedule(
         batch=REFERENCE.batch,
         updates=steps,
@@ -38,7 +41,7 @@ def build(size, *, history=4):
     return model
 
 
-def launch(root, dest, revision, publish, guard, *, size):
+def launch(root, dest, revision, publish, guard, *, size, targets=TARGETS):
     if size not in SIZES:
         raise ValueError("Unknown big run")
     return scan.launch(
@@ -49,6 +52,6 @@ def launch(root, dest, revision, publish, guard, *, size):
         guard,
         setting=REFERENCE,
         factory=partial(build, size),
-        plan=schedule(),
+        plan=schedule(targets=targets),
         early_stop=STOP,
     )

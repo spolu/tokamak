@@ -24,7 +24,7 @@ Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_his
 
 ### E2d big run
 
-[FAFT zero-shift M/L/XL schedule](../results/E2d/big/PLAN.md). `forecast.big.launch(root, dest, revision, publish, guard, size="m")` (or `size="l"`, `size="xl"`) runs one scratch fit per isolated H100. One million targets means 250k updates at batch four. Use `forecast.fit.artifacts(plan, through=result["updates"])` to verify the actual output set after early stopping, not the maximum schedule.
+[FAFT zero-shift M/L/XL schedule](../results/E2d/big/PLAN.md). `forecast.big.launch(root, dest, revision, publish, guard, size="m")` (or `size="l"`, `size="xl"`) runs one scratch fit per isolated H100. The default 5× run uses one million targets (250k updates). For a [2× run](../results/E2d/double/PLAN.md), pass `targets=400_000` to both `forecast.big.schedule` and `forecast.big.launch` (100k updates). Use a new destination and initialize from scratch. Use `forecast.fit.artifacts(plan, through=result["updates"])` to verify the actual output set after early stopping, not the maximum schedule.
 
 ## Verified inputs
 

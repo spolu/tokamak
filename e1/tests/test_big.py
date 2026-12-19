@@ -55,6 +55,28 @@ def test_faft_zero_widths(size, width, inner, params):
     )
 
 
+def test_double_budget_is_a_rescheduled_fit_not_a_prefix(monkeypatch):
+    plan = big.schedule(targets=400_000)
+    assert big.DOUBLE_TARGETS == 400_000
+    assert plan == replace(
+        big.schedule(), updates=100_000, warmup=2000, select_at=(25_000, 50_000, 75_000, 100_000)
+    )
+    assert plan.updates * plan.batch == 400_000
+    assert plan.multiplier(1999) == 1
+    assert plan.multiplier(99_999) == pytest.approx(0.1)
+    assert big.schedule().multiplier(99_999) > plan.multiplier(99_999)
+    assert len(set(artifacts(plan))) == 290
+    for invalid in (100_000, 200_000, 400_000.0, 1_000_001):
+        with pytest.raises(ValueError):
+            big.schedule(targets=invalid)
+    monkeypatch.setattr(big.scan, "launch", lambda *args, **kwargs: kwargs)
+    for size in big.SIZES:
+        args = big.launch(None, None, "test", None, None, size=size, targets=400_000)
+        assert args["plan"] == plan and args["setting"] == big.REFERENCE
+        assert args["factory"].args == (size,) and args["early_stop"] == big.STOP
+        assert big.launch(None, None, "test", None, None, size=size)["plan"] == big.schedule()
+
+
 def test_stop_requires_sustained_deterioration_on_full_panel():
     def check(*losses):
         records = []

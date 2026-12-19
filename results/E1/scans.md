@@ -26,6 +26,19 @@ All four runs reached update 3,000 with matching sampler states and learning rat
 
 The 4-frame model processed 5.07× as many targets per training second as the 32-frame model. Reset validation MSE varied by less than 0.0008 across the four contexts. The 16-frame model had the lowest four-step mean and fourth-step MSE at this checkpoint.
 
+### First full context comparison · 40,000 predicted frames
+
+At 20% of the training budget, extending the history from 4 to 32 frames reduced **+8 µs validation MSE by 8.87%** (14 of 16 runs) and the four-step mean by 5.44% (12 of 16). It did not improve reset MSE. The 32-frame model used 5.07× the training time to reach this checkpoint. The final ranking is still open.
+
+| Context | Reset train | Reset validation | Valid four-step mean | Valid +8 µs | Training GPU-min |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 0.032080 | 0.030913 | 0.069214 | 0.108249 | 10.45 |
+| 8 | 0.032465 | 0.031281 | 0.068003 | 0.104282 | 17.42 |
+| 16 | 0.032180 | 0.031047 | 0.066293 | 0.100930 | 29.00 |
+| 32 | 0.032270 | 0.031067 | 0.065450 | 0.098651 | 53.01 |
+
+All models used the same 10,000 updates, with matching sampler states and learning rates. Independent readback verified all four checkpoints and score files. Full validation uses 12,144 reset and 12,096 four-step origins. Training time excludes setup, checkpoint transfers and evaluation.
+
 ## Batch · context 8
 
 | Physical batch | Updates | Warmup updates | Training frames |

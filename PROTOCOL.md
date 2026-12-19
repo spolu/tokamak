@@ -30,7 +30,7 @@ Use the native units. The positive mass factors cancel under per-field standardi
 
 ## Shared training objective
 
-**Axial-T, Local-T, FNO-T, AFNO-T and FAFT minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
+**Axial-T, Local-T, FNO-T, AFNO-T and FAFT zero-shift minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
 
 For each forecast origin, the loss is:
 
@@ -70,7 +70,7 @@ Start with **Axial-T at fixed resolution**. Each model uses six transformer bloc
 | **Local-T** · E2a | Use the same attention but only immediate neighbors on each axis. | Does direct access to distant patches help? |
 | **FNO-T** · E2b | Learn a distinct map for each retained Fourier mode. | Is wavelength-specific mixing more efficient? |
 | **AFNO-T** · E2c | Share a nonlinear map across modes within each channel group. | Can the same budget cover more frequencies? |
-| **[FAFT](results/E2d/FAFT.md)** · E2d | Combine radial attention, a binormal Fourier mixer and field-aligned attention. | Does explicitly connecting the ends of closed field lines improve forecasts and transport? |
+| **[FAFT zero-shift](results/E2d/FAFT.md)** · E2d | Combine radial attention, a binormal Fourier mixer and field-aligned attention. | Connect closed endpoints at the same binormal coordinate. Leave open lines unconnected. |
 
 On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per head per frame versus 2,985,984 for full spatial attention on the 18 × 12 × 8 patches. That is **45× fewer scores**, not a measured speedup.
 
@@ -199,7 +199,7 @@ Hoffmann et al. (section IV) report a **4% median** change in individual fluctua
 
 ### E1 · First Forecast with Axial-T
 
-**Closed 19 December 2026 · [Axial-T reference](results/E1/closeout.md) · [Frozen configuration](results/E1/reference.json).** Use context 4 and physical batch 4. Train on 32 runs and keep the same 16 validation runs through E3. The selected H=1 fit saw 200,000 next-frame targets in 50,000 updates. Local-T comparison remains open.
+**Closed 19 December 2026 · [Axial-T reference](results/E1/closeout.md) · [Frozen configuration](results/E1/reference.json).** Use context 4 and physical batch 4. Train on 32 runs and keep the same 16 validation runs through E3. The selected H=1 fit saw 200,000 next-frame targets in 50,000 updates. The [E2 comparison](results/E2/README.md) found 18.05% lower reset MSE for Axial-T than Local-T.
 
 1. **Encode.** Take four consecutive `moment9` frames from t − 6 µs through t. Project each 2 × 2 × 2 patch (72 values) to 192 channels. Add learned position embeddings, geometry and prescribed power.
 2. **Mix.** In each block, share projections across the three spatial axes. At each patch, six causal heads attend over time with rotary embeddings. Use a 192 → 768 → 192 feed-forward layer, pre-normalization and skip connections.
@@ -211,21 +211,21 @@ Hoffmann et al. (section IV) report a **4% median** change in individual fluctua
 
 Standardize each field with its training mean and standard deviation. Report mean squared error (MSE) over cells and forecast origins within each run, then average runs equally. **Next-frame loss** is the equally weighted mean of the nine field MSEs.
 
-[Frozen scorecard](results/E1/closeout.md): **12,144 reset origins in 16 validation runs**. Both columns use 32-frame eligibility, with only four observations visible. Persistence is 0.15843675 for (κ, |δ|) = (1.2, 0.15) and 0.16307650 for (1.8, 0.60). The [E0 reference](results/E0/validation.md) used 12,528 eight-frame origins; do not mix the panels. Keep the same [train32 scales](results/E0/train32-scales.json).
+[Frozen scorecard](results/E1/closeout.md): **12,144 reset origins in 16 validation runs**. All columns use 32-frame eligibility, with only four observations visible. The [E2 columns](results/E2/fields.csv) use the matched 200k endpoints. Persistence is 0.15843675 for (κ, |δ|) = (1.2, 0.15) and 0.16307650 for (1.8, 0.60). The [E0 reference](results/E0/validation.md) used 12,528 eight-frame origins; do not mix the panels. Keep the same [train32 scales](results/E0/train32-scales.json).
 
-| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T | AFNO-T | FAFT | FAFT zero shift |
+| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T | AFNO-T | FAFT | FAFT zero-shift |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Electron density · `M0` | 0.02525315 | 0.00172741 | TBD | TBD | TBD | TBD | TBD |
-| Ion density · `M0` | 0.03772177 | 0.00328699 | TBD | TBD | TBD | TBD | TBD |
-| Electron parallel momentum density · `M1` | 1.13377342 | 0.10752998 | TBD | TBD | TBD | TBD | TBD |
-| Ion parallel momentum density · `M1` | 0.10531081 | 0.01274214 | TBD | TBD | TBD | TBD | TBD |
-| Electron parallel kinetic energy density · `M2par` | 0.01484478 | 0.00114027 | TBD | TBD | TBD | TBD | TBD |
-| Ion parallel kinetic energy density · `M2par` | 0.03748662 | 0.00330217 | TBD | TBD | TBD | TBD | TBD |
-| Electron perpendicular kinetic energy density · `M2perp` | 0.02085475 | 0.00140083 | TBD | TBD | TBD | TBD | TBD |
-| Ion perpendicular kinetic energy density · `M2perp` | 0.03449480 | 0.00304367 | TBD | TBD | TBD | TBD | TBD |
-| Electrostatic potential | 0.03706953 | 0.00895385 | TBD | TBD | TBD | TBD | TBD |
-| **Next-frame loss** | **0.16075663** | **0.01590303** | TBD | TBD | TBD | TBD | TBD |
-| **Loss relative to persistence** | **1.00×** | **0.09893×** | TBD | TBD | TBD | TBD | TBD |
+| Electron density · `M0` | 0.02525315 | 0.00172741 | 0.00371786 | 0.00224304 | 0.00203920 | 0.00130758 | 0.00130622 |
+| Ion density · `M0` | 0.03772177 | 0.00328699 | 0.00647323 | 0.00400065 | 0.00377309 | 0.00261047 | 0.00262144 |
+| Electron parallel momentum density · `M1` | 1.13377342 | 0.10752998 | 0.18520260 | 0.13228374 | 0.11123129 | 0.07275076 | 0.07283572 |
+| Ion parallel momentum density · `M1` | 0.10531081 | 0.01274214 | 0.02583002 | 0.01535601 | 0.01588716 | 0.01041898 | 0.01044805 |
+| Electron parallel kinetic energy density · `M2par` | 0.01484478 | 0.00114027 | 0.00221818 | 0.00152313 | 0.00132605 | 0.00087623 | 0.00087362 |
+| Ion parallel kinetic energy density · `M2par` | 0.03748662 | 0.00330217 | 0.00649375 | 0.00419569 | 0.00386791 | 0.00266343 | 0.00267123 |
+| Electron perpendicular kinetic energy density · `M2perp` | 0.02085475 | 0.00140083 | 0.00298567 | 0.00195378 | 0.00162317 | 0.00106235 | 0.00105228 |
+| Ion perpendicular kinetic energy density · `M2perp` | 0.03449480 | 0.00304367 | 0.00602844 | 0.00377292 | 0.00350747 | 0.00241378 | 0.00241110 |
+| Electrostatic potential | 0.03706953 | 0.00895385 | 0.01075999 | 0.00931507 | 0.00923461 | 0.00802161 | 0.00802932 |
+| **Next-frame loss** | **0.16075663** | **0.01590303** | **0.02774553** | **0.01940489** | **0.01694333** | **0.01134724** | **0.01136100** |
+| **Loss relative to persistence** | **1.00×** | **0.09893×** | **0.17259×** | **0.12071×** | **0.10540×** | **0.07059×** | **0.07067×** |
 
 **Target:** lower next-frame loss than both copying the last frame (persistence) and Local-T. Divide each model’s loss by persistence loss. A ratio of 0.70× means 30% less squared error, not 30% less RMSE.
 
@@ -241,7 +241,7 @@ Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fix
 
 **E2c · AFNO-T.** Include this ablation in the first H=1 round to test sharing across modes. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
 
-**E2d · [FAFT — Field-Aligned Fourier Transformer](results/E2d/FAFT.md).** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends with a radius-dependent shift on closed field lines only. Leave the scrape-off layer ends open. Match Axial-T’s spatial weight budget and compare with the same FAFT mixer at zero shift to isolate the effect of field-line winding.
+**E2d · [FAFT zero-shift](results/E2d/FAFT.md) is the default for future experiments.** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends at the same y on closed lines (Δ = 0). Leave scrape-off layer ends open. Keep the existing `faft-zero` identifier. Historical `faft` results refer to the radius-dependent shift, not this model. In the [200k comparison](results/E2/README.md), applying that shift reduced reset MSE by 0.12% but increased fourth-step MSE by 1.02%.
 
 **Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. With context four, the forecast at 10 µs is the first with an entirely model-generated dynamic input.
 
@@ -265,7 +265,7 @@ Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C v
 
 [E0 validation · all radii, species, bands, signs and both geometry groups](results/E0/validation.md). Below, each Gkeyll cell gives **edge, separatrix and SOL on separate lines**, in that order. Each line is median / P90. † Under-sampled in at least one pair; ‡ possible drift. The compact table uses electron temperature RMS, electron particle flux, the binormal spectrum and electron density for the correlation, PDF and extreme metrics.
 
-| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | FAFT vs Gkeyll |
+| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | FAFT zero-shift vs Gkeyll |
 | --- | --- | --- | --- | --- | --- |
 | Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD | TBD |
 | Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD | TBD |
@@ -281,7 +281,7 @@ Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C v
 | Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD |
 | Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD |
 
-Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Include AFNO-T and the FAFT zero-shift control alongside their respective comparisons.
+Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Include AFNO-T alongside the other candidates. Use FAFT zero-shift for the hybrid comparison.
 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 

@@ -1,8 +1,8 @@
 # E2 · Spatial mixers and Axial-T scaling
 
-**The spatial comparison is complete.** At 200k examples, FAFT cut next-frame validation MSE by **28.6%** versus the 3.62M Axial-T. It improved all nine fields and all 16 validation runs. Removing the field-line shift changed reset error by only 0.12% and slightly improved the free rollout. The hybrid mixer helps; this experiment does not show a consistent benefit from the shift itself.
+**Use FAFT zero-shift for future experiments.** At 200k examples, it cut next-frame validation MSE by **28.6%** versus the 3.62M Axial-T. It improved all nine fields and all 16 validation runs. The shift itself showed no consistent advantage. Here `faft-zero` means FAFT zero-shift (Δ = 0); `faft` and the original FAFT label still denote the shifted model. Both retain endpoint connections on closed lines only.
 
-[Field comparison](spatial.png) · [Loss vs examples](examples.png) · [Loss vs training time](minutes.png) · [Frozen design](PLAN.md) · [E1 reference](../E1/closeout.md)
+[Axial-T S/M/L/XL vs compute](axial-compute.png) · [Field comparison](spatial.png) · [Loss vs examples](examples.png) · [Loss vs training time](minutes.png) · [Frozen design](PLAN.md) · [E1 reference](../E1/closeout.md)
 
 ## Spatial mixers · 200k examples · full validation
 
@@ -14,7 +14,7 @@ All six models use four observed frames, physical batch 4 and next-frame trainin
 | Local-T | 0.018536 | 0.019405 | 0.043422 | 0.066850 | 0.868 | 88.8% | 46.41 |
 | FNO-T | 0.026765 | 0.027746 | 0.051379 | 0.072931 | 0.806 | 81.7% | 25.70 |
 | AFNO-T | 0.016067 | 0.016943 | 0.040969 | 0.065616 | 0.891 | 89.3% | 38.16 |
-| FAFT · zero shift | 0.010593 | 0.011361 | **0.031680** | **0.054472** | 0.931 | 93.4% | 39.83 |
+| FAFT zero-shift | 0.010593 | 0.011361 | **0.031680** | **0.054472** | 0.931 | 93.4% | 39.83 |
 | FAFT | 0.010604 | **0.011347** | 0.031831 | 0.055029 | 0.931 | 93.5% | 39.93 |
 
 Reset: +2 µs on 12,144 origins. Four-step: 12,096 origins, feeding predictions back without future measurements. Average standardized MSE over cells and fields within each run, then weight all 16 runs equally. Correlation and retained RMS refer to electron M1 fluctuations about the binormal mean at reset.
@@ -29,9 +29,26 @@ Reset: +2 µs on 12,144 origins. Four-step: 12,096 origins, feeding predictions 
 
 These are short forecasts, not transport measurements. At +8 µs the input still contains one observed frame. The first forecast with an entirely generated input would be +10 µs. This table does not establish long-run stability or heat and particle flux fidelity.
 
+## Axial-T S/M/L/XL · compute vs time
+
+**Interim · 19 December, 21:20 CET.** S, M and L reached 200k targets. XL reached 96k scored targets. The top row measures estimated training arithmetic; the bottom row measures elapsed training time. Both use the same checkpoints.
+
+[![Axial-T S, M, L and XL: validation and training errors by estimated training FLOPs and measured H100 minutes](axial-compute.png)](axial-compute.png)
+
+**The budget changes the comparison.** At 96k targets, XL beat L on fixed-window reset MSE (0.015206 vs 0.017746). At a 100 PFLOP budget, L scored **0.013502** after 160k targets (99.05 PFLOP), versus **0.020840** for XL after 56k (99.69 PFLOP). L had 35.2% less error but took 50.46 vs 28.67 training minutes. These are the last measured windows below the cap, not interpolated values or separately tuned schedules.
+
+| Size | Width | Parameters | GFLOP/target | Targets plotted | Cumulative PFLOP |
+|---|---:|---:|---:|---:|---:|
+| S | 96 | 924,648 | 57.30 | 200k | 11.46 |
+| M | 192 | 3,618,696 | 224.67 | 200k | 44.93 |
+| L | 320 | 9,963,272 | 619.06 | 200k | 123.81 |
+| XL | 544 | 28,635,688 | 1,780.12 | 96k | 170.89 |
+
+[Compute estimate](curves.py): multiply the number of training targets by useful forward and backward matrix FLOPs per target. Count two FLOPs per multiply-add. Include the encoders, all three spatial attention calls even though they share weights, causal temporal attention, feed-forward layers and latest-frame decoder. Exclude elementwise operations, optimizer work, kernel overhead and evaluation. These are estimates, not device counters. Training minutes include optimizer updates but exclude evaluation and transfers. M used H100 PCIe; S, L and XL used H100 SXM.
+
 ## Axial-T scaling · 40k examples · full validation
 
-**Scaling is still running.** The 9.96M and 28.64M models have not finished. At the latest full evaluation common to all four widths, reset MSE fell with width. XL reduced it by 19.48% vs the 3.62M reference but used almost twice the training time. At the same example count FAFT beat XL by 4.05% on reset (15/16 runs), using 7.99 vs 20.47 training minutes on the same GPU type.
+At the latest full evaluation common to all four widths, reset MSE fell with width. XL reduced it by 19.48% vs the 3.62M reference but used almost twice the training time. At the same example count the original shifted FAFT beat XL by 4.05% on reset (15/16 runs), using 7.99 vs 20.47 training minutes on the same GPU type.
 
 | Axial-T parameters | Reset train | Reset validation | Four-step mean | +8 µs alone | M1 corr. | RMS retained | GPU-min |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -40,7 +57,15 @@ These are short forecasts, not transport measurements. At +8 µs the input still
 | Axial-T 9.96M | 0.028380 | 0.027430 | 0.062734 | 0.097901 | 0.819 | 77.6% | 12.61 |
 | Axial-T 28.64M | 0.025573 | **0.024891** | **0.058690** | **0.092690** | 0.833 | 80.3% | 20.47 |
 
-At 100k, the 9.96M model scored 0.016487 on reset vs 0.020136 for the reference and 0.014723 for FAFT. The small model finished at 0.022433 after 200k. Different curve endpoints do not imply equal example budgets.
+## Axial-T scaling · 200k examples · full validation
+
+L beat M on all three metrics in all 16 validation runs. Against FAFT zero-shift, L had 7.41% higher reset MSE but 5.00% lower fourth-step error. XL has no 200k score yet.
+
+| Axial-T parameters | Reset train | Reset validation | Four-step mean | +8 µs alone | M1 corr. | RMS retained | GPU-min |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Axial-T 0.92M | 0.022756 | 0.022433 | 0.049955 | 0.077064 | 0.846 | 85.6% | 26.20 |
+| Axial-T 3.62M | 0.015250 | 0.015903 | 0.039492 | 0.064284 | 0.894 | 89.0% | 52.30 |
+| Axial-T 9.96M | 0.010789 | **0.012202** | **0.031126** | **0.051750** | 0.921 | 91.6% | 63.05 |
 
 [![Training and validation error by sampled examples](examples.png)](examples.png)
 
@@ -52,10 +77,11 @@ Completed fits only. Training time includes sampling and optimizer updates, not 
 |---|---:|---:|---:|
 | Axial-T 0.92M | 26.20 | 127.22 | 19.95 |
 | Axial-T 3.62M | 52.30 | 63.74 | 21.20 |
+| Axial-T 9.96M | 63.05 | 52.87 | 23.03 |
 | Local-T | 46.41 | 71.82 | 21.22 |
 | FNO-T | 25.70 | 129.72 | 20.15 |
 | AFNO-T | 38.16 | 87.35 | 21.55 |
-| FAFT · zero shift | 39.83 | 83.69 | 20.74 |
+| FAFT zero-shift | 39.83 | 83.69 | 20.74 |
 | FAFT | 39.93 | 83.47 | 20.74 |
 
 ## Same training budget · 25 GPU-minutes
@@ -71,7 +97,7 @@ Last fixed-window measurement at or below 25 minutes, not the best. This is the 
 | Local-T | 104k | 24.18 | 0.024854 | 0.053043 | 0.080663 |
 | FNO-T | 192k | 24.67 | 0.028346 | 0.051618 | 0.073431 |
 | AFNO-T | 128k | 24.45 | 0.020453 | 0.046040 | 0.072303 |
-| FAFT · zero shift | 124k | 24.72 | 0.013956 | 0.038774 | 0.067158 |
+| FAFT zero-shift | 124k | 24.72 | 0.013956 | 0.038774 | 0.067158 |
 | FAFT | 124k | 24.78 | **0.013907** | **0.038316** | **0.066044** |
 
 The FAFT variants lead on all three metrics at this time budget. Within Axial-T, 9.96M has the lowest reset and mean errors; the smallest has the lowest fourth-step error. The fixed validation windows sample 16 origins per run, so individual points can fluctuate more than full scores.
@@ -80,8 +106,8 @@ The FAFT variants lead on all three metrics at this time budget. Within Axial-T,
 
 ## Evidence and reproduction
 
-- [Losses · 436 measured records](losses.csv): fixed windows and full scores. Initialization is omitted on logarithmic axes. The dotted line marks the last monitor common to all curves in a row where fits are still running.
+- [Losses · 458 measured records](losses.csv): fixed windows and full scores. Initialization is omitted on logarithmic axes. The dotted line marks the last monitor common to all curves in a row where fits are still running.
 - [Field results](fields.csv): full validation only. Profile and fluctuation MSE add to reset MSE. Retained RMS divides mean predicted fluctuation RMS across runs by mean target fluctuation RMS. The four free leads use their own common origins.
 - [Paired results](pairs.csv): wins count runs with strictly lower MSE for the candidate. Fraction lower = 1 − candidate / baseline, using aggregate MSEs.
-- [Training code](https://github.com/spolu/tokamak/tree/99fd7a71faf399b70070cc15c0978628fda01347/e1) · [40k and 100k spatial results, 10 and 20 minute comparisons](https://github.com/spolu/tokamak/tree/7ac45f20b4c1b7d6609155eff23eb0c9b53c4fdd/results/E2). Verified matching input markers, scales, schedules, sampler states and score digests. Verified 2,154 outputs for the six new completed fits, including 300 checkpoints. Both dedicated nodes for these fits and their disks, addresses and security groups have been removed.
+- [Training code](https://github.com/spolu/tokamak/tree/99fd7a71faf399b70070cc15c0978628fda01347/e1) · [40k and 100k spatial results, 10 and 20 minute comparisons](https://github.com/spolu/tokamak/tree/7ac45f20b4c1b7d6609155eff23eb0c9b53c4fdd/results/E2). Verified matching input markers, scales, schedules, sampler states and score digests. Verified 2,154 outputs for the five spatial alternatives and S, including 300 checkpoints. Removed both dedicated nodes and their disks, addresses and security groups. L's completion manifest, selected checkpoint and scores have also been checked. The final node audit waits for XL.
 - Rebuild from the CSVs with `uv run --no-project --with matplotlib==3.11.2 results/E2/curves.py` and `uv run --no-project --with matplotlib==3.11.2 results/E2/spatial.py`.

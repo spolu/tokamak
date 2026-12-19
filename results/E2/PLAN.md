@@ -14,7 +14,7 @@
 | fno | FNO-T | 192 / 6 | 3,578,760 |
 | afno | AFNO-T | 192 / 6 | 3,609,480 |
 | faft | Field-Aligned Fourier Transformer | 192 / 6 | 3,615,240 |
-| faft-zero | Same hybrid, zero shift on closed lines | 192 / 6 | 3,615,240 |
+| faft-zero | FAFT zero-shift · same hybrid, Δ = 0 on closed lines | 192 / 6 | 3,615,240 |
 
 ## Common conditions
 

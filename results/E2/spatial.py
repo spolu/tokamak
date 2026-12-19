@@ -16,7 +16,7 @@ MODELS = {
     "local": "Local-T",
     "fno": "FNO-T",
     "afno": "AFNO-T",
-    "faft-zero": "FAFT · zero",
+    "faft-zero": "FAFT zero-shift",
     "faft": "FAFT",
 }
 FIELDS = {
@@ -86,7 +86,7 @@ def plot(panels, path):
     palette = LinearSegmentedColormap.from_list("skill", ["#a34124", "#f6f7f8", "#00745e"])
     norm = Normalize(-35, 35, clip=True)
     fig, axes = plt.subplots(2, 1, figsize=(14, 8.9))
-    fig.subplots_adjust(left=0.135, right=0.97, bottom=0.14, top=0.756, hspace=0.53)
+    fig.subplots_adjust(left=0.15, right=0.97, bottom=0.14, top=0.756, hspace=0.53)
     fig.text(
         0.038, 0.929, "E2   /   Spatial mixers vs Axial-T", color=INK, fontsize=22, weight="bold"
     )
@@ -110,7 +110,7 @@ def plot(panels, path):
         ax.tick_params(length=0, labelcolor=INK, labelsize=12, pad=8)
         ax.xaxis.tick_top()
         ax.spines[:].set_visible(False)
-        ax.text(-0.115, 1.21, title, transform=ax.transAxes, fontsize=15, color=INK, weight="bold")
+        ax.text(-0.135, 1.21, title, transform=ax.transAxes, fontsize=15, color=INK, weight="bold")
         ax.text(
             0.99,
             1.21,
@@ -147,7 +147,7 @@ def plot(panels, path):
     fig.text(
         0.038,
         0.041,
-        "e: electrons. i: ions. FAFT · zero: same mixer without the field-line shift. Colors saturate at ±35%; values show the full change.",
+        "e: electrons. i: ions. FAFT zero-shift: same mixer without the field-line shift. Colors saturate at ±35%; values show the full change.",
         color=MUTED,
         fontsize=11.5,
     )

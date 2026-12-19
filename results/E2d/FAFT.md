@@ -2,7 +2,9 @@
 
 [Experiment E2d](../../PROTOCOL.md#e2--fourier-vs-attention) · [Geometry](../E1/training-data.md) · [Comparison with FNO, AFNO and SFNO](../E1/spatial-mixers.md)
 
-**FAFT uses a Fourier transform only along the periodic binormal direction.** It uses separate attention layers across radial surfaces and along magnetic field lines. On closed surfaces it explicitly connects the two ends of the parallel grid at the correct binormal offset. This is a proposed architecture, not a trained result.
+**Default for future experiments: FAFT zero-shift** (`faft-zero`). It connects the two parallel endpoints on closed surfaces at the same binormal coordinate, Δ = 0. Open lines get no extra connection. Only the endpoint displacement is zero: the learned Fourier mixing along the periodic binormal direction remains active.
+
+The original **FAFT** (`faft`) uses the analytical displacement below. Keep its historical results distinct. In the [200k comparison](../E2/README.md), applying that displacement reduced reset MSE by 0.12% but increased fourth-step MSE by 1.02%. The experiment did not establish a consistent benefit.
 
 ## One spatial block
 
@@ -15,6 +17,8 @@ Keep the [Axial-T](../../e1/forecast/model.py) input and output contract. Each f
 5. **Project back** to 192 channels. Keep the causal temporal transformer, feed-forward layer, decoder, conditioning, training schedule and `moment9` loss unchanged. Do not transform time.
 
 ## Connecting the parallel ends
+
+FAFT zero-shift uses the endpoint rule below with Δ fixed to zero, not the radius-dependent phase. Both models retain the same extra keys and values on closed lines.
 
 ![One periodic sector winding along the field](../E1/toroidal-domain.png)
 

@@ -63,6 +63,19 @@ Verified all four 25,000-update checkpoints and full score files on the same sup
 
 Use the original eight-frame support: 26,870 training and 12,528 validation origins at +2 µs, 12,480 validation origins at four steps. Reuse the verified [direct H=1 control](h1-200k.md) for batch 4. For larger batches, concatenate consecutive groups of four draws from that same sampler **before** the forward pass. No gradient accumulation. All settings see the same ordered training examples. The number of optimizer updates varies. The two scans use different eligible origins: compare settings within a scan, not across the two tables.
 
+### First full batch comparison · 40,000 predicted frames
+
+Batch 4 had the lowest reset validation MSE. Batch 16 had the lowest four-step mean and fourth-step MSE. At +8 µs it improved on batch 4 by **20.17%**, with lower error on all 16 validation runs. This is an early checkpoint: batch 4 had already taken four times as many updates as batch 16.
+
+| Batch | Updates | Reset train | Reset validation | Valid four-step mean | Valid +8 µs | Frames/s | Peak GiB |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 10,000 | 0.033170 | 0.032329 | 0.074584 | 0.117615 | 37.94 | 23.83 |
+| 8 | 5,000 | 0.037966 | 0.036719 | 0.072713 | 0.107595 | 42.70 | 29.02 |
+| 16 | 2,500 | 0.049070 | 0.047540 | 0.072358 | 0.093898 | 44.38 | 39.32 |
+| 32 | 1,250 | 0.060843 | 0.059177 | 0.078776 | 0.095169 | 45.32 | 59.88 |
+
+All four batches fit without activation recomputation. Going from 16 to 32 increased training throughput by only 2.1% and raised peak allocation by 20.56 GiB. Independent readback verified all four checkpoint digests, matching sampler states, learning rates, input markers and normalization.
+
 ## Shared measurements
 
 - Sample a uniform run, then a uniform eligible origin, with replacement. Train for 200,000 targets. Warm up linearly over 4,000 targets to 0.0003; decay by cosine to 0.00003. Weight decay 0.01. BF16 autocast, FP32 parameters and loss. Two disposable capacity updates, then reset seeds. No compiler, custom kernels or activation recomputation. Skip a setting rather than silently shrink an infeasible batch.

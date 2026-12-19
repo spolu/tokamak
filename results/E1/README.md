@@ -1,6 +1,6 @@
 # E1 · Axial-T
 
-**Closed · [C=4, B=4 reference](closeout.md)** · H=1 validation MSE 0.015903 vs 0.160757 matched persistence, 90.11% lower. [Frozen configuration](reference.json) · [Context results](context-scan.md) · [Scale and E2 schedule](closeout.md#next-comparison--eight-new-fits)
+**Closed · [C=4, B=4 reference](closeout.md)** · [H=1 training only; longer leads for evaluation](closeout.md#why-h1-only) · H=1 validation MSE 0.015903 vs 0.160757 matched persistence, 90.11% lower. [Frozen configuration](reference.json) · [Context results](context-scan.md) · [Scale and E2 schedule](closeout.md#next-comparison--eight-new-fits)
 
 [**What the model sees**](training-data.md) · Tokamak cutaway, 3D grid, nine fields and autoregressive feedback. [Open PNG](training-data.png)
 

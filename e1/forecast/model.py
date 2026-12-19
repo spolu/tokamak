@@ -51,7 +51,7 @@ class AxisAttention(nn.Module):
             self.register_buffer("cos", angle.cos(), persistent=False)
             self.register_buffer("sin", angle.sin(), persistent=False)
 
-    def forward(self, x, axis):
+    def forward(self, x, axis, *, mask=None):
         along = x.movedim(axis, -2)
         n, width = along.shape[-2:]
         q, k, v = (
@@ -62,7 +62,7 @@ class AxisAttention(nn.Module):
         if self.temporal:
             cos, sin = self.cos[:n].to(q.dtype), self.sin[:n].to(q.dtype)
             q, k = rotate(q, cos, sin), rotate(k, cos, sin)
-        values = F.scaled_dot_product_attention(q, k, v, is_causal=self.temporal)
+        values = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, is_causal=self.temporal)
         return self.out(values.transpose(1, 2).reshape(along.shape)).movedim(-2, axis)
 
 

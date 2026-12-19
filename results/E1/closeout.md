@@ -4,6 +4,19 @@
 
 [Reference settings and full-precision scores](reference.json) · [All seven histories](context-scan.md) · [Batch scan](batch-scan.md) · [Training data](training-data.md) · [Next comparison](#next-comparison--eight-new-fits)
 
+## Why H=1 only?
+
+**Drop the horizon curriculum and direct H>1 training.** At 200,000 predicted training frames, H=1 had the lowest reset and four-step mean loss. The curriculum improved the fourth lead alone by 9.1% versus H=1 but worsened reset by 45.1% and four-step mean by 5.6%. Neither direct multi-step fit was competitive on these metrics. We will measure longer rollouts without optimizing through them.
+
+| Training path | Reset +2 µs | Four-step mean | +8 µs alone |
+|---|---:|---:|---:|
+| Direct H=1 | **0.016016** | **0.039876** | 0.064849 |
+| H=1 → H=4 | 0.023238 | 0.042127 | **0.058961** |
+| Direct H=4 | 0.058972 | 0.070047 | 0.078016 |
+| Direct H=8 | 0.072137 | 0.077600 | 0.081151 |
+
+[These historical fits](h1-200k.md) used eight-frame histories and different numbers of optimizer updates. They matched total predicted frames, not wall time. This is a training decision, not evidence against every possible multi-step schedule.
+
 ## Why four frames?
 
 | Context | Reset +2 µs | Four-step mean | Fourth step +8 µs | H100 training min |
@@ -57,7 +70,7 @@ Only two held-out geometry groups and one seed. The rows are different partition
 
 ## Next comparison · eight new fits
 
-**Schedule at E1 closeout.** Reuse the frozen C4/B4 run as the common reference. Reinitialize every other model from scratch; no weight transfer. One fit per GPU if capacity permits, otherwise run in waves. Eight refers to new jobs, not a requirement for an eight-GPU machine.
+**[Schedule and exact implementations](../E2/PLAN.md).** Reuse the frozen C4/B4 run as the common reference. Reinitialize every other model from scratch; no weight transfer. One fit per GPU if capacity permits, otherwise run in waves. Eight refers to new jobs, not a requirement for an eight-GPU machine.
 
 | Group | Model | Width | Heads | Parameters | New fits |
 |---|---|---:|---:|---:|---:|
@@ -74,4 +87,4 @@ Only two held-out geometry groups and one seed. The rows are different partition
 2. **H=1:** identical reference schedule, 200k targets per fit. Keep B=4 physical; report infeasibility rather than substitute another batch. Monitor every 4k examples, full evaluation at 40k, 100k and 200k, same selection rule. Compare endpoints, plus curves by measured training GPU-minutes on common time budgets. Do not equate equal examples with equal compute.
 3. **Before provisioning:** keep the combined campaign under €500 including earlier work, and require power-off independent of the local coordinator. A guest shutdown alone left billable standby during the [short-context scan](context-scan.md#lease-overrun-and-verification--19-december-2026). All previous workers and temporary resources are now verified absent. The matched fits and scans cost an estimated €171.77 before tax and persistent storage, not including earlier pilot work.
 
-This is the initial train32 comparison, not a replacement for E5's data ladder. H=4/16/64 curriculum training, 200 µs transport evaluation and multiple seeds are separate stages. Keep the final E3 checkpoint's reset score distinct from this frozen H=1 benchmark.
+This is the initial train32 comparison, not a replacement for E5's data ladder. The proposed H=4/16/64 training stages are retired. The 200 µs transport evaluation and multiple seeds remain separate stages. Keep the final E3 checkpoint's reset score distinct from this frozen H=1 benchmark.

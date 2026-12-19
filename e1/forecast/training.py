@@ -33,6 +33,7 @@ def contract(model, scales, *, revision, settings):
             "width": model.encoder.out_features,
             "heads": model.blocks[0].time.heads,
             "depth": len(model.blocks),
+            **({"variant": model.variant} if hasattr(model, "variant") else {}),
         },
         "transforms": {
             k: transform(getattr(scales, k)) for k in ("fields", "geometry", "controls")

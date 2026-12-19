@@ -38,7 +38,9 @@ $$\\mathcal{L}\_{H}(\\theta) = \\frac{1}{9HN}\\sum\_{h=1}^{H}\\sum\_{c=1}^{9}\\s
 
 Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames, `N` is the number of spatial cells, and `σc` is field `c`’s standard deviation fitted on training data only. The formula uses predictions and targets in physical units. If both are already standardized, take their MSE directly.
 
-**Train through 1, 4, 16, then 64 steps.** Start each rollout from true history. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every predicted frame against Gkeyll. Give each step, field and cell equal weight. Do not clip or mask low-density cells. Always report the one-step loss separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
+**E1 decision: train at H=1 only.** Optimize one next-frame prediction from true history. No horizon curriculum or H>1 training. In the [matched 200k comparison](results/E1/closeout.md#why-h1-only), direct H=1 won on reset and four-step mean error. The curriculum improved the fourth lead alone, not enough to change the decision.
+
+Longer rollouts are **evaluation only**. Start from true history and feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
 
 ## 1. Architecture at a glance
 
@@ -227,15 +229,15 @@ Standardize each field with its training mean and standard deviation. Report mea
 
 **Target:** lower next-frame loss than both copying the last frame (persistence) and Local-T. Divide each model’s loss by persistence loss. A ratio of 0.70× means 30% less squared error, not 30% less RMSE.
 
-Log training and validation next-frame loss at each checkpoint, including after multi-step training. This table compares H=1 fits. Score the actual E3 checkpoints separately on the same validation origins; do not overwrite the H=1 reference. Report per-field fluctuation correlation, peak GPU memory and examples per second alongside each scorecard. Repeat on locked cases only in E6–E7.
+Log training and validation next-frame loss at each checkpoint. This table compares H=1 fits. Score the actual E3 checkpoints separately on the same validation origins; do not overwrite the H=1 reference. Report per-field fluctuation correlation, peak GPU memory and examples per second alongside each scorecard. Repeat on locked cases only in E6–E7.
 
 ### E2 · Fourier vs Attention
 
-Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fixed. [First round](results/E1/closeout.md#next-comparison--eight-new-fits): H=1, C=4 and B=4, with five spatial alternatives at the reference size and three Axial-T width controls. Reuse E1 as the shared baseline. Compare at matched parameter count, then at equal GPU-hours. Later curriculum stages train through 4, 16 and 64 predictions, feeding back the model’s own outputs.
+Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fixed. [First round](results/E2/PLAN.md): H=1, C=4 and B=4, with five spatial alternatives at the reference size and three Axial-T width controls. Reuse E1 as the shared baseline. Compare at matched parameter count, then at equal GPU-hours. Train each fit from scratch on next-frame loss only; evaluate longer free forecasts without updating weights.
 
 **E2a · Local-T.** Reuse Axial-T and change only its spatial attention mask. On each axis a patch can see itself and one neighbor on either side. Information can still travel farther across six blocks. This tests the value of direct long-range connections, not physical nonlocality.
 
-**E2b · FNO-T.** Replace spatial attention with a 3D Fourier transform on each frame. Project 192 channels to 32 before the transform, apply a distinct learned complex matrix to each of 64 retained modes, transform back and project to 192 channels. Inspect small-eddy spectra and errors near radial boundaries. Never Fourier-transform time.
+**E2b · FNO-T.** Replace spatial attention with a 3D Fourier transform on each frame. Project 192 channels to 32 before the transform, use 64 independent maps (real DC and one complex matrix per retained conjugate pair), transform back and project to 192 channels. Inspect small-eddy spectra and errors near radial boundaries. Never Fourier-transform time.
 
 **E2c · AFNO-T.** Include this ablation in the first H=1 round to test sharing across modes. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
 

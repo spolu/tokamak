@@ -1,6 +1,6 @@
 # E1 · First forecast with Axial-T
 
-**Historical plan.** E1 closed on 19 December 2026. The [frozen C4/B4 reference](closeout.md) supersedes the initial eight-frame configuration below; the historical pilots and data checks are unchanged.
+**Historical plan.** E1 closed on 19 December 2026. The [frozen C4/B4 reference](closeout.md) supersedes the initial eight-frame configuration below; the historical pilots and data checks are unchanged. [H=1 only](closeout.md#why-h1-only) supersedes the proposed training curriculum.
 
 **Question:** Can eight snapshots of the resolved plasma state predict all nine fields 2 µs ahead on unseen geometries better than copying the last snapshot?
 

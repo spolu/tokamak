@@ -37,10 +37,10 @@ def schedule(horizon):
     )
 
 
-def capacity_check(training, plan, guard):
+def capacity_check(training, plan, guard, *, factory=AxialT):
     """Check two real updates including AdamW allocation. No state survives this probe."""
     torch.manual_seed(173)
-    model = AxialT(history=training.history).cuda()
+    model = factory(history=training.history).cuda()
     opt = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     rng = np.random.default_rng(42)
     torch.cuda.synchronize()

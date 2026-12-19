@@ -62,7 +62,7 @@ class Setting:
         )
 
 
-def launch(root, dest, revision, publish, guard, *, setting):
+def launch(root, dest, revision, publish, guard, *, setting, factory=AxialT):
     """One real optimizer batch per update. Never change batch size to recover from OOM."""
     if setting == Setting("batch", 4):
         raise ValueError("Reuse the verified direct H=1 control")
@@ -99,13 +99,13 @@ def launch(root, dest, revision, publish, guard, *, setting):
                 scores.append(score_run(run, panel.scales, history=setting.support_history))
             baselines[panel.name] = report(panel.runs, scores, persistence=True)
     guard()
-    check = capacity_check(training, plan, guard)
+    check = capacity_check(training, plan, guard, factory=factory)
     print("verified no-recompute training footprint", check, flush=True)
     gc.collect()
     torch.cuda.empty_cache()
     torch.manual_seed(plan.seed)
     return train(
-        AxialT(history=setting.history).cuda(),
+        factory(history=setting.history).cuda(),
         training,
         valid,
         baselines | {"capacity": check},

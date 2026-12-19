@@ -18,6 +18,10 @@ uv run --locked pytest -q
 
 Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_history=32, sample_group=4)`. Reset validation uses 12,144 eligible origins; four-step validation uses 12,096. Compare against persistence recomputed with `score_run(..., history=32)` on the same runs, not the native eight-frame baseline returned by `prepare`. The fitted model receives only four frames. See [the launch path](forecast/scan.py) for the exact transformation and schedule.
 
+## Scale and E2 comparisons
+
+[Plan and exact variants](../results/E2/PLAN.md). Build a fresh model via `forecast.comparison.build(name)`. For authorized training, call `forecast.comparison.launch(root, dest, revision, publish, guard, name=name)` on a single isolated H100 with the same cache and storage contract as the context scan. `forecast.comparison.JOBS` excludes the already-fitted baseline. The capacity probe uses the requested model, not the reference.
+
 ## Verified inputs
 
 Supply an authorized local export cache under `.private/inputs/v1/{train,validation}/<id>/`. The loader checks the root split digest and accepts only `pilot`, `train32` or `validation`. Each run requires a schema-1 `_verified.json` and the five files in `forecast.exports.INPUTS`. The independent pilot comparison also needs `reference.npz`; the model never reads that file.
@@ -65,7 +69,9 @@ See [the frozen schedule and output schema](../results/E1/h1.md). On a separatel
 
 Plot `curves.csv` against `step` or `elapsed_s`. Compare `train_loss` and `valid_loss` **within** each scope: `monitor` uses fixed windows, `full` scores the entire panel. Only `full` checkpoints participate in selection. The `batch_train_loss` column in `updates.csv` measures the sampled batch before each update and is not directly paired with validation.
 
-## Matched 200k fits
+## Historical matched 200k fits · not the active schedule
+
+E1 retired direct H>1 and curriculum training. New models optimize H=1 only; free rollouts are evaluation-only.
 
 [Direct H=4 and H=8](../results/E1/direct200.md) · [Direct H=1](../results/E1/h1-200k.md). Use one independent process per model with exactly one visible H100, a **read-only** input cache and distinct empty output paths. Call `forecast.matched.launch(root, dest, revision, publish, guard, horizon=4)` or `horizon=8` with the same verification and lease requirements as H=1. Each process checks two disposable updates before initializing a fresh seed-17 model. Run neither against the sealed test panel.
 

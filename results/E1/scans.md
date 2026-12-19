@@ -2,6 +2,12 @@
 
 **Frozen 18 December 2026.** Optimize only next-frame standardized MSE. Also evaluate four free predictions without gradients. Use the same Axial-T, train32 transforms, 32 training runs, 16 validation runs, AdamW, seed 17 and unmasked native fields as the [200k H=1 control](h1-200k.md). Test cases remain sealed.
 
+## Early stops · 19 December, 07:54 CET
+
+Both size-32 settings were stopped by request. Context 32 logged 153,600 training examples, with its last saved model and score at 152k. Batch 32 saved a model at 128k; the last score was at 124k. For both scans the last full evaluation shared by every setting is **100k**. Neither stopped fit was selected or resumed.
+
+All four original workers were deleted after verification, including the 70 recovery checkpoints and 501 total objects from the two interrupted fits. The original scan leases cost an estimated €63.74 before tax and storage. The new [one- and two-frame comparison](short-context.md) uses the same context-scan eligibility, batch size, seed and schedule. The plots below preserve the earlier snapshot.
+
 ## Partial results · 19 December, 07:40 CET
 
 **The context curves nearly coincide at equal training-example counts, but separate at equal GPU time.** With a 30-minute training budget, context 4 reached 112k examples versus 20k for context 32. Their fixed-window reset validation MSEs were 0.02022 and 0.04396. At 100k examples the same two models scored 0.02061 and 0.02035, respectively.

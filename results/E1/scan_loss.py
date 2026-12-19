@@ -1,4 +1,4 @@
-"""Render either completed E1 H=1 scan from verified aggregate CSV files.
+"""Render verified E1 H=1 scans with the actual early stopping boundaries.
 
 uv run --no-project --with matplotlib==3.11.2 results/E1/scan_loss.py context
 uv run --no-project --with matplotlib==3.11.2 results/E1/scan_loss.py batch
@@ -18,6 +18,7 @@ from matplotlib.ticker import MaxNLocator, NullLocator
 
 HERE = Path(__file__).resolve().parent
 COLORS = {4: "#125d9d", 8: "#c05217", 16: "#007b68", 32: "#894891"}
+CONTEXT_COLORS = {1: "#ac214b", 2: "#9b7905", **COLORS}
 INK, MUTED = "#14283d", "#52667b"
 METRICS = (
     ("loss", "H=1 loss", "Reset at +2 μs"),
@@ -29,16 +30,15 @@ METRICS = (
 def load(path, axis):
     with path.open() as f:
         data = list(csv.DictReader(f))
-    seen = {int(r["value"]) for r in data}
-    if not seen or not seen.issubset(COLORS):
-        raise ValueError("Unknown scan settings")
-    groups = {v: {"monitor": [], "full": []} for v in COLORS if v in seen}
+    expected = CONTEXT_COLORS if axis == "context" else COLORS
+    groups = {v: {"monitor": [], "full": []} for v in expected}
     for r in data:
         value = int(r["value"])
         history, batch, support = (value, 4, 32) if axis == "context" else (8, value, 8)
         frames = int(r["frames"])
         if (
-            r["axis"] != axis
+            frames % 1000
+            or r["axis"] != axis
             or (int(r["history"]), int(r["batch"]), int(r["support_history"]))
             != (history, batch, support)
             or frames != int(r["step"]) * batch
@@ -64,12 +64,21 @@ def load(path, axis):
             scores[split + "_lead_4"] = leads[3]
         if not all(math.isfinite(v) and v > 0 for v in scores.values()):
             raise ValueError("Invalid losses")
-        groups[value][r["scope"]].append((frames / 1000, scores))
-    for group in groups.values():
-        if [x for x, _ in group["monitor"]] != list(range(0, 201, 4)) or [
-            x for x, _ in group["full"]
-        ] != [40, 100, 200]:
+        seconds = float(r["training_s"])
+        if not math.isfinite(seconds) or seconds < 0:
+            raise ValueError("Invalid training time")
+        groups[value][r["scope"]].append((frames // 1000, seconds / 60, scores))
+    for value, group in groups.items():
+        end = (152 if axis == "context" else 124) if value == 32 else 200
+        if [x for x, _, _ in group["monitor"]] != list(range(0, end + 1, 4)) or [
+            x for x, _, _ in group["full"]
+        ] != [x for x in (40, 100, 200) if x <= end]:
             raise ValueError("Incomplete series")
+        times = {x: t for x, t, _ in group["monitor"]}
+        if any(t <= times[x - 4] for x, t in times.items() if x) or any(
+            t != times[x] for x, t, _ in group["full"]
+        ):
+            raise ValueError("Training time mismatch")
     return groups
 
 
@@ -91,21 +100,58 @@ def render(axis, groups, out):
         if context
         else "8-frame context   ·   Same ordered training examples"
     )
-    fig, axes = plt.subplots(2, 3, figsize=(15.4, 11.3), gridspec_kw={"height_ratios": [1, 1.35]})
-    fig.subplots_adjust(left=0.066, right=0.97, top=0.81, bottom=0.117, hspace=0.61, wspace=0.265)
-    fig.text(0.035, 0.946, f"H=1 training  /  {title} scan", fontsize=22, weight="bold", color=INK)
+    colors = CONTEXT_COLORS if context else COLORS
+    fig, axes = plt.subplots(3, 3, figsize=(16, 14), gridspec_kw={"height_ratios": [0.85, 1, 1]})
+    fig.subplots_adjust(left=0.067, right=0.97, top=0.845, bottom=0.092, hspace=0.58, wspace=0.265)
+    fig.text(0.037, 0.95, f"H=1 training  /  {title} scan", fontsize=23, weight="bold", color=INK)
     fig.text(
-        0.035,
-        0.911,
-        f"{fixed}   ·   200k predicted frames per model   ·   Standardized MSE, lower is better",
+        0.037, 0.918, f"{fixed}   ·   Standardized MSE, lower is better", fontsize=13, color=MUTED
+    )
+    end = groups[32]["monitor"][-1][0]
+    fig.text(
+        0.972,
+        0.95,
+        f"Early stop: {variable.lower()} 32",
+        ha="right",
+        fontsize=14,
+        weight="bold",
+        color=colors[32],
+    )
+    fig.text(
+        0.972,
+        0.918,
+        f"Last score: {end}k examples   ·   Others: 200k",
+        ha="right",
         fontsize=12,
         color=MUTED,
     )
-    fig.text(0.035, 0.865, "Full validation at 200k frames", fontsize=14, weight="bold", color=INK)
-    fig.text(0.035, 0.477, "Train and validation over time", fontsize=14, weight="bold", color=INK)
+    fig.text(0.037, 0.878, "Full validation", fontsize=14, weight="bold", color=INK)
+    for x, filled, label in (
+        (0.22, False, "100k examples · all settings"),
+        (0.48, True, "200k examples · completed fits"),
+    ):
+        fig.add_artist(
+            Line2D(
+                [x],
+                [0.882],
+                marker="o",
+                mfc=INK if filled else "white",
+                mec=INK,
+                mew=1.5,
+                ms=7,
+                transform=fig.transFigure,
+            )
+        )
+        fig.text(x + 0.014, 0.878, label, fontsize=12, color=INK)
     handles = [
-        Line2D([], [], lw=3, color=COLORS[v], label=f"{v} frames" if context else f"Batch {v}")
-        for v in groups
+        Line2D(
+            [],
+            [],
+            lw=3,
+            color=c,
+            label=f"{v} frame{'s' if v != 1 else ''}" if context else f"Batch {v}",
+        )
+        for v, c in colors.items()
     ]
     handles += [
         Line2D([], [], color=INK, lw=2, label="Validation"),
@@ -122,110 +168,133 @@ def render(axis, groups, out):
             label="Full validation",
         ),
     ]
+    fig.text(0.037, 0.614, "Learning curves", fontsize=14, weight="bold", color=INK)
     fig.legend(
         handles=handles,
         loc="center left",
-        bbox_to_anchor=(0.288, 0.482),
+        bbox_to_anchor=(0.19, 0.618),
         ncol=len(handles),
         frameon=False,
         labelcolor=INK,
-        fontsize=10.4,
+        fontsize=10.6,
         columnspacing=1.2,
     )
-    for (top, bot), (metric, heading, detail) in zip(axes.T, METRICS, strict=True):
+    for (top, data, gpu), (metric, heading, detail) in zip(axes.T, METRICS, strict=True):
         top.set_title(heading + "  ·  " + detail, loc="left", size=11, color=INK, pad=10)
         top.set_xscale("log", base=2)
-        top.set_xlim(3, 43)
-        top.set_xticks(list(COLORS), labels=list(map(str, COLORS)))
+        top.set_xlim(min(colors) / 1.52, 49)
+        top.set_xticks(list(colors), labels=list(map(str, colors)))
         top.set_xlabel(variable, size=11, color=MUTED, labelpad=7)
-        endpoints = [group["full"][-1][1]["valid_" + metric] for group in groups.values()]
-        lo, hi = min(endpoints), max(endpoints)
-        pad = max(0.05 * lo, (hi - lo) * 0.3)
-        top.set_ylim(max(0, lo - pad), hi + 1.6 * pad)
         top.yaxis.set_major_locator(MaxNLocator(nbins=5))
-        bot.set_xscale("log")
-        bot.set_yscale("log")
-        bot.set_xlim(3.65, 222)
-        ticks = [4, 8, 16, 32, 60, 100, 200]
-        bot.set_xticks(ticks, labels=[f"{k}k" for k in ticks])
-        bot.set_xlabel("Predicted frames · log scale", color=MUTED, size=11, labelpad=7)
-        bot.set_title(heading, loc="left", size=12, color=INK, pad=8, weight="bold")
-        values = []
-        for (v, group), score in zip(groups.items(), endpoints, strict=True):
-            c = COLORS[v]
-            top.scatter([v], [score], s=64, color=c, zorder=4)
-            top.annotate(
-                f"{score:.5f}",
-                (v, score),
-                xytext=(0, 10),
-                textcoords="offset points",
-                ha="center",
-                color=c,
-                weight="bold",
-                size=10.5,
-            )
-            x, points = zip(*group["monitor"][1:], strict=True)
-            for k, ls, lw in [("train", (0, (4, 2.4)), 1.25), ("valid", "-", 2.05)]:
-                y = [r[k + "_" + metric] for r in points]
-                values += y
-                bot.plot(x, y, ls=ls, color=c, lw=lw)
-            for a, r in group["full"]:
-                y = r["valid_" + metric]
-                values.append(y)
-                bot.plot(a, y, marker="o", ms=5.8, mfc="white", mec=c, mew=1.5, zorder=4)
-        low, high = min(values) * 0.9, max(values) * 1.1
-        bot.set_ylim(low, high)
-        ticks = [
-            t / 100
-            for t in (
-                1,
-                1.5,
-                2,
-                2.5,
-                3,
-                4,
-                5,
-                6,
-                7,
-                8,
-                9,
-                10,
-                12,
-                14,
-                16,
-                20,
-                25,
-                30,
-                40,
-                50,
-                60,
-                80,
-                100,
-                150,
-            )
-            if low <= t / 100 <= high
-        ]
-        stride = max(1, math.ceil(len(ticks) / 9))
-        ticks = ticks[::stride]
-        if len(ticks) >= 2:
-            bot.set_yticks(ticks, labels=[f"{v:.3f}".rstrip("0") for v in ticks])
+        endpoints = []
+        for v, group in groups.items():
+            for n, _, s in group["full"]:
+                if n < 100:
+                    continue
+                y = s["valid_" + metric]
+                endpoints.append(y)
+                top.scatter(
+                    [v],
+                    [y],
+                    s=56,
+                    edgecolors=colors[v],
+                    facecolors="white" if n == 100 else colors[v],
+                    linewidths=1.7,
+                    zorder=4,
+                )
+                top.annotate(
+                    f"{y:.5f}",
+                    (v, y),
+                    xytext=(0, 10 if n == 100 else -17),
+                    textcoords="offset points",
+                    ha="center",
+                    color=colors[v],
+                    weight="bold",
+                    size=9.6,
+                )
+        gap = max(endpoints) - min(endpoints)
+        top.set_ylim(max(0, min(endpoints) - 0.24 * gap), max(endpoints) + 0.22 * gap)
         style(top)
-        style(bot)
+        for i, ax in enumerate((data, gpu)):
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.set_title(heading, loc="left", size=12, color=INK, pad=8, weight="bold")
+            xs, ys = [], []
+            for v, group in groups.items():
+                points = group["monitor"][1:]
+                x = [row[i] for row in points]
+                xs += x
+                for k, ls, lw in [("train", (0, (4, 2.4)), 1.15), ("valid", "-", 1.95)]:
+                    y = [r[k + "_" + metric] for _, _, r in points]
+                    ys += y
+                    ax.plot(x, y, ls=ls, color=colors[v], lw=lw)
+                for row in group["full"]:
+                    y = row[2]["valid_" + metric]
+                    ys.append(y)
+                    ax.plot(
+                        row[i], y, marker="o", ms=5.5, mfc="white", mec=colors[v], mew=1.5, zorder=4
+                    )
+            ax.set_xlim(min(xs) * 0.9, max(xs) * 1.12)
+            ticks = [0.5, 1, 2, 4, 8, 15, 30, 60, 120, 200] if i else [4, 8, 16, 32, 60, 100, 200]
+            ticks = [x for x in ticks if min(xs) * 0.9 <= x <= max(xs) * 1.12]
+            ax.set_xticks(ticks, labels=[str(x) if i else f"{x}k" for x in ticks])
+            ax.set_xlabel(
+                ("H100 training minutes" if i else "Training examples") + " · log scale",
+                size=11,
+                labelpad=7,
+                color=MUTED,
+            )
+            low, high = min(ys) * 0.9, max(ys) * 1.1
+            ax.set_ylim(low, high)
+            yt = [
+                i / 100
+                for i in (
+                    1,
+                    1.5,
+                    2,
+                    2.5,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    14,
+                    16,
+                    20,
+                    25,
+                    30,
+                    40,
+                    50,
+                    60,
+                    80,
+                    100,
+                    150,
+                )
+                if low <= i / 100 <= high
+            ]
+            yt = yt[:: max(1, math.ceil(len(yt) / 8))]
+            if len(yt) > 1:
+                ax.set_yticks(yt, labels=[f"{t:.3f}".rstrip("0") for t in yt])
+            style(ax)
     n = 12144 if context else 12528
     fig.text(
-        0.035,
-        0.052,
-        f"Bottom: fixed windows (512 train, 256 validation), both axes logarithmic. Full validation: {n:,} reset windows, {n - 48:,} four-step windows. Equal run weights.",
-        fontsize=10.8,
+        0.037,
+        0.036,
+        f"Curves: 512 train and 256 validation windows, both axes logarithmic. Full validation: {n:,} reset and {n - 48:,} four-step windows. Equal run weights.",
+        fontsize=11,
         color=MUTED,
     )
-    missing = sorted(set(COLORS) - groups.keys())
-    note = (
-        "No full result for: " + ", ".join(map(str, missing)) + ". See report for memory checks."
-        if missing
-        else "Only H=1 enters the optimizer. Four-step forecasts use the model’s own outputs. Zero-compute initialization not shown."
+    fig.text(
+        0.037,
+        0.014,
+        "Only the next frame enters the training loss. Four-step forecasts use predicted feedback. GPU time excludes evaluation, transfers and setup.",
+        fontsize=11,
+        color=MUTED,
     )
-    fig.text(0.035, 0.024, note, fontsize=10.8, color=MUTED)
     fig.savefig(out, dpi=150)
     plt.close(fig)
 

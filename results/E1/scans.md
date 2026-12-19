@@ -2,15 +2,22 @@
 
 **Frozen 18 December 2026.** Optimize only next-frame standardized MSE. Also evaluate four free predictions without gradients. Use the same Axial-T, train32 transforms, 32 training runs, 16 validation runs, AdamW, seed 17 and unmasked native fields as the [200k H=1 control](h1-200k.md). Test cases remain sealed.
 
-## Partial results · 19 December, 07:17 CET
+## Partial results · 19 December, 07:40 CET
 
-[Full-resolution PNG](scans-partial.png) · [Aggregate CSV](scans-partial.csv) · [Plot code](scans_partial.py)
+**The context curves nearly coincide at equal training-example counts, but separate at equal GPU time.** With a 30-minute training budget, context 4 reached 112k examples versus 20k for context 32. Their fixed-window reset validation MSEs were 0.02022 and 0.04396. At 100k examples the same two models scored 0.02061 and 0.02035, respectively.
 
-![Context and batch scans: train and validation MSE through the latest measured checkpoints](scans-partial.png)
+| [Compute · measured H100 minutes](scans-compute.png) | [Data · sampled training examples](scans-partial.png) |
+|---|---|
+| ![Loss by H100 training time](scans-compute.png) | ![Loss by sampled training examples](scans-partial.png) |
 
-Six of eight settings have 200k results, including the reused batch-4 control. Context 32 reached 132k and batch 32 reached 80k. The dotted lines mark the last shared fixed-window checkpoint **within each scan**. Numbers below the plots compare validation loss there, not the endpoints of unequal-length curves. Full-validation scores appear as hollow circles.
+[Estimated matrix FLOPs](scans-flops.png) · [Input frames processed](scans-input.png) · [Aggregate CSV](scans-partial.csv) · [Plot code](scans_partial.py)
 
-At 132k frames, reset MSE varied by less than 0.0004 across contexts. At 80k frames, batch 4 had the lowest reset and four-step mean losses, while batch 16 had the lowest fourth-step error. These are interim fixed-window comparisons, not final rankings.
+Every view uses the same checkpoints. Curves stop at the last measurement. The numbers below each plot show fixed-window validation at the dotted budget, using the last measured checkpoint **at or below** that budget, never an interpolated loss. Full validation appears as hollow circles. Compare settings within each row: the two scans use different eligible origins.
+
+- **GPU time:** cumulative `training_s` on one H100 PCIe, including sampling, forward/backward, AdamW and scheduler updates. Excludes setup, scoring and checkpoint transfers. This measures training time, not the lease or a hardware FLOP counter.
+- **Training examples:** `batch × updates`. Each predicts one target. Repeated samples count again. These are not distinct dataset frames.
+- **Input frame uses:** `examples × context length`. Overlapping histories count each use. This excludes targets and static inputs; it is not storage I/O.
+- **Estimated compute:** useful forward and backward matrix multiplies in the six-block Axial-T, including all three spatial axes and the causal temporal triangle. Count two FLOPs per multiply-add, excluding input gradients for the raw encoders. Exclude elementwise operations, optimizer work and kernel overhead. The estimate is 225, 449, 900 and 1,806 GFLOP per training example for contexts 4, 8, 16 and 32. At fixed context, batch size changes hardware utilization and updates, not these model FLOPs per example.
 
 ## Context · batch 4
 
@@ -85,6 +92,17 @@ Batch 4 had the lowest reset validation MSE. Batch 16 had the lowest four-step m
 | 32 | 1,250 | 0.060843 | 0.059177 | 0.078776 | 0.095169 | 45.32 | 59.88 |
 
 All four batches fit without activation recomputation. Going from 16 to 32 increased training throughput by only 2.1% and raised peak allocation by 20.56 GiB. Independent readback verified all four checkpoint digests, matching sampler states, learning rates, input markers and normalization.
+
+### Full batch comparison · 100,000 predicted frames
+
+Batch 4 now leads on all three full validation metrics. It also leads on the fixed windows at the last checkpoint within 30 H100 training minutes, despite processing fewer examples than batch 32 (68k vs 80k). All four runs used matching inputs, sampler states and learning rates at 100k examples. The batch-4 model had eight times as many parameter updates as batch 32.
+
+| Batch | Updates | Reset train | Reset validation | Valid four-step mean | Valid +8 µs | Training GPU-min |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 25,000 | 0.021034 | 0.020915 | 0.052091 | 0.084327 | 43.93 |
+| 8 | 12,500 | 0.023872 | 0.023525 | 0.054114 | 0.084992 | 39.04 |
+| 16 | 6,250 | 0.029916 | 0.029226 | 0.061204 | 0.092542 | 37.55 |
+| 32 | 3,125 | 0.041387 | 0.040183 | 0.066702 | 0.090140 | 36.78 |
 
 ## Shared measurements
 

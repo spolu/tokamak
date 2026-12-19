@@ -1,15 +1,66 @@
-"""Replot the in-progress 200k context and batch scans without filling missing points.
+"""Plot scan observations by H100 minutes, estimated matmul FLOPs, examples and input uses.
 
 uv run --no-project --with matplotlib==3.11.2 results/E1/scans_partial.py
 """
 
 import csv
+import itertools
 import math
 from pathlib import Path
 
 from scan_loss import COLORS, INK, METRICS, MUTED, Line2D, plt, style
 
 HERE = Path(__file__).resolve().parent
+# The dotted line and numeric readout compare the last recorded point at or below
+# a common budget. The two data budgets fall exactly on measured checkpoints.
+VIEWS = {
+    "minutes": (
+        "Training compute",
+        "H100 training minutes",
+        30,
+        "30 GPU-min",
+        [1, 2, 4, 8, 15, 30, 60, 120, 240],
+        "scans-compute.png",
+    ),
+    "pflop": (
+        "Estimated training work",
+        "Model matrix multiplies (PFLOP)",
+        30,
+        "30 PFLOP",
+        [1, 2, 4, 8, 15, 30, 60, 120, 240, 360],
+        "scans-flops.png",
+    ),
+    "examples": (
+        "Data consumed",
+        "Training examples",
+        100,
+        "100k examples",
+        [4, 8, 16, 32, 60, 100, 200],
+        "scans-partial.png",
+    ),
+    "inputs": (
+        "Input data processed",
+        "Input frame uses",
+        640,
+        "640k input frames",
+        [16, 32, 64, 128, 256, 640, 1600, 3200, 6400],
+        "scans-input.png",
+    ),
+}
+
+
+def matmul_flops(history):
+    """Useful Axial-T forward/backward matrix FLOPs per H=1 example, not device counters."""
+    patches, width, depth = 18 * 12 * 8, 192, 6
+    # 2 FLOPs per MAC. Raw inputs have no gradient: only forward and weight gradient.
+    inputs = 4 * width * (history * 72 + 91)
+    # Four attention projections (QKV + output per axis) and a 4x MLP per block.
+    dense = 24 * width**2
+    # QK and AV: three spatial axes, plus causal temporal attention.
+    attention = 2 * width * (18 + 12 + 8 + (history + 1) / 2)
+    blocks = 6 * depth * history * (dense + attention)
+    decoder = 6 * width * 72  # Only the newest frame is decoded.
+    return patches * (inputs + blocks + decoder)
 
 
 def load(path):
@@ -33,7 +84,13 @@ def load(path):
         bucket = groups[axis][v][scope]
         if not 0 < x <= 200000 or x % 4000 or x // 1000 in bucket:
             raise ValueError("Unexpected compute or duplicate measurement")
-        values = {}
+        # H=1: one sampled origin predicts one target, even with a longer context.
+        values = {
+            "minutes": float(r["training_s"]) / 60,
+            "pflop": x * matmul_flops(expected[0]) / 1e15,
+            "examples": x / 1000,
+            "inputs": x * expected[0] / 1000,
+        }
         for split in ("valid", "train"):
             values[split + "_loss"] = float(r[split + "_loss"])
             if split == "train" and scope == "full":
@@ -53,15 +110,40 @@ def load(path):
                 {40, 100, 200} & g["monitor"].keys()
             ):
                 raise ValueError("Incomplete series")
+            monitors = g["monitor"]
+            for key in VIEWS:
+                coords = [r[key] for r in monitors.values()]
+                if any(a >= b for a, b in itertools.pairwise(coords)):
+                    raise ValueError("Nonmonotonic budget")
+                if any(r[key] != monitors[x][key] for x, r in g["full"].items()):
+                    raise ValueError("Full evaluation must not count as training work")
     return stamp, groups
 
 
-def draw(stamp, groups, out):
+def budget_point(monitor, key, cap):
+    if max(r[key] for r in monitor.values()) < cap:
+        raise ValueError("Budget not reached")
+    return max((r for r in monitor.values() if r[key] <= cap), key=lambda r: r[key])
+
+
+def draw(stamp, groups, key, out):
+    title, unit, cap, reference, ticks, _ = VIEWS[key]
+    endpoints = [
+        r[key] for sweep in groups.values() for g in sweep.values() for r in g["monitor"].values()
+    ]
+    left, right = min(endpoints) * 0.91, max(endpoints) * 1.09
+    xticks = [t for t in ticks if left <= t <= right]
+
+    def label(t):
+        if key in ("minutes", "pflop"):
+            return str(t)
+        return f"{t}k" if t < 1000 else f"{t / 1000:g}M"
+
     fig = plt.figure(figsize=(16, 12), facecolor="white")
     fig.text(
         0.04,
         0.944,
-        "H=1 training  /  Context and batch scans",
+        f"{title}  /  H=1 training",
         weight="bold",
         color=INK,
         fontsize=23,
@@ -78,7 +160,7 @@ def draw(stamp, groups, out):
     fig.text(
         0.04,
         0.906,
-        "Standardized MSE   ·   Both axes logarithmic   ·   Lower is better   ·   200k predicted training frames per fit",
+        f"Horizontal axis: {unit}   ·   Standardized MSE   ·   Both axes logarithmic   ·   Lower is better",
         fontsize=12.5,
         color=MUTED,
     )
@@ -114,13 +196,14 @@ def draw(stamp, groups, out):
         [("context", "Context frames  /  batch 4"), ("batch", "Batch size  /  8-frame context")]
     ):
         sweep = groups[axis]
-        common = min(max(g["monitor"]) for g in sweep.values())
+        chosen = {v: budget_point(g["monitor"], key, cap) for v, g in sweep.items()}
+        comparison = "last checkpoint within" if key in ("minutes", "pflop") else "at"
         y = 0.815 - i * 0.387
         fig.text(0.04, y, subtitle, fontsize=15.5, weight="bold", color=INK)
         fig.text(
             0.96,
             y,
-            f"Fixed-window validation at {common}k frames shown below each plot",
+            f"Fixed-window validation: {comparison} {reference}",
             ha="right",
             fontsize=11.5,
             color=MUTED,
@@ -130,10 +213,9 @@ def draw(stamp, groups, out):
             ax.set_title(heading + "   ·   " + detail, loc="left", size=11.6, pad=11, color=INK)
             ax.set_xscale("log")
             ax.set_yscale("log")
-            ax.set_xlim(3.65, 218)
-            ticks = [4, 8, 16, 32, 60, 100, 200]
-            ax.set_xticks(ticks, labels=[f"{t}k" for t in ticks])
-            ax.axvline(common, color="#8f9daa", lw=1, ls=":", zorder=0.2)
+            ax.set_xlim(left, right)
+            ax.set_xticks(xticks, labels=[label(t) for t in xticks])
+            ax.axvline(cap, color="#8f9daa", lw=1, ls=":", zorder=0.2)
             values = []
             for k, (v, g) in enumerate(sweep.items()):
                 color = COLORS[v]
@@ -144,11 +226,13 @@ def draw(stamp, groups, out):
                 ]:
                     loss = [r[name + "_" + metric] for r in m.values()]
                     values.extend(loss)
-                    ax.plot(list(m), loss, color=color, lw=lw, ls=ls, alpha=alpha)
-                for x, r in g["full"].items():
+                    ax.plot(
+                        [r[key] for r in m.values()], loss, color=color, lw=lw, ls=ls, alpha=alpha
+                    )
+                for r in g["full"].values():
                     value = r["valid_" + metric]
                     values.append(value)
-                    ax.plot(x, value, "o", mfc="white", ms=5.8, mec=color, mew=1.5, zorder=6)
+                    ax.plot(r[key], value, "o", mfc="white", ms=5.8, mec=color, mew=1.5, zorder=6)
                 ax.text(
                     0.125 + k * 0.25,
                     -0.194,
@@ -162,7 +246,7 @@ def draw(stamp, groups, out):
                 ax.text(
                     0.125 + k * 0.25,
                     -0.287,
-                    f"{m[common]['valid_' + metric]:.5f}",
+                    f"{chosen[v]['valid_' + metric]:.5f}",
                     color=INK,
                     transform=ax.transAxes,
                     ha="center",
@@ -181,7 +265,12 @@ def draw(stamp, groups, out):
     fig.text(
         0.04,
         0.043,
-        "Horizontal axis: predicted training frames. Dotted line: latest checkpoint shared by all four settings in that row. Curves stop at the last measurement.",
+        {
+            "minutes": "Measured on one H100 PCIe per run. Training time includes sampling and optimizer updates, not evaluation, checkpoint transfers or setup.",
+            "pflop": "Estimate: forward and backward matrix multiplies, counting the causal triangle. Excludes elementwise ops, AdamW, kernel overhead and evaluation.",
+            "examples": "Each sampled history predicts one target. Repeated samples count again. Context length changes the work per example, not the example count.",
+            "inputs": "Input frame uses = sampled examples × context length. Repeated and overlapping histories count again. Target frames and static inputs are excluded.",
+        }[key],
         fontsize=11,
         color=MUTED,
     )
@@ -197,4 +286,6 @@ def draw(stamp, groups, out):
 
 
 if __name__ == "__main__":
-    draw(*load(HERE / "scans-partial.csv"), HERE / "scans-partial.png")
+    stamp, groups = load(HERE / "scans-partial.csv")
+    for key, view in VIEWS.items():
+        draw(stamp, groups, key, HERE / view[-1])

@@ -1,5 +1,7 @@
 # E1 · Axial-T
 
+**Closed · [C=4, B=4 reference](closeout.md)** · H=1 validation MSE 0.015903 vs 0.160757 matched persistence, 90.11% lower. [Frozen configuration](reference.json) · [Context results](context-scan.md) · [Scale and E2 schedule](closeout.md#next-comparison--eight-new-fits)
+
 [**What the model sees**](training-data.md) · Tokamak cutaway, 3D grid, nine fields and autoregressive feedback. [Open PNG](training-data.png)
 
 [**Spatial mixers**](spatial-mixers.md) · Axial-T, FNO, AFNO and SFNO. How to handle field-line winding and open boundaries at the same spatial weight budget.
@@ -29,7 +31,7 @@ At this point direct H=1 has completed warmup. Direct H=4 and H=8 are only halfw
 
 Color identifies the training horizon. Each panel evaluates **both** models on the same task. The first panel resets history for each +2 µs forecast. The second averages four predictions made without further observations. The third uses only the last of those predictions. Solid and dashed curves use fixed validation and training windows respectively. The horizontal axis counts predicted training frames, not updates or GPU time.
 
-## Pilot checks
+## Historical pilot checks · before training
 
 18 December 2026 · [Plan](PLAN.md) · [RTX 4500 benchmark](rtx4500.md) · [Code and reproduction](../../e1/README.md) · [Protocol](../../PROTOCOL.md#e1--first-forecast-with-axial-t)
 
@@ -71,7 +73,7 @@ Electron M1 fluctuations alone contribute **77.86% of persistence error**. Remov
 - Fit population statistics on all 4,734 training frames, each cell once, in float64. Score 4,670 eligible next frames after eight consecutive inputs. Include all eight revision-switch transitions; they contribute 0.134% of total persistence MSE.
 - Compare the independent results with stored reference sums **after scoring**. All 72 run/field losses matched within 8.89 × 10⁻¹⁶ absolute MSE. Maximum top-ten transition share: 0.05653% of a run/field SSE.
 - Eligible origins at H = 1, 4, 16, 64: 4,670 / 4,646 / 4,550 / 4,166. These counts describe overlapping windows, not independent samples.
-- The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. See the [GPU precision, throughput and memory checks](rtx4500.md). Generalization remains unmeasured.
+- The six-block model has **3,618,696 trainable parameters**. One real CPU forward/backward pass, without optimizer updates, produced finite gradients on all 143 parameter tensors. Synthetic checks cover axis order, attention support, causal masking, rollout gradients, activation recomputation, optimizer resume and split isolation. See the [GPU precision, throughput and memory checks](rtx4500.md). The later [validation scorecard](closeout.md) supersedes this pilot.
 
 ## E1.2 · First GPU attempt, 18 December
 

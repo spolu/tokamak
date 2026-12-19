@@ -45,7 +45,7 @@ Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames
 Start with **Axial-T at fixed resolution**. Each model uses six transformer blocks and about 3.5M weights.
 
 ```text
-+--> 8 frames x 9 fields (2 us apart)
++--> 4 frames x 9 fields (2 us apart)
 |                  |
 |        2x2x2 patch encoder <--- geometry + power
 |                  |
@@ -67,7 +67,7 @@ Start with **Axial-T at fixed resolution**. Each model uses six transformer bloc
 | **Axial-T** · E1 | Attend along the radial, binormal and parallel axes in sequence. | Whole-grid reference. |
 | **Local-T** · E2a | Use the same attention but only immediate neighbors on each axis. | Does direct access to distant patches help? |
 | **FNO-T** · E2b | Learn a distinct map for each retained Fourier mode. | Is wavelength-specific mixing more efficient? |
-| **AFNO-T** · E2c, optional | Share a nonlinear map across modes within each channel group. | Can the same budget cover more frequencies? |
+| **AFNO-T** · E2c | Share a nonlinear map across modes within each channel group. | Can the same budget cover more frequencies? |
 | **[FAFT](results/E2d/FAFT.md)** · E2d | Combine radial attention, a binormal Fourier mixer and field-aligned attention. | Does explicitly connecting the ends of closed field lines improve forecasts and transport? |
 
 On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per head per frame versus 2,985,984 for full spatial attention on the 18 × 12 × 8 patches. That is **45× fewer scores**, not a measured speedup.
@@ -180,7 +180,7 @@ For comparison, the final 200 µs across all runs give about **25,600 frames** (
 | --- | --- | --- |
 | A | Gkeyll, 400 to 200 µs before the end | Earlier reference |
 | B | Gkeyll, final 200 µs | Common target |
-| C | Model, initialized with the eight true frames immediately before B | Predict the same 100 frames as B without resets, starting in E2 |
+| C | Model, initialized with the four true frames immediately before B | Predict the same 100 frames as B without resets, starting in E2 |
 
 At the outboard midplane, compare the edge, separatrix and SOL at r/a = 0.9, 1.0 and 1.2. Use the authors’ binormal and time averages for profiles and fluxes. Keep the fluctuations for spectra and distributions.
 
@@ -197,57 +197,57 @@ Hoffmann et al. (section IV) report a **4% median** change in individual fluctua
 
 ### E1 · First Forecast with Axial-T
 
-Train on 32 runs. Keep the same 16 validation runs through E3. Use the native grid verified in E0.
+**Closed 19 December 2026 · [Axial-T reference](results/E1/closeout.md) · [Frozen configuration](results/E1/reference.json).** Use context 4 and physical batch 4. Train on 32 runs and keep the same 16 validation runs through E3. The selected H=1 fit saw 200,000 next-frame targets in 50,000 updates. Local-T comparison remains open.
 
-1. **Encode.** Take eight consecutive `moment9` frames from t − 14 µs through t. Project each 2 × 2 × 2 patch (72 values) to 192 channels. Add learned position embeddings, geometry and prescribed power.
+1. **Encode.** Take four consecutive `moment9` frames from t − 6 µs through t. Project each 2 × 2 × 2 patch (72 values) to 192 channels. Add learned position embeddings, geometry and prescribed power.
 2. **Mix.** In each block, share projections across the three spatial axes. At each patch, six causal heads attend over time with rotary embeddings. Use a 192 → 768 → 192 feed-forward layer, pre-normalization and skip connections.
 3. **Decode.** Project each latest token to 72 values. Predict all nine fields at t + 2 µs in parallel. Never supply future measurements, source feedback or boundary losses.
 
 #### Next-frame loss scorecard
 
-**Objective: minimize the error on the next saved Gkeyll frame (2 µs ahead).** At every eligible forecast origin, give the model eight true frames, predict the ninth, then reset to true history. Use the same origins for every model. This is a direct field-by-field comparison, independent of the E3 free run.
+**Objective: minimize the error on the next saved Gkeyll frame (2 µs ahead).** Require 32 consecutive frames through the forecast origin plus the relevant targets, matching the context scan. Give the model only the last four true frames, predict the next, then reset. Use the same origins for every model. This is a direct field-by-field comparison, independent of the E3 free run.
 
 Standardize each field with its training mean and standard deviation. Report mean squared error (MSE) over cells and forecast origins within each run, then average runs equally. **Next-frame loss** is the equally weighted mean of the nine field MSEs.
 
-[E0 validation](results/E0/validation.md): **12,528 origins in 16 runs**. Use the [frozen train32 scales](results/E0/train32-scales.json). Persistence loss by (κ, |δ|): 0.15906822 for (1.2, 0.15), 0.15901872 for (1.8, 0.60).
+[Frozen scorecard](results/E1/closeout.md): **12,144 reset origins in 16 validation runs**. Both columns use 32-frame eligibility, with only four observations visible. Persistence is 0.15843675 for (κ, |δ|) = (1.2, 0.15) and 0.16307650 for (1.8, 0.60). The [E0 reference](results/E0/validation.md) used 12,528 eight-frame origins; do not mix the panels. Keep the same [train32 scales](results/E0/train32-scales.json).
 
-| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T | FAFT |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Electron density · `M0` | 0.02493895 | TBD | TBD | TBD | TBD |
-| Ion density · `M0` | 0.037151427 | TBD | TBD | TBD | TBD |
-| Electron parallel momentum density · `M1` | 1.1235814 | TBD | TBD | TBD | TBD |
-| Ion parallel momentum density · `M1` | 0.10262793 | TBD | TBD | TBD | TBD |
-| Electron parallel kinetic energy density · `M2par` | 0.014663725 | TBD | TBD | TBD | TBD |
-| Ion parallel kinetic energy density · `M2par` | 0.036724046 | TBD | TBD | TBD | TBD |
-| Electron perpendicular kinetic energy density · `M2perp` | 0.020595461 | TBD | TBD | TBD | TBD |
-| Ion perpendicular kinetic energy density · `M2perp` | 0.034027949 | TBD | TBD | TBD | TBD |
-| Electrostatic potential | 0.037080336 | TBD | TBD | TBD | TBD |
-| **Next-frame loss** | **0.15904347** | **TBD** | **TBD** | **TBD** | **TBD** |
-| **Loss relative to persistence** | **1.00×** | **TBD** | **TBD** | **TBD** | **TBD** |
+| Standardized MSE at +2 µs | Persistence | Axial-T | FNO-T | Local-T | AFNO-T | FAFT | FAFT zero shift |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Electron density · `M0` | 0.02525315 | 0.00172741 | TBD | TBD | TBD | TBD | TBD |
+| Ion density · `M0` | 0.03772177 | 0.00328699 | TBD | TBD | TBD | TBD | TBD |
+| Electron parallel momentum density · `M1` | 1.13377342 | 0.10752998 | TBD | TBD | TBD | TBD | TBD |
+| Ion parallel momentum density · `M1` | 0.10531081 | 0.01274214 | TBD | TBD | TBD | TBD | TBD |
+| Electron parallel kinetic energy density · `M2par` | 0.01484478 | 0.00114027 | TBD | TBD | TBD | TBD | TBD |
+| Ion parallel kinetic energy density · `M2par` | 0.03748662 | 0.00330217 | TBD | TBD | TBD | TBD | TBD |
+| Electron perpendicular kinetic energy density · `M2perp` | 0.02085475 | 0.00140083 | TBD | TBD | TBD | TBD | TBD |
+| Ion perpendicular kinetic energy density · `M2perp` | 0.03449480 | 0.00304367 | TBD | TBD | TBD | TBD | TBD |
+| Electrostatic potential | 0.03706953 | 0.00895385 | TBD | TBD | TBD | TBD | TBD |
+| **Next-frame loss** | **0.16075663** | **0.01590303** | TBD | TBD | TBD | TBD | TBD |
+| **Loss relative to persistence** | **1.00×** | **0.09893×** | TBD | TBD | TBD | TBD | TBD |
 
 **Target:** lower next-frame loss than both copying the last frame (persistence) and Local-T. Divide each model’s loss by persistence loss. A ratio of 0.70× means 30% less squared error, not 30% less RMSE.
 
-Log training and validation next-frame loss at each checkpoint, including after multi-step training. Fill this table on validation runs for the same checkpoint used in E3. Report per-field fluctuation correlation, peak GPU memory and examples per second alongside it. Add AFNO-T if E2c runs. Repeat on locked cases only in E6–E7.
+Log training and validation next-frame loss at each checkpoint, including after multi-step training. This table compares H=1 fits. Score the actual E3 checkpoints separately on the same validation origins; do not overwrite the H=1 reference. Report per-field fluctuation correlation, peak GPU memory and examples per second alongside each scorecard. Repeat on locked cases only in E6–E7.
 
 ### E2 · Fourier vs Attention
 
-Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fixed. Compare at matched parameter count, then at equal GPU-hours. Train through 1, 4, 16 and 64 predictions, feeding back the model’s own outputs.
+Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fixed. [First round](results/E1/closeout.md#next-comparison--eight-new-fits): H=1, C=4 and B=4, with five spatial alternatives at the reference size and three Axial-T width controls. Reuse E1 as the shared baseline. Compare at matched parameter count, then at equal GPU-hours. Later curriculum stages train through 4, 16 and 64 predictions, feeding back the model’s own outputs.
 
 **E2a · Local-T.** Reuse Axial-T and change only its spatial attention mask. On each axis a patch can see itself and one neighbor on either side. Information can still travel farther across six blocks. This tests the value of direct long-range connections, not physical nonlocality.
 
 **E2b · FNO-T.** Replace spatial attention with a 3D Fourier transform on each frame. Project 192 channels to 32 before the transform, apply a distinct learned complex matrix to each of 64 retained modes, transform back and project to 192 channels. Inspect small-eddy spectra and errors near radial boundaries. Never Fourier-transform time.
 
-**E2c · AFNO-T (optional).** Run this second round if FNO-T is competitive but retaining more modes makes it too expensive or it loses fine structure. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
+**E2c · AFNO-T.** Include this ablation in the first H=1 round to test sharing across modes. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
 
 **E2d · [FAFT — Field-Aligned Fourier Transformer](results/E2d/FAFT.md).** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends with a radius-dependent shift on closed field lines only. Leave the scrape-off layer ends open. Match Axial-T’s spatial weight budget and compare with the same FAFT mixer at zero shift to isolate the effect of field-line winding.
 
-**Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. At 32 µs the entire input history is already model-generated.
+**Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. With context four, the forecast at 10 µs is the first with an entirely model-generated dynamic input.
 
 **Selection.** Run the 200 µs E3 comparison on every candidate. Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance up to two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Repeat with three seeds. Never rank by late pointwise error: predicting the mean can beat realistic but decorrelated eddies.
 
 ### E3 · Free Run
 
-**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the eight true `moment9` frames before B. After initialization use only predicted fields, geometry and prescribed controls. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
+**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the four true `moment9` frames before B. After initialization use only predicted fields, geometry and prescribed controls. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
 
 **Recover physics for evaluation only.** Apply the same diagnostics to the cell-averaged moments in A, B and C. For positive density, with species mass mₛ and elementary charge e, compute:
 
@@ -279,7 +279,7 @@ Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C v
 | Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD |
 | Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD |
 
-Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Add AFNO-T only if E2c runs.
+Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Include AFNO-T and the FAFT zero-shift control alongside their respective comparisons.
 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 

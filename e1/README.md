@@ -12,6 +12,12 @@ uv run --locked ruff format --check forecast tests
 uv run --locked pytest -q
 ```
 
+## Frozen reference · C=4, B=4, H=1
+
+[Closeout and E2 handoff](../results/E1/closeout.md) · [Checkpoint, schedule and metrics](../results/E1/reference.json). Reuse the selected run; no new fit is needed. The reference is `forecast.scan.Setting("context", 4)`, **not** the eight-frame default of the older E0 checks, pilot and direct fits. Do not change `data.HISTORY` to reproduce it.
+
+Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_history=32, sample_group=4)`. Reset validation uses 12,144 eligible origins; four-step validation uses 12,096. Compare against persistence recomputed with `score_run(..., history=32)` on the same runs, not the native eight-frame baseline returned by `prepare`. The fitted model receives only four frames. See [the launch path](forecast/scan.py) for the exact transformation and schedule.
+
 ## Verified inputs
 
 Supply an authorized local export cache under `.private/inputs/v1/{train,validation}/<id>/`. The loader checks the root split digest and accepts only `pilot`, `train32` or `validation`. Each run requires a schema-1 `_verified.json` and the five files in `forecast.exports.INPUTS`. The independent pilot comparison also needs `reference.npz`; the model never reads that file.
@@ -75,7 +81,7 @@ For the H=1-only control pass `horizon=1` to the same entry point. This uses the
 
 - `data.load(root, case)` checks the two clocks, revisions, field labels, geometry and controls. It packs one float32 state per frame. `origins` returns positions of the last history frame, not the target.
 - `stats.fit(runs, panel)` requires the entire ordered training panel. `Windows.sample` draws a run uniformly, then an eligible origin in it. Refit on train32 before validation; pilot normalization is disposable.
-- `AxialT(history, geometry, controls)` expects standardized tensors with shapes `[B,8,9,X,Y,Z]`, `[B,11,X,Y,Z]` and `[B,3]`. Its output is the standardized next state, not an increment. `rollout_loss` backpropagates through all predictions; `recompute=True` trades compute for memory.
+- `model(history, geometry, controls)` expects standardized tensors with shapes `[B,C,9,X,Y,Z]` (C=4 for the frozen reference), `[B,11,X,Y,Z]` and `[B,3]`. Its output is the standardized next state, not an increment. `rollout_loss` backpropagates through all predictions; `recompute=True` trades compute for memory.
 - `metrics.evaluate` resets history at every eligible origin. A prediction callback receives a batch of histories plus **one** run's unbatched static conditioning. It never receives future frames. Report the ratio of aggregate scores, not an average of ratios.
 - `training.save` writes immutable private checkpoints. Use unique paths, pin each returned digest externally, and supply the identical model, transforms, code revision and complete schedule settings to `resume`. Exact reproducibility is tested on CPU; GPU kernel determinism needs its own check.
 

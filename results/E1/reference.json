@@ -1,0 +1,142 @@
+{
+  "experiment": "E1",
+  "model": {
+    "name": "Axial-T",
+    "parameters": 3618696,
+    "depth": 6,
+    "grid": [
+      36,
+      24,
+      16
+    ],
+    "heads": 6,
+    "width": 192
+  },
+  "revision": "ed215e6b7fca2080994fb9d1dc8091d50dba3910",
+  "checkpoint": {
+    "key": "e1/scan-01/context-4/recover/50000.pt",
+    "sha256": "7fc4fe4d28e992d7761815bdfd8e25fc9369e5c2d392384d785f3eb4aabb285d",
+    "bytes": 43603651,
+    "step": 50000
+  },
+  "split_sha256": "b4143ea96c5e437f22a1174d61c610075f89c7414fd0f8efe621e3e1bbdcae2f",
+  "scales_sha256": "a40014f4108ce0393fbb4f6b92867f4773c532ce19d3b9b7fb37d82c5eefbd0f",
+  "history": 4,
+  "support_history": 32,
+  "sample_group": 4,
+  "schedule": {
+    "seed": 17,
+    "batch": 4,
+    "updates": 50000,
+    "warmup": 1000,
+    "peak_lr": 0.0003,
+    "decay": 0.01,
+    "log_every": 200,
+    "recover_every": 1000,
+    "select_at": [
+      10000,
+      25000,
+      50000
+    ],
+    "horizon": 1,
+    "initialization": "scratch",
+    "parent_sha256": null,
+    "sample_seed": null,
+    "eight_every": null
+  },
+  "bf16": true,
+  "recompute": false,
+  "track_four": true,
+  "sampler_sha256": "addee3226ec6ebb9b033a028dd8a9fb1fb96c84c2e3d4ed8df8c7c2a3d8f20b6",
+  "origins": {
+    "train_reset": 26102,
+    "validation_reset": 12144,
+    "train_four": 26006,
+    "validation_four": 12096
+  },
+  "train_reset_mse": 0.015250275001444248,
+  "validation": {
+    "persistence_mse": 0.16075662551803963,
+    "mean_only_mse": 0.08059817201470705,
+    "reset_mse": 0.015903033766549418,
+    "four_step_mean_mse": 0.03949232073721878,
+    "four_step_lead_mse": [
+      0.015901020884628747,
+      0.03084145578537456,
+      0.0469431123132323,
+      0.06428369396563953
+    ],
+    "fields": [
+      {
+        "name": "elc_M0",
+        "persistence_mse": 0.02525315024459061,
+        "reset_mse": 0.00172741430594177,
+        "fluctuation_correlation": 0.9423023510824171,
+        "retained_rms": 0.9445284599309788
+      },
+      {
+        "name": "ion_M0",
+        "persistence_mse": 0.03772176644755571,
+        "reset_mse": 0.0032869888343793445,
+        "fluctuation_correlation": 0.920331659240232,
+        "retained_rms": 0.9234795676912808
+      },
+      {
+        "name": "elc_M1",
+        "persistence_mse": 1.1337734244922077,
+        "reset_mse": 0.10752998189662538,
+        "fluctuation_correlation": 0.8935859253678163,
+        "retained_rms": 0.8899209020427079
+      },
+      {
+        "name": "ion_M1",
+        "persistence_mse": 0.10531080927171005,
+        "reset_mse": 0.012742143801337672,
+        "fluctuation_correlation": 0.9065580686443475,
+        "retained_rms": 0.9118760159674726
+      },
+      {
+        "name": "elc_M2par",
+        "persistence_mse": 0.014844783133431124,
+        "reset_mse": 0.0011402699648090256,
+        "fluctuation_correlation": 0.9244724048360478,
+        "retained_rms": 0.9388446339998859
+      },
+      {
+        "name": "ion_M2par",
+        "persistence_mse": 0.03748661906114682,
+        "reset_mse": 0.0033021658056457777,
+        "fluctuation_correlation": 0.9163451201884006,
+        "retained_rms": 0.9268449764642038
+      },
+      {
+        "name": "elc_M2perp",
+        "persistence_mse": 0.020854747937248647,
+        "reset_mse": 0.0014008250489643786,
+        "fluctuation_correlation": 0.9322581872049382,
+        "retained_rms": 0.9403986925645943
+      },
+      {
+        "name": "ion_M2perp",
+        "persistence_mse": 0.03449479927016726,
+        "reset_mse": 0.003043668047421417,
+        "fluctuation_correlation": 0.9176586106696085,
+        "retained_rms": 0.9201431499655335
+      },
+      {
+        "name": "phi",
+        "persistence_mse": 0.03706952980429867,
+        "reset_mse": 0.008953846193820007,
+        "fluctuation_correlation": 0.9653135913657876,
+        "retained_rms": 0.9561145528245817
+      }
+    ]
+  },
+  "runtime": {
+    "device": "NVIDIA H100 PCIe",
+    "training_s": 3137.848278755032,
+    "fit_s": 5780.676700573001,
+    "peak_allocated_bytes": 22762665472,
+    "examples_s": 63.737944678240375
+  }
+}

@@ -1,6 +1,6 @@
 # What would the spherical Fourier operator look like on a tokamak?
 
-**Design comparison, not a benchmark.** Only Axial-T has trained in this comparison. The [E2 protocol](../../PROTOCOL.md#e2--fourier-vs-attention) includes FNO-T, optional AFNO-T and [FAFT — Field-Aligned Fourier Transformer](../E2d/FAFT.md). FAFT is the hybrid below, not the metric eigenbasis alternative.
+**Design comparison, not a benchmark.** Only Axial-T has trained in this comparison. The [E2 protocol](../../PROTOCOL.md#e2--fourier-vs-attention) includes FNO-T, AFNO-T and [FAFT — Field-Aligned Fourier Transformer](../E2d/FAFT.md). FAFT is the hybrid below, not the metric eigenbasis alternative.
 
 ## What changes between models?
 

@@ -1,18 +1,49 @@
-from dataclasses import replace
+import csv
+import json
+from dataclasses import asdict, replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 import torch
 from test_fit import synthetic
 
-from forecast.data import origins
+from forecast.data import FIELDS, origins
+from forecast.exports import PIN
 from forecast.fit import artifacts
 from forecast.matched import schedule
 from forecast.model import AxialT, rollout_loss
-from forecast.panels import Panel
+from forecast.panels import SCALE_PIN, Panel
 from forecast.scan import CONTEXTS, FRAMES, FULL, VALUES, Setting
 from forecast.stats import fit
 from forecast.training import contract
+
+
+def test_frozen_reference_matches_scan_and_scorecard():
+    folder = Path(__file__).resolve().parents[2] / "results/E1"
+    ref = json.loads((folder / "reference.json").read_bytes())
+    setting = Setting("context", 4)
+    assert ref["history"] == setting.history == 4
+    assert ref["support_history"] == setting.support_history == 32
+    assert ref["sample_group"] == setting.batch == 4
+    assert ref["schedule"] == json.loads(json.dumps(asdict(setting.schedule())))
+    assert ref["split_sha256"] == PIN and ref["scales_sha256"] == SCALE_PIN
+    with torch.device("meta"):
+        model = AxialT(history=setting.history)
+    assert sum(p.numel() for p in model.parameters()) == ref["model"]["parameters"]
+    with (folder / "context-scan.csv").open() as f:
+        rows = [r for r in csv.DictReader(f) if r["value"] == "4" and r["scope"] == "full"]
+    best = min(rows, key=lambda r: (float(r["valid_loss"]), int(r["step"])))
+    assert int(best["step"]) == ref["checkpoint"]["step"] == 50000
+    assert int(best["valid_reset_windows"]) == ref["origins"]["validation_reset"] == 12144
+    assert int(best["valid_four_windows"]) == ref["origins"]["validation_four"] == 12096
+    v = ref["validation"]
+    assert tuple(row["name"] for row in v["fields"]) == FIELDS
+    for key in ("reset_mse", "persistence_mse"):
+        assert np.mean([r[key] for r in v["fields"]]) == pytest.approx(v[key])
+    assert float(best["valid_loss"]) == v["reset_mse"]
+    assert float(best["valid_h4_loss"]) == v["four_step_mean_mse"]
+    assert [float(best[f"valid_lead_{i}"]) for i in range(1, 5)] == v["four_step_lead_mse"]
 
 
 def test_scan_budgets():

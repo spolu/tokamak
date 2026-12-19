@@ -10,15 +10,15 @@ from forecast.fit import artifacts
 from forecast.matched import schedule
 from forecast.model import AxialT, rollout_loss
 from forecast.panels import Panel
-from forecast.scan import FRAMES, FULL, VALUES, Setting
+from forecast.scan import CONTEXTS, FRAMES, FULL, VALUES, Setting
 from forecast.stats import fit
 from forecast.training import contract
 
 
 def test_scan_budgets():
     assert Setting("batch", 4).schedule() == schedule(1)
-    for axis in ("context", "batch"):
-        for value in VALUES:
+    for axis, values in (("context", CONTEXTS), ("batch", VALUES)):
+        for value in values:
             case = Setting(axis, value)
             plan = case.schedule()
             assert plan.horizon == 1 and plan.batch * plan.updates == FRAMES == 200_000
@@ -31,6 +31,9 @@ def test_scan_budgets():
             assert case.counts[4] == ((26006, 12096) if axis == "context" else (26774, 12480))
     with pytest.raises(ValueError):
         Setting("context", 12)
+    for size in (1, 2):
+        with pytest.raises(ValueError):
+            Setting("batch", size)
 
 
 @pytest.fixture
@@ -56,7 +59,7 @@ def test_context_scan_pairs_origins_and_targets_across_gaps(runs):
         data, "train32", scales, "cpu", monitor=4, history=32, support_history=32, sample_group=4
     )
     reference = ref.sample(np.random.default_rng(17), 4)
-    for n in VALUES:
+    for n in CONTEXTS:
         p = Panel(
             data, "train32", scales, "cpu", monitor=4, history=n, support_history=32, sample_group=4
         )
@@ -75,6 +78,39 @@ def test_context_scan_pairs_origins_and_targets_across_gaps(runs):
         assert p.measure(m, full=True, bf16=False)["targets"] == sum(map(len, ref.eligible))
         with pytest.raises(ValueError):
             m(batch[0][:, 1:], *batch[1:3])
+
+
+@pytest.mark.parametrize("history", [1, 2])
+def test_short_context_rollout_has_no_historical_padding_or_teacher_forcing(runs, history):
+    data, scales = runs
+    p = Panel(data, "train32", scales, "cpu", monitor=2, history=history, support_history=32)
+    calls = []
+
+    class Latest(torch.nn.Module):
+        def forward(self, history, geometry, controls):
+            calls.append(history.clone())
+            return history[:, -1] + 1
+
+    p.four_scores(Latest(), full=False, bf16=False)
+    assert len(calls) == 4 * len(data)
+    for j in range(0, len(calls), 4):
+        assert calls[j].shape[1] == history
+        for k in range(j + 1, j + 4):
+            prev = calls[k - 1]
+            torch.testing.assert_close(calls[k], torch.cat((prev[:, 1:], prev[:, -1:] + 1), 1))
+
+
+def test_single_frame_temporal_attention_has_no_choice():
+    torch.manual_seed(17)
+    m = AxialT(grid=(2, 2, 2), width=12, depth=1, heads=3, history=1)
+    layer = m.blocks[0].time
+    x = torch.randn(2, 1, 1, 1, 1, 12)
+    out = layer(x, 1)
+    # With one key, softmax is exactly one: the temporal block still projects V.
+    torch.testing.assert_close(out, layer.out(layer.qkv(x)[..., 24:]))
+    out.sum().backward()
+    q, k, v = layer.qkv.weight.grad.chunk(3)
+    assert not q.any() and not k.any() and v.any()
 
 
 def test_batch_scan_preserves_original_batch4_draw_order(runs):

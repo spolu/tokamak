@@ -12,6 +12,7 @@ from .model import AxialT
 from .panels import prepare, report
 
 VALUES = (4, 8, 16, 32)
+CONTEXTS = (1, 2, *VALUES)
 FRAMES = 200_000
 FULL = (40_000, 100_000, 200_000)
 
@@ -25,7 +26,7 @@ class Setting:
         if (
             self.axis not in ("context", "batch")
             or type(self.value) is not int
-            or self.value not in VALUES
+            or self.value not in (CONTEXTS if self.axis == "context" else VALUES)
         ):
             raise ValueError("Invalid scan setting")
 

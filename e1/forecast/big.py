@@ -1,4 +1,4 @@
-"""E2d big run: two scratch FAFT zero-shift fits on one million targets each."""
+"""E2d big run: scratch FAFT zero-shift fits on one million targets each."""
 
 from functools import partial
 
@@ -10,7 +10,7 @@ from .mixers import SpatialAblation
 
 TARGETS = 1_000_000
 STOP = EarlyStop(patience=3, relative_rise=0.01)
-SIZES = ("m", "l")
+SIZES = ("m", "l", "xl")
 
 
 def schedule():
@@ -29,9 +29,9 @@ def schedule():
 def build(size, *, history=4):
     if size == "m":
         return comparison("faft-zero", history=history)
-    if size != "l":
-        raise ValueError("Expected FAFT zero-shift size m or l")
-    model = comparison("large", history=history)
+    if size not in SIZES:
+        raise ValueError("Expected FAFT zero-shift size m, l or xl")
+    model = comparison("large" if size == "l" else "xl", history=history)
     for i, block in enumerate(model.blocks):
         model.blocks[i] = SpatialAblation(block, "faft-zero")
     model.variant = "faft-zero"

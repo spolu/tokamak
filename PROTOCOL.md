@@ -243,7 +243,7 @@ Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fix
 
 **E2d · [FAFT zero-shift](results/E2d/FAFT.md) is the default for future experiments.** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends at the same y on closed lines (Δ = 0). Leave scrape-off layer ends open. Keep the existing `faft-zero` identifier. Historical `faft` results refer to the radius-dependent shift, not this model. In the [200k comparison](results/E2/README.md), applying that shift reduced reset MSE by 0.12% but increased fourth-step MSE by 1.02%.
 
-**[E2d big run](results/E2d/big/PLAN.md).** Train FAFT zero-shift M (3.62M) and L (9.71M) from scratch for up to 1,000,000 targets each. Keep H=1, C=4 and physical B=4: 250,000 optimizer updates per fit. Select on full reset validation; stop each fit independently on sustained deterioration.
+**[E2d big run](results/E2d/big/PLAN.md).** Train FAFT zero-shift M (3.62M), L (9.71M) and XL (28.05M) from scratch for up to 1,000,000 targets each. Keep H=1, C=4 and physical B=4: 250,000 optimizer updates per fit. Select on full reset validation; stop each fit independently on sustained deterioration.
 
 **Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. With context four, the forecast at 10 µs is the first with an entirely model-generated dynamic input.
 

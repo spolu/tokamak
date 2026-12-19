@@ -176,9 +176,10 @@ class Binormal(nn.Module):
 class FieldAligned(nn.Module):
     def __init__(self, *, shifted, width=192):
         super().__init__()
-        if width <= 0 or width % 64:
-            raise ValueError("Expected a multiple of 64 for FAFT width")
-        channels = width // 2
+        if width <= 0 or width % 32:
+            raise ValueError("Expected a multiple of 32 for FAFT width")
+        # Round half-width up to a complete Fourier group (XL: 544 → 288).
+        channels = ((width + 63) // 64) * 32
         self.down = nn.Linear(width, channels, bias=False)
         self.up = nn.Linear(channels, width, bias=False)
         self.norms = nn.ModuleList(nn.LayerNorm(channels) for _ in range(3))

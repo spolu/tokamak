@@ -26,20 +26,24 @@ def test_big_target_budget():
         big.build("l", history=8)
 
 
-@pytest.mark.parametrize(("size", "width", "params"), [("m", 192, 3615240), ("l", 320, 9711752)])
-def test_faft_zero_widths(size, width, params):
+@pytest.mark.parametrize(
+    ("size", "width", "inner", "params"),
+    [("m", 192, 96, 3615240), ("l", 320, 160, 9711752), ("xl", 544, 288, 28049704)],
+)
+def test_faft_zero_widths(size, width, inner, params):
     torch.manual_seed(17)
     model = big.build(size)
     assert model.variant == "faft-zero" and len(model.blocks) == 6
     assert sum(p.numel() for p in model.parameters()) == params
     for block in model.blocks:
         a = block.mix
-        assert a.down.out_features == width // 2
-        assert a.binormal.groups == width // 64
-        assert a.radial.heads == a.parallel.heads == block.time.heads == width // 32
+        assert a.down.out_features == a.up.in_features == inner
+        assert a.binormal.groups == inner // 32
+        assert a.radial.heads == a.parallel.heads == inner // 16
+        assert block.time.heads == width // 32
         assert torch.all(a.parallel.phase == 1)
     torch.manual_seed(17)
-    base = comparison("faft-zero" if size == "m" else "large")
+    base = comparison({"m": "faft-zero", "l": "large", "xl": "xl"}[size])
     for k, v in model.state_dict().items():
         if size == "m" or ".mix." not in k:
             assert torch.equal(v, base.state_dict()[k])

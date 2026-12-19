@@ -12,6 +12,16 @@ The neural operator sees **the confined edge and the scrape-off layer**, not the
 
 The reference paper quotes 32 radial cells. The [input deck](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/tcv_miller_scan_input.c), [verified exports](../E0/train32.md) and [E1 loader](../../e1/forecast/data.py) give **36**. The deck's `mapc2p` uses z as the poloidal argument of `R_rtheta` and `Z_rtheta`, not a uniform toroidal angle.
 
+## Why the simulator does not need three independent sectors
+
+[![One periodic sector at the outer midplane and its winding over the magnetic surface](toroidal-domain.png)](toroidal-domain.png)
+
+The **24 y cells** cover 120° at a fixed x and z. When a disturbance exits one periodic side, it enters the other. The fluctuating fields can vary within the sector, but a full 360° reconstruction would contain three identical copies. The equilibrium's symmetry alone does not force the turbulence to repeat. This is a modeling assumption that excludes, for example, toroidal modes 1 and 2. A trained model cannot recover those missing modes from these targets.
+
+The **16 z cells** cover a full 360° around the **small** D-shaped cross-section. Follow the dark green line upward in the right panel, wrapping from the right edge to the left. At the last closed surface, one poloidal circuit advances 2.6 turns in toroidal angle (the safety factor q). The field line therefore reaches a different toroidal position, not its starting point. Inside the last closed surface, Gkeyll reconnects the parallel ends with a radius-dependent shift in y. Outside it, field lines instead hit the limiter. The diagram is for one radius; the winding rate changes with x.
+
+[Diagram code](toroidal_domain.py) · [Coordinate map and parallel shifts](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/tcv_miller_scan_input.c#L1055-L1150)
+
 ## One example, from disk to prediction
 
 1. Take consecutive frames from **one run**. Each contains the native density, signed parallel particle flux, parallel second velocity moment and perpendicular second velocity moment for both electrons and deuterium ions, plus one electrostatic potential. The second moments are not temperatures. The original 5D distributions do not enter this model.
@@ -27,6 +37,7 @@ From `e1/`:
 
 ```sh
 uv run --locked --with matplotlib==3.11.2 python ../results/E1/training_data.py
+uv run --locked --with matplotlib==3.11.2 python ../results/E1/toroidal_domain.py
 # Optional, with the verified pilot already staged in .private/inputs:
 uv run --locked --with matplotlib==3.11.2 python ../results/E1/training_example.py
 ```

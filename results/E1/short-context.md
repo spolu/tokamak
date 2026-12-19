@@ -57,4 +57,20 @@ Every 200k context fit makes 50,000 updates on batches of four. **200,000 next-f
 |---|---:|---:|---:|---:|---:|---:|
 | Input-frame uses at 200k examples | 200k | 400k | 600k | 800k | 1.6M | 3.2M |
 
+### How many distinct frames did the models actually use?
+
+Replaying the seed-17 [sampler](../../e1/forecast/panels.py) on run and frame indices reproduced the saved sampler states at 12k, 20k, 24k, 40k, 100k and 200k examples for histories 4, 8 and 16. The 200k draws covered **26,081 of 26,102 distinct targets**, in identical order. The 21 unsampled targets were eligible; draws are not an epoch-wise shuffle.
+
+| At 200k examples | Context 4 | Context 8 |
+|---|---:|---:|
+| Optimizer updates | 50,000 | 50,000 |
+| Distinct targets | 26,081 | 26,081 |
+| Distinct input frames | 26,198 | 26,326 |
+| Input-frame uses | 800,000 | 1,600,000 |
+| H100 training minutes | 52.30 | 87.20 |
+| Full reset MSE | 0.015903 | 0.015823 |
+| Full fourth-step MSE | 0.064284 | 0.062779 |
+
+Count each (run, frame) once for distinct coverage. For an origin at t, mark t+1 as the target and t−L+1 through t as inputs for a history of length L. Longer histories overlap heavily: context 8 processed twice as many input-frame uses, but read only 128 more distinct frames. Neither measure is a count of statistically independent observations.
+
 [Schedule](../../e1/forecast/scan.py) · [Temporal attention](../../e1/forecast/model.py) · [Matched-origin and feedback tests](../../e1/tests/test_scan.py)

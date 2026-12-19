@@ -6,7 +6,7 @@
 
 Both size-32 settings were stopped by request. Context 32 logged 153,600 training examples, with its last saved model and score at 152k. Batch 32 saved a model at 128k; the last score was at 124k. For both scans the last full evaluation shared by every setting is **100k**. Neither stopped fit was selected or resumed.
 
-All four original workers were deleted after verification, including the 70 recovery checkpoints and 501 total objects from the two interrupted fits. The original scan leases cost an estimated €63.74 before tax and storage. The new [one- and two-frame comparison](short-context.md) uses the same context-scan eligibility, batch size, seed and schedule. The plots below preserve the earlier snapshot.
+All four original workers were deleted after verification, including the 70 recovery checkpoints and 501 total objects from the two interrupted fits. The original scan leases cost an estimated €63.74 before tax and storage. The new [one-, two- and three-frame comparison](short-context.md) uses the same context-scan eligibility, batch size, seed and schedule. The plots below preserve the earlier snapshot.
 
 ## Partial results · 19 December, 07:40 CET
 
@@ -22,7 +22,7 @@ Every view uses the same checkpoints. Curves stop at the last measurement. The n
 
 - **GPU time:** cumulative `training_s` on one H100 PCIe, including sampling, forward/backward, AdamW and scheduler updates. Excludes setup, scoring and checkpoint transfers. This measures training time, not the lease or a hardware FLOP counter.
 - **Training examples:** `batch × updates`. Each predicts one target. Repeated samples count again. These are not distinct dataset frames.
-- **Input frame uses:** `examples × context length`. Overlapping histories count each use. This excludes targets and static inputs; it is not storage I/O.
+- **Input frame uses:** `examples × context length`. Overlapping histories count each use. This excludes targets and static inputs; it is not storage I/O. For example, contexts 4 and 8 both trained on the same 200,000 sampled targets. They processed 800,000 and 1,600,000 input frames respectively. [Batch results](batch-scan.md).
 - **Estimated compute:** useful forward and backward matrix multiplies in the six-block Axial-T, including all three spatial axes and the causal temporal triangle. Count two FLOPs per multiply-add, excluding input gradients for the raw encoders. Exclude elementwise operations, optimizer work and kernel overhead. The estimate is 225, 449, 900 and 1,806 GFLOP per training example for contexts 4, 8, 16 and 32. At fixed context, batch size changes hardware utilization and updates, not these model FLOPs per example.
 
 ## Context · batch 4

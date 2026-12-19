@@ -8,11 +8,10 @@ import torch
 from .fit import Schedule, train
 from .matched import capacity_check
 from .metrics import score_run
-from .model import AxialT
+from .model import CONTEXTS, AxialT
 from .panels import prepare, report
 
 VALUES = (4, 8, 16, 32)
-CONTEXTS = (1, 2, *VALUES)
 FRAMES = 200_000
 FULL = (40_000, 100_000, 200_000)
 

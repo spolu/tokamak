@@ -31,7 +31,7 @@ def test_scan_budgets():
             assert case.counts[4] == ((26006, 12096) if axis == "context" else (26774, 12480))
     with pytest.raises(ValueError):
         Setting("context", 12)
-    for size in (1, 2):
+    for size in (1, 2, 3):
         with pytest.raises(ValueError):
             Setting("batch", size)
 
@@ -80,7 +80,7 @@ def test_context_scan_pairs_origins_and_targets_across_gaps(runs):
             m(batch[0][:, 1:], *batch[1:3])
 
 
-@pytest.mark.parametrize("history", [1, 2])
+@pytest.mark.parametrize("history", [1, 2, 3])
 def test_short_context_rollout_has_no_historical_padding_or_teacher_forcing(runs, history):
     data, scales = runs
     p = Panel(data, "train32", scales, "cpu", monitor=2, history=history, support_history=32)

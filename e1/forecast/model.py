@@ -7,6 +7,8 @@ from torch.utils.checkpoint import checkpoint
 
 from .data import CONTROLS, FIELDS, GRID, HISTORY, STATIC
 
+CONTEXTS = (1, 2, 3, 4, 8, 16, 32)
+
 
 def patchify(x):
     """[..., C, X, Y, Z] -> [..., X/2, Y/2, Z/2, C*8], channel then dx,dy,dz."""
@@ -85,7 +87,7 @@ class Block(nn.Module):
 class AxialT(nn.Module):
     def __init__(self, grid=GRID, width=192, heads=6, depth=6, *, history=HISTORY):
         super().__init__()
-        if type(history) is not int or history not in (1, 2, 4, 8, 16, 32):
+        if type(history) is not int or history not in CONTEXTS:
             raise ValueError("Unsupported history length")
         self.history = history
         if len(grid) != 3 or any(n <= 0 or n % 2 for n in grid) or depth < 1:

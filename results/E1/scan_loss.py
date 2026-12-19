@@ -18,7 +18,7 @@ from matplotlib.ticker import MaxNLocator, NullLocator
 
 HERE = Path(__file__).resolve().parent
 COLORS = {4: "#125d9d", 8: "#c05217", 16: "#007b68", 32: "#894891"}
-CONTEXT_COLORS = {1: "#ac214b", 2: "#9b7905", **COLORS}
+CONTEXT_COLORS = {1: "#ac214b", 2: "#9b7905", 3: "#1884a1", **COLORS}
 INK, MUTED = "#14283d", "#52667b"
 METRICS = (
     ("loss", "H=1 loss", "Reset at +2 μs"),
@@ -176,14 +176,20 @@ def render(axis, groups, out):
         ncol=len(handles),
         frameon=False,
         labelcolor=INK,
-        fontsize=10.6,
-        columnspacing=1.2,
+        fontsize=9.6 if context else 10.6,
+        columnspacing=0.9 if context else 1.2,
     )
     for (top, data, gpu), (metric, heading, detail) in zip(axes.T, METRICS, strict=True):
         top.set_title(heading + "  ·  " + detail, loc="left", size=11, color=INK, pad=10)
-        top.set_xscale("log", base=2)
-        top.set_xlim(min(colors) / 1.52, 49)
-        top.set_xticks(list(colors), labels=list(map(str, colors)))
+        # Equally spaced categories keep adjacent short histories legible.
+        if context:
+            positions = dict(zip(colors, range(len(colors)), strict=True))
+            top.set_xlim(-0.55, len(colors) - 0.45)
+        else:
+            positions = {v: v for v in colors}
+            top.set_xscale("log", base=2)
+            top.set_xlim(min(colors) / 1.52, 49)
+        top.set_xticks(list(positions.values()), labels=list(map(str, colors)))
         top.set_xlabel(variable, size=11, color=MUTED, labelpad=7)
         top.yaxis.set_major_locator(MaxNLocator(nbins=5))
         endpoints = []
@@ -194,7 +200,7 @@ def render(axis, groups, out):
                 y = s["valid_" + metric]
                 endpoints.append(y)
                 top.scatter(
-                    [v],
+                    [positions[v]],
                     [y],
                     s=56,
                     edgecolors=colors[v],
@@ -204,13 +210,13 @@ def render(axis, groups, out):
                 )
                 top.annotate(
                     f"{y:.5f}",
-                    (v, y),
+                    (positions[v], y),
                     xytext=(0, 10 if n == 100 else -17),
                     textcoords="offset points",
                     ha="center",
                     color=colors[v],
                     weight="bold",
-                    size=9.6,
+                    size=8.2 if context else 9.6,
                 )
         gap = max(endpoints) - min(endpoints)
         top.set_ylim(max(0, min(endpoints) - 0.24 * gap), max(endpoints) + 0.22 * gap)

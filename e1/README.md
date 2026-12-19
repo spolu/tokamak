@@ -22,6 +22,10 @@ Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_his
 
 [Plan and exact variants](../results/E2/PLAN.md). Build a fresh model via `forecast.comparison.build(name)`. For authorized training, call `forecast.comparison.launch(root, dest, revision, publish, guard, name=name)` on a single isolated H100 with the same cache and storage contract as the context scan. `forecast.comparison.JOBS` excludes the already-fitted baseline. The capacity probe uses the requested model, not the reference.
 
+### E2d big run
+
+[FAFT zero-shift M/L schedule](../results/E2d/big/PLAN.md). `forecast.big.launch(root, dest, revision, publish, guard, size="m")` or `size="l"` runs one scratch fit per isolated H100. One million targets means 250k updates at batch four. Use `forecast.fit.artifacts(plan, through=result["updates"])` to verify the actual output set after early stopping, not the maximum schedule.
+
 ## Verified inputs
 
 Supply an authorized local export cache under `.private/inputs/v1/{train,validation}/<id>/`. The loader checks the root split digest and accepts only `pilot`, `train32` or `validation`. Each run requires a schema-1 `_verified.json` and the five files in `forecast.exports.INPUTS`. The independent pilot comparison also needs `reference.npz`; the model never reads that file.

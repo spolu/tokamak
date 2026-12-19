@@ -62,7 +62,9 @@ class Setting:
         )
 
 
-def launch(root, dest, revision, publish, guard, *, setting, factory=AxialT):
+def launch(
+    root, dest, revision, publish, guard, *, setting, factory=AxialT, plan=None, early_stop=None
+):
     """One real optimizer batch per update. Never change batch size to recover from OOM."""
     if setting == Setting("batch", 4):
         raise ValueError("Reuse the verified direct H=1 control")
@@ -72,7 +74,10 @@ def launch(root, dest, revision, publish, guard, *, setting, factory=AxialT):
         or not torch.cuda.is_bf16_supported()
     ):
         raise RuntimeError("Need one BF16 H100")
-    plan = setting.schedule()
+    if plan is None:
+        plan = setting.schedule()
+    if plan.horizon != 1 or plan.batch != setting.batch:
+        raise ValueError("Mismatched scan schedule")
     guard()
     torch.set_num_threads(4)
     torch.set_float32_matmul_precision("highest")
@@ -115,4 +120,5 @@ def launch(root, dest, revision, publish, guard, *, setting, factory=AxialT):
         guard,
         plan=plan,
         track_four=True,
+        early_stop=early_stop,
     )

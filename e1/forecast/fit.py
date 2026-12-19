@@ -41,16 +41,43 @@ class Schedule:
         return 0.1 + 0.45 * (1 + math.cos(math.pi * p))
 
 
-def artifacts(plan):
+@dataclass(frozen=True)
+class EarlyStop:
+    """Stop only after consecutive full validation losses above the prior best."""
+
+    patience: int
+    relative_rise: float
+
+    def __post_init__(self):
+        if type(self.patience) is not int or self.patience < 1:
+            raise ValueError("Expected positive patience")
+        if not math.isfinite(self.relative_rise) or self.relative_rise < 0:
+            raise ValueError("Invalid relative rise")
+
+    def triggered(self, curves):
+        losses = [r["valid_loss"] for r in curves if r["scope"] == "full"]
+        if not all(math.isfinite(x) and x >= 0 for x in losses):
+            raise FloatingPointError("Invalid validation loss")
+        if len(losses) <= self.patience:
+            return False
+        threshold = min(losses[: -self.patience]) * (1 + self.relative_rise)
+        return all(x > threshold for x in losses[-self.patience :])
+
+
+def artifacts(plan, *, through=None):
+    end = plan.updates if through is None else through
+    if end not in plan.select_at or not 0 < end <= plan.updates:
+        raise ValueError("Expected a full evaluation boundary")
     yield from ("baseline.json", "identity.json", "updates.csv", "curves.csv", "selection.json")
-    for step in range(plan.log_every, plan.updates + 1, plan.log_every):
+    for step in range(plan.log_every, end + 1, plan.log_every):
         yield f"updates/{step:05d}.csv"
-    for step in range(0, plan.updates + 1, plan.recover_every):
+    for step in range(0, end + 1, plan.recover_every):
         yield f"monitor/{step:05d}.json"
         if step:
             yield f"recover/{step:05d}.pt"
     for step in plan.select_at:
-        yield f"scores/{step:05d}.json"
+        if step <= end:
+            yield f"scores/{step:05d}.json"
 
 
 def write_json(path, value):
@@ -87,6 +114,7 @@ def train(
     plan=Schedule(),
     bf16=True,
     track_four=False,
+    early_stop=None,
 ):
     """publish(path) must return only after durable, independent checksum verification."""
     if plan.horizon not in (1, 4, 8) or (plan.horizon == 8 and not plan.eight_every):
@@ -124,6 +152,8 @@ def train(
         "scales": SCALE_PIN,
         "validation_markers": [r.marker_sha256 for r in valid_panel.runs],
     }
+    if early_stop is not None:
+        settings["early_stop"] = asdict(early_stop)
     if track_four:
         settings["track_four"] = True
     if train_panel.sample_group is not None or train_panel.support_history != model.history:
@@ -252,17 +282,21 @@ def train(
             point(step, "monitor", lr, h)
             if step in plan.select_at:
                 point(step, "full", lr, h)
+                if early_stop is not None and early_stop.triggered(curves):
+                    break
     best = select(curves)
     key = f"recover/{best['step']:05d}.pt"
     result = {
         "selected": best,
         "checkpoint": key,
         "sha256": digest(dest / key),
-        "updates": plan.updates,
-        "examples": plan.updates * plan.batch,
+        "updates": step,
+        "examples": step * plan.batch,
         "elapsed_s": time.monotonic() - start,
         "training_s": training_s,
     }
+    if early_stop is not None:
+        result["stop_reason"] = "validation_rise" if step < plan.updates else "budget"
     record("updates.csv", updates)
     record("curves.csv", curves)
     record("selection.json", result)

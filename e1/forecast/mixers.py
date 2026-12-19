@@ -127,8 +127,8 @@ def translate(plane, phase):
 class ParallelAttention(AxisAttention):
     """One extra key/value for each closed endpoint, none for the SOL."""
 
-    def __init__(self, *, shifted):
-        super().__init__(96, 6)
+    def __init__(self, *, shifted, channels=96):
+        super().__init__(channels, channels // 16)
         radii = (torch.arange(CLOSED, dtype=torch.float64) + 0.5) * (0.12 / PATCH_GRID[0]) - 0.04
         offsets = shift_periods(radii) if shifted else torch.zeros_like(radii)
         self.register_buffer("phase", phases(offsets, PATCH_GRID[1]), persistent=False)
@@ -157,13 +157,16 @@ class ParallelAttention(AxisAttention):
 class Binormal(nn.Module):
     """Per-bin real/complex maps. All 12 real degrees of freedom are used."""
 
-    def __init__(self):
+    def __init__(self, channels=96):
         super().__init__()
-        self.ends = weights(2, 3, 32, 32)
-        self.middle = weights(5, 3, 32, 32, complex_pair=True)
+        if channels <= 0 or channels % 32:
+            raise ValueError("Expected complete 32-channel Fourier groups")
+        self.groups = channels // 32
+        self.ends = weights(2, self.groups, 32, 32)
+        self.middle = weights(5, self.groups, 32, 32, complex_pair=True)
 
     def forward(self, x):
-        spec = torch.fft.rfft(x.float(), dim=3, norm="ortho").unflatten(-1, (3, 32))
+        spec = torch.fft.rfft(x.float(), dim=3, norm="ortho").unflatten(-1, (self.groups, 32))
         ends = self.ends.to(spec.dtype)
         maps = torch.cat((ends[:1], torch.view_as_complex(self.middle), ends[1:]))
         out = torch.einsum("btxkzgi,kgio->btxkzgo", spec, maps)
@@ -171,14 +174,17 @@ class Binormal(nn.Module):
 
 
 class FieldAligned(nn.Module):
-    def __init__(self, *, shifted):
+    def __init__(self, *, shifted, width=192):
         super().__init__()
-        self.down = nn.Linear(192, 96, bias=False)
-        self.up = nn.Linear(96, 192, bias=False)
-        self.norms = nn.ModuleList(nn.LayerNorm(96) for _ in range(3))
-        self.radial = AxisAttention(96, 6)
-        self.binormal = Binormal()
-        self.parallel = ParallelAttention(shifted=shifted)
+        if width <= 0 or width % 64:
+            raise ValueError("Expected a multiple of 64 for FAFT width")
+        channels = width // 2
+        self.down = nn.Linear(width, channels, bias=False)
+        self.up = nn.Linear(channels, width, bias=False)
+        self.norms = nn.ModuleList(nn.LayerNorm(channels) for _ in range(3))
+        self.radial = AxisAttention(channels, channels // 16)
+        self.binormal = Binormal(channels)
+        self.parallel = ParallelAttention(shifted=shifted, channels=channels)
 
     def forward(self, x):
         y = self.down(x)
@@ -200,7 +206,7 @@ class SpatialAblation(nn.Module):
         elif variant == "afno":
             self.mix = AdaptiveFourier()
         elif variant in ("faft", "faft-zero"):
-            self.mix = FieldAligned(shifted=variant == "faft")
+            self.mix = FieldAligned(shifted=variant == "faft", width=block.time.out.out_features)
         else:
             raise ValueError("Unknown spatial ablation")
         self.time = block.time

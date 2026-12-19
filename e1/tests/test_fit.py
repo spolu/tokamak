@@ -8,7 +8,7 @@ import torch
 
 from forecast.data import Run
 from forecast.exports import cohort, digest
-from forecast.fit import Schedule, artifacts, select, train
+from forecast.fit import EarlyStop, Schedule, artifacts, select, train
 from forecast.metrics import score_run
 from forecast.model import AxialT
 from forecast.panels import Panel
@@ -118,6 +118,39 @@ def test_log_recovery_and_selection(tmp_path, panels):
     )
     with pytest.raises(FileExistsError):
         train(model, *panels, {}, out, "unit", publish, lambda: None, plan=schedule, bf16=False)
+
+
+def test_stop_keeps_best_and_last_without_future_files(tmp_path, panels, monkeypatch):
+    plan = Schedule(
+        batch=2, updates=6, warmup=1, log_every=1, recover_every=1, select_at=(1, 2, 3, 4, 5, 6)
+    )
+    losses = iter((1.0, 0.8, 0.83, 0.84, 0.85))
+    monkeypatch.setattr(
+        panels[1], "measure", lambda model, full, bf16: {"mse": next(losses)} if full else 0.1
+    )
+    out = tmp_path / "stopped"
+    files = set()
+    result = train(
+        AxialT(grid=(2, 2, 2), width=12, heads=3, depth=1),
+        *panels,
+        {},
+        out,
+        "test",
+        lambda p: files.add(str(p.relative_to(out))),
+        lambda: None,
+        plan=plan,
+        bf16=False,
+        early_stop=EarlyStop(3, 0.01),
+    )
+    assert result["stop_reason"] == "validation_rise"
+    assert result["updates"] == 5 and result["examples"] == 10
+    assert result["checkpoint"] == "recover/00002.pt"
+    assert result["sha256"] == digest(out / result["checkpoint"])
+    assert files == set(artifacts(plan, through=5))
+    assert (out / "recover/00005.pt").exists()
+    identity = json.loads((out / "identity.json").read_bytes())
+    assert identity["settings"]["updates"] == 6
+    assert identity["settings"]["early_stop"] == {"patience": 3, "relative_rise": 0.01}
 
 
 def test_failed_persistence_stops_optimization(tmp_path, panels):

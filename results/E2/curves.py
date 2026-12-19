@@ -123,14 +123,20 @@ def render(groups, chart, filename):
     else:
         title = "E2   /   " + ("H100 training time" if chart == "minutes" else "Training examples")
         panels = [(label, names, chart) for label, names in PANELS]
-    complete = all(200000 in g["full"] for g in groups.values())
+    all_trained = all(200000 in g["monitor"] for g in groups.values())
+    if all_trained and 200000 not in groups["xl"]["full"]:
+        status = "200k trained   ·   XL final score: monitor only"
+    elif all(200000 in g["full"] for g in groups.values()):
+        status = "200k completed"
+    else:
+        status = "Interim   ·   curves end at last score"
     fig, axes = plt.subplots(2, 3, figsize=(16, 10.6))
     fig.subplots_adjust(left=0.06, right=0.97, bottom=0.115, top=0.78, hspace=0.61, wspace=0.24)
     fig.text(0.035, 0.937, title, color=INK, fontsize=23, weight="bold")
     fig.text(
         0.965,
         0.942,
-        "200k completed" if complete else "Interim   ·   curves end at last score",
+        status,
         ha="right",
         color=MUTED,
         fontsize=14,

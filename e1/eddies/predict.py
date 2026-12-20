@@ -3,20 +3,19 @@
 import argparse
 import json
 import os
-from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import numpy as np
 import torch
 
-from forecast.comparison import build
+from forecast.big import build
 from forecast.data import CONTROLS, FIELDS, GRID, STATIC, load, origins
 from forecast.exports import PIN, cohort, digest
 from forecast.panels import SCALE_FILE, SCALE_PIN
 from forecast.stats import Transform
 
-ROOT = Path(__file__).resolve().parents[1]
-PRIVATE = ROOT / ".private" / "eddies"
+from .profiles import PRIVATE, PROFILES, ROOT, XL, M
+
 CASES = tuple(c for c in cohort("validation") if c.power == 1.0)
 START, STEPS, HISTORY = 350, 100, 4
 VARIANT = "faft-zero"
@@ -30,25 +29,47 @@ def guard():
         PRIVATE,
         PRIVATE / "inputs",
         PRIVATE.parent / "e2",
+        PRIVATE.parent / "double",
+        XL.folder,
         ROOT.parent / ".e0",
     ):
         if os.path.lexists(p / "HOLD"):
             raise RuntimeError("HOLD")
 
 
-def checkpoint(path, expected):
+def require_endpoint(state, profile):
+    ident = state["identity"]
+    settings = ident["settings"]
+    if (
+        state["step"] != settings["updates"]
+        or state["step"] * settings["batch"] != profile.targets
+        or ident["revision"] != profile.revision
+        or ident["model"]
+        != {
+            "depth": 6,
+            "width": profile.width,
+            "heads": profile.width // 32,
+            "grid": GRID,
+            "variant": VARIANT,
+        }
+        or settings["warmup"] != settings["updates"] // 50
+        or settings["seed"] != 17
+    ):
+        raise ValueError(f"Wrong architecture or training schedule for {profile.label}")
+
+
+def checkpoint(path, expected, profile=M):
     guard()
     if digest(path) != expected or digest(SCALE_FILE) != SCALE_PIN:
         raise ValueError("Unverified checkpoint or scales")
     state = torch.load(path, weights_only=True, map_location="cpu")
+    require_endpoint(state, profile)
     ident = state["identity"]
     settings = ident["settings"]
     if (
-        state["step"] != 50_000
-        or ident["panel"] != "train32"
+        ident["panel"] != "train32"
         or ident["split"] != PIN
         or ident["history"] != HISTORY
-        or ident["model"]["variant"] != VARIANT
         or tuple(ident["field_order"]) != FIELDS
         or tuple(ident["controls"]) != CONTROLS
         or tuple(ident["static"]) != tuple(STATIC.items())
@@ -57,8 +78,10 @@ def checkpoint(path, expected):
         or settings["batch"] != 4
         or settings["scales"] != SCALE_PIN
     ):
-        raise ValueError("Not the matched 200k FAFT zero-shift model")
-    model = build(VARIANT)
+        raise ValueError("Not a matched FAFT zero-shift model")
+    model = build(profile.size)
+    if sum(p.numel() for p in model.parameters()) != profile.parameters:
+        raise ValueError("Unexpected parameter count")
     model.load_state_dict(state["model"], strict=True)
     transforms = {
         k: Transform(**{key: np.asarray(value) for key, value in t.items()})
@@ -106,11 +129,13 @@ def window(frame):
     return slice(origin - HISTORY + 1, origin + STEPS + 1)
 
 
-def infer(case, model, transforms, pins, expected):
+def infer(case, model, transforms, pins, expected, profile=M):
     if case not in CASES:
         raise ValueError("Not a 1 MW validation example")
     guard()
-    folder = PRIVATE / "trajectories"
+    if model.encoder.out_features != profile.width:
+        raise ValueError("Wrong replay destination for this model")
+    folder = profile.folder / "trajectories"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest = folder / f"{case.sid}.npz"
     if dest.exists():
@@ -146,6 +171,8 @@ def infer(case, model, transforms, pins, expected):
             case=case.sid,
             fields=FIELDS,
             variant=VARIANT,
+            targets=profile.targets,
+            width=profile.width,
             checkpoint=expected,
             marker=pins[case],
         )
@@ -159,13 +186,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sha256", required=True, help="Trusted selected checkpoint SHA-256")
     parser.add_argument("--case", choices=[c.sid for c in CASES])
+    parser.add_argument("--model", choices=PROFILES, default="m-200k")
     args = parser.parse_args()
+    profile = PROFILES[args.model]
     os.umask(0o077)
-    torch.set_num_threads(4)
-    m, scales, pins = checkpoint(PRIVATE / "faft-zero.pt", args.sha256)
+    torch.set_num_threads(4 if profile == M else 8)
+    m, scales, pins = checkpoint(profile.folder / "faft-zero.pt", args.sha256, profile)
     for case in CASES:
         if args.case is None or case.sid == args.case:
-            infer(case, m, scales, pins, args.sha256)
+            infer(case, m, scales, pins, args.sha256, profile)
 
 
 if __name__ == "__main__":

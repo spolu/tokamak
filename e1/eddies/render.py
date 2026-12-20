@@ -12,7 +12,8 @@ import numpy as np
 from forecast.data import FIELDS, GRID
 from forecast.exports import digest
 
-from .predict import CASES, HISTORY, PRIVATE, START, STEPS, VARIANT, guard
+from .predict import CASES, HISTORY, START, STEPS, VARIANT, guard
+from .profiles import PROFILES, XL, M
 
 # Display factors only. Payloads contain native field units, not normalized errors.
 LABELS = {
@@ -37,12 +38,15 @@ def write(path, content):
     os.replace(f.name, path)
 
 
-def arrays(data, case, expected):
+def arrays(data, case, expected, profile=M):
     if (
         str(data["case"]) != case.sid
         or str(data["checkpoint"]) != expected
         or str(data["variant"]) != VARIANT
         or tuple(data["fields"]) != FIELDS
+        # Original M replays predate the size/target tags. Their checkpoint pin still applies.
+        or int(data.get("width", M.width)) != profile.width
+        or int(data.get("targets", M.targets)) != profile.targets
     ):
         raise ValueError("Wrong run, model or checkpoint")
     ids = data["frame"]
@@ -73,11 +77,35 @@ def encode(values, channel, plane):
     return base64.b64encode(a.astype("<f4", copy=False).tobytes()).decode("ascii")
 
 
-def build(cases, expected):
+def combine(primary, comparison):
+    """Store the common Gkeyll sequence once. Never mix origins or normalization."""
+    first, times, marker = primary
+    second, other_times, other_marker = comparison
+    if (
+        marker != other_marker
+        or not np.array_equal(times, other_times)
+        or not np.array_equal(first[0], second[0])
+    ):
+        raise ValueError("Mismatched Gkeyll reference clips")
+    return [*first, *second[1:]], times
+
+
+def load_clip(case, profile, expected):
+    path = profile.folder / "trajectories" / f"{case.sid}.npz"
+    with np.load(path, allow_pickle=False) as data:
+        values, times = arrays(data, case, expected, profile)
+        return values, times, str(data["marker"])
+
+
+def build(cases, profile, *, compare_m=False):
     guard()
     if not cases or not all(c in CASES for c in cases):
         raise ValueError("Expected validation examples")
-    folder = PRIVATE / "viewer"
+    if compare_m and profile != XL:
+        raise ValueError("Only XL can be compared to M")
+    models = [profile, M] if compare_m else [profile]
+    pins = {m: digest(m.folder / "faft-zero.pt") for m in models}
+    folder = profile.folder / "viewer"
     maps = folder / "maps"
     maps.mkdir(parents=True, exist_ok=True, mode=0o700)
     template = (
@@ -87,6 +115,9 @@ def build(cases, expected):
         raise ValueError("Missing viewer placeholder")
     cfg = {
         "cases": [],
+        "models": [
+            {"label": m.label, "parameters": m.parameters, "size": m.size.upper()} for m in models
+        ],
         "fields": LABELS,
         "steps": STEPS,
         "start": START,
@@ -97,9 +128,10 @@ def build(cases, expected):
     inline = {}
     for case in cases:
         guard()
-        p = PRIVATE / "trajectories" / f"{case.sid}.npz"
-        with np.load(p, allow_pickle=False) as data:
-            vals, times = arrays(data, case, expected)
+        clip = load_clip(case, profile, pins[profile])
+        vals, times, _ = clip
+        if compare_m:
+            vals, times = combine(clip, load_clip(case, M, pins[M]))
         cfg["cases"].append(
             {"id": case.sid, "k": case.kappa, "d": case.delta, "time": times.tolist()}
         )
@@ -122,9 +154,13 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=[c.sid for c in CASES])
+    parser.add_argument("--model", choices=PROFILES, default="m-200k")
+    parser.add_argument(
+        "--compare-m", action="store_true", help="Include original M predictions alongside XL"
+    )
     args = parser.parse_args()
     selected = [c for c in CASES if args.case is None or c.sid == args.case]
-    build(selected, digest(PRIVATE / "faft-zero.pt"))
+    build(selected, PROFILES[args.model], compare_m=args.compare_m)
 
 
 if __name__ == "__main__":

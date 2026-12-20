@@ -9,7 +9,10 @@ from tempfile import TemporaryDirectory
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parents[1] / ".private/eddies"
+if __package__:
+    from .profiles import PRIVATE, PROFILES
+else:
+    from profiles import PRIVATE, PROFILES
 SIZE = {"width": 1600, "height": 900}
 # Keep both forecasts on screen at once. No label, data or colormap changes within a clip.
 STYLE = """
@@ -39,19 +42,26 @@ def select(page, sid):
     page.locator(f'body[data-ready="{sid}-elc_M0-8"]:not(.loading)').wait_for(timeout=6000)
 
 
-def layout(page):
+def layout(page, profile, compare):
+    if page.evaluate("primary.label") != profile.label:
+        raise ValueError("Viewer and movie model differ")
+    if compare and not page.evaluate("Boolean(baseline)"):
+        raise ValueError("Render with --compare-m first")
     page.add_style_tag(content=STYLE)
-    page.select_option("#third", "other")
-    page.evaluate("""() => {
+    page.select_option("#third", "model" if compare else "other")
+    page.evaluate(
+        """compare => {
       document.querySelector('h1').textContent='Electron density fluctuations';
       document.querySelector('header>div:last-child').insertAdjacentHTML('beforeend','<div id="stamp"></div><div id="run"></div>');
       const brief=document.createElement('div');brief.id='brief';
-      brief.innerHTML='<span>FAFT zero-shift   ·   Four input frames   ·   2 µs per step</span><span>Plane 9 / 16   ·   36 × 24 cells   ·   Bilinear display</span>';
+      const modelTitle = compare ? 'FAFT zero-shift · Free rollouts' : 'FAFT zero-shift ' + primary.label + ' targets';
+      brief.innerHTML=`<span>${modelTitle} · Four input frames · 2 µs per step</span><span>Plane 9 / 16 · 36 × 24 cells · Bilinear display</span>`;
       $('maps').before(brief);
       document.querySelector('footer').insertAdjacentHTML('beforebegin','<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last four solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>');
-      document.querySelectorAll('.map-title')[1].firstChild.textContent='Free rollout';
+      if (compare) $('guide').firstElementChild.textContent='Both models start from the same four solver frames. Neither sees any further observations.';
+      $('forecastName').textContent=compare ? primary.label+' targets' : 'Free rollout';
       $('third').style.display='none';
-      $('third').before('One-step reset');
+      $('third').before(compare ? baseline.label+' targets' : 'One-step reset');
       window.movieFrame = k => {
         jump(k);
         const run=current.run;
@@ -59,10 +69,13 @@ def layout(page):
         $('run').textContent=`Run ${run.id}   ·   κ ${run.k.toFixed(1)}   ·   δ ${sign(run.d)}`;
         labels[0].textContent=k>0?'Solver reference':'Last input';
         labels[1].textContent=k>0?'r = '+current.scores.free[k].cor.toFixed(3):'Initial condition';
-        labels[2].textContent=k>0?'r = '+current.scores.reset[k].cor.toFixed(3):'Initial condition';
+        const right=compare ? current.baseline.free : current.scores.reset;
+        labels[2].textContent=k>0?'r = '+right[k].cor.toFixed(3):'Initial condition';
       };
       window.movieFrame(0);
-    }""")
+    }""",
+        compare,
+    )
     if page.evaluate(
         "document.documentElement.scrollHeight > innerHeight || document.body.scrollWidth > innerWidth"
     ):
@@ -74,8 +87,8 @@ def frame(page, lead):
     return page.screenshot(type="jpeg", quality=97, animations="disabled")
 
 
-def film(page, folder, runs, errors):
-    dest = folder / "eddies.mp4"
+def film(page, folder, runs, errors, destination):
+    dest = folder / destination.name
     command = [
         imageio_ffmpeg.get_ffmpeg_exe(),
         "-hide_banner",
@@ -109,7 +122,10 @@ def film(page, folder, runs, errors):
         for sid in runs:
             select(page, sid)
             for k in range(101):
-                if any(os.path.lexists(p / "HOLD") for p in (ROOT, *ROOT.parents[:3])):
+                if any(
+                    os.path.lexists(p / "HOLD")
+                    for p in (destination.parent, PRIVATE, *PRIVATE.parents[:3])
+                ):
                     raise RuntimeError("HOLD")
                 jpeg = frame(page, k)
                 if errors:
@@ -121,7 +137,7 @@ def film(page, folder, runs, errors):
         stream.stdin.close()
         if stream.wait(timeout=45):
             raise RuntimeError("Movie encoder failed")
-    os.replace(dest, ROOT / "eddies.mp4")
+    os.replace(dest, destination)
 
 
 def main():
@@ -130,9 +146,17 @@ def main():
     parser.add_argument(
         "--preview", action="store_true", help="Render one still, without encoding a movie"
     )
+    parser.add_argument("--model", choices=PROFILES, default="m-200k")
+    parser.add_argument(
+        "--compare-models",
+        action="store_true",
+        help="Show both free rollouts instead of the reset forecast",
+    )
     args = parser.parse_args()
     os.umask(0o077)
-    viewer = ROOT / "viewer/index.html"
+    profile = PROFILES[args.model]
+    root = profile.folder
+    viewer = root / "viewer/index.html"
     if not viewer.is_file():
         raise FileNotFoundError(viewer)
     with sync_playwright() as pw:
@@ -154,16 +178,17 @@ def main():
             page.goto(viewer.as_uri())
             page.locator("body[data-ready]").wait_for(timeout=6000)
             runs = page.eval_on_selector_all("#case option", "options => options.map(o=>o.value)")
-            layout(page)
-            with TemporaryDirectory(dir=ROOT) as folder:
+            layout(page, profile, args.compare_models)
+            with TemporaryDirectory(dir=root) as folder:
                 frame(page, 4)
-                png = Path(folder) / "preview.png"
+                png = Path(folder) / ("comparison.png" if args.compare_models else "preview.png")
                 page.screenshot(path=png)
                 if errors:
                     raise RuntimeError("Page error")
-                os.replace(png, ROOT / "preview.png")
+                os.replace(png, root / png.name)
                 if not args.preview:
-                    film(page, Path(folder), runs, errors)
+                    dest = root / ("comparison.mp4" if args.compare_models else "eddies.mp4")
+                    film(page, Path(folder), runs, errors, dest)
         finally:
             browser.close()
 

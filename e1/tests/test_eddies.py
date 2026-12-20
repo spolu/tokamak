@@ -6,9 +6,10 @@ import numpy as np
 import pytest
 import torch
 
-from eddies.predict import CASES, HISTORY, START, STEPS, predict, window
-from eddies.render import LABELS, encode
-from forecast.data import FIELDS
+from eddies.predict import CASES, HISTORY, START, STEPS, predict, require_endpoint, window
+from eddies.profiles import PRIVATE, XL, M
+from eddies.render import LABELS, combine, encode
+from forecast.data import FIELDS, GRID
 from forecast.exports import cohort
 
 
@@ -22,6 +23,45 @@ def test_illustrations_are_balanced_validation_only():
         (1.8, 0.60, 1.0),
     }
     assert set(LABELS) == set(FIELDS)
+
+
+@pytest.mark.parametrize("model", [M, XL])
+def test_match_schedule_not_just_update_number(model):
+    n = model.targets // 4
+    settings = {"batch": 4, "updates": n, "warmup": n // 50, "seed": 17}
+    architecture = {
+        "depth": 6,
+        "width": model.width,
+        "heads": model.width // 32,
+        "grid": GRID,
+        "variant": "faft-zero",
+    }
+    identity = {"settings": settings, "model": architecture, "revision": model.revision}
+    state = {"step": n, "identity": identity}
+    require_endpoint(state, model)
+    with pytest.raises(ValueError):
+        require_endpoint(state, M if model == XL else XL)
+    settings.update(updates=250_000, warmup=5000)
+    with pytest.raises(ValueError):
+        require_endpoint(state, model)
+    assert M.folder == PRIVATE and XL.folder == PRIVATE / "xl-400k"
+
+
+def test_comparison_requires_identical_observations_and_clock():
+    obs = np.arange(4)
+    times = np.arange(4) * 2.0
+    a = ([obs, "xl-free", "xl-reset"], times, "same")
+    b = ([obs.copy(), "m-free", "m-reset"], times.copy(), "same")
+    values, clock = combine(a, b)
+    assert values[1:] == ["xl-free", "xl-reset", "m-free", "m-reset"]
+    np.testing.assert_array_equal(clock, times)
+    for wrong in (
+        (b[0], times, "different"),
+        (b[0], times + 2, "same"),
+        ([obs + 1], times, "same"),
+    ):
+        with pytest.raises(ValueError, match="Mismatched Gkeyll"):
+            combine(a, wrong)
 
 
 def test_window_retains_history_and_checks_eligibility():

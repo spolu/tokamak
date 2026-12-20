@@ -15,8 +15,22 @@ const sup = (n) =>
     .split("")
     .map((v) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(v)])
     .join("");
-const offset = (k, mode) =>
-  mode === "obs" || k <= 0 ? H - 1 + k : H + (mode === "free" ? steps : 2 * steps) + k - 1;
+// Payload: four inputs + 100 solver targets, then free/reset pairs per model.
+const offset = (k, mode, model = 0) =>
+  mode === "obs" || k <= 0 ? H - 1 + k : H + (model * 2 + (mode === "free" ? 1 : 2)) * steps + k - 1;
+const [primary, baseline] = config.models;
+const frameCount = H + (1 + 2 * config.models.length) * steps;
+$("modelName").textContent = primary.label;
+$("forecastName").textContent = `FAFT ${primary.label}`;
+maps[1].setAttribute("aria-label", `FAFT zero-shift ${primary.label} forecast`);
+$("modelInfo").textContent = config.models
+  .map((m) => `${m.label} targets (${(m.parameters / 1e6).toFixed(2)}M parameters)`)
+  .join(" / ");
+if (baseline) {
+  option("third", "model", baseline.label);
+  $("modelHelp").hidden = false;
+  if (location.hash === "#models") $("third").value = "model";
+}
 let mode = "free",
   frame = 4,
   timer = null,
@@ -63,13 +77,13 @@ for (const t of [0, 2, 4, 8, 16, 32, 64, 128, 200]) {
 function prepare(base64) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const raw = new Float32Array(bytes.buffer);
-  if (raw.length !== N * (H + 3 * steps)) throw Error("Wrong field dimensions");
+  if (raw.length !== N * frameCount) throw Error("Wrong field dimensions");
   const [name, exponent, unit] = config.fields[$("field").value];
   const units = exponent === 0 ? unit : `×10${sup(exponent)} ${unit}`;
   const factor = 10 ** exponent;
   const full = [],
     fluct = [];
-  for (let t = 0; t < H + 3 * steps; t++) {
+  for (let t = 0; t < frameCount; t++) {
     const values = new Float64Array(N),
       deviations = new Float64Array(N);
     for (let x = 0; x < nx; x++) {
@@ -83,11 +97,24 @@ function prepare(base64) {
     full.push(values);
     fluct.push(deviations);
   }
+  const energy = fluct.slice(0, H + steps).reduce((s, a) => s + a.reduce((b, v) => b + v * v, 0), 0);
+  return {
+    name,
+    units,
+    full,
+    fluct,
+    scores: alignment(fluct, 0),
+    baseline: baseline ? alignment(fluct, 1) : null,
+    level: 1.5 * Math.sqrt(energy / ((H + steps) * N)),
+    run: config.cases.find((c) => c.id === $("case").value),
+  };
+}
+function alignment(fluct, model) {
   const scores = { free: [], reset: [] };
   for (let k = 1; k <= steps; k++) {
     const truth = fluct[offset(k, "obs")];
     for (const which of ["free", "reset"]) {
-      const forecast = fluct[offset(k, which)];
+      const forecast = fluct[offset(k, which, model)];
       let xy = 0,
         xx = 0,
         yy = 0;
@@ -102,16 +129,7 @@ function prepare(base64) {
       };
     }
   }
-  const energy = fluct.slice(0, H + steps).reduce((s, a) => s + a.reduce((b, v) => b + v * v, 0), 0);
-  return {
-    name,
-    units,
-    full,
-    fluct,
-    scores,
-    level: 1.5 * Math.sqrt(energy / ((H + steps) * N)),
-    run: config.cases.find((c) => c.id === $("case").value),
-  };
+  return scores;
 }
 function displayScale() {
   const data = $("view").value === "fluct" ? current.fluct : current.full;
@@ -120,10 +138,17 @@ function displayScale() {
   for (let k = 1 - H; k <= steps; k++) {
     const truth = data[offset(k, "obs")];
     for (const value of truth) power += value * value;
-    for (const which of ["free", "reset"]) {
-      const forecast = data[offset(k, which)];
-      for (let j = 0; j < N; j++) {
-        max = Math.max(max, Math.abs(truth[j]), Math.abs(forecast[j]), Math.abs(forecast[j] - truth[j]));
+    for (let model = 0; model < config.models.length; model++) {
+      for (const which of ["free", "reset"]) {
+        const forecast = data[offset(k, which, model)];
+        for (let j = 0; j < N; j++) {
+          max = Math.max(
+            max,
+            Math.abs(truth[j]),
+            Math.abs(forecast[j]),
+            Math.abs(forecast[j] - truth[j]),
+          );
+        }
       }
     }
   }
@@ -193,11 +218,9 @@ for (let k = 0; k <= 4096; k++) {
     f = u - i;
   palette.push(stops[i].map((c, j) => Math.round(c + f * (stops[i + 1][j] - c))));
 }
-const bar = $("bar").getContext("2d");
-for (let x = 0; x < bar.canvas.width; x++) {
-  bar.fillStyle = `rgb(${palette[Math.round((x * 4096) / (bar.canvas.width - 1))].join(",")})`;
-  bar.fillRect(x, 0, 1, bar.canvas.height);
-}
+// Keep the scale visible even if a background tab discards its canvas buffers.
+$("bar").style.background =
+  `linear-gradient(to right, ${stops.map((rgb) => `rgb(${rgb.join(",")})`).join(",")})`;
 function raster(canvas, data) {
   const mag = $("sampling").value === "native" ? 1 : 8;
   const w = nx * mag,
@@ -258,20 +281,21 @@ function isolines(field, level) {
     }
   return segments.join("");
 }
-function drawMaps(other) {
+function drawMaps(comparison) {
   const right = $("third").value;
   const compare = right === "outlines";
   const solver = $("contours").checked;
   const neural = $("predicted").checked && frame > 0;
   // Use one physical threshold derived from Gkeyll. Never renormalize the forecast.
-  const contour = (which) => isolines(current.fluct[offset(frame, which)], current.level);
+  const contour = (which, model = 0) =>
+    isolines(current.fluct[offset(frame, which, model)], current.level);
   const truth = solver || compare ? contour("obs") : "";
   const prediction = frame > 0 && (neural || compare) ? contour(mode) : "";
-  const alternate = neural && right === "other" ? contour(other) : "";
+  const alternate = neural && comparison ? contour(...comparison) : "";
   const overlay = [
     [solver ? truth : "", ""],
     [solver ? truth : "", neural ? prediction : ""],
-    compare ? [truth, prediction] : [right === "other" && solver ? truth : "", alternate],
+    compare ? [truth, prediction] : [comparison && solver ? truth : "", alternate],
   ];
   $("outlineKey").hidden = !compare;
   $("outlineKey").querySelector(".forecast-line").hidden = frame <= 0;
@@ -323,25 +347,31 @@ function trace() {
     ctx.textAlign = "center";
     ctx.fillText(k === steps ? `${2 * k} µs` : 2 * k, x(k), height - 4);
   }
-  const colors = { free: "#63ddcd", reset: "#ffbd75" };
-  for (const which of ["reset", "free"]) {
+  const models = $("third").value === "model";
+  $("primaryTrace").textContent = models ? `${primary.label} · ${mode}` : "Free rollout";
+  $("secondaryTrace").textContent = models ? `${baseline.label} · ${mode}` : "Reset every 2 µs";
+  const series = [
+    [models ? current.baseline[mode] : current.scores.reset, "#ffbd75", !models && mode === "reset"],
+    [models ? current.scores[mode] : current.scores.free, "#63ddcd", models || mode === "free"],
+  ];
+  for (const [curve, color, active] of series) {
     ctx.beginPath();
-    ctx.lineWidth = which === mode ? 2.3 : 1.55;
-    ctx.strokeStyle = colors[which];
+    ctx.lineWidth = active ? 2.3 : 1.55;
+    ctx.strokeStyle = color;
     for (let k = 1; k <= steps; k++) {
-      const v = current.scores[which][k].cor;
+      const v = curve[k].cor;
       if (Number.isFinite(v)) ctx.lineTo(x(k), y(v));
     }
     ctx.stroke();
   }
   if (frame > 0) {
     line(x(frame), T - 3, x(frame), B + 3, "#e1edf9a9");
-    for (const which of ["reset", "free"]) {
-      const v = current.scores[which][frame].cor;
+    for (const [curve, color, active] of series) {
+      const v = curve[frame].cor;
       if (!Number.isFinite(v)) continue;
       ctx.beginPath();
-      ctx.arc(x(frame), y(v), which === mode ? 4 : 3, 0, Math.PI * 2);
-      ctx.fillStyle = colors[which];
+      ctx.arc(x(frame), y(v), active ? 4 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = color;
       ctx.fill();
       ctx.strokeStyle = "#101a28";
       ctx.lineWidth = 1.5;
@@ -354,12 +384,12 @@ function inspect() {
   if (!probe) {
     labels[0].textContent = "Solver";
     labels[1].textContent = frame <= 0 ? "Input" : mode === "free" ? `Step ${frame}` : "One step";
-    labels[2].textContent =
-      frame <= 0
-        ? "No forecast"
-        : $("third").value === "error"
-          ? "Forecast − solver"
-          : "FAFT zero-shift";
+    if (frame <= 0) labels[2].textContent = "No forecast";
+    else if ($("third").value === "model")
+      labels[2].textContent = `r = ${current.baseline[mode][frame].cor.toFixed(3)}`;
+    else
+      labels[2].textContent =
+        $("third").value === "error" ? "Forecast − solver" : `FAFT ${primary.size}`;
     $("probe").textContent = "Hover to compare the same cell. Click the trace to jump in time.";
     return;
   }
@@ -377,9 +407,10 @@ function draw() {
   const error = forecast.map((v, i) => v - truth[i]);
   const other = mode === "free" ? "reset" : "free";
   $("third").options[1].textContent = other === "reset" ? "One-step reset" : "Free rollout";
-  const both = $("third").value === "other";
-  current.shown = [truth, forecast, both ? current.data[offset(frame, other)] : error];
-  drawMaps(other);
+  const right = $("third").value;
+  const comparison = right === "model" ? [mode, 1] : right === "other" ? [other, 0] : null;
+  current.shown = [truth, forecast, comparison ? current.data[offset(frame, ...comparison)] : error];
+  drawMaps(comparison);
   $("seek").value = frame;
   $("elapsed").textContent = `${sign(2 * frame)} µs`;
   $("time").textContent = `${frame * 2} / 200 µs`;

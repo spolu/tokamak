@@ -692,7 +692,7 @@
           <div class="kicker">
             TCV &nbsp; / &nbsp; Turbulence &nbsp; · &nbsp; Validation &nbsp; / &nbsp; 1 MW
           </div>
-          <h1>Gkeyll vs FAFT zero-shift</h1>
+          <h1>Gkeyll vs FAFT zero-shift <span id="modelName"></span></h1>
         </div>
         <div>
           <div class="tabs" role="group" aria-label="Forecast mode">
@@ -755,7 +755,9 @@
             </div>
           </section>
           <section class="map">
-            <div class="map-title">FAFT zero-shift<small>Forecast</small></div>
+            <div class="map-title">
+              <span id="forecastName">FAFT zero-shift</span><small>Forecast</small>
+            </div>
             <div class="plane">
               <canvas aria-label="FAFT zero-shift forecast"></canvas>
               <div class="cross"></div>
@@ -779,8 +781,8 @@
           </section>
         </div>
         <div class="legend">
-          <span id="negative"></span><canvas id="bar" width="384" height="12"></canvas
-          ><span id="positive"></span><span id="units"></span
+          <span id="negative"></span><span id="bar" aria-hidden="true"></span><span id="positive"></span
+          ><span id="units"></span
           ><span class="sub"
             >&nbsp; · &nbsp; Shared asinh scale &nbsp; · &nbsp; Vertical line: last closed flux
             surface</span
@@ -818,7 +820,8 @@
           <div class="caption">
             <b>Eddy alignment over time</b>
             <div class="row">
-              <span class="dot free">Free rollout</span><span class="dot reset">Reset every 2 µs</span>
+              <span class="dot free" id="primaryTrace">Free rollout</span
+              ><span class="dot reset" id="secondaryTrace">Reset every 2 µs</span>
             </div>
             <span>Fluctuation correlation · this plane</span>
           </div>
@@ -847,9 +850,9 @@
             <b>Fluctuation</b> subtracts each map’s own mean over the periodic y direction at each
             radius. These patterns reveal moving turbulent structures, not measured fluid trajectories.
             Signed error is always forecast minus solver in the chosen display. Cyan is negative, orange
-            is positive. One symmetric scale spans both modes, all times and all three maps for this
-            field and plane. The inverse hyperbolic sine preserves small features without cutting off
-            extremes.
+            is positive. One symmetric scale spans all models, both modes, all times and all maps for
+            this field and plane. The inverse hyperbolic sine preserves small features without cutting
+            off extremes.
           </p>
           <p>
             <b>Compare.</b> Select <b>Compare outlines</b> on the right to see Gkeyll (solid white) and
@@ -859,6 +862,11 @@
             Gkeyll fluctuation RMS over this clip on this plane. No forecast outlines appear on input
             frames. These are guides, not vortex boundaries. The top metrics always compare the middle
             forecast to Gkeyll.
+          </p>
+          <p id="modelHelp" hidden>
+            <b>Model comparison.</b> Choose M · 200k on the right to compare the original model and XL on
+            the same Gkeyll frames. Both use the selected forecast mode. The graph then compares XL
+            (teal) and M (orange), each against Gkeyll. Model size and training budget both differ.
           </p>
           <p>
             <b>Free rollout</b> starts with Gkeyll frames 347–350 and feeds back the model’s own nine
@@ -874,10 +882,9 @@
             illustrative, not the full scorecard.
           </p>
           <p>
-            FAFT zero-shift · 3.62M parameters · 200k training targets · CPU FP32 replay. Native cells
-            shows exact samples; bilinear interpolation is for viewing only. Hover to probe a cell across
-            all maps. Space plays or pauses. ← and → step by 2 µs; hold Shift for 20 µs. Click the plot
-            to jump.
+            FAFT zero-shift · <span id="modelInfo"></span> · CPU FP32 replay. Native cells shows exact
+            samples; bilinear interpolation is for viewing only. Hover to probe a cell across all maps.
+            Space plays or pauses. ← and → step by 2 µs; hold Shift for 20 µs. Click the plot to jump.
           </p>
           <p>
             Source: Antoine C. D. Hoffmann et al., doi:10.5281/zenodo.20146930 and

@@ -13,7 +13,7 @@ from forecast.data import FIELDS, GRID
 from forecast.exports import digest
 
 from .predict import CASES, HISTORY, START, STEPS, VARIANT, guard
-from .profiles import PROFILES, XL, M
+from .profiles import PROFILES, M
 
 # Display factors only. Payloads contain native field units, not normalized errors.
 LABELS = {
@@ -97,13 +97,13 @@ def load_clip(case, profile, expected):
         return values, times, str(data["marker"])
 
 
-def build(cases, profile, *, compare_m=False):
+def build(cases, profile, *, compare=None):
     guard()
     if not cases or not all(c in CASES for c in cases):
         raise ValueError("Expected validation examples")
-    if compare_m and profile != XL:
-        raise ValueError("Only XL can be compared to M")
-    models = [profile, M] if compare_m else [profile]
+    if compare == profile:
+        raise ValueError("Choose two different checkpoints")
+    models = [profile, compare] if compare else [profile]
     pins = {m: digest(m.folder / "faft-zero.pt") for m in models}
     folder = profile.folder / "viewer"
     maps = folder / "maps"
@@ -130,8 +130,8 @@ def build(cases, profile, *, compare_m=False):
         guard()
         clip = load_clip(case, profile, pins[profile])
         vals, times, _ = clip
-        if compare_m:
-            vals, times = combine(clip, load_clip(case, M, pins[M]))
+        if compare:
+            vals, times = combine(clip, load_clip(case, compare, pins[compare]))
         cfg["cases"].append(
             {"id": case.sid, "k": case.kappa, "d": case.delta, "time": times.tolist()}
         )
@@ -155,12 +155,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=[c.sid for c in CASES])
     parser.add_argument("--model", choices=PROFILES, default="m-200k")
-    parser.add_argument(
-        "--compare-m", action="store_true", help="Include original M predictions alongside XL"
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--compare", choices=PROFILES, help="Second replay on the same clips")
+    comparison.add_argument(
+        "--compare-m",
+        dest="compare",
+        action="store_const",
+        const="m-200k",
+        help="Compare to M · 200k",
     )
     args = parser.parse_args()
     selected = [c for c in CASES if args.case is None or c.sid == args.case]
-    build(selected, PROFILES[args.model], compare_m=args.compare_m)
+    build(selected, PROFILES[args.model], compare=PROFILES.get(args.compare))
 
 
 if __name__ == "__main__":

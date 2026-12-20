@@ -20,6 +20,7 @@ const offset = (k, mode, model = 0) =>
   mode === "obs" || k <= 0 ? H - 1 + k : H + (model * 2 + (mode === "free" ? 1 : 2)) * steps + k - 1;
 const [primary, baseline] = config.models;
 const frameCount = H + (1 + 2 * config.models.length) * steps;
+document.title = `Gkeyll vs FAFT ${primary.label}`;
 $("modelName").textContent = primary.label;
 $("forecastName").textContent = `FAFT ${primary.label}`;
 maps[1].setAttribute("aria-label", `FAFT zero-shift ${primary.label} forecast`);
@@ -29,6 +30,12 @@ $("modelInfo").textContent = config.models
 if (baseline) {
   option("third", "model", baseline.label);
   $("modelHelp").hidden = false;
+  $("baselineLabel").textContent = baseline.label;
+  $("primaryLabel").textContent = primary.label;
+  $("modelDifference").textContent =
+    primary.size === baseline.size
+      ? "The architecture is the same. Each model trained from scratch on its own schedule."
+      : "Model size and training budget both differ.";
   if (location.hash === "#models") $("third").value = "model";
 }
 let mode = "free",
@@ -383,13 +390,21 @@ function inspect() {
   $("maps").classList.toggle("hover", !!probe);
   if (!probe) {
     labels[0].textContent = "Solver";
-    labels[1].textContent = frame <= 0 ? "Input" : mode === "free" ? `Step ${frame}` : "One step";
-    if (frame <= 0) labels[2].textContent = "No forecast";
-    else if ($("third").value === "model")
-      labels[2].textContent = `r = ${current.baseline[mode][frame].cor.toFixed(3)}`;
-    else
+    if (frame <= 0) {
+      labels[1].textContent = "Input";
+      labels[2].textContent = "No forecast";
+    } else if ($("third").value === "model") {
+      const correlation = (scores) => {
+        const r = scores[mode][frame].cor;
+        return Number.isFinite(r) ? `r = ${r.toFixed(3)}` : "r = —";
+      };
+      labels[1].textContent = correlation(current.scores);
+      labels[2].textContent = correlation(current.baseline);
+    } else {
+      labels[1].textContent = mode === "free" ? `Step ${frame}` : "One step";
       labels[2].textContent =
         $("third").value === "error" ? "Forecast − solver" : `FAFT ${primary.size}`;
+    }
     $("probe").textContent = "Hover to compare the same cell. Click the trace to jump in time.";
     return;
   }

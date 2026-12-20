@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 import torch
 
-from eddies.predict import CASES, HISTORY, START, STEPS, predict, require_endpoint, window
-from eddies.profiles import PRIVATE, XL, M
-from eddies.render import LABELS, combine, encode
+from eddies.predict import CASES, HISTORY, START, STEPS, infer, predict, require_endpoint, window
+from eddies.profiles import PRIVATE, PROFILES, XL, XL_1M, M
+from eddies.render import LABELS, arrays, build, combine, encode
 from forecast.data import FIELDS, GRID
 from forecast.exports import cohort
 
@@ -25,7 +25,7 @@ def test_illustrations_are_balanced_validation_only():
     assert set(LABELS) == set(FIELDS)
 
 
-@pytest.mark.parametrize("model", [M, XL])
+@pytest.mark.parametrize("model", PROFILES.values())
 def test_match_schedule_not_just_update_number(model):
     n = model.targets // 4
     settings = {"batch": 4, "updates": n, "warmup": n // 50, "seed": 17}
@@ -39,12 +39,40 @@ def test_match_schedule_not_just_update_number(model):
     identity = {"settings": settings, "model": architecture, "revision": model.revision}
     state = {"step": n, "identity": identity}
     require_endpoint(state, model)
-    with pytest.raises(ValueError):
-        require_endpoint(state, M if model == XL else XL)
-    settings.update(updates=250_000, warmup=5000)
+    for other in PROFILES.values():
+        if other != model:
+            with pytest.raises(ValueError):
+                require_endpoint(state, other)
+    # A milestone on a longer training schedule is not the selected endpoint.
+    settings.update(updates=2 * n, warmup=2 * n // 50)
     with pytest.raises(ValueError):
         require_endpoint(state, model)
+
+
+def test_xl_replays_cannot_swap_weights_or_trajectories():
     assert M.folder == PRIVATE and XL.folder == PRIVATE / "xl-400k"
+    assert XL_1M.folder == PRIVATE / "xl-1m" and XL_1M.label == "XL · 1M"
+    assert XL.width == XL_1M.width
+    case = CASES[0]
+
+    class Model:
+        replay_endpoint = (XL_1M, "selected")
+
+    for destination, pin in [(XL, "selected"), (XL_1M, "different")]:
+        with pytest.raises(ValueError, match="Wrong replay destination"):
+            infer(case, Model(), None, None, pin, destination)
+    stale = {
+        "case": case.sid,
+        "checkpoint": "selected",
+        "variant": "faft-zero",
+        "fields": FIELDS,
+        "width": XL.width,
+        "targets": XL.targets,
+    }
+    with pytest.raises(ValueError, match="Wrong run, model or checkpoint"):
+        arrays(stale, case, "selected", XL_1M)
+    with pytest.raises(ValueError, match="different checkpoints"):
+        build(CASES, XL_1M, compare=XL_1M)
 
 
 def test_comparison_requires_identical_observations_and_clock():

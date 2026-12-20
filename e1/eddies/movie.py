@@ -46,7 +46,7 @@ def layout(page, profile, compare):
     if page.evaluate("primary.label") != profile.label:
         raise ValueError("Viewer and movie model differ")
     if compare and not page.evaluate("Boolean(baseline)"):
-        raise ValueError("Render with --compare-m first")
+        raise ValueError("Render with --compare first")
     page.add_style_tag(content=STYLE)
     page.select_option("#third", "model" if compare else "other")
     page.evaluate(

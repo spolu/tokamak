@@ -864,9 +864,10 @@
             forecast to Gkeyll.
           </p>
           <p id="modelHelp" hidden>
-            <b>Model comparison.</b> Choose M · 200k on the right to compare the original model and XL on
-            the same Gkeyll frames. Both use the selected forecast mode. The graph then compares XL
-            (teal) and M (orange), each against Gkeyll. Model size and training budget both differ.
+            <b>Model comparison.</b> Choose <b id="baselineLabel"></b> on the right to compare with
+            <b id="primaryLabel"></b> on the same Gkeyll frames. Both use the selected forecast mode. The
+            labels and graph show each model’s fluctuation correlation with Gkeyll: middle in teal, right
+            in orange. <span id="modelDifference"></span>
           </p>
           <p>
             <b>Free rollout</b> starts with Gkeyll frames 347–350 and feeds back the model’s own nine

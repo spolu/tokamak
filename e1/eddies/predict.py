@@ -14,7 +14,7 @@ from forecast.exports import PIN, cohort, digest
 from forecast.panels import SCALE_FILE, SCALE_PIN
 from forecast.stats import Transform
 
-from .profiles import PRIVATE, PROFILES, ROOT, XL, M
+from .profiles import PRIVATE, PROFILES, ROOT, XL, XL_1M, M
 
 CASES = tuple(c for c in cohort("validation") if c.power == 1.0)
 START, STEPS, HISTORY = 350, 100, 4
@@ -30,7 +30,9 @@ def guard():
         PRIVATE / "inputs",
         PRIVATE.parent / "e2",
         PRIVATE.parent / "double",
+        PRIVATE.parent / "bigxl",
         XL.folder,
+        XL_1M.folder,
         ROOT.parent / ".e0",
     ):
         if os.path.lexists(p / "HOLD"):
@@ -83,6 +85,8 @@ def checkpoint(path, expected, profile=M):
     if sum(p.numel() for p in model.parameters()) != profile.parameters:
         raise ValueError("Unexpected parameter count")
     model.load_state_dict(state["model"], strict=True)
+    # Both XL runs have identical architectures. Bind the weights to the verified endpoint.
+    model.replay_endpoint = (profile, expected)
     transforms = {
         k: Transform(**{key: np.asarray(value) for key, value in t.items()})
         for k, t in ident["transforms"].items()
@@ -133,8 +137,8 @@ def infer(case, model, transforms, pins, expected, profile=M):
     if case not in CASES:
         raise ValueError("Not a 1 MW validation example")
     guard()
-    if model.encoder.out_features != profile.width:
-        raise ValueError("Wrong replay destination for this model")
+    if model.replay_endpoint != (profile, expected):
+        raise ValueError("Wrong replay destination or checkpoint for this model")
     folder = profile.folder / "trajectories"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest = folder / f"{case.sid}.npz"

@@ -8,14 +8,14 @@
 
 | Task | Depends on | Output |
 |---|---|---|
-| `E3-1-prepare` | E0 exports and frozen E2 checkpoints | Verified inputs, tested replay runner and frozen scoring rules. |
-| `E3-2-rollout` | E3-1 | Gkeyll baselines and 200 µs model trajectories, including failure records. |
-| `E3-3-score` | E3-2, per checkpoint and run | Forecast horizon, turbulence and signed transport scorecards. |
-| `E3-4-finalize` | E3-3, complete panel | Selection, conditional train64 fits, confirmation, stress tests and closeout. |
+| `E3-1-setup` | E0 exports and frozen E2 checkpoints | Verified inputs, tested replay runner and frozen scoring rules. |
+| `E3-2-free-runs` | E3-1 | Gkeyll baselines and 200 µs model trajectories, including failure records. |
+| `E3-3-physical-fidelity` | E3-2, per checkpoint and run | Forecast horizon, turbulence and signed transport scorecards. |
+| `E3-4-confirmation` | E3-3, complete panel | Selection, conditional train64 fits, confirmation, stress tests and closeout. |
 
 **Overlap rollout and scoring.** Score each trajectory as soon as its baseline and predictions or failure record are available. Only selection waits for all 224 outcomes.
 
-## E3-1 · Prepare
+## E3-1 · Setup
 
 Run three workstreams in parallel:
 
@@ -41,7 +41,7 @@ Verify the checkpoint byte count, SHA-256, architecture, split and training tran
 | B | Gkeyll, final 100 frames | Common 200 µs target |
 | C | Model, 100 predictions aligned to B | Free evolution, not repeated one-step forecasts |
 
-## E3-2 · Rollout
+## E3-2 · Free runs
 
 Check the Gkeyll baseline and generate model predictions in parallel. Baseline checks can start when inputs and rules are ready, without waiting for the runner.
 
@@ -50,7 +50,7 @@ Check the Gkeyll baseline and generate model predictions in parallel. Baseline c
 
 Require 32 consecutive historical frames at the origin, expose only the last four of A. Predict all nine fields every 2 µs. Append predictions directly, retaining static geometry and prescribed controls. No resets, future diagnostics, clipping or masking. **+10 µs is the first forecast with no observed dynamic input.** This gives 224 free trajectories and 22,400 predicted frames for the full initial panel, not 22,400 independent samples.
 
-## E3-3 · Score
+## E3-3 · Physical fidelity
 
 Run all three analyses concurrently on the same E3-2 outputs. Never repeat inference per metric.
 
@@ -65,7 +65,7 @@ Apply the same [physical diagnostics](../E0/train8-method.md#observables) to the
 - Record nonfinite predictions, nonpositive densities, invalid directional temperatures, first failure time and affected support. Never repair a failed trajectory with observations or silently drop a run. Keep native Gkeyll diagnostics as a separate reconstruction check.
 - Compute one discrepancy per run and radius. Report the median and P90 across runs. Divide median C–B discrepancy by median A–B discrepancy when the denominator is resolved. **1× means typical error matches observed window-to-window variability**, not a pass threshold or a noise floor. Use absolute errors and frozen training tolerances near zero. Preserve E0's drift, sampling and uncertainty flags.
 
-## E3-4 · Finalize
+## E3-4 · Confirmation
 
 Select only after E3-3 accounts for every checkpoint and run, including failures. Use the rules frozen in E3-1. Do not tune them on validation outcomes.
 

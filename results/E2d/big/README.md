@@ -89,8 +89,19 @@ Compared with M at 100k, L reduced reset MSE by 16.17% (16/16 runs), the four-st
 
 **Read the curves at matched budgets.** The lines use 512 fixed training windows and 256 fixed validation windows. Hollow markers use 12,144 validation reset origins or 12,096 four-step origins. Average standardized MSE over cells and fields within each run, then weight runs equally. The fixed windows are noisy; only full reset scores count toward early stopping. No fit can stop for rising loss before 400k targets.
 
-These are fresh [M/L fits](https://github.com/spolu/tokamak/tree/8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d/e1/forecast) with H=1, C=4 and B=4, not extensions of the [200k schedule](../../E2/README.md). [XL](https://github.com/spolu/tokamak/tree/eaebfef053b3c9c405ad5012b1b2e2a77f424e54/e1/forecast) uses the same schedule. Checked stored score digests, frozen inputs and scales, paired reductions and checkpoint associations. Verified the selected M/L model, optimizer and sampler states. No early stop triggered. One seed, no sealed tests.
+These are fresh [M/L fits](https://github.com/spolu/tokamak/tree/8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d/e1/forecast) with H=1, C=4 and B=4, not extensions of the [200k schedule](../../E2/README.md). [XL](https://github.com/spolu/tokamak/tree/eaebfef053b3c9c405ad5012b1b2e2a77f424e54/e1/forecast) uses the same schedule. Checked stored score digests, frozen inputs and scales, paired reductions and checkpoint associations. Verified all three selected model, optimizer and sampler states. No early stop triggered. One seed, no sealed tests.
 
-**Operations:** storage timeouts delayed M/L verification after shutdown. Verified 1,436 private objects and both selections, then confirmed deletion of the M/L node, dedicated disk, IP, security group, watchdog and its temporary access. Estimated M/L leases €49.17 before tax and storage. The separate XL provider watchdog missed heartbeats from 07:11 to 07:38 CET during a restart loop. The guest shutdown timer remained active. Its original service recovered after archiving a stale startup marker. Verified the extended cutoff on the worker and watchdog after M/L release.
+## Closeout
+
+Verified 2,154 private objects for the 1M fits, including 300 recovery checkpoints, and all three selections. Across both schedules: 3,030 objects, 420 recovery checkpoints and 42 full evaluations. Confirmed removal of all dedicated GPU and watchdog instances, volumes, IPs, security groups and temporary watchdog access.
+
+| Estimated leases | EUR before tax and storage |
+|---|---:|
+| 1M · M and L, including the idle sibling after M finished | 49.17 |
+| 1M · XL | 49.53 |
+| 400k · all sizes | 42.69 |
+| **All six fits, including watchdogs** | **141.39** |
+
+Storage timeouts and a partial XL log download delayed verification after shutdown. Retried verification without restarting training. The XL provider watchdog missed heartbeats from 07:11 to 07:38 CET during a restart loop. The guest shutdown timer remained active. The original watchdog service recovered after archiving a stale startup marker. Verified the extended cutoff on the worker and watchdog after M/L release.
 
 Regenerate with `uv run --no-project --with matplotlib==3.11.2 results/E2d/big/curves.py`.

@@ -1,0 +1,81 @@
+{
+  "task": "E3-2b-paired-restarts",
+  "stage": "metadata and cost only",
+  "validation_origins": 16,
+  "shift_frames": {
+    "0": 1,
+    "1": 3,
+    "2": 6,
+    "3": 4,
+    "4": 2
+  },
+  "max_shift_us": 7.997695697849194,
+  "revisions": {
+    "6362e2a19fa5": 16
+  },
+  "archive_bytes": 4627220716032,
+  "native_coefficients_bytes": 16307453952,
+  "new_model_trajectories": 210,
+  "pilot_seconds": [
+    2910.68907243,
+    2980.811118387
+  ],
+  "pilot_accepted_steps": [
+    710,
+    712
+  ],
+  "rtx_eur_per_gpu_hour": 1.41,
+  "campaign_ceiling_eur": 1000,
+  "previous_estimated_leases_eur": 368.63,
+  "full": {
+    "origins": 16,
+    "branches": 32,
+    "horizon_us": 200,
+    "gpu_hours": 2618.445,
+    "compute_eur": 3692.01
+  },
+  "alternatives": [
+    {
+      "origins": 1,
+      "branches": 2,
+      "horizon_us": 2,
+      "gpu_hours": 1.637,
+      "compute_eur": 2.31
+    },
+    {
+      "origins": 1,
+      "branches": 2,
+      "horizon_us": 8,
+      "gpu_hours": 6.546,
+      "compute_eur": 9.23
+    },
+    {
+      "origins": 16,
+      "branches": 32,
+      "horizon_us": 2,
+      "gpu_hours": 26.184,
+      "compute_eur": 36.92
+    },
+    {
+      "origins": 16,
+      "branches": 32,
+      "horizon_us": 8,
+      "gpu_hours": 104.738,
+      "compute_eur": 147.68
+    },
+    {
+      "origins": 4,
+      "branches": 8,
+      "horizon_us": 32,
+      "gpu_hours": 104.738,
+      "compute_eur": 147.68
+    },
+    {
+      "origins": 1,
+      "branches": 2,
+      "horizon_us": 200,
+      "gpu_hours": 163.653,
+      "compute_eur": 230.75
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) awaiting scope decision · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -10,7 +10,8 @@
 |---|---|---|
 | `E3-1-setup` | E0 exports and frozen E2 checkpoints | Verified inputs, tested replay runner and frozen scoring rules. |
 | `E3-2-free-runs` | E3-1 | Gkeyll baselines and 200 µs model trajectories, including failure records. |
-| `E3-3-physical-fidelity` | E3-2, per checkpoint and run | Forecast horizon, turbulence and signed transport scorecards. |
+| `E3-2b-paired-restarts` | E3-2, native kinetic checkpoints and approved budget | Matched solver-restart and small-perturbation controls. |
+| `E3-3-physical-fidelity` | E3-2 and resolution of E3-2b scope | Forecast horizon, turbulence and signed transport scorecards. |
 | `E3-4-confirmation` | E3-3, complete panel | Selection, conditional train64 fits, confirmation, stress tests and closeout. |
 
 **Rollout and scoring can overlap.** Each trajectory needs its own baseline and predictions or failure record. E3-2 stored the entire panel before E3-3. Use those records without repeating inference.
@@ -51,6 +52,10 @@ Verify the checkpoint byte count, SHA-256, architecture, split and training tran
 - **Replay:** prioritize XL 1M and L 1M together. Generate C once per checkpoint and run. Key the predictions or failure record by checkpoint, run and forecast origin. Trajectories are independent; the 100 steps within each are sequential.
 
 Require 32 consecutive historical frames at the origin, expose only the last four of A. Predict all nine fields every 2 µs. Append predictions directly, retaining static geometry and prescribed controls. No resets, future diagnostics, clipping or masking. **+10 µs is the first forecast with no observed dynamic input.** This gives 224 free trajectories and 22,400 predicted frames for the full initial panel, not 22,400 independent samples.
+
+## E3-2b · Paired restarts
+
+[Cost and alignment check](paired-restarts.md) · [Aggregate preflight](paired-restarts.json). The original A/B comparison measures consecutive-window variability, not divergence from a shared origin. Add unchanged and slightly perturbed Gkeyll continuations, comparing both with the corresponding archived and neural trajectories. Keep this panel separate from the frozen E3-2 windows. No new simulations started: the projected 32-branch cost exceeds the campaign ceiling.
 
 ## E3-3 · Physical fidelity
 

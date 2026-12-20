@@ -1,4 +1,26 @@
-# E2 · Spatial mixers and Axial-T scaling
+# E2 · Spatial mixers, model size and training budget
+
+**Closed 20 December 2026.** Freeze **FAFT zero-shift XL 1M** as the short-forecast reference and **L 1M** as the lower-cost alternative. This decision covers reset and four free steps only. [E3](../E3/PLAN.md) owns longer forecasts, spectral and boundary diagnostics, transport-based selection and three-seed confirmation.
+
+[Frozen checkpoint manifest](checkpoints.json) · [400k vs 1M](../E2d/double/README.md) · [1M results](../E2d/big/README.md) · [Training curves](../E2d/big/curves.png) · [Error rise near 200k](../E2d/bump.md)
+
+## Closeout · FAFT zero-shift
+
+Full validation MSE, seed 17. Each fit used all its updates and selected the last checkpoint. The two budgets are independent schedules, not points along one run.
+
+| Size | Parameters | 400k reset | 1M reset | 1M four-step mean | 1M +8 µs | 1M training GPU-min |
+|---|---:|---:|---:|---:|---:|---:|
+| M | 3,615,240 | 0.008769 | 0.006681 | 0.019769 | 0.035539 | 200.05 |
+| L | 9,711,752 | 0.006875 | 0.005408 | 0.015931 | 0.028908 | 294.11 |
+| XL | 28,049,704 | **0.005610** | **0.004933** | **0.013965** | **0.025428** | 605.65 |
+
+XL at 1M reduced reset MSE by 8.78% versus L and 96.93% versus persistence. Training time includes optimizer updates, not scoring or transfers. M and L used H100 SXM; XL used H100 PCIe. The size trend does not establish a compute-optimal scaling law.
+
+XL's full reset MSE fell at every successive evaluation on the 1M schedule. From 800k to 1M, training MSE fell 31% but validation MSE fell only 2.9%. The widening gap suggests diminishing returns. It does not show a validation reversal, and the [rollout error](../E2d/bump.md) was not monotonic.
+
+The manifest pins **14 selected checkpoints** by logical key, byte count, SHA-256 and training revision. It includes the reused E1 reference once. The stopped **Axial-T XL** has no 200k full evaluation or final selection and is excluded. No test cases were used. The four [illustrative replays](eddies.md) do not replace E3's full validation panel.
+
+## Architecture decision
 
 **Use FAFT zero-shift for future experiments.** At 200k examples, it cut next-frame validation MSE by **28.6%** versus the 3.62M Axial-T. It improved all nine fields and all 16 validation runs. The shift itself showed no consistent advantage. Here `faft-zero` means FAFT zero-shift (Δ = 0); `faft` and the original FAFT label still denote the shifted model. Both retain endpoint connections on closed lines only.
 

@@ -1,0 +1,155 @@
+{
+  "experiment": "E2",
+  "split_sha256": "b4143ea96c5e437f22a1174d61c610075f89c7414fd0f8efe621e3e1bbdcae2f",
+  "scales_sha256": "a40014f4108ce0393fbb4f6b92867f4773c532ce19d3b9b7fb37d82c5eefbd0f",
+  "panel": "train32",
+  "history": 4,
+  "support_history": 32,
+  "horizon": 1,
+  "batch": 4,
+  "seed": 17,
+  "reference": "faft-zero-xl-1m",
+  "alternative": "faft-zero-l-1m",
+  "checkpoints": {
+    "afno-200k": {
+      "job": "afno",
+      "targets": 200000,
+      "parameters": 3609480,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/afno/recover/50000.pt",
+      "sha256": "d4089fce64b4893124cb05af62410f0c598708fb890e74bb9be40092d7082c51",
+      "bytes": 43451491,
+      "step": 50000
+    },
+    "axial-l-200k": {
+      "job": "large",
+      "targets": 200000,
+      "parameters": 9963272,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/large/recover/50000.pt",
+      "sha256": "2fa2db39a7092d3f832a3e1dfbad0111a6eabedf5aa5f38db2b7cce4e1944272",
+      "bytes": 119739459,
+      "step": 50000
+    },
+    "axial-m-200k": {
+      "job": "reference",
+      "targets": 200000,
+      "parameters": 3618696,
+      "revision": "ed215e6b7fca2080994fb9d1dc8091d50dba3910",
+      "key": "e1/scan-01/context-4/recover/50000.pt",
+      "sha256": "7fc4fe4d28e992d7761815bdfd8e25fc9369e5c2d392384d785f3eb4aabb285d",
+      "bytes": 43603651,
+      "step": 50000
+    },
+    "axial-s-200k": {
+      "job": "small",
+      "targets": 200000,
+      "parameters": 924648,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/small/recover/50000.pt",
+      "sha256": "1d6c4241d463c685b8ca5068acfdc21ab8481540b53b980a8c4945e426500db1",
+      "bytes": 11275011,
+      "step": 50000
+    },
+    "faft-200k": {
+      "job": "faft",
+      "targets": 200000,
+      "parameters": 3615240,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/faft/recover/50000.pt",
+      "sha256": "e078c85bf4b226b2be1eaf320b4343446a38c79730e8bb6d0487c2e66121b787",
+      "bytes": 43620483,
+      "step": 50000
+    },
+    "faft-zero-200k": {
+      "job": "faft-zero",
+      "targets": 200000,
+      "parameters": 3615240,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/faft-zero/recover/50000.pt",
+      "sha256": "456ca15b5c03fb99328b2739a7d98482e3ef1db612c56c59dcf2cda3dc3875a5",
+      "bytes": 43620483,
+      "step": 50000
+    },
+    "fno-200k": {
+      "job": "fno",
+      "targets": 200000,
+      "parameters": 3578760,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/fno/recover/50000.pt",
+      "sha256": "7cafb0b56ab50b4eea2e0a7e50bb36c15af5b9b683fee5782c25fd16f9a71ad3",
+      "bytes": 43096899,
+      "step": 50000
+    },
+    "local-200k": {
+      "job": "local",
+      "targets": 200000,
+      "parameters": 3618696,
+      "revision": "99fd7a71faf399b70070cc15c0978628fda01347",
+      "key": "e2/matched-01/local/recover/50000.pt",
+      "sha256": "24e3519cadfec1bbe85d310992765007d8df833cdece40174869d585732379be",
+      "bytes": 43604675,
+      "step": 50000
+    },
+    "faft-zero-l-400k": {
+      "job": "l",
+      "targets": 400000,
+      "parameters": 9711752,
+      "revision": "bf8193adb78bb4f449056cbe7c467afe3f9d6140",
+      "key": "e2/double-01/l/recover/100000.pt",
+      "sha256": "68e03776cc73f6e0a08c217734259aa7d37e7967216870f1719926d9b8ca7575",
+      "bytes": 116779331,
+      "step": 100000
+    },
+    "faft-zero-m-400k": {
+      "job": "m",
+      "targets": 400000,
+      "parameters": 3615240,
+      "revision": "bf8193adb78bb4f449056cbe7c467afe3f9d6140",
+      "key": "e2/double-01/m/recover/100000.pt",
+      "sha256": "c41fea93d9350983cf63bc61d99a143e939510080c1290dc84b7d0d00907f1ed",
+      "bytes": 43620611,
+      "step": 100000
+    },
+    "faft-zero-xl-400k": {
+      "job": "xl",
+      "targets": 400000,
+      "parameters": 28049704,
+      "revision": "bf8193adb78bb4f449056cbe7c467afe3f9d6140",
+      "key": "e2/double-01/xl/recover/100000.pt",
+      "sha256": "9f29afff8ab3b055587c9fafa1457efe0a7d3833addc024ef551e0571f6f79ba",
+      "bytes": 336835395,
+      "step": 100000
+    },
+    "faft-zero-l-1m": {
+      "job": "l",
+      "targets": 1000000,
+      "parameters": 9711752,
+      "revision": "8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d",
+      "key": "e2/big-01/l/recover/250000.pt",
+      "sha256": "7ee3d772f8a1515267c9757b34b8600ecaddac08b5b2a123dc5f2d84dd5f3978",
+      "bytes": 116779331,
+      "step": 250000
+    },
+    "faft-zero-m-1m": {
+      "job": "m",
+      "targets": 1000000,
+      "parameters": 3615240,
+      "revision": "8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d",
+      "key": "e2/big-01/m/recover/250000.pt",
+      "sha256": "0dedc50aed8822fb292e65cbeae5c193bde4078b2bf35a7921d595171b561281",
+      "bytes": 43620611,
+      "step": 250000
+    },
+    "faft-zero-xl-1m": {
+      "job": "xl",
+      "targets": 1000000,
+      "parameters": 28049704,
+      "revision": "eaebfef053b3c9c405ad5012b1b2e2a77f424e54",
+      "key": "e2/big-01/xl/recover/250000.pt",
+      "sha256": "91d9eb7d46dbb99635a9388e169dd5acf6a186adc28df53ac693a0a14aaa972e",
+      "bytes": 336835459,
+      "step": 250000
+    }
+  }
+}

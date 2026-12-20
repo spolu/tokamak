@@ -158,8 +158,8 @@ The manifest gives **listed archive bytes**. The training sizes below are **esti
 | Dataset | Runs | Raw download | Estimated 3D frames | `moment9` payload |
 | --- | ---: | ---: | ---: | ---: |
 | E0 · Pilot only | 8 | 1.78 TB | 6,560 | 2.9–3.3 GB |
-| E1–E2 · First models | 32 | 10.08 TB | 26,240 | 11.6–13.1 GB |
-| E3 · Free runs | 64 | 19.43 TB | 52,480 | 23.2–26.1 GB |
+| E1–E2 · First models and E3 evaluation | 32 | 10.08 TB | 26,240 | 11.6–13.1 GB |
+| E3 · Finalist training | 64 | 19.43 TB | 52,480 | 23.2–26.1 GB |
 | E5 · Intermediate scale | 160 | 48.56 TB | 131,200 | 58.0–65.3 GB |
 | Full training split | 224 | 68.18 TB | 183,680 | 81.3–91.4 GB |
 | Validation | 16 | 4.63 TB | 13,120 | 5.8–6.5 GB |
@@ -182,7 +182,7 @@ For comparison, the final 200 µs across all runs give about **25,600 frames** (
 | --- | --- | --- |
 | A | Gkeyll, 400 to 200 µs before the end | Earlier reference |
 | B | Gkeyll, final 200 µs | Common target |
-| C | Model, initialized with the four true frames immediately before B | Predict the same 100 frames as B without resets, starting in E2 |
+| C | Model, initialized with the four true frames immediately before B | In E3, predict the same 100 frames as B without resets |
 
 At the outboard midplane, compare the edge, separatrix and SOL at r/a = 0.9, 1.0 and 1.2. Use the authors’ binormal and time averages for profiles and fluxes. Keep the fluctuations for spectra and distributions.
 
@@ -233,25 +233,24 @@ Log training and validation next-frame loss at each checkpoint. This table compa
 
 ### E2 · Fourier vs Attention
 
-Keep the E1 inputs, origins, encoder, temporal transformer, decoder and loss fixed. [First round](results/E2/PLAN.md): H=1, C=4 and B=4, with five spatial alternatives at the reference size and three Axial-T width controls. Reuse E1 as the shared baseline. Compare at matched parameter count, then at equal GPU-hours. Train each fit from scratch on next-frame loss only; evaluate longer free forecasts without updating weights.
+**Closed 20 December 2026 · [Results and decision](results/E2/README.md) · [Frozen checkpoints](results/E2/checkpoints.json).** E2 compared spatial mixers, model sizes and training budgets on train32. It measured next-frame forecasts and four free steps through +8 µs. It did not select a transport model.
 
-**E2a · Local-T.** Reuse Axial-T and change only its spatial attention mask. On each axis a patch can see itself and one neighbor on either side. Information can still travel farther across six blocks. This tests the value of direct long-range connections, not physical nonlocality.
+The [200k spatial comparison](results/E2/PLAN.md) fixed the inputs, encoder, temporal transformer, decoder, target order and loss. It compared mixers at similar parameter counts and common training-time budgets. A separate Axial-T comparison varied width. All fits used H=1, C=4 and physical B=4.
 
-**E2b · FNO-T.** Replace spatial attention with a 3D Fourier transform on each frame. Project 192 channels to 32 before the transform, use 64 independent maps (real DC and one complex matrix per retained conjugate pair), transform back and project to 192 channels. Inspect small-eddy spectra and errors near radial boundaries. Never Fourier-transform time.
+- **E2a · Local-T.** Restrict each axis to the patch and its immediate neighbors. Axial-T reduced reset MSE by 18.05% versus Local-T. This tests direct long-range connections, not physical nonlocality.
+- **E2b · FNO-T.** Project 192 channels to 32, mix 64 retained modes per frame (real DC and one complex matrix per retained conjugate pair), then project back. Never Fourier-transform time.
+- **E2c · AFNO-T.** Share a nonlinear spectral network (48 → 192 → 48) across frequencies within each of four channel groups.
+- **E2d · [FAFT zero-shift](results/E2d/FAFT.md).** Combine radial attention, Fourier mixing along periodic y and field-aligned attention. Connect closed endpoints at the same y (Δ = 0); keep open lines unconnected. The historical shifted `faft` improved reset by only 0.12% versus `faft-zero` and worsened fourth-step error by 1.02%. Use `faft-zero` going forward.
 
-**E2c · AFNO-T.** Include this ablation in the first H=1 round to test sharing across modes. Split the 192 channels into four groups. Within each group, apply the same nonlinear spectral network (48 → 192 → 48) at every frequency.
-
-**E2d · [FAFT zero-shift](results/E2d/FAFT.md) is the default for future experiments.** Apply attention in radius, a Fourier transform only along periodic y, then attention along the magnetic field. Connect the parallel ends at the same y on closed lines (Δ = 0). Leave scrape-off layer ends open. Keep the existing `faft-zero` identifier. Historical `faft` results refer to the radius-dependent shift, not this model. In the [200k comparison](results/E2/README.md), applying that shift reduced reset MSE by 0.12% but increased fourth-step MSE by 1.02%.
-
-**E2d schedule comparison.** Train FAFT zero-shift M (3.62M), L (9.71M) and XL (28.05M) from scratch on both the [2× schedule](results/E2d/double/PLAN.md) (400,000 targets, 100,000 updates) and the [5× schedule](results/E2d/big/PLAN.md) (1,000,000 targets, 250,000 updates). Keep H=1, C=4 and physical B=4. Rescale warmup and cosine decay to each budget. Select on full reset validation; stop each fit independently on sustained deterioration.
-
-**Two tests.** Repeat E1’s one-step test for every model. Then seed once and run freely. At 2, 4, 8, 16, 32, 64 and 128 µs, record field error and the correlation of fluctuations after subtracting mean profiles. Compare the first lead below 0.5 correlation with Gkeyll’s own decorrelation time. With context four, the forecast at 10 µs is the first with an entirely model-generated dynamic input.
-
-**Selection.** Run the 200 µs E3 comparison on every candidate. Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance up to two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Repeat with three seeds. Never rank by late pointwise error: predicting the mean can beat realistic but decorrelated eddies.
+**Handoff.** All six M/L/XL fits on the [400k](results/E2d/double/README.md) and [1M](results/E2d/big/README.md) schedules selected their final checkpoints. Freeze **FAFT zero-shift XL 1M** as the forecast reference and **L 1M** as the cheaper alternative. Full validation reset MSE: 0.004933 and 0.005408 respectively. E3 tests whether this ranking survives free evolution.
 
 ### E3 · Free Run
 
-**Does the model sustain the right turbulence?** Train the finalists on 64 runs. Generate C from the four true `moment9` frames before B. After initialization use only predicted fields, geometry and prescribed controls. Compare C vs B with Gkeyll’s A vs B, separately for each radius.
+**Does the model sustain the right turbulence after individual eddies decorrelate?** [Evaluation and selection plan](results/E3/PLAN.md). Start with the frozen train32 checkpoints on the same 16 validation runs. No retraining for the first comparison. Keep the tests sealed.
+
+1. **Forecast horizon.** Keep E1 reset scores separate. Initialize once with the four observed `moment9` frames immediately before B. Generate C for 100 steps (200 µs) using only model predictions after initialization, static geometry and prescribed controls. At +10 µs all four dynamic inputs are predictions. Report field error and fluctuation correlation at +2, 4, 8, 16, 32, 64 and 128 µs. Compare the first correlation below 0.5 with Gkeyll's own decorrelation time.
+2. **Statistical fidelity.** For every candidate, compare C vs B against the same run's A vs B. Use the scorecard below. Inspect small-eddy spectra and errors near both radial boundaries, particularly for FNO-T. Check signed transport, stability and fluctuation power, not just late pointwise error.
+3. **Selection and confirmation.** Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance at most two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Only then train the finalists on 64 runs with three independent seeds and repeat the evaluation. Keep H=1, C=4 and physical B=4. Never rank by late pointwise error: predicting the mean can beat realistic but decorrelated eddies.
 
 **Recover physics for evaluation only.** Apply the same diagnostics to the cell-averaged moments in A, B and C. For positive density, with species mass mₛ and elementary charge e, compute:
 
@@ -263,27 +262,27 @@ Dividing cell averages is not Gkeyll’s weak DG division. Keep the original Gke
 
 #### Statistical fidelity scorecard
 
-Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E2–E3 (C vs B). Each cell reports the **median / 90th percentile** discrepancy across the same runs and matched 200 µs windows. Report the edge, separatrix and SOL separately.
+Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E3 (C vs B). Each cell reports the **median / 90th percentile** discrepancy across the same runs and matched 200 µs windows. Report the edge, separatrix and SOL separately.
 
 [E0 validation · all radii, species, bands, signs and both geometry groups](results/E0/validation.md). Below, each Gkeyll cell gives **edge, separatrix and SOL on separate lines**, in that order. Each line is median / P90. † Under-sampled in at least one pair; ‡ possible drift. The compact table uses electron temperature RMS, electron particle flux, the binormal spectrum and electron density for the correlation, PDF and extreme metrics.
 
-| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | FAFT zero-shift vs Gkeyll |
-| --- | --- | --- | --- | --- | --- |
-| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD | TBD |
-| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD | TBD |
-| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD | TBD |
-| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD | TBD |
-| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD | TBD |
-| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD | TBD |
-| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD | TBD |
-| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD | TBD |
-| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD | TBD |
-| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD | TBD |
-| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD | TBD |
-| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD |
-| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD |
+| Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | AFNO-T vs Gkeyll | FAFT zero-shift vs Gkeyll |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD | TBD | TBD |
+| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD | TBD | TBD |
+| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD | TBD | TBD |
+| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD | TBD | TBD |
+| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD | TBD | TBD |
+| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD | TBD | TBD |
+| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD | TBD | TBD |
+| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD | TBD | TBD |
+| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD | TBD | TBD |
+| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD | TBD | TBD |
+| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD | TBD | TBD |
+| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD | TBD |
+| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD | TBD |
 
-Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Include AFNO-T alongside the other candidates. Use FAFT zero-shift for the hybrid comparison.
+Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Label each checkpoint by size, training budget and seed. Report the full panel separately; the compact FAFT column is the zero-shift XL 1M reference, not a pooled result.
 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 

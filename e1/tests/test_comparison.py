@@ -1,9 +1,15 @@
+import csv
+import json
 import math
+import re
+from pathlib import Path
 
 import pytest
 import torch
 
+from forecast.big import SIZES
 from forecast.comparison import JOBS, MIXERS, REFERENCE, build
+from forecast.exports import PIN
 from forecast.mixers import (
     CLOSED,
     PATCH_GRID,
@@ -16,6 +22,7 @@ from forecast.mixers import (
     translate,
 )
 from forecast.model import AxialT
+from forecast.panels import SCALE_PIN
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -24,6 +31,47 @@ def threads():
     torch.set_num_threads(2)
     yield
     torch.set_num_threads(n)
+
+
+def test_e2_handoff_matches_full_validation_selections():
+    results = Path(__file__).resolve().parents[2] / "results"
+    panel = json.loads((results / "E2/checkpoints.json").read_bytes())
+    assert panel["split_sha256"] == PIN and panel["scales_sha256"] == SCALE_PIN
+    assert (panel["history"], panel["support_history"]) == (4, 32)
+    assert (panel["horizon"], panel["batch"], panel["seed"]) == (1, 4, 17)
+    entries = panel["checkpoints"]
+    assert entries[panel["reference"]]["job"] == "xl"
+    assert entries[panel["alternative"]]["job"] == "l"
+    assert (
+        entries[panel["reference"]]["targets"]
+        == entries[panel["alternative"]]["targets"]
+        == 1_000_000
+    )
+    e1 = json.loads((results / "E1/reference.json").read_bytes())
+    assert entries["axial-m-200k"].items() >= e1["checkpoint"].items()
+
+    # Axial-T XL has no final selection. FAFT XL is a separate job in both larger budgets.
+    groups = {
+        200_000: ("E2", (set(JOBS) - {"xl"}) | {"reference"}),
+        400_000: ("E2d/double", set(SIZES)),
+        1_000_000: ("E2d/big", set(SIZES)),
+    }
+    assert len(entries) == len({v["key"] for v in entries.values()}) == 14
+    for targets, (folder, jobs) in groups.items():
+        with (results / folder / "losses.csv").open() as f:
+            full = [r for r in csv.DictReader(f) if r["scope"] == "full"]
+        selected = {v["job"]: v for v in entries.values() if v["targets"] == targets}
+        assert selected.keys() == jobs
+        for job, ckpt in selected.items():
+            best = min(
+                (r for r in full if r["job"] == job),
+                key=lambda r: (float(r["valid_loss"]), int(r["step"])),
+            )
+            assert int(best["examples"]) == targets == panel["batch"] * ckpt["step"]
+            assert int(best["step"]) == ckpt["step"]
+            assert int(best["parameters"]) == ckpt["parameters"]
+            assert ckpt["key"].endswith(f"/recover/{ckpt['step']:05d}.pt")
+            assert re.fullmatch("[0-9a-f]{64}", ckpt["sha256"])
 
 
 def test_frozen_sizes_and_schedule():

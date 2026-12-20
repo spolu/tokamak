@@ -28,7 +28,9 @@ Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_his
 
 ## E3 · Free Run
 
-[Setup and reproduction](../results/E3/setup.md) · [Plan](../results/E3/PLAN.md) · [Frozen calibration](../results/E3/setup.json)
+[Setup and reproduction](../results/E3/setup.md) · [Plan](../results/E3/PLAN.md) · [Frozen calibration](../results/E3/setup.json) · [Free runs](../results/E3/free-runs.md)
+
+`freerun.free_runs.launch` checks the frozen inputs, reconstructs the Gkeyll baseline, generates one record per checkpoint and run, and verifies each before publication. E3-3 should read the verified private outputs, not call this launcher again.
 
 Run `PYTHONPATH=.. uv run --locked python -m freerun.setup RECEIPTS WEIGHTS PILOT` for the offline audit. It loads the selected checkpoints on CPU but makes no predictions. Use `freerun.setup.frozen()` before replay or scoring; it checks source, manifest and calibration hashes. The runner consumes four frames, never the independent midplane references.
 

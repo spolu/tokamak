@@ -1,0 +1,517 @@
+{
+  "task": "E3-2-free-runs",
+  "setup": "8fa8ee8956dbb2fbbd4b5faaaac744cbeff4d8cd69e49c2c22467e56958929c3",
+  "revision": "65c7753a061ac1543673de29608bbd2f40f4dc58",
+  "gpu": "NVIDIA L40S",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "numpy": "2.5.5",
+  "peak_bytes": 304657920,
+  "models": {
+    "faft-zero-xl-1m": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 44.603
+    },
+    "faft-zero-l-1m": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 23.623
+    },
+    "afno-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 12.459
+    },
+    "axial-l-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 27.946
+    },
+    "axial-m-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 15.778
+    },
+    "axial-s-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 13.001
+    },
+    "faft-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 20.362
+    },
+    "faft-zero-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 20.226
+    },
+    "fno-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 13.233
+    },
+    "local-200k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 16.813
+    },
+    "faft-zero-l-400k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 24.174
+    },
+    "faft-zero-m-400k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 20.36
+    },
+    "faft-zero-xl-400k": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 45.876
+    },
+    "faft-zero-m-1m": {
+      "complete": 16,
+      "nonfinite": 0,
+      "runaway": 0,
+      "saved_frames": 1600,
+      "replay_seconds": 20.566
+    }
+  },
+  "gkeyll": {
+    "all": {
+      "runs": 16,
+      "crossings": {
+        "elc_M0": {
+          "crossed": 16,
+          "at_first_lead": 16,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M0": {
+          "crossed": 16,
+          "at_first_lead": 16,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M1": {
+          "crossed": 16,
+          "at_first_lead": 15,
+          "range_us": [
+            2,
+            4
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M1": {
+          "crossed": 16,
+          "at_first_lead": 15,
+          "range_us": [
+            2,
+            4
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M2par": {
+          "crossed": 16,
+          "at_first_lead": 15,
+          "range_us": [
+            2,
+            6
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M2par": {
+          "crossed": 16,
+          "at_first_lead": 16,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M2perp": {
+          "crossed": 16,
+          "at_first_lead": 16,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M2perp": {
+          "crossed": 16,
+          "at_first_lead": 16,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "phi": {
+          "crossed": 16,
+          "at_first_lead": 1,
+          "range_us": [
+            2,
+            18
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            8.0,
+            10.0
+          ]
+        }
+      },
+      "ab_entries": 173,
+      "ab_unresolved": 1,
+      "ab_drift_flagged": 160,
+      "ab_sampling_flagged": 75
+    },
+    "k1.2_absdelta0.15": {
+      "runs": 8,
+      "crossings": {
+        "elc_M0": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M0": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M1": {
+          "crossed": 8,
+          "at_first_lead": 7,
+          "range_us": [
+            2,
+            4
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.5999999999999996
+          ]
+        },
+        "ion_M1": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M2par": {
+          "crossed": 8,
+          "at_first_lead": 7,
+          "range_us": [
+            2,
+            6
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            3.1999999999999993
+          ]
+        },
+        "ion_M2par": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M2perp": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M2perp": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "phi": {
+          "crossed": 8,
+          "at_first_lead": 0,
+          "range_us": [
+            6,
+            10
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            8.0,
+            10.0
+          ]
+        }
+      },
+      "ab_entries": 173,
+      "ab_unresolved": 1,
+      "ab_drift_flagged": 155,
+      "ab_sampling_flagged": 59
+    },
+    "k1.8_absdelta0.60": {
+      "runs": 8,
+      "crossings": {
+        "elc_M0": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M0": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M1": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M1": {
+          "crossed": 8,
+          "at_first_lead": 7,
+          "range_us": [
+            2,
+            4
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.5999999999999996
+          ]
+        },
+        "elc_M2par": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M2par": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "elc_M2perp": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "ion_M2perp": {
+          "crossed": 8,
+          "at_first_lead": 8,
+          "range_us": [
+            2,
+            2
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            2.0,
+            2.0
+          ]
+        },
+        "phi": {
+          "crossed": 8,
+          "at_first_lead": 1,
+          "range_us": [
+            2,
+            18
+          ],
+          "not_reached": 0,
+          "undefined": 0,
+          "median_p90_us": [
+            6.0,
+            12.399999999999999
+          ]
+        }
+      },
+      "ab_entries": 173,
+      "ab_unresolved": 1,
+      "ab_drift_flagged": 158,
+      "ab_sampling_flagged": 75
+    }
+  }
+}

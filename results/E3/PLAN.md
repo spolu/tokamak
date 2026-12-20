@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 complete](setup.md) · E3-2 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -13,7 +13,7 @@
 | `E3-3-physical-fidelity` | E3-2, per checkpoint and run | Forecast horizon, turbulence and signed transport scorecards. |
 | `E3-4-confirmation` | E3-3, complete panel | Selection, conditional train64 fits, confirmation, stress tests and closeout. |
 
-**Overlap rollout and scoring.** Score each trajectory as soon as its baseline and predictions or failure record are available. Only selection waits for all 224 outcomes.
+**Rollout and scoring can overlap.** Each trajectory needs its own baseline and predictions or failure record. E3-2 stored the entire panel before E3-3. Use those records without repeating inference.
 
 ## E3-1 · Setup
 
@@ -45,7 +45,7 @@ Verify the checkpoint byte count, SHA-256, architecture, split and training tran
 
 ## E3-2 · Free runs
 
-Check the Gkeyll baseline and generate model predictions in parallel. Baseline checks can start when inputs and rules are ready, without waiting for the runner.
+[Results](free-runs.md) · [Gkeyll correlation plot](correlation.png) · [Aggregate data](free-runs.json). All 224 trajectories reached +200 µs with no numerical stops. This is not a physical-fidelity pass.
 
 - **Baseline:** check A vs B against E0 once per validation run. Record decorrelation times, reference discrepancies and uncertainty flags.
 - **Replay:** prioritize XL 1M and L 1M together. Generate C once per checkpoint and run. Key the predictions or failure record by checkpoint, run and forecast origin. Trajectories are independent; the 100 steps within each are sequential.

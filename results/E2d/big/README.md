@@ -1,6 +1,6 @@
 # FAFT zero-shift · million-target run
 
-**Interim · 20 December 2026, 01:16 CET.** From 600k to 700k targets, M improved next-frame validation MSE by **4.15%** but worsened fourth-step MSE by **30.45%**. Both changes held in all 16 validation runs. These are checkpoints from the 1M schedule, not the [separate 400k fits](../double/README.md).
+**Interim · 20 December 2026, 01:53 CET.** At 800k targets, M's fourth-step MSE fell to **0.037205**, reversing the spike at 700k. M improved on all three metrics in all 16 validation runs versus both 600k and 700k. These are checkpoints from the 1M schedule, not the [separate 400k fits](../double/README.md).
 
 [Plan](PLAN.md) · [Plots](curves.png) · [Aggregate CSV](losses.csv) · [Plot code](curves.py)
 
@@ -11,10 +11,13 @@
 | M | 400k | 0.008715 | 0.009756 | 0.032417 | 0.059390 | 0.942 | 93.6% | 80.08 |
 | M | 500k | 0.007221 | 0.008406 | 0.027509 | 0.051183 | 0.951 | 95.0% | 100.13 |
 | M | 600k | 0.006574 | 0.007881 | 0.024940 | 0.045736 | 0.955 | 95.7% | 120.12 |
-| M | 700k | 0.006155 | **0.007555** | 0.029583 | 0.059660 | 0.957 | 96.5% | 140.08 |
-| L | 400k | 0.006362 | 0.007751 | **0.024587** | **0.044831** | 0.955 | 95.0% | 117.85 |
+| M | 700k | 0.006155 | 0.007555 | 0.029583 | 0.059660 | 0.957 | 96.5% | 140.08 |
+| M | 800k | 0.005589 | 0.006961 | **0.020683** | **0.037205** | 0.961 | 96.5% | 160.11 |
+| L | 400k | 0.006362 | 0.007751 | 0.024587 | 0.044831 | 0.955 | 95.0% | 117.85 |
+| L | 500k | 0.005355 | **0.006878** | 0.023573 | 0.045237 | 0.961 | 96.0% | 147.27 |
 
-- **M, 600k → 700k:** four-step mean MSE rose by 18.61%. Electron M1 accounted for 99.67% of the net increase in fourth-step MSE. Its standardized error at +8 µs rose from 0.308612 to 0.433519, increasing in every run. Only full reset MSE governs early stopping.
+- **M, 600k → 700k → 800k:** reset MSE fell at both checkpoints. Fourth-step MSE rose 30.45%, then fell 37.64% to finish 18.65% below 600k. Electron M1 accounted for 99.67% of the net rise and 90.06% of the subsequent drop. Its standardized fourth-step MSE went from 0.308612 to 0.433519 to 0.251506.
+- **500k each:** L reduced reset MSE by 18.17% versus M (16/16 runs), the four-step mean by 14.30% (13/16) and fourth-step MSE by 11.62% (12/16).
 - **400k each:** L reduced reset MSE by 20.55% and won in 16/16 validation runs. It reduced the four-step mean by 24.15% and fourth-step MSE by 24.51%, winning 15/16 runs on each.
 - **About 120 GPU-minutes each:** L at 400k beat M at 600k by 1.65% on reset (12/16 runs), 1.42% on the four-step mean (10/16) and 1.98% at +8 µs (9/16). These are measured checkpoints, not interpolated estimates. The two fits are at different points in their learning-rate schedules.
 
@@ -52,6 +55,6 @@ Compared with M at 100k, L reduced reset MSE by 16.17% (16/16 runs), the four-st
 
 **Read the curves at matched budgets.** The lines use 512 fixed training windows and 256 fixed validation windows. Hollow markers use 12,144 validation reset origins or 12,096 four-step origins. Average standardized MSE over cells and fields within each run, then weight runs equally. The fixed windows are noisy; only full reset scores count toward early stopping. No fit can stop for rising loss before 400k targets.
 
-These are fresh [M/L fits](https://github.com/spolu/tokamak/tree/8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d/e1/forecast) with H=1, C=4 and B=4, not extensions of the [200k schedule](../../E2/README.md). [XL](https://github.com/spolu/tokamak/tree/eaebfef053b3c9c405ad5012b1b2e2a77f424e54/e1/forecast) uses the same schedule. Checked stored digests, frozen inputs and scales, paired reductions and model, optimizer and sampler states at all 12 full evaluations. No early stop triggered. One seed, no sealed tests.
+These are fresh [M/L fits](https://github.com/spolu/tokamak/tree/8a11e9bcb1ee312a6d37ddd8910eee7a3d34948d/e1/forecast) with H=1, C=4 and B=4, not extensions of the [200k schedule](../../E2/README.md). [XL](https://github.com/spolu/tokamak/tree/eaebfef053b3c9c405ad5012b1b2e2a77f424e54/e1/forecast) uses the same schedule. Checked stored digests, frozen inputs and scales, paired reductions and model, optimizer and sampler states at all 14 full evaluations. No early stop triggered. One seed, no sealed tests.
 
 Regenerate with `uv run --no-project --with matplotlib==3.11.2 results/E2d/big/curves.py`.

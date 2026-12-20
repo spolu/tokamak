@@ -1,6 +1,6 @@
 # FAFT zero-shift · 400k versus 1M targets
 
-**20 December 2026, 01:20 CET.** M finished its 400k schedule. Against the 1M fit at the same 400k targets, the shorter schedule reduced reset MSE by **10.12%**, the four-step mean by **11.97%** and fourth-step MSE by **9.34%**. L and XL are still training.
+**20 December 2026, 01:53 CET.** At 300k targets, L's 400k schedule beat its 1M schedule on all three metrics in **16/16 validation runs**. Reset MSE fell by 16.71%, the four-step mean by 21.62% and fourth-step MSE by 22.03%. L and XL are still training. M finished.
 
 [Matched curves](comparison.png) · [400k curves](curves.png) · [400k CSV](losses.csv) · [1M results](../big/README.md) · [Plan](PLAN.md) · [Plot code](compare.py)
 
@@ -11,7 +11,7 @@
 | 2× endpoint | 0.007608 | **0.008769** | **0.028537** | **0.053845** | 0.948 | 95.4% | 79.50 |
 | 5× intermediate | 0.008715 | 0.009756 | 0.032417 | 0.059390 | 0.942 | 93.6% | 80.08 |
 
-The 2× fit won on reset in 16/16 validation runs, on the four-step mean in 14/16 and on the fourth step in 13/16. Both fits used the same ordered draws for 100,000 updates. The final learning rate for 2× was 0.000030; 5× was still at 0.000212.
+At 400k targets, the shorter schedule reduced M's reset MSE by **10.12%** (16/16 validation runs), the four-step mean by **11.97%** (14/16) and fourth-step MSE by **9.34%** (13/16). Both fits used the same ordered draws for 100,000 updates. The final learning rate for 2× was 0.000030; 5× was still at 0.000212.
 
 **Selection:** M exhausted its 2× training budget. Its last checkpoint also had the lowest full reset MSE. The 300k checkpoint had lower fourth-step error (0.051487), but rollout error does not determine selection. The 5× checkpoint above is not a selected endpoint.
 
@@ -23,6 +23,8 @@ The 2× fit won on reset in 16/16 validation runs, on the four-step mean in 14/1
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
 | M | 300k | 2× | 0.008531 | **0.009565** | **0.028805** | **0.051487** | 0.943 | 93.4% | 59.65 |
 | M | 300k | 5× | 0.009679 | 0.010552 | 0.031915 | 0.056732 | 0.937 | 92.2% | 60.07 |
+| L | 300k | 2× | 0.006155 | **0.007610** | **0.024122** | **0.044656** | 0.956 | 94.8% | 88.31 |
+| L | 300k | 5× | 0.007936 | 0.009136 | 0.030775 | 0.057270 | 0.946 | 93.4% | 88.37 |
 | M | 200k | 2× | 0.011202 | **0.012034** | 0.046119 | 0.088483 | 0.927 | 94.6% | 39.77 |
 | M | 200k | 5× | 0.012218 | 0.012895 | **0.045675** | **0.084598** | 0.922 | 93.1% | 40.06 |
 | L | 200k | 2× | 0.008743 | **0.009893** | 0.037761 | 0.073372 | 0.942 | 95.3% | 58.87 |
@@ -39,13 +41,14 @@ The 2× fit won on reset in all 16 runs at every matched full evaluation. That a
 | Size | Targets | Reset reduction | Four-step reduction | Fourth-step reduction | 2× wins out of 16 (reset / mean / fourth) |
 |---|---:|---:|---:|---:|---:|
 | M | 300k | 9.35% | 9.75% | 9.25% | 16 / 15 / 15 |
+| L | 300k | 16.71% | 21.62% | 22.03% | 16 / 16 / 16 |
 | M | 200k | 6.68% | −0.97% | −4.59% | 16 / 8 / 5 |
 | L | 200k | 7.40% | −9.78% | −18.32% | 16 / 3 / 1 |
 | M | 100k | 4.18% | 11.18% | 13.95% | 16 / 16 / 15 |
 | L | 100k | 3.86% | 2.78% | 2.23% | 16 / 8 / 7 |
 | XL | 100k | 7.25% | 7.12% | 6.68% | 16 / 14 / 14 |
 
-**Fixed-window view.** The 400k schedule had lower reset MSE at every shared nonzero monitor so far: 40/40 for M, 27/27 for L and 12/12 for XL. These are repeated measurements on the same 256 validation windows, not independent trials.
+**Fixed-window view.** The 400k schedule had lower reset MSE at every shared nonzero monitor so far: 40/40 for M, 34/34 for L and 16/16 for XL. These are repeated measurements on the same 256 validation windows, not independent trials.
 
 [![Training and validation curves on the 400k schedule, by targets and training minutes](curves.png)](curves.png)
 

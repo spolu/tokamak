@@ -1,19 +1,24 @@
 # FAFT zero-shift · million-target run
 
-**20 December 2026, 07:39 CET.** M and L finished. At 1M targets, L beat M by **19.05%** on reset, **19.41%** on the four-step mean and **18.66%** on the fourth step. L won every metric in all 16 validation runs. XL is still training. These are independent of the [400k fits](../double/README.md).
+**All three fits finished · 20 December 2026.** XL had the lowest validation MSE at 1M targets. Compared with L, XL reduced next-frame error by **8.78%** (14/16 runs), the four-step mean by **12.34%** (16/16) and fourth-step error by **12.04%** (16/16). XL took about twice as many training minutes on different H100 hardware.
 
-[Plan](PLAN.md) · [Plots](curves.png) · [Aggregate CSV](losses.csv) · [Plot code](curves.py)
+[Plan](PLAN.md) · [Plots](curves.png) · [Aggregate CSV](losses.csv) · [Plot code](curves.py) · [400k comparison](../double/README.md) · [Rollout error near 200k](../bump.md)
 
 ## Full validation · completed schedules
 
 | Size | Targets | Reset train | Reset validation | Four-step mean | +8 µs alone | Electron M1 corr. | RMS retained | GPU-min |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | M | 1M | 0.005195 | 0.006681 | 0.019769 | 0.035539 | 0.962 | 96.3% | 200.05 |
-| L | 1M | 0.003499 | **0.005408** | **0.015931** | **0.028908** | 0.971 | 96.9% | 294.11 |
+| L | 1M | 0.003499 | 0.005408 | 0.015931 | 0.028908 | 0.971 | 96.9% | 294.11 |
+| XL | 1M | 0.001764 | **0.004933** | **0.013965** | **0.025428** | 0.975 | 97.5% | 605.65 |
 
-Both fits used all 250,000 updates. The final checkpoint also had the lowest full reset MSE for each. L at 1M beat the [400k XL endpoint](../double/README.md) by 3.60% on reset and 3.05% at +8 µs. L used 294.11 training minutes on H100 SXM versus XL's 241.76 on H100 PCIe. The hardware and training schedules differ.
+**Selection:** all three fits exhausted their budgets of 250,000 updates. Each selected its final checkpoint by full reset MSE. L beat M by 19.05% on reset, 19.41% on the four-step mean and 18.66% on the fourth step (16/16 runs each).
 
-## XL · full validation so far
+**Accuracy versus time:** at roughly 300 training GPU-minutes, L at 1M beat XL at 500k on all three aggregate metrics. XL first beat L's final reset MSE at 600k and all three scores at 800k. These are measured checkpoints, not interpolated crossover times. M and L used H100 SXM and XL used H100 PCIe.
+
+**XL error:** reset MSE was 96.93% below persistence (0.160757). Over four free predictions, validation MSE was 0.004934, 0.009438, 0.016061 and 0.025428. The first differs slightly from reset because rollout scoring requires four available targets. Electron M1 accounted for 70.5% of the remaining reset error and 77.0% at +8 µs. Short rollouts do not establish long-term stability or transport fidelity.
+
+## XL · intermediate full validation
 
 | Size | Targets | Reset train | Reset validation | Four-step mean | +8 µs alone | Electron M1 corr. | RMS retained | GPU-min |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -21,6 +26,10 @@ Both fits used all 250,000 updates. The final checkpoint also had the lowest ful
 | XL | 300k | 0.006600 | 0.007937 | 0.026873 | 0.050853 | 0.955 | 95.4% | 181.61 |
 | XL | 400k | 0.005383 | 0.007020 | 0.028075 | 0.056173 | 0.960 | 93.5% | 242.18 |
 | XL | 500k | 0.004091 | 0.005858 | 0.018117 | 0.033481 | 0.968 | 96.7% | 302.77 |
+| XL | 600k | 0.003510 | 0.005406 | 0.017042 | 0.032064 | 0.971 | 97.5% | 363.35 |
+| XL | 700k | 0.003070 | 0.005266 | 0.017099 | 0.032583 | 0.972 | 96.8% | 423.94 |
+| XL | 800k | 0.002547 | 0.005079 | 0.014801 | 0.027122 | 0.974 | 97.5% | 484.55 |
+| XL | 900k | 0.001990 | 0.005026 | 0.014293 | 0.025994 | 0.975 | 97.5% | 545.10 |
 
 At 500k targets, XL beat L at the same target count by 14.83% on reset, 23.15% on the four-step mean and 25.99% on the fourth step (16/16 runs each). XL took 302.77 training minutes versus 147.27 for L. This is not a comparison of final checkpoints.
 

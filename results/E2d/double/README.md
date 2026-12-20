@@ -17,7 +17,13 @@
 
 **At equal target count**, the shorter schedule won all three aggregate metrics for every size. The difference was largest for XL: 20.09% on reset and 46.92% on the fourth step. Both schedules saw the same ordered draws for 100,000 updates. The final learning rate for 2× was 0.000030; 5× was still at 0.000212.
 
-**At the end of each schedule**, training for 1M targets instead of 400k lowered reset MSE by 23.82% for M and 21.34% for L. Those comparisons include 2.5× as many sampled targets. The 5× XL fit is still running.
+**At the end of each schedule**, training for 1M targets instead of 400k lowered all three errors for every size. These comparisons include 2.5× as many sampled targets. All six fits selected their last checkpoint.
+
+| Size | Reset reduction | Four-step reduction | Fourth-step reduction | 1M wins out of 16 (reset / mean / fourth) |
+|---|---:|---:|---:|---:|
+| M | 23.82% | 30.73% | 34.00% | 16 / 16 / 16 |
+| L | 21.34% | 27.53% | 30.21% | 16 / 16 / 15 |
+| XL | 12.07% | 15.12% | 14.72% | 16 / 16 / 16 |
 
 **Selection:** all three 2× fits exhausted their budgets and selected their last checkpoint by full reset MSE. M's 300k checkpoint had lower fourth-step error (0.051487), but rollout error does not determine selection. The 5× scores above are intermediate measurements.
 

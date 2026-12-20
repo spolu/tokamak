@@ -1,34 +1,59 @@
 # FAFT zero-shift · 400k versus 1M targets
 
-**Interim · 20 December 2026, 00:43 CET.** At 200k targets, the 400k schedule reduced M's next-frame error by **6.68%** versus the 1M schedule but raised its fourth-step error by **4.59%**. The rollout advantage at 100k did not hold. Neither schedule has finished.
+**20 December 2026, 01:20 CET.** M finished its 400k schedule. Against the 1M fit at the same 400k targets, the shorter schedule reduced reset MSE by **10.12%**, the four-step mean by **11.97%** and fourth-step MSE by **9.34%**. L and XL are still training.
 
 [Matched curves](comparison.png) · [400k curves](curves.png) · [400k CSV](losses.csv) · [1M results](../big/README.md) · [Plan](PLAN.md) · [Plot code](compare.py)
 
-## Full validation at matched targets
+## M · full validation at 400k targets
+
+| Schedule | Reset train | Reset validation | Four-step mean | +8 µs alone | Electron M1 corr. | RMS retained | GPU-min |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2× endpoint | 0.007608 | **0.008769** | **0.028537** | **0.053845** | 0.948 | 95.4% | 79.50 |
+| 5× intermediate | 0.008715 | 0.009756 | 0.032417 | 0.059390 | 0.942 | 93.6% | 80.08 |
+
+The 2× fit won on reset in 16/16 validation runs, on the four-step mean in 14/16 and on the fourth step in 13/16. Both fits used the same ordered draws for 100,000 updates. The final learning rate for 2× was 0.000030; 5× was still at 0.000212.
+
+**Selection:** M exhausted its 2× training budget. Its last checkpoint also had the lowest full reset MSE. The 300k checkpoint had lower fourth-step error (0.051487), but rollout error does not determine selection. The 5× checkpoint above is not a selected endpoint.
+
+[![Matched validation curves for the two schedules by model size](comparison.png)](comparison.png)
+
+## Earlier checkpoints · full validation
 
 | Size | Targets | Plan | Reset train | Reset validation | Four-step mean | +8 µs alone | Electron M1 corr. | RMS retained | GPU-min |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| M | 300k | 2× | 0.008531 | **0.009565** | **0.028805** | **0.051487** | 0.943 | 93.4% | 59.65 |
+| M | 300k | 5× | 0.009679 | 0.010552 | 0.031915 | 0.056732 | 0.937 | 92.2% | 60.07 |
 | M | 200k | 2× | 0.011202 | **0.012034** | 0.046119 | 0.088483 | 0.927 | 94.6% | 39.77 |
 | M | 200k | 5× | 0.012218 | 0.012895 | **0.045675** | **0.084598** | 0.922 | 93.1% | 40.06 |
+| L | 200k | 2× | 0.008743 | **0.009893** | 0.037761 | 0.073372 | 0.942 | 95.3% | 58.87 |
+| L | 200k | 5× | 0.009826 | 0.010684 | **0.034398** | **0.062012** | 0.937 | 93.5% | 58.90 |
 | M | 100k | 2× | 0.015281 | **0.015407** | **0.042186** | **0.071200** | 0.904 | 88.6% | 19.86 |
 | M | 100k | 5× | 0.016047 | 0.016079 | 0.047498 | 0.082741 | 0.901 | 88.6% | 19.95 |
 | L | 100k | 2× | 0.012546 | **0.012959** | **0.038383** | **0.066880** | 0.919 | 90.2% | 29.44 |
 | L | 100k | 5× | 0.013093 | 0.013480 | 0.039480 | 0.068406 | 0.917 | 90.6% | 29.40 |
+| XL | 100k | 2× | 0.010525 | **0.011218** | **0.034165** | **0.060518** | 0.931 | 92.9% | 60.38 |
+| XL | 100k | 5× | 0.011500 | 0.012096 | 0.036785 | 0.064849 | 0.926 | 92.2% | 60.50 |
 
-- **M, 200k:** 2× won on reset in 16/16 runs, but only 8/16 on the four-step mean and 5/16 on the fourth step. Four-step mean MSE rose by 0.97%.
-- **M, 100k:** 2× lowered reset MSE by 4.18% (16/16), the four-step mean by 11.18% (16/16) and fourth-step MSE by 13.95% (15/16).
-- **L, 100k:** 2× lowered reset MSE by 3.86% (16/16), the four-step mean by 2.78% (8/16) and fourth-step MSE by 2.23% (7/16).
+The 2× fit won on reset in all 16 runs at every matched full evaluation. That advantage did not always carry over to free predictions. At 200k, 2× raised fourth-step MSE by 4.59% for M and 18.32% for L.
 
-Reset uses 12,144 origins; the four free predictions use 12,096. Average runs equally. Correlation and retained RMS refer to electron M1 fluctuations about the binormal mean at reset. M and L used H100 SXM, peaking at 20.74 and 22.22 GiB on both schedules. XL has a 100k monitor but no full 2× score yet.
+| Size | Targets | Reset reduction | Four-step reduction | Fourth-step reduction | 2× wins out of 16 (reset / mean / fourth) |
+|---|---:|---:|---:|---:|---:|
+| M | 300k | 9.35% | 9.75% | 9.25% | 16 / 15 / 15 |
+| M | 200k | 6.68% | −0.97% | −4.59% | 16 / 8 / 5 |
+| L | 200k | 7.40% | −9.78% | −18.32% | 16 / 3 / 1 |
+| M | 100k | 4.18% | 11.18% | 13.95% | 16 / 16 / 15 |
+| L | 100k | 3.86% | 2.78% | 2.23% | 16 / 8 / 7 |
+| XL | 100k | 7.25% | 7.12% | 6.68% | 16 / 14 / 14 |
 
-[![Matched validation curves for the two schedules by model size](comparison.png)](comparison.png)
-
-**Fixed-window view.** The 400k schedule had lower reset MSE at every shared nonzero checkpoint so far: 28/28 for M, 19/19 for L and 10/10 for XL. These are repeated measurements on the same 256 validation windows, not independent trials. Fourth-step results vary more. The rows cover different target ranges; compare schedules within a row.
+**Fixed-window view.** The 400k schedule had lower reset MSE at every shared nonzero monitor so far: 40/40 for M, 27/27 for L and 12/12 for XL. These are repeated measurements on the same 256 validation windows, not independent trials.
 
 [![Training and validation curves on the 400k schedule, by targets and training minutes](curves.png)](curves.png)
 
-**What changed:** both fits start from scratch with the same model, seed, ordered draws, H=1, C=4 and B=4. The 2× and 5× labels refer to the original 200k target budget. The 2× schedule warms up for 2,000 updates instead of 5,000 and decays faster. This comparison does not isolate warmup from decay.
+## How to read the comparison
 
-Checked model settings, frozen inputs and scales, stored score digests and per-run means. Verified model, optimizer and sampler states for each full evaluation in the table. A schedule's endpoint and best full reset checkpoint are separate quantities. No test cases were accessed.
+- **Schedules:** independent scratch fits, same model, seed 17, ordered draws, H=1, C=4 and B=4. The 2× and 5× labels refer to the original 200k target budget. The 2× schedule warms up for 2,000 updates instead of 5,000 and decays faster. This comparison does not isolate warmup from decay.
+- **Scoring:** 12,144 reset origins and 12,096 four-step origins. Average runs equally. Correlation and retained RMS refer to electron M1 fluctuations about the binormal mean at reset.
+- **Hardware:** M and L used H100 SXM, peaking at 20.74 and 22.22 GiB. XL used H100 PCIe and peaked at 25.03 GiB. Training minutes exclude evaluation and transfers.
+- **Verification:** checked model settings, frozen inputs and scales, stored score digests, per-run means and model, optimizer and sampler states for each full evaluation in the tables. Verified M's 2× completion manifest, selection and final checkpoint. Its shared node remains active for L. No sealed tests.
 
 Regenerate both plots from the repository root with `uv run --no-project --with matplotlib==3.11.2 python -m results.E2d.double.compare`.

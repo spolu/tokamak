@@ -73,10 +73,8 @@ def compare(short, long, dest):
                         zorder=4,
                     )
             last = shared[-1] / 1000
-            ticks = [v for v in (10, 20, 30, 40, 60, 80, 100, 150, 200, 300, 400) if v <= last]
-            if last > 160:
-                ticks = [v for v in ticks if v not in (30, 60, 80, 150, 300)]
-            if last != ticks[-1] and last > 1.16 * ticks[-1]:
+            ticks = [v for v in (10, 20, 40, 60, 100, 200, 400) if v <= last]
+            if last >= 1.5 * ticks[-1]:
                 ticks.append(int(last))
             ax.set_xlim(9, last * 1.1)
             ax.set_xticks(ticks, labels=[f"{t}k" for t in ticks])

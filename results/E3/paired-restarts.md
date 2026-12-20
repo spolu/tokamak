@@ -1,6 +1,25 @@
 # E3-2b · Paired Gkeyll restarts
 
-**20 December 2026 · Metadata preflight passed. No new simulations.** All 16 validation runs support a shared forecast origin. The proposed 200 µs solver panel projects to **2,618 GPU-hours and €3,692 for GPU compute alone** at the measured RTX pilot rate. The entire campaign ceiling is €1,000.
+**20 December 2026 · Approved scope: 2 states × 4 branches × 32 µs.** The original 16-state, 200 µs proposal below was a feasibility check, not the execution plan. The campaign ceiling remains €1,000.
+
+## Authorized experiment
+
+Use the two negative-triangularity validation states at 0.5 MW, one in each held-out geometry group. The κ = 1.2, δ = −0.15 origin coincides with E3-2. The κ = 1.8, δ = −0.60 origin moves one frame earlier. Reuse 14 archived neural trajectories at the first state and generate 14 aligned predictions at the second. Neither state was chosen by forecast quality.
+
+| GPU per node | Initial electron and ion distributions | Purpose |
+|---|---|---|
+| 0, 1 · D0, D1 | Identical original full DG coefficients | Independent solver executions on different GPUs. Measure numerical repeatability and compare each with B′. |
+| 2, 3 · E+, E− | Original plus or minus the E0 mode-4 wave, ε = 10⁻¹⁰ | Compare each with both unchanged controls and with its opposite. These are not four independent draws. |
+
+One single-rank process per GPU, one four-GPU H100 SXM node per state. One continuous evolution to the next 16 archived timestamps. Preserve the suggested adaptive step across outputs. Record actual steps, target caps, retries and origin discrepancies. Verify every frame off the worker before allowing the next interval. Report all starts and failures. Separate binormal means from fluctuations in addition to the unmasked nine-field score. Compare on matched support, not to the unrelated windows in the original restart pilot.
+
+**Time and cost limit:** 13 hours per node including preparation, with earlier stop on completion. At €12.771 per node-hour the GPU compute ceiling is €332.05 before tax and ancillary costs. This is a cap, not a completion forecast. The RTX extrapolation is 13.09 hours per branch; the H100 must be faster to finish within the lease. A partial interval does not count as a completed lead. No 200 µs fidelity claim or model selection follows from these short runs.
+
+[Driver](../../e1/freerun/continuation.py) · [Native states](../../e1/freerun/twins.py) · [Time loop](../../e1/freerun/twins_loop.c) · [Neural alignment](../../e1/freerun/twin_reference.py)
+
+## Original feasibility assessment
+
+All 16 validation runs support a shared forecast origin. The proposed 200 µs solver panel projected to **2,618 GPU-hours and €3,692 for GPU compute alone** at the measured RTX pilot rate.
 
 [Plan](PLAN.md) · [Preflight code](../../e1/freerun/paired.py) · [Aggregate checks and estimates](paired-restarts.json) · [Previous restarts](../E0-noise-floor/README.md)
 
@@ -45,7 +64,7 @@ The [late E0 restart](../E0-noise-floor/clock.md) on training run `00193`, frame
 
 These are scenarios, not quotes or lease limits. The exports contain diagnostic output clocks, **not every adaptive solver update**. Exact validation step counts are unavailable from these indices. Costs can vary with shape, heating, retries and hardware. Extrapolation repeats initialization overhead, while excluding builds, staging, idle capacity, watchdogs, neural replay, storage, network and tax. Previous campaign leases total about €368.63 before tax and storage. Even treating the entire nominal €631.37 remainder as compute would require a 5.85× improvement in solver throughput per euro.
 
-**Recommended first measurement:** take the sole exact E3-2 origin, so the pilot needs no new neural inference. Run D and E on the same device to +8 µs with a +2 µs integrity check. Verify the starting moments, clocks and peak memory, then measure sustained GPU-seconds per simulated µs before deciding on scale. The pilot would test restart sensitivity, not 200 µs transport fidelity. No reduced scope or spending increase is assumed.
+**Original pilot option (superseded):** take the sole exact E3-2 origin, so the pilot needs no new neural inference. Run D and E on the same device to +8 µs with a +2 µs integrity check. Verify the starting moments, clocks and peak memory, then measure sustained GPU-seconds per simulated µs before deciding on scale. The pilot would test restart sensitivity, not 200 µs transport fidelity. No reduced scope or spending increase is assumed.
 
 For any approved runs, use the same executable, hardware and output targets for D and E. Record every accepted step and retry counts. Preserve each branch's adaptive state across outputs; limit steps at the exact archived timestamps and log those interventions. This changes the numerical path relative to an uninterrupted archive. Report the full standardized field error and separately the binormal mean and fluctuations. Keep restart warnings visible, especially for potential and electron M1. Use the [frozen physical scorecard](setup.md) only on complete matched 200 µs windows.
 

@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) awaiting scope decision · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) approved for 32 µs · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -11,7 +11,7 @@
 | `E3-1-setup` | E0 exports and frozen E2 checkpoints | Verified inputs, tested replay runner and frozen scoring rules. |
 | `E3-2-free-runs` | E3-1 | Gkeyll baselines and 200 µs model trajectories, including failure records. |
 | `E3-2b-paired-restarts` | E3-2, native kinetic checkpoints and approved budget | Matched solver-restart and small-perturbation controls. |
-| `E3-3-physical-fidelity` | E3-2 and resolution of E3-2b scope | Forecast horizon, turbulence and signed transport scorecards. |
+| `E3-3-physical-fidelity` | E3-2 and E3-2b controls | Forecast horizon, turbulence and signed transport scorecards. |
 | `E3-4-confirmation` | E3-3, complete panel | Selection, conditional train64 fits, confirmation, stress tests and closeout. |
 
 **Rollout and scoring can overlap.** Each trajectory needs its own baseline and predictions or failure record. E3-2 stored the entire panel before E3-3. Use those records without repeating inference.
@@ -55,7 +55,7 @@ Require 32 consecutive historical frames at the origin, expose only the last fou
 
 ## E3-2b · Paired restarts
 
-[Cost and alignment check](paired-restarts.md) · [Aggregate preflight](paired-restarts.json). The original A/B comparison measures consecutive-window variability, not divergence from a shared origin. Add unchanged and slightly perturbed Gkeyll continuations, comparing both with the corresponding archived and neural trajectories. Keep this panel separate from the frozen E3-2 windows. No new simulations started: the projected 32-branch cost exceeds the campaign ceiling.
+[Cost and alignment check](paired-restarts.md) · [Aggregate preflight](paired-restarts.json). The original A/B comparison measures consecutive-window variability, not divergence from a shared origin. Add unchanged and slightly perturbed Gkeyll continuations, comparing both with the corresponding archived and neural trajectories. Keep this panel separate from the frozen E3-2 windows. Use four branches from each of two matched 0.5 MW states. Run two unchanged replicas and opposite tiny perturbations through 16 native intervals (32 µs), not the full 200 µs proposal.
 
 ## E3-3 · Physical fidelity
 

@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**Planned · no E3 results yet.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 complete](setup.md) · E3-2 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -17,13 +17,15 @@
 
 ## E3-1 · Setup
 
-Run three workstreams in parallel:
+[Verification and selection rules](setup.md) · [Frozen thresholds and code hashes](setup.json) · [Implementation](../../e1/freerun/)
+
+Three workstreams:
 
 - **Inputs:** verify the checkpoint panel, validation exports, transforms, native clocks and common windows below.
 - **Runner:** test causal feedback, lead alignment, failure logging and the output format on fixtures.
 - **Rules:** implement and test the three scoring methods in parallel. Freeze the diagnostic code, training-only scales, tolerances, failure rules and ranking weights before evaluating model predictions.
 
-Start with **FAFT zero-shift XL 1M** (`faft-zero-xl-1m`) and **L 1M** (`faft-zero-l-1m`). These are the forecast reference and lower-cost comparison, not preselected physics finalists. Apply the same evaluation to every selected checkpoint before ranking.
+For E3-2, start with **FAFT zero-shift XL 1M** (`faft-zero-xl-1m`) and **L 1M** (`faft-zero-l-1m`). These are the forecast reference and lower-cost comparison, not preselected physics finalists. Apply the same evaluation to every selected checkpoint before ranking.
 
 | Frozen panel | Checkpoints | Comparison |
 |---|---:|---|
@@ -67,7 +69,7 @@ Apply the same [physical diagnostics](../E0/train8-method.md#observables) to the
 
 ## E3-4 · Confirmation
 
-Select only after E3-3 accounts for every checkpoint and run, including failures. Use the rules frozen in E3-1. Do not tune them on validation outcomes.
+Select only after E3-3 accounts for every checkpoint and run, including failures. Use the [rules frozen in E3-1](setup.md#selection). Do not tune them on validation outcomes.
 
 1. Require reset skill over persistence, stable free runs and realistic fluctuation power. A forecast that decays to the mean can have low late MSE and still fail.
 2. Rank eligible models by validation error in mean signed heat and particle fluxes, scaled per observable. Advance **at most two**. If none qualify, report the failures rather than promoting the lowest-MSE model.

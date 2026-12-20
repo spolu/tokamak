@@ -2,13 +2,13 @@
 
 [Experiment plan](../results/E1/PLAN.md) · [Protocol](../PROTOCOL.md#e1--first-forecast-with-axial-t) · [Private export layout](../results/E0/exports.md)
 
-Run from this directory. The Python 3.12 environment, lock and tests are independent of E0.
+Run from this directory. E1 has its own Python 3.12 environment and lock. E3 imports the repository's E0 reference diagnostics read-only.
 
 ```sh
 cd e1
 uv sync --locked
-uv run --locked ruff check forecast tests
-uv run --locked ruff format --check forecast tests
+uv run --locked ruff check forecast freerun tests
+uv run --locked ruff format --check forecast freerun tests
 uv run --locked pytest -q
 ```
 
@@ -25,6 +25,12 @@ Use `AxialT(history=4)` and `panels.prepare(root, device, history=4, support_his
 ### E2d big run
 
 [FAFT zero-shift M/L/XL schedule](../results/E2d/big/PLAN.md). `forecast.big.launch(root, dest, revision, publish, guard, size="m")` (or `size="l"`, `size="xl"`) runs one scratch fit per isolated H100. The default 5× run uses one million targets (250k updates). For a [2× run](../results/E2d/double/PLAN.md), pass `targets=400_000` to both `forecast.big.schedule` and `forecast.big.launch` (100k updates). Use a new destination and initialize from scratch. Use `forecast.fit.artifacts(plan, through=result["updates"])` to verify the actual output set after early stopping, not the maximum schedule.
+
+## E3 · Free Run
+
+[Setup and reproduction](../results/E3/setup.md) · [Plan](../results/E3/PLAN.md) · [Frozen calibration](../results/E3/setup.json)
+
+Run `PYTHONPATH=.. uv run --locked python -m freerun.setup RECEIPTS WEIGHTS PILOT` for the offline audit. It loads the selected checkpoints on CPU but makes no predictions. Use `freerun.setup.frozen()` before replay or scoring; it checks source, manifest and calibration hashes. The runner consumes four frames, never the independent midplane references.
 
 ## Verified inputs
 

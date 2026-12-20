@@ -246,7 +246,9 @@ The [200k spatial comparison](results/E2/PLAN.md) fixed the inputs, encoder, tem
 
 ### E3 · Free Run
 
-**Does the model sustain the right turbulence after individual eddies decorrelate?** [Evaluation and selection plan](results/E3/PLAN.md). Start with the frozen train32 checkpoints on the same 16 validation runs. No retraining for the first comparison. Keep the tests sealed.
+**Does the model sustain the right turbulence after individual eddies decorrelate?** Start with the frozen train32 checkpoints on the same 16 validation runs. No retraining for the first comparison. Keep the tests sealed.
+
+[Task IDs, slugs and dependencies](results/E3/PLAN.md#task-dependencies). Prepare inputs, runner and rules in parallel (E3-1 to E3-3). Overlap baseline checks and replay (E3-4, E3-5), then score horizon, turbulence and transport concurrently (E3-6 to E3-8). Select only after the full panel (E3-9). Verified train64 data (E3-10) is needed for finalist training (E3-11), not screening. Confirmation and stress tests (E3-12, E3-13) run in parallel before closeout (E3-14).
 
 1. **Forecast horizon.** Keep E1 reset scores separate. Initialize once with the four observed `moment9` frames immediately before B. Generate C for 100 steps (200 µs) using only model predictions after initialization, static geometry and prescribed controls. At +10 µs all four dynamic inputs are predictions. Report field error and fluctuation correlation at +2, 4, 8, 16, 32, 64 and 128 µs. Compare the first correlation below 0.5 with Gkeyll's own decorrelation time.
 2. **Statistical fidelity.** For every candidate, compare C vs B against the same run's A vs B. Use the scorecard below. Inspect small-eddy spectra and errors near both radial boundaries, particularly for FNO-T. Check signed transport, stability and fluctuation power, not just late pointwise error.

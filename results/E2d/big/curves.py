@@ -99,7 +99,8 @@ def plot(data, path, *, title="Million-target schedule"):
         if key not in data:
             continue
         n = max(data[key]["monitor"]) // 1000
-        label = f"{key.upper()} · {params / 1e6:.2f}M parameters · {n:,}k targets"
+        count = "1M" if n == 1000 else f"{n}k"
+        label = f"{key.upper()} · {params / 1e6:.2f}M parameters · {count} targets"
         handles.append(Line2D([], [], color=color, lw=3, label=label))
     fig.legend(
         handles=handles,
@@ -141,13 +142,16 @@ def plot(data, path, *, title="Million-target schedule"):
                     ax.plot(row[axis], y, "o", mec=c, mfc="white", ms=7, mew=1.8, zorder=4)
             lo, hi = min(times) * 0.92, max(times) * 1.09
             ticks = (
-                [10, 20, 40, 70, 100, 200, 400, 700, 1000]
+                [10, 20, 40, 100, 200, 400, 1000]
                 if axis == "targets"
                 else [2, 4, 8, 15, 30, 60, 120, 240, 480, 960]
             )
             ticks = [v for v in ticks if lo <= v <= hi]
             ax.set_xlim(lo, hi)
-            ax.set_xticks(ticks, labels=[f"{v}k" if axis == "targets" else str(v) for v in ticks])
+            labels = [str(v) for v in ticks]
+            if axis == "targets":
+                labels = ["1M" if v == 1000 else f"{v}k" for v in ticks]
+            ax.set_xticks(ticks, labels=labels)
             ax.set_xlabel(xlabel, color=MUTED, labelpad=8, size=11)
             lo, hi = min(losses) * 0.88, max(losses) * 1.12
             values = [

@@ -6,14 +6,16 @@
 
 Use the two negative-triangularity validation states at 0.5 MW, one in each held-out geometry group. The κ = 1.2, δ = −0.15 origin coincides with E3-2. The κ = 1.8, δ = −0.60 origin moves one frame earlier. Reuse 14 archived neural trajectories at the first state and generate 14 aligned predictions at the second. Neither state was chosen by forecast quality.
 
-| GPU per node | Initial electron and ion distributions | Purpose |
+| Branches | Initial electron and ion distributions | Purpose |
 |---|---|---|
-| 0, 1 · D0, D1 | Identical original full DG coefficients | Independent solver executions on different GPUs. Measure numerical repeatability and compare each with B′. |
-| 2, 3 · E+, E− | Original plus or minus the E0 mode-4 wave, ε = 10⁻¹⁰ | Compare each with both unchanged controls and with its opposite. These are not four independent draws. |
+| D0, D1 | Identical original full DG coefficients | Independent solver executions on different GPUs. Measure numerical repeatability and compare each with B′. |
+| E+, E− | Original plus or minus the E0 mode-4 wave, ε = 10⁻¹⁰ | Compare each with both unchanged controls and with its opposite. These are not four independent draws. |
 
-One single-rank process per GPU, one four-GPU H100 SXM node per state. One continuous evolution to the next 16 archived timestamps. Preserve the suggested adaptive step across outputs. Record actual steps, target caps, retries and origin discrepancies. Verify every frame off the worker before allowing the next interval. Report all starts and failures. Separate binormal means from fluctuations in addition to the unmasked nine-field score. Compare on matched support, not to the unrelated windows in the original restart pilot.
+Use one single-rank process per GPU. Keep the four branches within a state on the same GPU model with the same executable. One continuous evolution to the next 16 archived timestamps. Preserve the suggested adaptive step across outputs. Record actual steps, target caps, retries and origin discrepancies. Verify every frame off the worker before allowing the next interval. Report all starts and failures. Separate binormal means from fluctuations in addition to the unmasked nine-field score. Compare on matched support, not to the unrelated windows in the original restart pilot.
 
-**Time and cost limit:** 13 hours per node including preparation, with earlier stop on completion. At €12.771 per node-hour the GPU compute ceiling is €332.05 before tax and ancillary costs. This is a cap, not a completion forecast. The RTX extrapolation is 13.09 hours per branch; the H100 must be faster to finish within the lease. A partial interval does not count as a completed lead. No 200 µs fidelity claim or model selection follows from these short runs.
+**First attempt (20–21 December):** Two four-GPU H100 SXM workers staged both states and all aligned references. Neither published any solver frames. The first worker passed an absolute filename to a publisher expecting a path relative to its output directory. Frame zero failed before the solver received permission to advance. The [path fix](https://github.com/spolu/tokamak/commit/71e3e41aea0bec2625114abf26660efc2758d186) preserves the caller’s path convention.
+
+**Authorized retry (21 December):** One fresh 13-hour window shared by all GPU workers, including GPU setup and shutdown. Stop earlier on completion. The plan uses eight single-GPU L40S nodes (€1.46988/h each, €152.87 maximum GPU compute before tax and ancillary costs), reusing the verified solver inputs and neural predictions. Device zero on each host does not change the branch label. This is a cap, not a completion forecast. A partial interval does not count as a completed lead. No 200 µs fidelity claim or model selection follows from these short runs.
 
 [Driver](../../e1/freerun/continuation.py) · [Native states](../../e1/freerun/twins.py) · [Time loop](../../e1/freerun/twins_loop.c) · [Neural alignment](../../e1/freerun/twin_reference.py)
 

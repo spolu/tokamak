@@ -54,11 +54,27 @@ def check_initial(state, archived):
     return ratio.tolist()
 
 
-def run(binary: Path, folder: Path, sid, row, branch, copies, archive, std, guard, publish, log):
+def run(
+    binary: Path,
+    folder: Path,
+    sid,
+    row,
+    branch,
+    copies,
+    archive,
+    std,
+    guard,
+    publish,
+    log,
+    *,
+    single_gpu=False,
+):
     """One single-rank process on a dedicated GPU, no resume and no post-hoc retiming."""
     start = twins.STATES[sid][0]
     times = twins.clocks(sid, row)
-    gpu = list(twins.BRANCHES).index(branch)
+    slot = list(twins.BRANCHES).index(branch)
+    # A branch keeps its scientific label even on a host with only device 0.
+    gpu = 0 if single_gpu else slot
     binary = binary.resolve()
     # Only the child changes cwd. Keep the caller's path convention so the
     # publisher can derive the same branch key from a relative or absolute root.

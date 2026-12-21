@@ -83,18 +83,23 @@ def test_clock_and_rk_reconciliation():
 
 
 @pytest.mark.parametrize("relative", [True, False])
-def test_branch_publish_paths_and_acknowledgements(tmp_path, monkeypatch, relative):
+@pytest.mark.parametrize("single_gpu", [True, False])
+def test_branch_publish_paths_and_acknowledgements(tmp_path, monkeypatch, relative, single_gpu):
     """Exercise the subprocess protocol with a synthetic clock, including frame zero."""
     monkeypatch.chdir(tmp_path)
     root = tmp_path / "run"
     if relative:
         root = root.relative_to(tmp_path)
-    folder = root / "d0"
+    folder = root / "minus"
+    monkeypatch.setenv("EXPECTED_DEVICE", "0" if single_gpu else "3")
     folder.mkdir(parents=True)
     driver = tmp_path / "clock"
     driver.write_text(
         """#!/usr/bin/env python3
+import os
 from pathlib import Path
+if os.environ['CUDA_VISIBLE_DEVICES'] != os.environ['EXPECTED_DEVICE']:
+    raise SystemExit(40)
 times = list(map(float, Path('targets.txt').read_text().splitlines()))
 for i, t in enumerate(times):
     if i:
@@ -122,15 +127,16 @@ for i, t in enumerate(times):
         folder,
         "00045",
         {},
-        "d0",
+        "minus",
         {},
         archive,
         np.ones(9),
         lambda: None,
         publish,
         lambda *args: None,
+        single_gpu=single_gpu,
     )
-    assert keys == [*(f"d0/{i:02}.npz" for i in range(17)), "d0/solver.log"]
+    assert keys == [*(f"minus/{i:02}.npz" for i in range(17)), "minus/solver.log"]
     assert [r["steps"] for r in records] == list(range(17))
 
 

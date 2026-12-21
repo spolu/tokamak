@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from results.E3.restart_correlations import difference, rows, unit_fluctuations
+from results.E3.restart_forecast import measure
 
 from freerun.diagnostics import horizon
 
@@ -21,6 +22,21 @@ def test_matched_and_origin_are_different_questions():
         t = lead["lead_us"]
         assert table["matched", "d0", "plus", t] == pytest.approx(1)
         assert table["origin", "d0", "d0", t] == pytest.approx(np.mean(lead["gkeyll"]))
+
+
+def test_change_is_not_forecast_error():
+    x = np.array([1.0, -1.0, 0.0, 0.0]).reshape(1, 1, 1, 4, 1)
+    y = np.roll(x, 2, axis=3)
+    archive = np.concatenate((x, y))
+    (correct,) = measure(archive, archive)
+    (opposite,) = measure(archive, np.concatenate((x, -y)))
+    assert correct["step_mse"] == opposite["step_mse"] == 1
+    assert correct["archive_mse"] == 0
+    assert opposite["archive_mse"] == opposite["fluctuation_mse"] == 2
+    assert opposite["rho"] == pytest.approx(-1)
+    (shifted,) = measure(archive, np.concatenate((x, y + 3)))
+    assert shifted["archive_mse"] == shifted["mean_mse"] == 9
+    assert shifted["rho"] == pytest.approx(1)
 
 
 def test_small_decorrelation_and_invalid_support():

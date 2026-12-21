@@ -57,6 +57,29 @@ The archive is a different control: the archived numerical history need not matc
 
 At 0.5 MW, κ = 1.8 and δ = −0.60, only D0 was available in this snapshot. It took 12,493 steps. Its moments first crossed below 0.5 versus their own starts at +2 µs, its potential at +12 µs. **There is no second unchanged replicate or perturbation comparison for this state here.** The three follow-on starts did not run in this wave because the handoff failed after the first-wave outputs were stored. The earlier failed H100 attempt produced no time advances. Neither attempt contributes a duplicate trajectory.
 
+## Is the neural network making changes of the right size?
+
+**Roughly yes, but not in the right places at later leads.** Over 16 successive 2 µs intervals and both origins, mean squared change from each trajectory’s own previous frame is 0.12171 for the archive, 0.12082 for the unchanged restart D0 and 0.11437 for FAFT zero-shift XL 1M. This measures how much the state changes, not prediction error.
+
+![Frame-to-frame changes are similar. The neural forecast departs from the archive while the Gkeyll restart stays closely correlated.](restart-forecast.png)
+
+[Full-size PNG](restart-forecast.png) · [Per-origin values and error split](restart-forecast.csv) · [Analysis](restart_forecast.py)
+
+Compare both continuations against **the same archived future at the same time**. Use D0 in both geometries, the frozen XL 1M forecast from the aligned four-frame history, and no resets. Weight the two origins equally. The full-field MSE includes the binormal mean; fluctuation ρ removes it.
+
+| Lead (µs) | D0 MSE | XL MSE | D0 ρ | XL ρ |
+|---:|---:|---:|---:|---:|
+| 2 | 0.0000692 | 0.004358 | 0.999998 | 0.9875 |
+| 4 | 0.0009828 | 0.005661 | 0.999991 | 0.9678 |
+| 8 | 0.0014419 | 0.015220 | 0.999986 | 0.8990 |
+| 16 | 0.0001995 | 0.088629 | 0.999971 | 0.5124 |
+| 24 | 0.0001672 | 0.099752 | 0.999831 | 0.2756 |
+| 32 | 0.0001923 | 0.135955 | 0.998915 | 0.0249 |
+
+The nine-field mean XL correlation first falls below 0.5 at +16 µs for κ = 1.2 and +18 µs for κ = 1.8. At +32 µs the values are −0.098 and +0.148, respectively. Neither D0 crosses. This is a two-origin diagnostic, not a population horizon or a test of long-run transport.
+
+MSE and fluctuation correlation can also move differently. At +8 µs, 99.7% of the D0 error is in the binormal mean (0.0014380 of 0.0014419); for XL, 88.1% is in the fluctuations (0.013416 of 0.015220). At +32 µs, 95.9% of XL error is in the fluctuations. The model sees only the observed moments and potential, not the full kinetic state available at restart. These comparisons do not isolate the cause of divergence.
+
 ## Measurement and reproduction
 
 Use native float64 cell averages (DG coefficient zero divided by √8), all 36 × 24 × 16 cells, and the same fluctuation definition as [E3-2](free-runs.md). At each time and for each field separately, remove its own mean along periodic y at each x,z. For the resulting flattened vectors a and b, ρ is their normalized inner product. Compute **1 − ρ = ½ ‖a/‖a‖ − b/‖b‖‖²** directly so near-perfect agreement does not round to zero decorrelation. Origin values in the table round to one. The CSV retains the small differences; values near machine precision should not be physically interpreted.
@@ -72,6 +95,9 @@ cd e1
 PYTHONPATH=.. uv run --locked python -B -m results.E3.restart_correlations \
   "$REFERENCES" "$LOW_D0" "$LOW_D1" "$LOW_PLUS" "$LOW_MINUS" "$HIGH_D0"
 PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E3.restart_plots
+PYTHONPATH=.. uv run --locked python -B -m results.E3.restart_forecast \
+  --inputs "$REFERENCES" "$LOW_D0" "$HIGH_D0"
+PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E3.restart_forecast
 ```
 
 Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific, non-commercial use. Publication approval and co-authorship remain unconfirmed.

@@ -2,6 +2,8 @@
 
 **20 December 2026 · Approved scope: 2 states × 4 branches × 32 µs.** The original 16-state, 200 µs proposal below was a feasibility check, not the execution plan. The campaign ceiling remains €1,000.
 
+**[First-wave results: Gkeyll vs Gkeyll over 32 µs](restart-correlations.md)** · [Overview](restart-correlations.png) · [By field](restart-fields.png) · [CSV](restart-correlations.csv). Five verified trajectories, including the complete four-way comparison at κ = 1.2.
+
 ## Authorized experiment
 
 Use the two negative-triangularity validation states at 0.5 MW, one in each held-out geometry group. The κ = 1.2, δ = −0.15 origin coincides with E3-2. The κ = 1.8, δ = −0.60 origin moves one frame earlier. Reuse 14 archived neural trajectories at the first state and generate 14 aligned predictions at the second. Neither state was chosen by forecast quality.

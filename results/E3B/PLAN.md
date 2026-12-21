@@ -1,6 +1,6 @@
 # E3B · Shaping trends
 
-**Planned · validation only.** Can FAFT develop the right shape-dependent profiles and transport from a smooth initial state, rather than preserve differences already visible in a turbulent input? [E3](../E3/shaping.md) tested continuation. E3B tests startup. It is separate from the [E3-2b kinetic restarts](../E3/paired-restarts.md) and does not change model selection.
+**In progress · validation only.** [Replay](../../e1/freerun/startup.py) · [Measurements](../../e1/freerun/startup_metrics.py) · [Checks](../../e1/tests/test_startup.py). Can FAFT develop the right shape-dependent profiles and transport from a smooth initial state, rather than preserve differences already visible in a turbulent input? [E3](../E3/shaping.md) tested continuation. E3B tests startup. It is separate from the [E3-2b kinetic restarts](../E3/paired-restarts.md) and does not change model selection.
 
 ## One model, three starts
 
@@ -22,6 +22,12 @@ Use the same geometry, shaping controls and heating power for all starts of a ca
 - **Primary comparison:** Gkeyll A = frames 300–399, Gkeyll B = 400–499 and model C = 400–499. Each is 100 frames (200 µs nominal). All 16 records support these windows. The κ = 1.2 archives change solver revision at frame 500, so end the statistical comparison at 499. Verify both windows are contiguous and revision-consistent. Report the frame-500 transition separately. Do not choose windows by forecast quality or apparent saturation.
 - **Longer support:** report individual outcomes through the available endpoint. Only three validation runs reach frame 1,000 and none forms a complete opposite-sign pair there. Do not report a 2 ms shaping comparison from unpaired cases.
 - **Startup:** compare time histories of mean profiles, fluctuation RMS and signed transport against the same Gkeyll run. Inspect the first 100 µs, turbulence growth around 200 µs and flow development around 250 µs. These are reference landmarks, not prescribed onset times. Flag delayed growth, decay to a quiet state, drift and unresolved saturation. Never count supplied frames as predictions.
+
+### Diagnostic conventions
+
+For the startup traces, average each frame over y using the E0 weights. Use the instantaneous binormal RMS about that frame’s mean, not the combined time/y RMS of the primary score. Plot radial transport and the mean binormal E×B drift in simulation coordinates. For the growth diagnostic, find the first two consecutive complete 20 µs bins with mean relative density RMS at least half the matched B level. Use fixed bins ending at 20, 40, …, 1,000 µs, no supplied frames. Compare Gkeyll on the same support. Flag a crossing at the first available bin as left-censored, a lag of at least two bins as delayed, and both final bins below threshold as quiet. These descriptive flags do not define physical onset or alter selection.
+
+Flag sign contrasts when A and B disagree in sign, when |ΔB| is no larger than twice the quadrature sum of the two B block standard errors, or when either error is unresolved. Report drift separately. These are sensitivity checks, not tests of significance across independent shapes. Compare errors on common finite support only; report every failure and undefined baseline. Do not select or refit a checkpoint from E3B.
 
 ## Score profiles and shaping separately
 

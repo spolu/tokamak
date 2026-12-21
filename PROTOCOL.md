@@ -40,7 +40,7 @@ Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames
 
 **E1 decision: train at H=1 only.** Optimize one next-frame prediction from true history. No horizon curriculum or H>1 training. In the [matched 200k comparison](results/E1/closeout.md#why-h1-only), direct H=1 won on reset and four-step mean error. The curriculum improved the fourth lead alone, not enough to change the decision.
 
-Longer rollouts are **evaluation only**. Start from true history and feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
+Longer rollouts are **evaluation only**. Start from true history, except for the [E3B cold start](#e3b--shaping-trends) that repeats frame zero. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
 
 ## 1. Architecture at a glance
 
@@ -291,6 +291,20 @@ Preserve the sign of mean fluxes. Break out species, profile gradients, spatial 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 
 **Stress test:** extend to 500 µs and 1 ms where the record permits. Compare matched subwindows for drift in profiles, fluxes and particle and energy balances. Report invalid states and every failure. A model that suppresses turbulence can pass E1, not E3.
+
+### E3B · Shaping trends
+
+**Can FAFT develop the right turbulence and radial profiles on unseen shapes without inheriting a turbulent state?** The [E3 warm-start comparison](results/E3/shaping.md) already shows shaping differences in the four input frames. [E3B](results/E3B/PLAN.md) tests how much Gkeyll startup is needed. Use frozen FAFT zero-shift XL 1M on all 16 validation runs, without retraining or opening the test set.
+
+| Initialization | Four `moment9` inputs (nominal µs) | First prediction |
+| --- | --- | ---: |
+| Cold start | 0, 0, 0, 0 — repeat the archived initial state | 2 µs |
+| Short bootstrap | 0, 2, 4, 6 | 8 µs |
+| Longer bootstrap | 94, 96, 98, 100 | 102 µs |
+
+Run all 48 trajectories freely to 1 ms, then to 2 ms where the archive permits. Track turbulence onset, saturation and failures. Compare matched 200 µs windows at the same simulation age, ending just before the κ = 1.2 runs change solver revision at 1 ms. At the outboard midplane, measure mean density and temperature profiles, fluctuation amplitudes, density and turbulent flux skewness, and signed particle and heat transport.
+
+**Test the change, not just the profiles.** Compare positive minus negative triangularity at fixed elongation, |δ| and heating power. For all eight pairs, assess direction and magnitude against Gkeyll, its window-to-window variability, repeating the four inputs and predicting no shape effect. Report both geometry groups separately. Distinguish cold-start success from bootstrap-only skill and count initialization cost in E8. [Full design and interpretation](results/E3B/PLAN.md).
 
 ## 4. Find the smallest useful state
 

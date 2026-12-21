@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) approved for 32 µs · E3-3 not started.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) approved for 32 µs · [E3-3 radial comparison](fig11.md) and [shaping](shaping.md) available for FAFT zero-shift XL 1M.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -63,7 +63,7 @@ Run all three analyses concurrently on the same E3-2 outputs. Never repeat infer
 
 **Forecast horizon.** Keep E1's full reset score on its original 12,144 origins separate from the first lead of C. For each field, track standardized MSE, fluctuation correlation and retained RMS through the rollout. Remove each field's own binormal mean before comparing fluctuations. Report +2, 4, 8, 16, 32, 64 and 128 µs. Use all saved leads to find the first correlation below 0.5. Compare it with the corresponding Gkeyll fluctuation decorrelation time. Flag missing crossings and undefined correlations rather than replacing them with zero.
 
-**Turbulence.** Measure mean profiles and gradients, fluctuation power, spectra, correlation scales, distributions and extremes. Inspect small-eddy power in the high-frequency bands and map errors by radial cell, including both boundaries. Compare FNO-T's spatial Fourier mixing against the other mixers on identical support.
+**Turbulence.** [Figure 11 comparison](fig11.md): density and potential RMS, density and flux skewness, signed transport and profiles for the forecast reference only. This does not select a model. For the full panel, measure mean profiles and gradients, fluctuation power, spectra, correlation scales, distributions and extremes. Inspect small-eddy power in the high-frequency bands and map errors by radial cell, including both boundaries. Compare FNO-T's spatial Fourier mixing against the other mixers on identical support.
 
 **Transport.** Compare signed particle and conductive heat fluxes by species and radius. Average first and take the absolute difference second.
 

@@ -1,4 +1,4 @@
-"""Draw the 1 MW TCV radial comparisons from aggregate CSVs only."""
+"""Draw the TCV radial comparisons from aggregate CSVs only."""
 
 import csv
 from pathlib import Path
@@ -33,17 +33,16 @@ SHAPE = [
 ]
 
 
-def load(name):
-    with (HERE / name).open() as f:
-        return [r for r in csv.DictReader(f) if float(r["power_MW"]) == 1]
-
-
-def draw(filename, title, labels, contrast=False):
-    rows = load("shaping.csv" if contrast else "fig11.csv")
+def draw(filename, title, labels, contrast=False, *, power=1):
+    dest = HERE if power == 1 else HERE / "profiles" / f"{power:g}MW"
+    with (dest / ("shaping.csv" if contrast else "fig11.csv")).open() as f:
+        rows = [r for r in csv.DictReader(f) if float(r["power_MW"]) == power]
     delta = "abs_delta" if contrast else "delta"
     groups = sorted({(float(r["kappa"]), float(r[delta])) for r in rows})
     series = ["B", "C", "input4"] if contrast else ["B", "C"]
     cols = len(groups)
+    if cols != (2 if contrast else 4):
+        raise ValueError("Incomplete shape panel")
     width = 10.8 if contrast else 14.8
     fig, grid = plt.subplots(4, cols, figsize=(width, 10.8), sharex=True, sharey="row")
     left = 1.98 / width
@@ -52,7 +51,7 @@ def draw(filename, title, labels, contrast=False):
     subtitle = (
         "Positive minus negative triangularity  ·  same elongation and heating power"
         if contrast
-        else "TCV outboard midplane  ·  1 MW  ·  matched 200 µs windows  ·  one free rollout per shape"
+        else f"TCV outboard midplane  ·  {power:g} MW  ·  matched 200 µs windows  ·  one free rollout per shape"
     )
     fig.text(0.03, 0.911, subtitle, fontsize=11, color=SOFT)
     handles = [Line2D([], [], lw=2.2, ls=STYLE[k], color=COLORS[k], label=NAMES[k]) for k in series]
@@ -127,7 +126,7 @@ def draw(filename, title, labels, contrast=False):
         else "Bands: ±1 block jackknife SE (five 40 µs blocks), omitted for flagged long memory. Estimates include drifting windows. No clipping."
     )
     fig.text(0.03, 0.018, note, fontsize=9.3, color=SOFT)
-    fig.savefig(HERE / filename, dpi=165, facecolor="white", bbox_inches="tight", pad_inches=0.18)
+    fig.savefig(dest / filename, dpi=165, facecolor="white", bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
 
 

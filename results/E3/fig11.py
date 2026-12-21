@@ -58,7 +58,16 @@ def check_baseline(est, sites, baseline, side):
             np.testing.assert_allclose(est[k][i], v, rtol=1e-10, atol=0)
 
 
-def compare(case, receipts, full, predictions, files, scales, baseline):
+def native_tail(full, case, marker, time_s):
+    run = data.load(full, case)
+    if run.marker_sha256 != marker or not np.array_equal(run.time_s, time_s):
+        raise ValueError("Wrong full export")
+    return run.fields[-2 * N :]
+
+
+def compare(
+    case, receipts, full, predictions, files, scales, baseline, *, extra=False, load=native_tail
+):
     path = receipts / case.prefix
     marker = inputs.inspect(receipts, case)[0]
     frame, time_s, revision = data.clock(*(read(path / k / "index.json") for k in ("core", "extended")))
@@ -72,18 +81,18 @@ def compare(case, receipts, full, predictions, files, scales, baseline):
     ix, iz = reference.midplane(geometry["x"], geometry["z"])
     if list(ix) != list(SITES) or iz != 8:
         raise ValueError("Unexpected midplane")
-    # The radial panel is the balanced 1 MW slice, fixed before inspecting model statistics.
-    # For all other powers, use the stored native moment and drift cutouts at the three sites.
-    detailed = case.power == 1.0
+    # The original comparison covers 1 MW in full plus three sites at every power.
+    # Supplementary profiles use exactly the same windows and estimator.
+    detailed = extra or case.power == 1.0
     indices = INTERIOR if detailed else ix
     sites = np.searchsorted(indices, ix)
     with np.load(path / REFERENCE, allow_pickle=False) as ref:
         if detailed:
-            run = data.load(full, case)
-            if run.marker_sha256 != marker or not np.array_equal(run.time_s, time_s):
-                raise ValueError("Wrong full export")
-            truth = radial.midplane(run.fields[-2 * N :], geometry, indices)
-            del run
+            native = load(full, case, marker, time_s)
+            if native.shape != (2 * N, 9, *data.GRID) or native.dtype != np.float32:
+                raise ValueError("Wrong native window")
+            truth = radial.midplane(native, geometry, indices)
+            del native
             np.testing.assert_array_equal(truth.fields[:, :, sites], ref["moment9"])
             np.testing.assert_allclose(truth.exb[:, sites], ref["exb_x"], rtol=1e-12, atol=0)
             np.testing.assert_allclose(truth.grad_b[sites], ref["grad_b_x"], rtol=1e-12, atol=0)
@@ -213,7 +222,7 @@ def write(path, rows):
             w.writerow({k: f"{x:.10g}" if isinstance(x, float) else x for k, x in r.items()})
 
 
-def export(receipts, full, predictions, evidence):
+def export(receipts, full, predictions, evidence, *, extra=False, load=native_tail):
     setup.frozen()
     if digest(evidence / "complete.json") != RECEIPT:
         raise ValueError("E3-2 evidence changed")
@@ -224,12 +233,33 @@ def export(receipts, full, predictions, evidence):
     scales = inputs.prepare(receipts).scales.fields
     rows, counts, context = [], [], {}
     for case in cohort("validation"):
+        if extra and case.power == 1.0:
+            continue
         result, invalid, initial = compare(
-            case, receipts, full, predictions, files, scales, baseline[case.sid]
+            case,
+            receipts,
+            full,
+            predictions,
+            files,
+            scales,
+            baseline[case.sid],
+            extra=extra,
+            load=load,
         )
         rows.extend(result)
         counts.extend(invalid)
         context.update(initial)
+    if extra:
+        for power in (0.1, 0.5, 5.0):
+            group = [r for r in rows if r["power_MW"] == power]
+            audit = [r for r in counts if r["power_MW"] == power]
+            if len(audit) != 4 * 34 * 3 or len(group) != 15 * len(audit):
+                raise ValueError("Incomplete power panel")
+            dest = HERE / "profiles" / f"{power:g}MW"
+            dest.mkdir(parents=True, exist_ok=True)
+            write(dest / "fig11.csv", group)
+            write(dest / "fig11-validity.csv", audit)
+        return
     if len(counts) != 3 * (4 * 34 + 12 * 3) or len(rows) != len(counts) * 15:
         raise ValueError("Incomplete comparison")
     differences = list(shaping(rows, context))
@@ -245,4 +275,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("receipts", "full", "predictions", "evidence"):
         parser.add_argument(arg, type=Path)
+    parser.add_argument(
+        "--extra", action="store_true", help="Extend radial profiles to 0.1, 0.5 and 5 MW"
+    )
     export(**vars(parser.parse_args()))

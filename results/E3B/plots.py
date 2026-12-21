@@ -228,7 +228,99 @@ def response():
     )
 
 
+def edge():
+    """Keep the edge scale visible and put the physical limit beside the trace."""
+    import json
+
+    from matplotlib.ticker import FixedLocator, FuncFormatter
+
+    setup = json.loads((HERE.parent / "E3/setup.json").read_bytes())
+    limit = 100 * setup["rules"]["grid_fraction_limit"][2]
+    data = [r for r in load("traces") if r["site"] == "edge"]
+    counts = [r for r in load("validity") if r["channel"] == "Tpar_e" and r["scope"] == "primary"]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.7), gridspec_kw={"width_ratios": [1.52, 1]})
+    fig.subplots_adjust(left=0.063, right=0.981, top=0.69, bottom=0.18, wspace=0.265)
+    fig.text(
+        0.028,
+        0.91,
+        "Six microseconds of Gkeyll history sustain edge fluctuations, but physical violations persist",
+        color=INK,
+        fontsize=15.3,
+        fontweight="bold",
+    )
+    for ax, title in zip(
+        (left, right),
+        ("Edge density RMS / mean  ·  16-run median", "Nonpositive parallel electron temperature"),
+        strict=True,
+    ):
+        ax.set_title(title, fontsize=11, loc="left", color=INK, fontweight="bold", pad=10)
+        ax.spines[["right", "top"]].set_visible(False)
+        ax.spines[["left", "bottom"]].set_color("#bdcad5")
+        ax.tick_params(colors=SOFT, length=2)
+        ax.grid(axis="y", color="#dfe7ed", lw=0.75)
+        ax.set_axisbelow(True)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}%"))
+    handles = []
+    for k, (label, color, ls) in STYLES.items():
+        start = "truth" if k == "B" else k
+        times = np.arange(20, 1001, 20)
+        y = np.array(
+            [
+                [
+                    float(r["relative_ne_rms"] or "nan")
+                    for r in data
+                    if r["start"] == start and int(r["end_us"]) == t
+                ]
+                for t in times
+            ]
+        )
+        if y.shape != (50, 16):
+            raise ValueError("Incomplete edge trace")
+        line(left, k, times - 10, 100 * np.median(y, axis=1))
+        handles.append(Line2D([], [], label=label, color=color, ls=ls, lw=2.2))
+    fig.legend(
+        handles=handles,
+        ncol=4,
+        frameon=False,
+        bbox_to_anchor=(0.021, 0.829),
+        loc="center left",
+        labelcolor=INK,
+        fontsize=10,
+    )
+    left.set_xlim(0, 1000)
+    left.set_ylim(bottom=0)
+    left.set_xlabel("Simulation age (µs)  ·  20 µs bins", color=SOFT, labelpad=9)
+    right.set_yscale("log")
+    right.set_ylim(0.08, 10)
+    right.yaxis.set_major_locator(FixedLocator([0.1, 0.2, 0.5, 1, 2, 5, 10]))
+    right.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}%"))
+    right.minorticks_off()
+    right.axhline(limit, lw=1.5, color=INK, ls="--")
+    right.text(-0.4, limit * 1.1, f"Train32 limit  {limit:.3f}%", color=INK, fontsize=9, va="bottom")
+    for i, k in enumerate(("cold", "short", "long")):
+        y = [100 * int(r["grid_count"]) / int(r["grid_samples"]) for r in counts if r["start"] == k]
+        if len(y) != 16 or min(y) <= 0:
+            raise ValueError("Unsupported grid count")
+        right.scatter(
+            i + np.linspace(-0.19, 0.19, len(y)), y, c=STYLES[k][1], s=22, alpha=0.72, linewidth=0
+        )
+        right.hlines(np.median(y), i - 0.29, i + 0.29, color=INK, lw=2.3)
+    right.set_xticks(range(3), ["Cold", "6 µs", "100 µs"])
+    right.set_xlim(-0.48, 2.48)
+    right.set_xlabel("Share of all grid cells × frames  ·  800–998 µs", color=SOFT, labelpad=9)
+    fig.text(
+        0.03,
+        0.018,
+        "Left: each frame’s binormal fluctuations, no supplied frames.    Right: one dot per run, bars show medians. Log scale.",
+        color=SOFT,
+        fontsize=9.6,
+    )
+    fig.savefig(HERE / "edge.png", dpi=166, bbox_inches="tight", pad_inches=0.19)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    edge()
     traces()
     response()
     profiles("profiles", "Mean profiles and turbulent particle transport", PROFILES)

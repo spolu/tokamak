@@ -294,6 +294,8 @@ Use absolute differences for scalars, mean absolute differences across profile o
 
 ### E3B · Shaping trends
 
+**[Complete · 48/48 reached their endpoints; 0/48 met the whole-grid physical limits](results/E3B/README.md).** Cold starts lost edge turbulence. A 6 µs bootstrap largely restored edge fluctuation amplitude, not reliable shaping or transport fidelity. [Startup and validity](results/E3B/edge.png) · [Shape pairs](results/E3B/pairs.png).
+
 **Can FAFT develop the right turbulence and radial profiles on unseen shapes without inheriting a turbulent state?** The [E3 warm-start comparison](results/E3/shaping.md) already shows shaping differences in the four input frames. [E3B](results/E3B/PLAN.md) tests how much Gkeyll startup is needed. Use frozen FAFT zero-shift XL 1M on all 16 validation runs, without retraining or opening the test set.
 
 | Initialization | Four `moment9` inputs (nominal µs) | First prediction |

@@ -1,6 +1,6 @@
 # E3B · Shaping trends
 
-**In progress · validation only.** [Replay](../../e1/freerun/startup.py) · [Measurements](../../e1/freerun/startup_metrics.py) · [Checks](../../e1/tests/test_startup.py). Can FAFT develop the right shape-dependent profiles and transport from a smooth initial state, rather than preserve differences already visible in a turbulent input? [E3](../E3/shaping.md) tested continuation. E3B tests startup. It is separate from the [E3-2b kinetic restarts](../E3/paired-restarts.md) and does not change model selection.
+**Complete · validation only.** [Results](README.md) · [Edge fluctuations and validity](edge.png) · [Replay](../../e1/freerun/startup.py) · [Measurements](../../e1/freerun/startup_metrics.py) · [Checks](../../e1/tests/test_startup.py). Can FAFT develop the right shape-dependent profiles and transport from a smooth initial state, rather than preserve differences already visible in a turbulent input? [E3](../E3/shaping.md) tested continuation. E3B tests startup. It is separate from the [E3-2b kinetic restarts](../E3/paired-restarts.md) and does not change model selection.
 
 ## One model, three starts
 

@@ -82,6 +82,58 @@ def test_clock_and_rk_reconciliation():
         continuation.verify_frame(good.replace("3222", "3221"), 901, 0.125, 710)
 
 
+@pytest.mark.parametrize("relative", [True, False])
+def test_branch_publish_paths_and_acknowledgements(tmp_path, monkeypatch, relative):
+    """Exercise the subprocess protocol with a synthetic clock, including frame zero."""
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / "run"
+    if relative:
+        root = root.relative_to(tmp_path)
+    folder = root / "d0"
+    folder.mkdir(parents=True)
+    driver = tmp_path / "clock"
+    driver.write_text(
+        """#!/usr/bin/env python3
+from pathlib import Path
+times = list(map(float, Path('targets.txt').read_text().splitlines()))
+for i, t in enumerate(times):
+    if i:
+        dt = t - times[i-1]
+        print('TWIN step', i, t, dt, dt, dt)
+    print('TWIN frame', 900+i, t, i, 3*i, 0, 0, flush=True)
+    if int(input()) != 900+i:
+        raise SystemExit(39)
+"""
+    )
+    driver.chmod(0o700)
+    times = np.arange(900, 917) * 2e-6
+    dg = np.ones((9, *GRID, 1))
+    archive = np.broadcast_to(dg, (len(times), *dg.shape))
+    monkeypatch.setattr(twins, "clocks", lambda *_: times)
+    monkeypatch.setattr(twins, "diagnostics", lambda *_: dg)
+    keys = []
+
+    def publish(path):
+        assert path.is_file()
+        keys.append(path.relative_to(root).as_posix())
+
+    records = continuation.run(
+        driver,
+        folder,
+        "00045",
+        {},
+        "d0",
+        {},
+        archive,
+        np.ones(9),
+        lambda: None,
+        publish,
+        lambda *args: None,
+    )
+    assert keys == [*(f"d0/{i:02}.npz" for i in range(17)), "d0/solver.log"]
+    assert [r["steps"] for r in records] == list(range(17))
+
+
 def test_native_split_is_unmasked():
     x = np.zeros((9, *GRID))
     y = x.copy()

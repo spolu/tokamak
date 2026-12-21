@@ -60,7 +60,8 @@ def run(binary: Path, folder: Path, sid, row, branch, copies, archive, std, guar
     times = twins.clocks(sid, row)
     gpu = list(twins.BRANCHES).index(branch)
     binary = binary.resolve()
-    folder = folder.resolve()
+    # Only the child changes cwd. Keep the caller's path convention so the
+    # publisher can derive the same branch key from a relative or absolute root.
 
     def sources():
         for entry in copies.values():

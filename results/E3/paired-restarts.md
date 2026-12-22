@@ -2,7 +2,7 @@
 
 **20 December 2026 · Approved scope: 2 states × 4 branches × 32 µs.** The original 16-state, 200 µs proposal below was a feasibility check, not the execution plan. The campaign ceiling remains €1,000.
 
-**[First-wave results: Gkeyll vs Gkeyll over 32 µs](restart-correlations.md)** · [Overview](restart-correlations.png) · [By field](restart-fields.png) · [CSV](restart-correlations.csv). Five verified trajectories, including the complete four-way comparison at κ = 1.2.
+**[Gkeyll vs Gkeyll over 32 µs](restart-correlations.md)** · [κ = 1.2](restart-correlations.png) · [κ = 1.8](restart-correlations-high.png) · [CSV](restart-correlations.csv). All eight trajectories completed and independently verified on 22 December.
 
 ## Authorized experiment
 

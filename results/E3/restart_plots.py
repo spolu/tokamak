@@ -1,4 +1,4 @@
-"""Draw the two Gkeyll restart figures from the public aggregate CSV alone."""
+"""Draw both Gkeyll restart panels from the public aggregate CSV alone."""
 
 import csv
 from itertools import product
@@ -24,9 +24,9 @@ FIELDS = {
 } | {"phi": "Potential"}
 
 
-def load():
+def load(state):
     with (HERE / "restart-correlations.csv").open() as f:
-        data = [r for r in csv.DictReader(f) if r["state"] == "low"]
+        data = [r for r in csv.DictReader(f) if r["state"] == state]
 
     def series(left, right, field):
         rows = [r for r in data if (r["left"], r["right"], r["field"]) == (left, right, field)]
@@ -49,9 +49,12 @@ def gaps(ax, series, field):
     style(ax)
     ax.set_yscale("log")
     ax.set_xlim(1.6, 32.4)
-    ax.set_ylim(7e-10, 4e-4)
-    ax.set_yticks(10.0 ** np.arange(-9, -3))
+    ax.set_ylim(7e-10, 7e-3)
+    ax.set_yticks(10.0 ** np.arange(-9, -2))
+    ax.minorticks_off()
     mixed = np.stack([series(a, b, field)[1:] for a, b in product(("d0", "d1"), ("plus", "minus"))])
+    if not (mixed.min() >= ax.get_ylim()[0] and mixed.max() <= ax.get_ylim()[1]):
+        raise ValueError("Check band bounds")
     ax.fill_between(T[1:], mixed.min(axis=0), mixed.max(axis=0), color=ORANGE, alpha=0.15, lw=0)
     for y, color, marker in [
         (series("plus", "minus", field)[1:], VIOLET, "^"),
@@ -73,7 +76,7 @@ def legend(ax, **kwargs):
     ax.legend(handles=handles, frameon=False, labelcolor=INK, fontsize=10, **kwargs)
 
 
-def overview(series):
+def overview(series, geometry, suffix):
     fig, (left, right) = plt.subplots(1, 2, figsize=(12, 5.8))
     fig.subplots_adjust(left=0.075, right=0.978, bottom=0.196, top=0.726, wspace=0.26)
     fig.text(
@@ -87,7 +90,7 @@ def overview(series):
     fig.text(
         0.033,
         0.858,
-        "One 0.5 MW state   ·   κ = 1.2, δ = −0.15   ·   Mean of nine field correlations after subtracting binormal means",
+        f"One 0.5 MW state   ·   {geometry}   ·   Mean of nine field correlations after subtracting binormal means",
         size=11,
         color=GRAY,
     )
@@ -128,18 +131,18 @@ def overview(series):
         size=10,
         color=GRAY,
     )
-    fig.savefig(HERE / "restart-correlations.png", dpi=165)
+    fig.savefig(HERE / f"restart-correlations{suffix}.png", dpi=165)
     plt.close(fig)
 
 
-def fields(series):
+def fields(series, geometry, suffix):
     fig, axes = plt.subplots(3, 3, figsize=(12, 8.5), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.084, right=0.98, bottom=0.096, top=0.795, wspace=0.12, hspace=0.35)
     fig.text(0.037, 0.938, "Gkeyll restart decorrelation by field", size=19, weight="bold", color=INK)
     fig.text(
         0.037,
         0.893,
-        "Same-time comparisons   ·   0.5 MW, κ = 1.2, δ = −0.15   ·   Lower values mean closer agreement",
+        f"Same-time comparisons   ·   0.5 MW, {geometry}   ·   Lower values mean closer agreement",
         size=11,
         color=GRAY,
     )
@@ -152,11 +155,15 @@ def fields(series):
         0.016, 0.44, "Decorrelation  1 − ρ   (log scale)", rotation=90, va="center", color=INK, size=11
     )
     fig.text(0.53, 0.028, "Time since restart (µs)", ha="center", color=INK, size=11)
-    fig.savefig(HERE / "restart-fields.png", dpi=165)
+    fig.savefig(HERE / f"restart-fields{suffix}.png", dpi=165)
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    data = load()
-    overview(data)
-    fields(data)
+    for state, label, suffix in [
+        ("low", "κ = 1.2, δ = −0.15", ""),
+        ("high", "κ = 1.8, δ = −0.60", "-high"),
+    ]:
+        data = load(state)
+        overview(data, label, suffix)
+        fields(data, label, suffix)

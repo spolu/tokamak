@@ -1,14 +1,16 @@
 # E3-2b · How fast do Gkeyll restarts diverge?
 
-**At +32 µs, two unchanged Gkeyll restarts had correlation 0.999872. An unchanged and a perturbed restart averaged 0.999867.** By contrast, the correlation between one unchanged run and its own starting frame was −0.026. The turbulent pattern changed quickly, but the different runs tracked nearly the same changes.
+**All eight restarts reached +32 µs.** The turbulent pattern changed quickly in both geometries, but the different runs tracked nearly the same changes. At +32 µs, the unchanged pairs had correlations **0.999872 and 0.999055**, versus **0.999867 and 0.998865** for unchanged versus perturbed. Neither state shows a clear separation between the effect of this perturbation and numerical variability.
 
-[Overview PNG](restart-correlations.png) · [Nine fields PNG](restart-fields.png) · [All correlations and 1 − ρ (CSV)](restart-correlations.csv) · [Experiment design](paired-restarts.md)
+[κ = 1.8 overview](restart-correlations-high.png) · [κ = 1.8 fields](restart-fields-high.png) · [Neural comparison](#is-the-neural-network-making-changes-of-the-right-size)
+
+[κ = 1.2 overview](restart-correlations.png) · [κ = 1.2 fields](restart-fields.png) · [All correlations and 1 − ρ (CSV)](restart-correlations.csv) · [Experiment design](paired-restarts.md)
 
 ![An unchanged restart quickly loses correlation with its own start but remains close to a second restart. Decorrelation between restarts stays small even with opposite perturbations.](restart-correlations.png)
 
-## Same state, four restarts
+## κ = 1.2, δ = −0.15
 
-**21 December 2026 · First five verified continuations only.** At 0.5 MW, κ = 1.2 and δ = −0.15, D0 and D1 started from byte-identical electron and ion distributions on different L40S GPUs. E+ and E− started from the same distributions with opposite perturbations to the parallel-velocity slope of both species (mode 4, ε = 10⁻¹⁰). The relative coefficient changes were 6.30 × 10⁻¹¹ for electrons and 5.96 × 10⁻¹¹ for ions.
+**21–22 December 2026 · Two 0.5 MW states, four restarts each.** At each origin D0 and D1 started from byte-identical electron and ion distributions on different L40S GPUs. E+ and E− started from the same distributions with opposite perturbations to the parallel-velocity slope of both species (mode 4, ε = 10⁻¹⁰). At κ = 1.2 the relative coefficient changes were 6.30 × 10⁻¹¹ for electrons and 5.96 × 10⁻¹¹ for ions.
 
 Each number below is the mean of nine field correlations. The first three comparisons use **the same physical time** on both sides. D vs E averages D0/E+, D0/E−, D1/E+ and D1/E−. The last column instead compares D0 at that time with **D0 at time zero**. Leads are nominal; the calculation matches exact archived timestamps.
 
@@ -42,20 +44,50 @@ No matched restart pair fell below 0.5 in any field through +32 µs. Across all 
 
 In contrast, for **each trajectory versus its own start**, all eight moments were below 0.5 at the first saved lead (+2 µs). Potential first fell below 0.5 at +10 µs. For example, D0 electron M1 at +2 µs had ρ = −0.4262 with its origin and ρ = 0.999999728 with D1. A moving or oscillating pattern can lose correlation with its past without losing reproducibility.
 
+## κ = 1.8, δ = −0.60
+
+The second geometry has larger discrepancies. At +32 µs the four D/E correlations ranged from **0.998011 to 0.999319**, again spanning the unchanged pair. The lowest single-field correlation across the six restart pairs and all saved times was **0.996335** for electron M1 (E+ vs E−, +14 µs). All eight moments fell below 0.5 versus their own starts at +2 µs and potential at +12 µs, for all four trajectories.
+
+![Second geometry: the two restarts remain correlated as their patterns lose correlation with the origin.](restart-correlations-high.png)
+
+| Lead (µs) | D0 vs D1 | D vs E | E+ vs E− | D0 vs its start |
+|---:|---:|---:|---:|---:|
+| 0 | 1.000000000 | 1.000000000 | 1.000000000 | 1.0000 |
+| 2 | 0.999998591 | 0.999987234 | 0.999995022 | 0.1223 |
+| 4 | 0.999959365 | 0.999969619 | 0.999989319 | −0.0500 |
+| 6 | 0.999974371 | 0.999904777 | 0.999898255 | 0.0911 |
+| 8 | 0.999778591 | 0.999859419 | 0.999990457 | 0.0049 |
+| 10 | 0.999801710 | 0.999918003 | 0.999965147 | 0.0395 |
+| 12 | 0.999894142 | 0.999909649 | 0.999976671 | 0.1337 |
+| 14 | 0.999968460 | 0.999837412 | 0.999577993 | 0.1133 |
+| 16 | 0.999932214 | 0.999901994 | 0.999905732 | 0.0286 |
+| 18 | 0.999809937 | 0.999804486 | 0.999756805 | 0.0156 |
+| 20 | 0.999807035 | 0.999833217 | 0.999927433 | −0.0029 |
+| 22 | 0.999771886 | 0.999672311 | 0.999878276 | 0.0885 |
+| 24 | 0.999708981 | 0.999699217 | 0.999789346 | 0.1867 |
+| 26 | 0.999729026 | 0.999589236 | 0.999833253 | 0.0864 |
+| 28 | 0.999474979 | 0.999488683 | 0.999758663 | −0.0345 |
+| 30 | 0.999429285 | 0.999180878 | 0.999597543 | −0.1193 |
+| 32 | 0.999054652 | 0.998865426 | 0.999352995 | −0.0899 |
+
+D0, D1, E+ and E− took 12,493, 12,505, 12,491 and 12,500 accepted steps. The relative kinetic perturbations were 6.37 × 10⁻¹¹ for electrons and 5.96 × 10⁻¹¹ for ions. One origin per geometry does not establish a causal effect of shaping.
+
+![Decorrelation for the second state, with the same axes and pair definitions as the first.](restart-fields-high.png)
+
 ## Restart versus the original archive
 
 The archive is a different control: the archived numerical history need not match a restart that recomputes potential and caps adaptive steps at each requested output. The recomputed potential differed from the archive at the origin by 1.69 × 10⁻⁵ relative RMS at κ = 1.2 and 5.83 × 10⁻⁵ at κ = 1.8. The archive comparison does not isolate perturbation growth.
 
-| Lead (µs) | κ = 1.2, archive vs D0/D1 mean | κ = 1.2, archive vs E+/E− mean | κ = 1.8, archive vs D0 |
-|---:|---:|---:|---:|
-| 2 | 0.99999957 | 0.99999997 | 0.99999569 |
-| 4 | 0.99999586 | 0.99999989 | 0.99998157 |
-| 8 | 0.99999297 | 0.99999702 | 0.99997286 |
-| 16 | 0.99999524 | 0.99999413 | 0.99994774 |
-| 24 | 0.99994311 | 0.99993112 | 0.99971930 |
-| 32 | 0.99947255 | 0.99933786 | 0.99839764 |
+| Lead (µs) | κ = 1.2, archive vs D0/D1 mean | κ = 1.2, archive vs E+/E− mean | κ = 1.8, archive vs D0/D1 mean | κ = 1.8, archive vs E+/E− mean |
+|---:|---:|---:|---:|---:|
+| 2 | 0.99999957 | 0.99999997 | 0.99999699 | 0.99997783 |
+| 4 | 0.99999586 | 0.99999989 | 0.99998735 | 0.99998282 |
+| 8 | 0.99999297 | 0.99999702 | 0.99991276 | 0.99996489 |
+| 16 | 0.99999524 | 0.99999413 | 0.99992576 | 0.99986789 |
+| 24 | 0.99994311 | 0.99993112 | 0.99973744 | 0.99966125 |
+| 32 | 0.99947255 | 0.99933786 | 0.99836859 | 0.99803780 |
 
-At 0.5 MW, κ = 1.8 and δ = −0.60, only D0 was available in this snapshot. It took 12,493 steps. Its moments first crossed below 0.5 versus their own starts at +2 µs, its potential at +12 µs. **There is no second unchanged replicate or perturbation comparison for this state here.** The three follow-on starts did not run in this wave because the handoff failed after the first-wave outputs were stored. The earlier failed H100 attempt produced no time advances. Neither attempt contributes a duplicate trajectory.
+**Coverage.** The H100 attempt produced no time advances. Five L40S continuations finished before a completion-key lookup error prevented the planned handoff. The three missing branches at κ = 1.8 ran separately on the same GPU model with the same verified executable. All 136 frames (eight origins plus 128 advances to archived output times) passed the independent audits. No completed branch was repeated.
 
 ## Is the neural network making changes of the right size?
 
@@ -86,14 +118,15 @@ Use native float64 cell averages (DG coefficient zero divided by √8), all 36 �
 
 No shifts, fitted time lags, clipping or masking. Average the nine correlations with equal weight, not the native fields. This measures spatial pattern agreement, not amplitude, transport fidelity, a Lyapunov exponent or an irreducible forecast error. The observation window only bounds the first saved crossing; do not extrapolate it.
 
-The [CSV](restart-correlations.csv) includes every individual pair (`matched`) and each trajectory versus its own origin (`origin`), at 0–32 µs every 2 µs. Each has nine fields and `mean9`. An independent Fourier check discarding only the zero binormal mode reproduced all 3,060 rows within 7 × 10⁻¹⁶ absolute error.
+The [CSV](restart-correlations.csv) includes every individual pair (`matched`) and each trajectory versus its own origin (`origin`), at 0–32 µs every 2 µs. Each has nine fields and `mean9`. An independent Fourier check discarding only the zero binormal mode reproduced all 5,100 rows within 7 × 10⁻¹⁶ absolute error.
 
-Solver revision `6362e2a19fa5`; [driver](../../e1/freerun/continuation.py) at `e042b2c`. Read the verified reference cache for `e3/restarts-01/{low,high}/` and the five audited output folders from `e3/restarts-02/`. The [analysis](restart_correlations.py) checks identities, hashes, full coverage and exact clocks. The [plots](restart_plots.py) require only the public CSV.
+Solver revision `6362e2a19fa5`; [driver](../../e1/freerun/continuation.py) at `e042b2c`. Read the verified reference cache for `e3/restarts-01/{low,high}/` and the eight audited output folders from `e3/restarts-02/`. The [analysis](restart_correlations.py) checks identities, hashes, full coverage and exact clocks. The [plots](restart_plots.py) require only the public CSV.
 
 ```sh
 cd e1
 PYTHONPATH=.. uv run --locked python -B -m results.E3.restart_correlations \
-  "$REFERENCES" "$LOW_D0" "$LOW_D1" "$LOW_PLUS" "$LOW_MINUS" "$HIGH_D0"
+  "$REFERENCES" "$LOW_D0" "$LOW_D1" "$LOW_PLUS" "$LOW_MINUS" \
+  "$HIGH_D0" "$HIGH_D1" "$HIGH_PLUS" "$HIGH_MINUS"
 PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E3.restart_plots
 PYTHONPATH=.. uv run --locked python -B -m results.E3.restart_forecast \
   --inputs "$REFERENCES" "$LOW_D0" "$HIGH_D0"

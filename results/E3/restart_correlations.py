@@ -13,8 +13,7 @@ from freerun import twins
 
 HERE = Path(__file__).parent
 OUTPUT = HERE / "restart-correlations.csv"
-# This snapshot includes only the five independently audited first-wave trajectories.
-PANEL = {"low": tuple(twins.BRANCHES), "high": ("d0",)}
+PANEL = {state: tuple(twins.BRANCHES) for state in ("low", "high")}
 N = twins.LEADS + 1
 
 
@@ -133,7 +132,7 @@ def rows(state, series):
 def export(references, folders):
     jobs = {load_json(p / "complete.json")["job"]: p for p in folders}
     if len(jobs) != len(folders) or jobs.keys() != {s + "-" + b for s in PANEL for b in PANEL[s]}:
-        raise ValueError("Wrong first-wave panel")
+        raise ValueError("Expected both complete four-branch panels")
     data = []
     for state, branches in PANEL.items():
         meta, times, sha, archive = reference(references / state, state)

@@ -10,7 +10,7 @@ The [frozen rules](setup.md#selection) require reset skill over persistence, phy
 
 - **E3-3:** scored all [stored trajectories](free-runs.md) without repeating inference. No numerical stops, clipping, masks or ground-truth resets. Reconstructed A/B from the verified native fields and reproduced the three E0 validation tables.
 - **E3-4:** no train64 expansion, three-seed fits, group-order tie-breaks or 500 µs / 1 ms finalist stress tests. No sealed tests or speedup claims. [E3B](../E3B/README.md) tested different starts; it was not a substitute for confirmation.
-- **E4 recommendation:** keep FAFT zero-shift as the E2 short-forecast control, not a qualified simulator. Before attributing the free-run failures to missing kinetic information, isolate outer-SOL moment errors on train32. In a separate controlled comparison, test whether enforcing positive second moments and the parallel moment inequality helps without erasing transport. Keep history and kinetic inputs fixed for that comparison. Then compare memory against additional kinetic information on matched origins. No E4 work was launched.
+- **E4 recommendation:** keep FAFT zero-shift as the E2 short-forecast control, not a qualified simulator. Before attributing the free-run failures to missing kinetic information, isolate outer-SOL moment errors on train32. In a separate controlled comparison, test whether enforcing positive second moments and the parallel moment inequality helps without erasing transport. Keep history and kinetic inputs fixed for that comparison. Then compare higher moments and velocity distributions against the same four-frame control on matched origins. No E4 work was launched.
 
 ## All checkpoints, one seed each
 

@@ -310,19 +310,23 @@ Run all 48 trajectories freely to 1 ms, then to 2 ms where the archive permits. 
 
 ## 4. Find the smallest useful state
 
-### E4 · Memory vs Kinetics
+### E4 · Higher moments vs velocity distributions
 
-**Can history replace velocity-space information?** E4 uses the three E0 exports, not `full`. Keep the winning spatial mixer and causal transformer. Predict the same nine future `moment9` fields in every comparison.
+**What does velocity-space information add to four observed frames?** Use the E2 FAFT zero-shift forecast architecture and causal transformer. Keep the four-frame `moment9` history (6 µs span) and the nine predicted fields fixed. Vary only the extra information supplied at initialization.
 
-| Comparison | Inputs | What it isolates |
+**E4-A context sweep retired.** [E1 already compared context lengths](results/E1/context-scan.md). At 200k targets, two frames slightly beat four on all three Axial-T forecast metrics and used 34.92 vs 52.30 training GPU-minutes. That makes two frames a promising efficiency option, not an established FAFT optimum. Keep four for continuity with E2–E3. No new history sweep.
+
+| Comparison | Inputs at initialization | What it isolates |
 | --- | --- | --- |
-| A · Memory | `moment9` with 1, 8 or 32 frames (0, 14 or 62 µs of history) | How much of the hidden state recent history recovers. |
-| B · Higher moments | Best A context plus additional `extended` moments absent from `moment9` (e.g. `M3par`, `M3perp`) at initialization | Whether a few additional local measurements help. |
-| C · Velocity distribution | Same A context plus `kinetic` at initialization, without the B moments | Whether the reduced velocity distribution beats history or higher moments. |
+| Matched control | Four `moment9` frames, geometry and controls | Existing forecast inputs on the same origins as B and C |
+| B · Higher moments | Control plus `M3par` and `M3perp` for electrons and ions (four extra `extended` fields at the origin) | Whether a few additional local measurements help |
+| C · Velocity distribution | Control plus one reduced `kinetic` snapshot at the origin (12 × 8 velocity cells per species and spatial cell), without the B moments | Whether the distributions add more predictive information than higher moments |
 
-Use only forecast origins with simultaneous 3D and 5D snapshots. Match lead times, seeds and compute. Recompute each history without stale cached tokens. Never supply future moments, fluxes, feedback or distributions.
+B and C receive the extra measurements once, at the forecast origin. Neither predicts the extra channels or refreshes them from Gkeyll. Only the nine predicted fields feed back. E4b separately tests propagating a learned kinetic state.
 
-**Decision:** if C consistently improves on A and B, run E4b. Otherwise prefer the simplest competitive model. A null result applies to the reduced `kinetic` export only. Before making a claim about the native state, compare a subset against a richer reconstruction from `full`: one cell average discards structure represented by 48 DG coefficients per cell.
+Use only forecast origins with simultaneous 3D and 5D snapshots in all three comparisons. Match lead times, seeds and compute. Use the existing E0 exports, not `full`. Never supply future moments, fluxes, feedback or distributions.
+
+**Decision:** if C consistently improves on both the matched control and B, run E4b. Otherwise prefer the simplest competitive model. A null result applies to the reduced `kinetic` export only. Before making a claim about the native state, compare a subset against a richer reconstruction from `full`: one cell average discards structure represented by 48 DG coefficients per cell.
 
 ### E4b · Kinetic Compression (conditional)
 

@@ -14,7 +14,7 @@ Experimental research plan · 14 December 2026
 
 ## Forecast state · eight native moments and potential
 
-**Predict the moments Gkeyll writes, not the flow and temperature ratios it derives from them.** Use the following nine 3D cell averages (`moment9`) for history, targets and rollout feedback. Within each pair, electrons come first, then ions.
+**Predict the moments Gkeyll writes, not the flow and temperature ratios it derives from them.** Use the following nine 3D cell averages (`moment9`) for history, targets and rollout feedback. [E4-B](#e4--autoregressive-higher-moments) adds four third-order moments to all three. Within each pair, electrons come first, then ions.
 
 | Channels | Native field | Native units | Physical interpretation for species s |
 | --- | --- | --- | --- |
@@ -310,25 +310,22 @@ Run all 48 trajectories freely to 1 ms, then to 2 ms where the archive permits. 
 
 ## 4. Find the smallest useful state
 
-### E4 · Higher moments vs velocity distributions
+### E4 · Autoregressive higher moments
 
-**What does velocity-space information add to four observed frames?** Use the E2 FAFT zero-shift forecast architecture and causal transformer. Keep the four-frame `moment9` history (6 µs span) and the nine predicted fields fixed. Vary only the extra information supplied at initialization.
+**[E4-B · moment13](results/E4/PLAN.md).** Do four additional third-order moments improve the common nine-field forecast and free-run physics? Compare one new FAFT zero-shift XL 400k fit against the completed [XL 400k moment9 control](results/E2d/double/README.md). Keep four frames, physical batch four, H=1 and seed 17. Use the same train32 and validation16 runs and every matched 3D origin. No kinetic snapshot restriction.
 
-**E4-A context sweep retired.** [E1 already compared context lengths](results/E1/context-scan.md). At 200k targets, two frames slightly beat four on all three Axial-T forecast metrics and used 34.92 vs 52.30 training GPU-minutes. That makes two frames a promising efficiency option, not an established FAFT optimum. Keep four for continuity with E2–E3. No new history sweep.
-
-| Comparison | Inputs at initialization | What it isolates |
+| State | Four-frame input | Next-frame prediction and feedback |
 | --- | --- | --- |
-| Matched control | Four `moment9` frames, geometry and controls | Existing forecast inputs on the same origins as B and C |
-| B · Higher moments | Control plus `M3par` and `M3perp` for electrons and ions (four extra `extended` fields at the origin) | Whether a few additional local measurements help |
-| C · Velocity distribution | Control plus one reduced `kinetic` snapshot at the origin (12 × 8 velocity cells per species and spatial cell), without the B moments | Whether the distributions add more predictive information than higher moments |
+| Control | `moment9` plus fixed geometry and controls | Nine fields |
+| B · Higher moments | Same plus electron and ion `M3par` and `M3perp` at **each** frame | All 13 fields, including all four M3 channels |
 
-B and C receive the extra measurements once, at the forecast origin. Neither predicts the extra channels or refreshes them from Gkeyll. Only the nine predicted fields feed back. E4b separately tests propagating a learned kinetic state.
+For B replace 9 by 13 in both the channel sum and normalization of the shared H=1 objective. Fit the four extra scales on train32 only. Select by full validation reset MSE on the **original nine fields**, and compare actual endpoints separately. Report auxiliary M3 errors separately. Never supply future moments, distributions, fluxes or solver corrections. This tests the joint effect of extra inputs, targets and feedback, not initialization alone.
 
-Use only forecast origins with simultaneous 3D and 5D snapshots in all three comparisons. Match lead times, seeds and compute. Use the existing E0 exports, not `full`. Never supply future moments, fluxes, feedback or distributions.
+**E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). Four frames remain fixed. **E4-C parked.** No distribution inputs or additional runs. If resumed, compare a reduced electron/ion velocity snapshot at initialization on simultaneous 3D/5D origins with matched controls. A null result would apply to cell averages, not all 48 native DG coefficients.
 
-**Decision:** if C consistently improves on both the matched control and B, run E4b. Otherwise prefer the simplest competitive model. A null result applies to the reduced `kinetic` export only. Before making a claim about the native state, compare a subset against a richer reconstruction from `full`: one cell average discards structure represented by 48 DG coefficients per cell.
+### E4b · Kinetic Compression (parked)
 
-### E4b · Kinetic Compression (conditional)
+Only reconsider if a future C comparison consistently improves on both matched alternatives.
 
 A velocity-space transformer compresses the two local `kinetic` distributions into 4, 8, 16, 32, 64 or 128 latent channels at initialization. At every step, the same causal temporal transformer predicts the next latent channels alongside the nine fields. Feed both back. Train only on future field error.
 
@@ -338,7 +335,7 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 ### E5 · Data and model scaling at fixed resolution
 
-**Does the E3 winner need more trajectories or more parameters?** Keep the spatial grid and 2 µs output interval fixed. Use the nested 8, 32, 64, 160 and 224 training runs at fixed update count. Then hold the corpus fixed and compare the roughly 3.5M-parameter reference size with 10M, 30M and, if justified, 100M parameters. Keep the same 16 validation runs throughout.
+**Does the forecast reference need more trajectories or more parameters?** Keep the spatial grid and 2 µs output interval fixed. Use the nested 8, 32, 64, 160 and 224 training runs at fixed update count. Then hold the corpus fixed and compare the roughly 3.5M-parameter reference size with 10M, 30M and, if justified, 100M parameters. Keep the same 16 validation runs throughout.
 
 **Decision:** plot forecast error, useful horizon and transport fidelity against GPU-hours. Run 100M only if the smaller models still improve with capacity. Freeze the candidate, evaluation code and thresholds before opening either test panel.
 

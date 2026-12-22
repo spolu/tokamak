@@ -115,6 +115,7 @@ def train(
     bf16=True,
     track_four=False,
     early_stop=None,
+    identity_factory=contract,
 ):
     """publish(path) must return only after durable, independent checksum verification."""
     if plan.horizon not in (1, 4, 8) or (plan.horizon == 8 and not plan.eight_every):
@@ -160,7 +161,7 @@ def train(
         settings.update(
             support_history=train_panel.support_history, sample_group=train_panel.sample_group
         )
-    identity = contract(model, train_panel.scales, revision=revision, settings=settings)
+    identity = identity_factory(model, train_panel.scales, revision=revision, settings=settings)
     optimizer = torch.optim.AdamW(model.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, plan.multiplier)
     rng = np.random.default_rng(plan.seed if plan.sample_seed is None else plan.sample_seed)

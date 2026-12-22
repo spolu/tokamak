@@ -1,6 +1,6 @@
 # E3-2b · Paired Gkeyll restarts
 
-**20 December 2026 · Approved scope: 2 states × 4 branches × 32 µs.** The original 16-state, 200 µs proposal below was a feasibility check, not the execution plan. The campaign ceiling remains €1,000.
+**Complete · 22 December 2026 · 2 states × 4 branches × 32 µs.** [Error decomposition, clock audit and costs](restart-errors.md) · [All 14 matched forecasts and solver pairs](restart-errors.csv). The original 16-state, 200 µs proposal below was a feasibility check, not the execution plan. The campaign ceiling remains €1,000.
 
 **[Gkeyll vs Gkeyll over 32 µs](restart-correlations.md)** · [κ = 1.2](restart-correlations.png) · [κ = 1.8](restart-correlations-high.png) · [CSV](restart-correlations.csv). All eight trajectories completed and independently verified on 22 December.
 

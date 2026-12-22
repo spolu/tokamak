@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](paired-restarts.md) approved for 32 µs · [E3-3 radial comparison](fig11.md) and [shaping](shaping.md) available for FAFT zero-shift XL 1M.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](restart-errors.md) complete through 32 µs · [E3-3 radial comparison](fig11.md) and [shaping](shaping.md) available for FAFT zero-shift XL 1M.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 
@@ -55,7 +55,7 @@ Require 32 consecutive historical frames at the origin, expose only the last fou
 
 ## E3-2b · Paired restarts
 
-[Cost and alignment check](paired-restarts.md) · [Aggregate preflight](paired-restarts.json). The original A/B comparison measures consecutive-window variability, not divergence from a shared origin. Add unchanged and slightly perturbed Gkeyll continuations, comparing both with the corresponding archived and neural trajectories. Keep this panel separate from the frozen E3-2 windows. Use four branches from each of two matched 0.5 MW states. Run two unchanged replicas and opposite tiny perturbations through 16 native intervals (32 µs), not the full 200 µs proposal.
+[Matched field errors, clocks and closeout](restart-errors.md) · [Restart correlations](restart-correlations.md) · [Cost and alignment check](paired-restarts.md) · [Aggregate preflight](paired-restarts.json). The original A/B comparison measures consecutive-window variability, not divergence from a shared origin. Add unchanged and slightly perturbed Gkeyll continuations, comparing both with the corresponding archived and neural trajectories. Keep this panel separate from the frozen E3-2 windows. Use four branches from each of two matched 0.5 MW states. Run two unchanged replicas and opposite tiny perturbations through 16 native intervals (32 µs), not the full 200 µs proposal.
 
 ## E3-3 · Physical fidelity
 

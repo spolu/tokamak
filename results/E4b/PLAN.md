@@ -30,4 +30,16 @@ Use the 15 [outboard-midplane diagnostics](../../e1/freerun/startup_metrics.py) 
 
 For the eight opposite-triangularity pairs at fixed κ, |δ| and heating power, compare **positive minus negative** statistics. Report direction, magnitude, zero-change and input baselines, earlier Gkeyll variability, matched median and P90 errors and support at edge, separatrix and SOL. Show both geometry groups and pooled results. Flag unresolved signs; the 24 pair–site comparisons are correlated. No model selection or future observations from these comparisons.
 
-[Training](../../e1/nullstart/fit.py) · [Rollout and measurements](../../e1/nullstart/replay.py) · [Tests](../../e1/tests/test_nullstart.py). Store raw trajectories and checkpoints privately under `e4b/nullstart-01/xl/`. Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.
+## Reproduce the comparison
+
+Use the verified private E0 receipts, full validation exports, previous E3-2 panel and terminal E4b job evidence. Keep private data outside Git. From `e1/`:
+
+```sh
+export PYTHONPATH=..
+uv run --locked python -B -m results.E4b.compare RECEIPTS FULL E3_PREDICTIONS E3_METADATA E4B_JOB
+uv run --locked --with matplotlib==3.11.2 python -B -m results.E4b.plots
+```
+
+`E4B_JOB` holds the audited `complete.json`, `results.json` and `evidence/` folder. `E3_PREDICTIONS` contains the original `faft-zero-xl-400k/<run>.npz` files. The `--cached` option accepts the original verified Figure 11 window cache instead of `FULL`. Neither command launches inference. The tables label common-age cold runs `age`, final-window cold runs `tail` and matched four-frame continuations `warm`. `original` and `trained` refer to the original and expanded-support 400k endpoints respectively. A blank is undefined, never zero. Report support with every comparison, including how many cases have a defined input baseline.
+
+[Training](../../e1/nullstart/fit.py) · [Rollout and measurements](../../e1/nullstart/replay.py) · [Comparison](compare.py) · [Plots](plots.py) · [Sampler tests](../../e1/tests/test_nullstart.py) · [Comparison tests](../../e1/tests/test_nullstart_compare.py). Store raw trajectories and checkpoints privately under `e4b/nullstart-01/xl/`. Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.

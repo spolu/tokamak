@@ -1,5 +1,7 @@
 # E4b · Learning from frame zero
 
+[Short-forecast checkpoints during training](forecasts.md) · [Matched scores](forecasts.csv)
+
 **Data engineering, not a new architecture.** Does training on the initial transient let FAFT develop turbulence and recover the effect of shaping from a single Gkeyll initialization? Compare one new nine-field FAFT zero-shift XL 400k fit with the [existing nine-field XL 400k](../E2d/double/README.md). Neither receives the [E4-B third moments](../E4/PLAN.md) or kinetic distributions.
 
 ## Training support

@@ -4,19 +4,23 @@
 
 [Design](PLAN.md) · [Model](../../e1/forecast/moment13.py) · [Matched comparison](compare.py) · [Plots](plot.py) · [E3 control physics](../E3/README.md)
 
-## 100k targets · provisional monitor
+## First full evaluation · 100k targets
 
-**The 13-field fit currently has higher error on the nine shared fields.** At 25,000 updates (one quarter of the training budget), both runs have used about 60.5 training GPU-minutes. These scores use 16 fixed windows per validation run, not the full panel or the 200 µs comparison.
+**The network predicts the four new M3 fields well relative to persistence, but the original nine fields are less accurate at this checkpoint.** The 13-field fit reduces M3 reset MSE by 93.0% versus repeating the last frame (0.04125 vs 0.58937). On the common nine, its reset error is higher on all 16 validation runs. Training reset error is also higher (0.01367 vs 0.01052), so the gap is not confined to validation.
 
-| Common-nine validation MSE | 9-field control | 13-field feedback | Change |
-|---|---:|---:|---:|
-| Reset +2 µs | 0.011489 | 0.014690 | +27.9% |
-| Four-step mean | 0.033405 | 0.041925 | +25.5% |
-| Fourth step +8 µs | 0.058494 | 0.073501 | +25.7% |
+| Common-nine validation MSE | 9-field control | 13-field feedback | Change | Runs improved |
+|---|---:|---:|---:|---:|
+| Reset +2 µs | 0.011218 | 0.014159 | +26.2% | 0/16 |
+| Four-step mean | 0.034165 | 0.042951 | +25.7% | 2/16 |
+| Fourth step +8 µs | 0.060518 | 0.075939 | +25.5% | 2/16 |
 
-![Matched fixed-window validation errors over the first 100k training examples](live/comparison.png)
+All nine fields have higher mean error on all three metrics. Electron M1 accounts for 60.9% of the net increase in reset error and 56.9% of the increase in four-step mean. Both geometry groups show a gap: four-step error rose 32.7% at κ = 1.2 and 17.2% at κ = 1.8. The two improved runs were both in the latter group. The 25,000-update checkpoint passed independent readback, including the optimizer and a sampler state matching the control.
 
-[Matched monitor data](live/curves.csv). All ten nonzero monitor points so far favor the control on reset, nine on four-step mean and eight on +8 µs. At 100k, the 13-field model improves the four-step mean in only 2/16 runs. Electron M1 accounts for 56.0% of the net increase in four-step MSE. The extra M3 fields account for 59.0% of the 13-field model's four-step squared error across **all** channels; this is not a measurement of gradient contributions. Step-zero common-field scores matched exactly. No conclusion yet about the endpoint or transport.
+![Matched validation errors with fixed-window monitors through 150k and full scores at 100k](live/comparison.png)
+
+[Learning curves](live/curves.csv) · [Full comparisons by field and geometry](live/paired.csv). The newer **150k monitor** gives a mixed signal: reset +19.3%, four-step mean +0.8%, fourth step −5.9% with 8/16 runs improved. The fourth-step gap has changed sign several times. Monitors use only 16 windows per run. Wait for the next full evaluation before interpreting this as a change in the trend.
+
+Training is ongoing. The current comparison cannot establish endpoint accuracy, physical validity or transport fidelity.
 
 ## Matched evaluation
 

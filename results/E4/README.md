@@ -4,6 +4,20 @@
 
 [Design](PLAN.md) · [Model](../../e1/forecast/moment13.py) · [Matched comparison](compare.py) · [Plots](plot.py) · [E3 control physics](../E3/README.md)
 
+## 100k targets · provisional monitor
+
+**The 13-field fit currently has higher error on the nine shared fields.** At 25,000 updates (one quarter of the training budget), both runs have used about 60.5 training GPU-minutes. These scores use 16 fixed windows per validation run, not the full panel or the 200 µs comparison.
+
+| Common-nine validation MSE | 9-field control | 13-field feedback | Change |
+|---|---:|---:|---:|
+| Reset +2 µs | 0.011489 | 0.014690 | +27.9% |
+| Four-step mean | 0.033405 | 0.041925 | +25.5% |
+| Fourth step +8 µs | 0.058494 | 0.073501 | +25.7% |
+
+![Matched fixed-window validation errors over the first 100k training examples](live/comparison.png)
+
+[Matched monitor data](live/curves.csv). All ten nonzero monitor points so far favor the control on reset, nine on four-step mean and eight on +8 µs. At 100k, the 13-field model improves the four-step mean in only 2/16 runs. Electron M1 accounts for 56.0% of the net increase in four-step MSE. The extra M3 fields account for 59.0% of the 13-field model's four-step squared error across **all** channels; this is not a measurement of gradient contributions. Step-zero common-field scores matched exactly. No conclusion yet about the endpoint or transport.
+
 ## Matched evaluation
 
 - The worker verified all 48 original exports (90,384,356,533 bytes of selected inputs), using 32 training and 16 validation simulations. No test cases or 5D distributions. Fit the four M3 transforms only on training data. The nine common transforms remain unchanged.

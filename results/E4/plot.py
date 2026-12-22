@@ -38,7 +38,8 @@ def draw(folder):
         color=ink,
     )
     handles = [Line2D([], [], lw=2.4, color=c, label=name) for _, name, c in MODELS]
-    handles.append(Line2D([], [], color=ink, marker="o", ls="none", label="Full validation"))
+    if full:
+        handles.append(Line2D([], [], color=ink, marker="o", ls="none", label="Full validation"))
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.018, 0.88), ncols=3, frameon=False)
     for ax, (key, title) in zip(grid, METRICS, strict=True):
         for model, _, color in MODELS:
@@ -67,7 +68,9 @@ def draw(folder):
     fig.text(
         0.025,
         0.038,
-        "Lines: 16 fixed windows per validation run. Dots: all eligible origins. Step zero omitted. The four M3 errors do not enter these scores.",
+        "Lines: 16 fixed windows per validation run. "
+        + ("Dots: all eligible origins. " if full else "Monitor only. ")
+        + "Step zero omitted. The four M3 errors do not enter these scores.",
         color=gray,
     )
     fig.savefig(folder / "comparison.png", dpi=160)

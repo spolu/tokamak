@@ -246,15 +246,15 @@ The [200k spatial comparison](results/E2/PLAN.md) fixed the inputs, encoder, tem
 
 ### E3 · Free Run
 
-**Does the model sustain the right turbulence after individual eddies decorrelate?** Start with the frozen train32 checkpoints on the same 16 validation runs. No retraining for the first comparison. Keep the tests sealed.
+**[Closed · 22 December 2026](results/E3/README.md).** All 224 warm starts reached 200 µs. Only 13 passed the frozen physical stability checks. No checkpoint qualified for confirmation. Tests remain sealed.
 
 [Task dependencies and parallel work](results/E3/PLAN.md#task-dependencies)
 
 - **[`E3-1-setup`](results/E3/setup.md) · complete** — Verified inputs, tested the replay runner and froze diagnostics, scales, tolerances and selection rules before model evaluation.
 - **[`E3-2-free-runs`](results/E3/free-runs.md) · complete** — Reproduced Gkeyll's A vs B baseline. All 224 free trajectories reached 100 steps (200 µs) without numerical stops. Initialized once with the four observed `moment9` frames immediately before B, then used only model predictions, static geometry and prescribed controls. At +10 µs all four dynamic inputs are predictions. Numerical completion alone does not establish physical fidelity.
 - **[`E3-2b-paired-restarts`](results/E3/restart-errors.md) · complete** — All eight Gkeyll continuations reached 32 µs. Two unchanged controls and two opposite tiny perturbations per 0.5 MW state. [Restart correlations](results/E3/restart-correlations.md) stayed high. Matched field errors distinguish binormal means from fluctuations. The original A/B windows and E3-2 trajectories are unchanged.
-- **[`E3-3-physical-fidelity`](results/E3/fig11.md) · partial** — [Radial turbulence and transport](results/E3/fig11.md) and [shaping contrasts](results/E3/shaping.md) cover FAFT zero-shift XL 1M only. Score horizon, turbulence and signed transport in parallel. Keep E1 reset scores separate. Report field error and fluctuation correlation at +2, 4, 8, 16, 32, 64 and 128 µs. Compare the first correlation below 0.5 with Gkeyll's own decorrelation time. Compare C vs B against A vs B using the scorecard below. Inspect small-eddy spectra and both radial boundaries, particularly for FNO-T.
-- **`E3-4-confirmation`** — Wait for the full panel, including failures. Require one-step skill over persistence, stable rollouts and realistic fluctuation power. Advance at most two models with the lowest validation error in mean signed heat and particle fluxes, scaled per observable using training data. Never rank by late pointwise error. Train qualifying finalists on 64 runs with three independent seeds, keeping H=1, C=4 and physical B=4. Repeat the evaluation and run stress tests in parallel before closeout.
+- **[`E3-3-physical-fidelity`](results/E3/README.md) · complete** — [Full scorecards](results/E3/fidelity/) cover the 14 train32 checkpoints. Compare field error, fluctuation correlation, retained RMS, both radial boundaries, small-scale power and signed transport. [Radial turbulence](results/E3/fig11.md) and [shaping contrasts](results/E3/shaping.md) give additional detail for FAFT zero-shift XL 1M.
+- **[`E3-4-confirmation`](results/E3/fidelity/selection.json) · closed, no finalists** — All 14 beat persistence but none passed physical stability in every run. No transport ranking, train64 fits, seed comparisons or finalist stress tests. Preserve the [selection rules](results/E3/setup.md#selection) and distinguish the E2 short-forecast reference from a physical simulator.
 
 **Recover physics for evaluation only.** Apply the same diagnostics to the cell-averaged moments in A, B and C. For positive density, with species mass mₛ and elementary charge e, compute:
 
@@ -266,31 +266,31 @@ Dividing cell averages is not Gkeyll’s weak DG division. Keep the original Gke
 
 #### Statistical fidelity scorecard
 
-Fill **Gkeyll vs Gkeyll** in E0 (A vs B), then each model column in E3 (C vs B). Each cell reports the **median / 90th percentile** discrepancy across the same runs and matched 200 µs windows. Report the edge, separatrix and SOL separately.
+**Gkeyll vs Gkeyll** is E0 A vs B. Model columns are E3 C vs B, with one seed (17). Axial-T M, FNO-T, Local-T and AFNO-T use 200k targets; FAFT zero-shift uses XL 1M. Each cell reports the **median / 90th percentile** absolute discrepancy across the 16 matched runs. A dash shows incomplete support (resolved runs / 16), never a median of the remainder. Nonpositive density at the three sites blocks the physical comparison for that run. [Full panel and both geometry groups](results/E3/fidelity/physics.csv).
 
 [E0 validation · all radii, species, bands, signs and both geometry groups](results/E0/validation.md). Below, each Gkeyll cell gives **edge, separatrix and SOL on separate lines**, in that order. Each line is median / P90. † Under-sampled in at least one pair; ‡ possible drift. The compact table uses electron temperature RMS, electron particle flux, the binormal spectrum and electron density for the correlation, PDF and extreme metrics.
 
 | Metric | Gkeyll vs Gkeyll | Axial-T vs Gkeyll | FNO-T vs Gkeyll | Local-T vs Gkeyll | AFNO-T vs Gkeyll | FAFT zero-shift vs Gkeyll |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | TBD | TBD | TBD | TBD | TBD |
-| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | TBD | TBD | TBD | TBD | TBD |
-| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | TBD | TBD | TBD | TBD | TBD |
-| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | TBD | TBD | TBD | TBD | TBD |
-| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | TBD | TBD | TBD | TBD | TBD |
-| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | TBD | TBD | TBD | TBD | TBD |
-| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | TBD | TBD | TBD | TBD | TBD |
-| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | TBD | TBD | TBD | TBD | TBD |
-| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | TBD | TBD | TBD | TBD | TBD |
-| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | TBD | TBD | TBD | TBD | TBD |
-| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | TBD | TBD | TBD | TBD | TBD |
-| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | TBD | TBD | TBD | TBD | TBD |
-| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | TBD | TBD | TBD | TBD | TBD |
+| Mean electron temperature (eV) | 3.145 / 6.016†‡<br>3.508 / 7.027†‡<br>2.26 / 7.486†‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 47.84 / 120.8†‡<br>28.71 / 55.06†‡<br>17.55 / 24.07†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 30.27 / 45.15†‡<br>15.95 / 38.51†‡<br>18.92 / 35.82†‡ | 3.052 / 10.42†‡<br>5.789 / 11.03†‡<br>2.695 / 6.815†‡ |
+| Mean ion temperature (eV) | 1.517 / 6.337†‡<br>2.171 / 7.099†‡<br>2.044 / 6.973†‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 27.81 / 56.67†‡<br>29.52 / 67.43†‡<br>14.51 / 31.77†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 23.79 / 50.74†‡<br>22.25 / 37.05†‡<br>20.36 / 40.33†‡ | 4.835 / 9.658†‡<br>5.216 / 15.6†‡<br>7.008 / 35.15†‡ |
+| Mean electron density (10¹⁹ m⁻³) | 0.04649 / 0.1081†‡<br>0.01227 / 0.04138‡<br>0.009423 / 0.01995†‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.1426 / 0.7015†‡<br>0.08335 / 0.4213†‡<br>0.07137 / 0.1003†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.1739 / 0.4166†‡<br>0.2184 / 0.4993†‡<br>0.05834 / 0.1494†‡ | 0.05147 / 0.1834†‡<br>0.0344 / 0.06832†‡<br>0.03577 / 0.05834†‡ |
+| Temperature fluctuation RMS (eV) | 0.6448 / 1.413†‡<br>1.237 / 3.881‡<br>1.345 / 4.755‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 22.28 / 173.2†‡<br>8.819 / 57.13†‡<br>2.568 / 20.45†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 6.036 / 12.43‡<br>8.562 / 15.22‡<br>4.961 / 16.51†‡ | 0.7454 / 1.816†‡<br>1.553 / 4.087‡<br>1.313 / 2.159‡ |
+| Density fluctuation RMS (10¹⁹ m⁻³) | 0.02257 / 0.05758‡<br>0.01082 / 0.03605‡<br>0.009254 / 0.01786‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.1092 / 0.6484†‡<br>0.1402 / 0.3029‡<br>0.007035 / 0.02543†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.08843 / 0.1525‡<br>0.09928 / 0.2602†‡<br>0.03864 / 0.09826†‡ | 0.01852 / 0.04347‡<br>0.02259 / 0.04968‡<br>0.01307 / 0.02215‡ |
+| Electron conductive heat flux (MW/m²) | 0.00295 / 0.009986‡<br>0.002288 / 0.005042‡<br>0.001537 / 0.004947‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.0241 / 0.03603†‡<br>0.0158 / 0.01802‡<br>0.002377 / 0.006406†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.01462 / 0.03675‡<br>0.01466 / 0.01798‡<br>0.004144 / 0.008549†‡ | 0.00333 / 0.01173‡<br>0.004504 / 0.008018‡<br>0.001273 / 0.002703‡ |
+| Ion conductive heat flux (MW/m²) | 0.001366 / 0.004093‡<br>0.000415 / 0.001423‡<br>0.0004848 / 0.001403‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.006078 / 0.02356‡<br>0.001368 / 0.005692‡<br>0.001254 / 0.002972†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.004504 / 0.02205‡<br>0.002034 / 0.005319‡<br>0.00118 / 0.003718†‡ | 0.001316 / 0.00538‡<br>0.001071 / 0.00183‡<br>0.0007059 / 0.002425‡ |
+| Particle flux (10²² m⁻² s⁻¹) | 0.01271 / 0.03617‡<br>0.01194 / 0.02467‡<br>0.01088 / 0.02126‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.07993 / 0.1569†‡<br>0.07455 / 0.0947†‡<br>0.01592 / 0.04232†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.08999 / 0.1679†‡<br>0.06682 / 0.1077†‡<br>0.02948 / 0.06172†‡ | 0.00716 / 0.03547‡<br>0.02307 / 0.04386‡<br>0.01165 / 0.01685‡ |
+| Turbulence energy spectrum (J/m³ per bin) | 0.006363 / 0.01296‡<br>0.004148 / 0.008753‡<br>0.0008947 / 0.001792†‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.01854 / 0.03228†‡<br>0.01661 / 0.0221†‡<br>0.002445 / 0.004121†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.01671 / 0.02839†‡<br>0.01311 / 0.01831†‡<br>0.002998 / 0.004154†‡ | 0.006156 / 0.01029‡<br>0.006266 / 0.01085‡<br>0.001105 / 0.002083†‡ |
+| Temporal correlation scale (µs) | 0.06804 / 0.1723‡<br>0.1359 / 0.3061‡<br>0.7084 / 1.972‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 7.279 / 41.53†‡<br>6.847 / 39.94‡<br>13.92 / 34.06†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 2.153 / 34.81‡<br>9.301 / 22.74†‡<br>13.94 / 34.31†‡ | 0.06953 / 0.1675‡<br>0.2076 / 0.4692‡<br>1.772 / 4.586‡ |
+| Spatial correlation length (mm) | 0.8404 / 1.425‡<br>0.4724 / 0.9152‡<br>1.097 / 2.587‡ | — (1/16)<br>— (4/16)<br>— (2/16) | — (9/16)<br>— (9/16)<br>— (12/16) | — (4/16)<br>— (4/16)<br>— (6/16) | — (8/16)<br>— (10/16)<br>— (8/16) | 0.5636 / 1.543‡<br>0.2844 / 0.9002‡<br>1.577 / 4.26‡ |
+| Fluctuation PDF distance (10¹⁹ m⁻³) | 0.02127 / 0.04776‡<br>0.01477 / 0.03098‡<br>0.008994 / 0.01536‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.0991 / 0.5092†‡<br>0.1175 / 0.2717‡<br>0.01627 / 0.02478†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.07566 / 0.1552‡<br>0.07694 / 0.1852†‡<br>0.04244 / 0.07823†‡ | 0.02261 / 0.03669‡<br>0.01853 / 0.03972‡<br>0.01208 / 0.01783‡ |
+| Extreme-event frequency (percentage points) | 0.2391 / 0.837†‡<br>0.3152 / 0.6848†‡<br>0.3913 / 1.283†‡ | — (14/16)<br>— (14/16)<br>— (14/16) | 0.4239 / 33.5†‡<br>0.5978 / 16.07†‡<br>0.8804 / 1.576†‡ | — (7/16)<br>— (7/16)<br>— (7/16) | 0.2283 / 3.467†‡<br>0.6413 / 6.587†‡<br>1.185 / 6.283†‡ | 0.1196 / 0.7609†‡<br>0.2283 / 0.6848†‡<br>0.5217 / 1.457†‡ |
 
 Preserve the sign of mean fluxes. Break out species, profile gradients, spatial and temporal spectral bands, and distribution tails where applicable. Label each checkpoint by size, training budget and seed. Report the full panel separately; the compact FAFT column is the zero-shift XL 1M reference, not a pooled result.
 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 
-**Stress test:** extend to 500 µs and 1 ms where the record permits. Compare matched subwindows for drift in profiles, fluxes and particle and energy balances. Report invalid states and every failure. A model that suppresses turbulence can pass E1, not E3.
+**Conditional stress test (not triggered):** extend finalists to 500 µs and 1 ms where the record permits. Compare matched subwindows for drift in profiles, fluxes and particle and energy balances. The separate E3B startup study is not a confirmation run.
 
 ### E3B · Shaping trends
 

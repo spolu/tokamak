@@ -1,0 +1,38 @@
+# E3-3 + E3-4 · Full validation tables
+
+[Interpretation and decision](../README.md) · [Frozen contract](../setup.md) · [14 selected checkpoints](../../E2/checkpoints.json) · [Compact scorecard](../../../PROTOCOL.md#statistical-fidelity-scorecard)
+
+**Support.** All rows use the same train32 transforms, seed 17 and 16 E3-2 validation origins. `all` pools matched run-level observations, not the two group summaries. Each group has eight runs, both triangularity signs and all four heating powers. A = previous 100 Gkeyll frames; B = final 100; C = 100 free predictions aligned to B. Left means A for `gkeyll-A` and C for each model. `gkeyll-B` labels target counts only. Times are nominal, every 2 µs. No test cases, shifted restart origins or E3B starts enter these tables.
+
+## Reading the files
+
+- [screen.csv](screen.csv) and [selection.json](selection.json): full reset MSE, gate counts and frozen decision. Stability rejects a checkpoint on any failed run. The eligibility code short-circuits there, so all ranking scores are null. The diagnostic summary still measures power wherever all 16 comparisons exist. `power_resolved=0` is different from 21 resolved failures.
+- [validity.csv](validity.csv): one row per checkpoint and run. `grid_*` and the three location columns are counts, `*_fail_*` are binary indicators, `first_invalid_us` is the first single bad cell, **not** a numerical stop. Per trajectory and channel: 1,382,400 grid samples and 7,200 at the three sites. `physical_pair=0` leaves the entire derived pair unresolved. No clipped replacements.
+- [invalid_support.csv](invalid_support.csv) and [gkeyll_support.csv](gkeyll_support.csv): totals across 16 runs by zero-based radial cell (614,400 samples per channel) or time within each window (221,184). These are separate marginals; do not add them. Density ≤ 0 counts under density only. At positive density, parallel temperature is nonpositive if `M0 × M2par ≤ M1²`; perpendicular if `M2perp ≤ 0`. [positivity.csv](positivity.csv) splits the electron parallel violations by the sign of M2par, not by the sign of temperature. Both columns count violations. [Plot](stability.png).
+- [crossings.csv](crossings.csv) and [horizon.csv](horizon.csv): first saved fluctuation correlation below 0.5, and field metrics at +2, 4, 8, 16, 32, 64, 128 and 200 µs. Remove each field's instantaneous binormal mean at every x,z before the normalized inner product and RMS ratio. `mse` is an equal-run mean of full-grid standardized squared error, not just fluctuations. `median_gkeyll_rho` compares B to the final A frame, not a second solver continuation. [Plot](horizon.png).
+- [radial.csv](radial.csv): standardized field MSE by lead and radial cell, averaging over runs, binormal and parallel cells. `mean9` weights fields equally. Both radial boundary cells included. [Plot](boundaries.png).
+- [physics.csv](physics.csv): **173 metrics/locations × 15 comparisons × 3 panels**. `n` counts resolved pairs. Blank medians and P90s mean incomplete support. `ab_*` uses the corresponding validation group; `train_*` uses all train32. `ratio` is the median discrepancy divided by the median A–B discrepancy only if the training and validation references resolve and the denominator exceeds 10⁻⁶ of the training median. Otherwise use absolute discrepancies and the training reference. `sampling` and `drift` count flags on the available comparison pairs; blank for gradients. `inconclusive` includes missing support and flags on the comparison, baseline or training reference, not a pass/fail test. Gkeyll A rows report the baseline flags separately.
+- [transport.csv](transport.csv): signed left and B medians, median signed bias, number below B and number matching B's sign. Each run's signed window mean precedes absolute differences. `scaled_mae` divides the across-run mean absolute discrepancy by the fixed train32 median absolute A mean at that radius. Descriptive only: not a ranking of failed models. Do not divide signed medians. [Plot](transport.png).
+- [power.csv](power.csv): paired power ratios and median absolute log discrepancies. For scalar `_rms` entries compare **squared** RMS. For `E_y`, `E_t` sum all non-DC E×B energy bins. The seven quantities × three radii make up the frozen power screen. Spectral thirds are diagnostic only. `within_tolerance` is blank for those bands or for unresolved comparisons. Only the `all` rows enter pooled power checks.
+- [modes.csv](modes.csv): supplemental full-grid direct-field power ratios, independent of derived physical pairs. Compute a forward-normalized 24-point FFT over y; exclude DC, double modes 1–11 and count Nyquist once. Sum power in each band and average over time, x and z. Compare spectra within each run before taking P10/median/P90. Verify Parseval against binormal variance. These ratios are dimensionless and distinct from E×B energy. [Plot](modes.png).
+
+**Physical metrics.** Use the [E0 procedure](../../E0/train8-method.md#observables) with Jacobian/trapezoidal weights and a separate time/binormal mean for each window and radius. Edge / separatrix / SOL are x = 5 / 12 / 26 at z = 8. `edge_to_separatrix` is the difference of the two means divided by their radial spacing. Scalar discrepancies are absolute differences. Spectrum discrepancies are mean absolute differences across bins (not differences of total energy). PDF distance uses the weighted Wasserstein distance. Upper/lower/extreme rates use frozen training thresholds.
+
+Units: density m⁻³, temperature eV, potential V, correlation length m, time µs, gradients per m; PDF distance and RMS have the field's units. Event frequencies are fractions. Γe and Γi include E×B and grad-B particle transport (m⁻² s⁻¹). Qe and Qi are conductive heat fluxes (W m⁻²); `Qpar*` and `Qperp*` include their one-third and two-thirds weights. Positive flux points outward. `E_y` and `E_t` discrepancies are J m⁻³ per bin. Binormal bands are modes 1–4, 5–8, 9–12. Temporal bands are 1–17, 18–34, 35–50.
+
+## Reproduction
+
+Run from `e1/`. `RECEIPTS` is the [E3-1 input cache](../setup.md#reproduction); `FULL` holds the verified validation exports. `PANEL` is the staged private `e3/free-02/panel/` tree with each `<checkpoint>/<sid>.npz`, `complete.json`, `index.json` and `baseline.json`. If the metadata are staged separately, substitute that directory for the second `PANEL` where repeated, or the final `PANEL` for aggregation. `SCORES` must be a fresh private destination. No network, solver, training or inference calls are required by the scoring code.
+
+```sh
+export PYTHONPATH=..
+uv run --locked python -B -m freerun.fidelity RECEIPTS FULL PANEL PANEL SCORES
+uv run --locked python -B -m results.E3.structure RECEIPTS FULL PANEL PANEL
+uv run --locked python -B -m results.E3.fidelity SCORES PANEL
+uv run --locked python -B -m results.E3.positivity RECEIPTS FULL PANEL PANEL
+uv run --locked --with matplotlib==3.11.2 python -B -m results.E3.fidelity_plots
+```
+
+The published run used `--cached` on the first, second and fourth commands with the [Figure 11 tails](../fig11.md#data-and-reproduction) as `FULL`. That path pins the joint receipt digest, rehashes each 200-frame truth file, verifies native cutouts against E0, and checks both clocks. The full-export path checks the entire arrays. Both use the same frozen scoring functions. Plotting needs only these public CSVs. The compact protocol cells are printed by the third command.
+
+[Private score builder](../../../e1/freerun/fidelity.py) · [Aggregation and selection](../fidelity.py) · [Direct spectra](../structure.py) · [Moment inequality](../positivity.py) · [Plots](../fidelity_plots.py)

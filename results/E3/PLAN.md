@@ -1,6 +1,6 @@
 # E3 · Free Run
 
-**[E3-1 setup](setup.md) and [E3-2 free runs](free-runs.md) complete · [E3-2b](restart-errors.md) complete through 32 µs · [E3-3 radial comparison](fig11.md) and [shaping](shaping.md) available for FAFT zero-shift XL 1M.** Can a model lose track of individual eddies but still sustain the right turbulence and signed transport?
+**[Closed · 22 December 2026](README.md).** [Setup](setup.md), [224 trajectories](free-runs.md), [paired controls](restart-errors.md) and [physical screening](fidelity/screen.csv) complete. [No finalists](fidelity/selection.json); conditional training and stress tests skipped. Original plan below.
 
 [Protocol and scorecard](../../PROTOCOL.md#e3--free-run) · [E2 closeout](../E2/README.md) · [Frozen checkpoints](../E2/checkpoints.json) · [Gkeyll reference](../E0/validation.md)
 

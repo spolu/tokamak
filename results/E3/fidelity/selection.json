@@ -1,0 +1,105 @@
+{
+  "results": {
+    "afno-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "axial-l-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "axial-m-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "axial-s-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "fno-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "local-200k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-l-400k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-m-400k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-xl-400k": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-l-1m": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-m-1m": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    },
+    "faft-zero-xl-1m": {
+      "eligible": false,
+      "reasons": [
+        "stability"
+      ],
+      "score": null
+    }
+  },
+  "rank": [],
+  "needs_cross_validation": false,
+  "finalists": []
+}

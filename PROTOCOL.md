@@ -40,7 +40,7 @@ Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames
 
 **E1 decision: train at H=1 only.** Optimize one next-frame prediction from true history. No horizon curriculum or H>1 training. In the [matched 200k comparison](results/E1/closeout.md#why-h1-only), direct H=1 won on reset and four-step mean error. The curriculum improved the fourth lead alone, not enough to change the decision.
 
-Longer rollouts are **evaluation only**. Start from true history, except for the [E3B cold start](#e3b--shaping-trends) that repeats frame zero. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
+Longer rollouts are **evaluation only**. Start from true history, except for [E3B](#e3b--shaping-trends), which tests repeated frame zero, and [E4b](results/E4b/PLAN.md), which tests null slots before frame zero. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
 
 ## 1. Architecture at a glance
 
@@ -82,7 +82,7 @@ On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per he
 | --- | --- | --- | ---: |
 | `core` | Density, parallel flow and two directional temperatures per species, plus electrostatic potential. Geometry, prescribed controls and timestamps. | Potential and conditioning for forecasting; independent diagnostic checks and original persistence baseline. | 87–98 GB |
 | `extended` | Native velocity moments, radial velocities, particle and thermal energy fluxes, source terms and integrated diagnostics. | Eight forecast channels, additional moments for E4, reference diagnostics and E9 flux targets. | 177–198 GB |
-| `kinetic` | Electron and ion distributions, reduced to one `float32` cell average per species per 5D cell. | Test velocity-space information in E4 and E4b. | 186–418 GB |
+| `kinetic` | Electron and ion distributions, reduced to one `float32` cell average per species per 5D cell. | Reserved for the parked velocity-space comparison. | 186–418 GB |
 | `full` | Original `.gkyl` archives with native discontinuous Galerkin (DG) coefficients and metadata. | Cold storage for verification and re-extraction. Not a fourth training input. | 72.81 TB |
 
 **No change to the exports.** Assemble `moment9` at load time from `extended` (`M0`, `M1`, `M2par`, `M2perp` for each species) and `core` (`phi`). Select channels by name. Require matching run, grid, frame, native time and solver revision. Flag missing channels; never infer them by multiplying cell-averaged density, flow and temperature. No fourth export or archive replay is needed for this change.
@@ -323,7 +323,13 @@ For B replace 9 by 13 in both the channel sum and normalization of the shared H=
 
 **E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). Four frames remain fixed. **E4-C parked.** No distribution inputs or additional runs. If resumed, compare a reduced electron/ion velocity snapshot at initialization on simultaneous 3D/5D origins with matched controls. A null result would apply to cell averages, not all 48 native DG coefficients.
 
-### E4b · Kinetic Compression (parked)
+### E4b · Learning from frame zero
+
+**[Startup data engineering](results/E4b/PLAN.md).** Compare one new nine-field FAFT zero-shift XL 400k fit to the original XL 400k. Keep the 32 training simulations, four input slots, physical batch four and one-step objective. Admit every target starting at frame 1. Fill only missing pre-start history with zeros **after normalization**. The first three histories are `[0,0,0,I]`, `[0,0,I,G₁]` and `[0,I,G₁,G₂]`. From target 4 onward use four actual frames. This restores 992 training targets previously excluded by the 32-frame eligibility rule. Keep the original short-forecast score support.
+
+At evaluation, both models start from `[0,0,0,I]` and feed back predictions only. Compare the [E3 shaping statistics](results/E3/shaping.md) at matched simulation ages and on the original final windows, with a separate warm-start control. This is independent of E4-B (`moment13`).
+
+#### Kinetic compression (parked with E4-C)
 
 Only reconsider if a future C comparison consistently improves on both matched alternatives.
 

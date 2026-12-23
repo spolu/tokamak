@@ -18,8 +18,17 @@ At each site, take E0 Jacobian/trapezoidal binormal weights and equal frame weig
 - Decompose ΔF exactly into the particle-flux change times midpoint temperature, temperature change times midpoint flux, and ΔQ. Report how often the full particle and thermal flux changes have the same sign.
 - **Efficiency checks:** compare local transport velocities ⟨Γ⟩/⟨n⟩ and F/(1.5 e ⟨n T⟩), and normalized density–velocity and temperature–particle flux correlations. Compare signed effective particle and conductive heat diffusivities at the separatrix using the sampled edge-to-separatrix finite difference, following [Eqs. 10–12](https://arxiv.org/pdf/2605.01117v3#page=10) with measured grid spacing. Report signed gradients and the edge/separatrix and SOL/separatrix temperature ratios. No absolute-value substitution for a reversed gradient, and no division by small signed fluxes to infer heat per escaping ion.
 
+**Implementation note before scoring pairs.** The first preflight stopped at the first record: native thermal flux and the ratio-of-cell-means reconstruction differed by 0.26% RMS. As documented in [E0](../../E0/train32.md), native weak division and ratios of averaged moments are different. Use native temperatures and rebuild the drift with native perpendicular temperature, checking against the stored particle and thermal channels. Independently retain the moment9 version of Γ, Q and F as a sensitivity check on every paired window. No per-cell substitution or change of support.
+
 ## Replication and scope
 
 Repeat the frozen E10 low-mode decomposition on new pairs at the separatrix. Report the mean G contrast, weighted k = 1–2 and remaining contributions, density–velocity alignment and its low-band component. Compare terminal and age-matched measurements. The two-band split concerns the simulated sector only.
 
 Heating power is prescribed; sources, gradients and profiles are not held fixed. No helium, flux-surface integral, sheath power, core inventory or independent energy-confinement measurement enters this test. No result can demonstrate improved ash exhaust or whole-device confinement. Report what local measurements do and do not support.
+
+## Follow-up · is the result specific to the sampled ring?
+
+Post-hoc. The primary 400 µs signed contrasts are known: at the nominal separatrix, NT has higher signed ion particle and thermal fluxes in every pair. The grad-B term accounts for a large fraction of the particle contrast. In the archived geometry the z = 0 edge lies between two cell averages (7 and 8); the grad-B geometric multiplier changes sign there. Before inspecting the other ring's outcomes, specify two checks:
+
+1. On all paired runs split both particle and thermal fluxes in the primary window into turbulent E×B (snapshot covariance of n or 1.5 e nT with v), mean E×B and grad-B. Compare like with like, for both species, including the E×B-only sum. These are signed diagnostic terms, not alternative solver evolutions.
+2. On the existing full fields for eight pilot and 16 validation simulations only (12 matched pairs), reconstruct both rings from native moments and potential, using the E0 drift stencil, quadrature and the same three radii. Compare signed fluxes at z indices 7 and 8, and their arithmetic average. Check each run’s own terminal 400 µs and the common nominal ages within each pair's cached tail overlap. Preserve both answers. Neither ring nor their average gives a flux-surface integral.

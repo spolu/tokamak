@@ -2,6 +2,8 @@
 
 [Results](../results/E9/README.md) · [Plan and input definitions](../results/E9/PLAN.md) · [Protocol](../PROTOCOL.md#e9--how-local-is-transport)
 
+[Outward follow-up and commands](../results/E9/outward/README.md) · [Frozen six-lead plan](../results/E9/outward/PLAN.md)
+
 ## Reproduce from public files
 
 From the repository root, use the [E1 environment](../e1/README.md). No training payloads or remote access needed for the tests or plots.

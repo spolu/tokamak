@@ -1,8 +1,22 @@
 # E5 · Training progress
 
-**23 December 2026 · Full validation at 800k targets (200k AdamW updates).** XXL leads E5 on all three measures again. Its reset error is now 8.0% below the original XL 1M endpoint on a common scale, but its +8 µs error is still 15.5% higher. All three fits remain in progress. No terminal physics results yet.
+**24 December 2026 · Full validation at 1M targets (250k AdamW updates).** XXL leads all three E5 metrics. At the same exposure and on a common scale, it beats the original XL 1M endpoint on reset in **16/16** runs but loses at +8 µs in **16/16**. All three fits remain in progress. No terminal physics results yet.
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
+
+## Full validation · 1M targets
+
+| Schedule | Reset +2 µs | Four-step mean | +8 µs | Runs beating XL 1.6M on each measure |
+|---|---:|---:|---:|---:|
+| XL 1.6M | 0.004709 | 0.021161 | 0.045036 | Reference |
+| XL 3.2M | 0.006178 | 0.033311 | 0.071609 | 0 / 0 / 0 of 16 |
+| XXL 1.6M | **0.004193** | **0.017610** | **0.036688** | 16 / 15 / 15 of 16 |
+
+At 1M, XXL reduces reset error by **10.9%**, four-step mean by **16.8%** and +8 µs error by **18.5%** versus E5 XL 1.6M. XXL used 17.53 training GPU-hours versus 8.99 for XL 1.6M.
+
+**All three showed a rollout error spike at 1M.** Compared with 800k, full +8 µs error rose 41.7% for XL 1.6M, 88.3% for XL 3.2M and 24.9% for XXL. Reset improved for both shorter schedules. The long XL had its first reset increase; no fit met the three-check early-stop rule.
+
+The **1.08M fixed monitor** shows lower +8 µs error than the 1M monitor for all three: 0.027801, 0.037501 and 0.024105 respectively. This is a smaller sample, not a full-panel recovery. The next full check is at 1.2M targets.
 
 ## Full validation · 800k targets
 
@@ -14,7 +28,7 @@
 
 XXL’s +8 µs error fell **47.6%** from 600k to 800k, improving in all 16 runs. Compared with XL 1.6M at 800k, XXL reduces reset error by 8.0%, four-step mean by 7.8% and +8 µs error by 7.6%. It used 14.02 training GPU-hours versus 7.19 for XL 1.6M. The two shorter schedules are halfway through their budgets; the long XL is one quarter through.
 
-**880k fixed monitor:** XXL beats XL 1.6M in all 16 runs on each measure. Its scores are 0.004345 / 0.013728 / 0.026927. The next full validation is at 1M targets.
+**880k fixed monitor:** XXL beats XL 1.6M in all 16 runs on each measure. Its scores are 0.004345 / 0.013728 / 0.026927.
 
 ## Full validation · 600k targets
 
@@ -59,6 +73,15 @@ Lines use fixed monitors with only 256 origins per metric; dots use full validat
 ## Against the original XL schedules
 
 ![E5 compared with the original XL 400k and 1M runs on the same error scale](vs-xl.png)
+
+At **1M targets**, E5 XXL cuts reset error by **15.0%** relative to the original XL 1M endpoint, but four-step mean error is **26.0% higher** and +8 µs error is **44.2% higher**. These are full evaluations at equal exposure, not equal schedule completion: the original fit finished, while E5 XXL has 600k targets remaining.
+
+| Full validation at 1M · train32 scale | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| Original XL 1M · final | 0.004933 | **0.013965** | **0.025428** |
+| E5 XL 1.6M | 0.004709 | 0.021152 | 0.045013 |
+| E5 XL 3.2M | 0.006178 | 0.033301 | 0.071579 |
+| E5 XXL 1.6M | **0.004193** | 0.017603 | 0.036671 |
 
 At **800k targets**, E5 XXL beats the original XL 1M schedule at matched exposure by **10.7% on reset** (16/16 runs), but has 2.8% higher four-step error and 8.3% higher +8 µs error. It beats the completed XL 400k model on all three metrics, after twice as many targets.
 

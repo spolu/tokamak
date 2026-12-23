@@ -29,6 +29,17 @@ Pass these panels unchanged to `forecast.fit.train` and the training panel to th
 - `identity.json` and checkpoints record `settings.startup`; `baseline.json` records the planned sampler census and ordered draw digest for that schedule and sampler seed. Check the saved RNG state at actual checkpoints; an early stop does not consume the full plan.
 - For a cold rollout use [initial](nullstart/replay.py) on the standardized initial state once and feed back predictions. Report separately from four-observation warm continuations. Repeated frame zero is an E3B control only.
 
+## E5 · Train224 planning only
+
+[Three-fit protocol and GPU estimates](../results/E5/PLAN.md) · [Ion-temperature dip](../results/E3/hole/ion-temperature-hole.pdf). `forecast.e5` specifies the two XL schedules and the 95,958,088-parameter XXL. `freerun.hole` scores the fixed three-cell ion-temperature test on aligned, unstandardized moment9 windows and reports panel errors against input repetition and Gkeyll variability. Run it separately on warm, common-age cold and final cold windows.
+
+```sh
+PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
+uv run --locked pytest -q tests/test_e5.py
+```
+
+These are offline checks. The train224 admission, host-backed sampler, scoring cadence and runner are **not** implemented by the historical train32 launchers. Wait for the complete verified panel and a separate launch budget.
+
 ## Frozen reference · C=4, B=4, H=1
 
 [Closeout and E2 handoff](../results/E1/closeout.md) · [Checkpoint, schedule and metrics](../results/E1/reference.json). Reuse the selected run; no new fit is needed. The reference is `forecast.scan.Setting("context", 4)`, **not** the eight-frame default of the older E0 checks, pilot and direct fits. Do not change `data.HISTORY` to reproduce it.

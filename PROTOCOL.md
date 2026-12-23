@@ -179,9 +179,9 @@ The manifest gives **listed archive bytes**. The training sizes below are **esti
 | --- | ---: | ---: | ---: | ---: |
 | E0 · Pilot only | 8 | 1.78 TB | 6,560 | 2.9–3.3 GB |
 | E1–E2 · First models and E3 evaluation | 32 | 10.08 TB | 26,240 | 11.6–13.1 GB |
-| E3 · Finalist training | 64 | 19.43 TB | 52,480 | 23.2–26.1 GB |
-| E5 · Intermediate scale | 160 | 48.56 TB | 131,200 | 58.0–65.3 GB |
-| Full training split | 224 | 68.18 TB | 183,680 | 81.3–91.4 GB |
+| Intermediate inventory · no E5 fit | 64 | 19.43 TB | 52,480 | 23.2–26.1 GB |
+| Intermediate inventory · no E5 fit | 160 | 48.56 TB | 131,200 | 58.0–65.3 GB |
+| E5 · Full training split | 224 | 68.18 TB | 183,680 | 81.3–91.4 GB |
 | Validation | 16 | 4.63 TB | 13,120 | 5.8–6.5 GB |
 | Locked test | 16 | 4.83 TB | 13,120 | 5.8–6.5 GB |
 | **Full scan** | **256** | **77.64 TB** | **209,920** | **92.9–104.5 GB** |
@@ -365,19 +365,27 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 **Deliverable:** prediction error, memory and GPU-hours versus latent width. Keep the smallest representation that retains the kinetic gain. A latent model that outputs only 3D fields is not a 5D solver replacement.
 
-### E5 · Data and model scaling at fixed resolution
+### E5 · Model size versus training duration
 
-**Does the forecast reference need more trajectories or more parameters?** Keep the spatial grid and 2 µs output interval fixed. Use the nested 8, 32, 64, 160 and 224 training runs at fixed update count. Then hold the corpus fixed and compare the roughly 3.5M-parameter reference size with 10M, 30M and, if justified, 100M parameters. Keep the same 16 validation runs throughout.
+**[Plan and GPU estimates](results/E5/PLAN.md) · waiting for verified train224.** On the same 224 training and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
 
-Apply the [frame-1 sampler](#dataset-preparation-for-new-fits) throughout. Fit normalization on each rung’s real training frames only. For a matched train32 XL 400k point, use the [startup-trained E4b endpoint](results/E4b/README.md), not the original E2d sampler. Report [E4b cold starts](results/E4b/PLAN.md#matched-evaluation) at 800–998 µs and in each run’s last 100 frames alongside the separate E3 warm continuations. Show per-run transport and physical failures by triangularity sign; medians alone hid collapses in E4b.
+| FAFT zero-shift | Parameters | Sampled targets | AdamW updates | Approx. passes |
+|---|---:|---:|---:|---:|
+| XL · anchor | 28,049,704 | 1.6M | 400k | 8.7 |
+| XL · duration | 28,049,704 | 3.2M | 800k | 17.4 |
+| XXL · capacity | 95,958,088 | 1.6M | 400k | 8.7 |
 
-**Decision:** plot forecast error, useful horizon and transport fidelity against GPU-hours. Report the ion-temperature hole classification for each model, budget and seed. Run 100M only if the smaller models still improve with capacity. Freeze the candidate, evaluation code and thresholds before opening either test panel.
+Use the [frame-1 sampler](#dataset-preparation-for-new-fits), training-only train224 scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Recompute passes as sampled targets divided by the verified count of eligible targets.
+
+**Evaluation:** retain the matched short forecasts, E3 warm continuations and physical checks. Report [E4b cold starts](results/E4b/PLAN.md#matched-evaluation) at 800–998 µs and in each run’s last 100 frames. Compare the [positive/negative triangularity split](results/E4b/triangularity.png), sustained separatrix flux and failures per run. Require the [ion-temperature hole test](#ion-temperature-hole-test) on **every fit**, separately for warm, common-age cold and final-window cold forecasts. No physical diagnostic enters the loss.
+
+**Decision:** compare both changes to the anchor on forecast error, useful horizon, transport, hole recovery and physical validity against measured GPU-hours. These are not equal-compute trials. Report the actual endpoints and the minimum full validation reset checkpoints separately. Freeze evaluation code and thresholds before validation scoring, and freeze the candidate before opening either test panel.
 
 #### Ion-temperature hole test
 
 **Does the model reproduce the dip just inside the separatrix and the recovery outside it, without inventing a dip elsewhere?** [Figure 2 of our report](results/E3/report/FAFT-TCV.pdf#page=2) motivated this test. Hoffmann et al. discuss [hot eddies](https://arxiv.org/pdf/2510.11874v2#page=10) and [trapped ions and recycling](https://arxiv.org/pdf/2605.01117v3#page=11). Matching the profile does not identify the mechanism. Use this test for evaluation only, not as a loss or a substitute for the [E3 physical checks](results/E3/setup.md#selection).
 
-**Measure the same radii in every run.** Use the [E3 windows](results/E3/setup.md#forecast-horizon): earlier Gkeyll A, final Gkeyll B and aligned 200 µs free forecast C. Also score I, the four observed input frames repeated 25 times. Reconstruct ion temperatures from each window’s own moments before averaging over 100 frames and 24 binormal cells with the [Figure 2 weights](results/E3/fig11.md#what-the-plots-measure). At the outboard midplane (`z = 8`, zero-based), define two signed differences in eV:
+**Measure the same radii in every run.** Reproduce the [one-page hole report](results/E3/hole/ion-temperature-hole.pdf) in the warm comparison: earlier Gkeyll A, final Gkeyll B, aligned 200 µs free forecast C and baseline I repeating the four input frames 25 times. For cold runs use the [same two E5 windows](results/E5/PLAN.md#physics-scorecard--every-fit-all-16-validation-runs) with their own A/B pair and continuous forecast C. Hold only the real initial frame for I. Repeating an input adds no independent samples. Reconstruct ion temperatures from each window’s own moments before averaging over 100 frames and 24 binormal cells with the [Figure 2 weights](results/E3/fig11.md#what-the-plots-measure). At the outboard midplane (`z = 8`, zero-based), define two signed differences in eV:
 
 | Observable | Fixed radial cells | Positive means |
 | --- | --- | --- |
@@ -393,7 +401,7 @@ Never move the cells to fit a model’s extrema. Report `H∥` and `H⊥` at the
 - **Better than / tied with / worse than input repetition:** compare the median absolute error of C with that of I. This tests whether forecasting adds skill beyond preserving the initial profile.
 - **Within / above Gkeyll variability:** is C’s median absolute error at most A’s? Adjacent-window variation is a reference, not a noise floor.
 
-Keep finite estimates with uncertainty flags. With missing support, report coverage instead of a partial aggregate. Show all 16 validation runs, both geometry groups and matched ±δ pairs at every power. Highlight κ = 1.8, δ = +0.60 at 1 MW, but never classify a model from that case alone.
+Keep finite estimates with uncertainty flags. With missing support, report coverage instead of a partial aggregate. Show all 16 validation runs, both geometry groups and matched ±δ pairs at every power. At κ = 1.8, δ = +0.60, show both 1 MW (`00254`, drifting +13.1 eV rebound) and 0.1 MW (`00252`, resolved +7.9 eV rebound) with the five time blocks. These historical values refer to the final Gkeyll window, not the common-age window. Never classify a model from the examples alone. [Evaluator](e1/freerun/hole.py).
 
 ## 5. Test generalization
 

@@ -1,6 +1,6 @@
 # E0 · Gkeyll reference audit
 
-**23 December · [Training expansion](../../e0/expansion.py).** The upload snapshot has 220 of 224 training archives. Reuse 32 verified exports and process the other 188 (57.337 TB), starting with train64. Missing: 00054, 00111 and 00179 at train160; 00241 at train224. No substitutions. Keep tests sealed, validation and train32 scales unchanged. Archive presence is not export verification: require each run’s [completion manifest](exports.md) under `v1/train/`.
+**23 December · [220 training exports verified](train220.md).** 181,003 native 3D frames and 36,286 kinetic pairs, 809.32 GB including evidence. We reused 32 exports and [processed](../../e0/expansion.py) the other 188. Missing: 00054, 00111 and 00179 at train160; 00241 at train224. No substitutions. Tests remain sealed. Validation and train32 scales are unchanged. Require each run’s [completion manifest](exports.md) under `v1/train/`.
 
 **[Train32 and validation complete](train32.md)** · [Public downloads](EXTRACT.md) · [Frozen train32 scales](train32-scales.json) · [Validation scorecards](validation.md) · [Reproduction](exports.md#reproduce-the-e0-baselines)
 

@@ -455,6 +455,8 @@ Match geometry, prescribed power, origins and budget across comparisons, but wit
 
 **Compare F with and without distant measurements.** If their advantage disappears, missing local variables may explain the apparent nonlocality. If it persists, identify the radii and delays that matter. Wider context alone cannot prove a nonlocal closure: even local diffusion couples distant radii over time.
 
+**[E9 pilot results](results/E9/README.md):** on 16 validation simulations, adding local fluctuation amplitudes to density, temperature and their gradients cut MSE for the next 20 µs of separatrix turbulent ion particle flux by 9.5% for the transformer and 5.1% for ridge. History and distant rings did not help consistently. Outer fluctuation amplitudes correlated more with earlier than later separatrix flux at six pilot-selected delays. Warm FAFT XL reproduced the average time ordering, not necessarily the events. This is a late-window pilot, not a closed solver or causal test.
+
 ### E10 · Extract a rule
 
 Hoffmann et al. report negative effective ion heat diffusivity at the separatrix in 77% of runs and opposing parallel and perpendicular contributions in 99%. This concerns conductive heat flux, not net energy flow. Can anisotropy or shear predict the cancellation 20 µs ahead at matched gradients?

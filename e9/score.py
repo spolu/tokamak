@@ -20,6 +20,7 @@ SUBSETS = {
     "k1.8": np.flatnonzero([c.kappa == 1.8 for c in VALID]),
     "negative": np.flatnonzero([c.delta < 0 for c in VALID]),
     "positive": np.flatnonzero([c.delta > 0 for c in VALID]),
+    **{f"{p:g}MW": np.flatnonzero([c.power == p for c in VALID]) for p in (0.1, 0.5, 1, 5)},
 }
 PAIRS = (
     ("A", "B"),
@@ -198,6 +199,8 @@ def tables(data, pred):
                 for tag, idx in SUBSETS.items():
                     rows = metric(y[idx], p[:, idx], ref.mean(), threshold, old[idx])
                     scores.append({**key, "subset": tag, "threshold": threshold, **rows})
+                sampled = metric(y[:, ::25], p[..., ::25], ref.mean(), threshold, old[:, ::25])
+                scores.append({**key, "subset": "nonoverlap", "threshold": threshold, **sampled})
                 for i, case in enumerate(VALID):
                     err = p[:, i] - y[i]
                     cases.append(

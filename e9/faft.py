@@ -105,7 +105,7 @@ def pattern(history):
 
 
 def rotations(phi, rng):
-    """Random signs per frequency and ring, coherent across z and lags. Preserve each y spectrum."""
+    """Random phases per frequency and ring, coherent across z and lags. Preserve y spectra."""
     spec = np.fft.rfft(phi, axis=-2)
     for _ in range(NULLS):
         theta = rng.uniform(-np.pi, np.pi, (1, phi.shape[1], spec.shape[2], 1))
@@ -127,6 +127,18 @@ def project(grad, fluct, controls):
     }
 
 
+def saved(root, files, run):
+    """Authenticate and align the existing E3 warm forecast."""
+    key = f"{NAME}/{run.case.sid}.npz"
+    path = root / "fidelity/panel" / key
+    verify_file(path, {"bytes": files[key]["size"], "sha256": files[key]["sha256"]})
+    with np.load(path, allow_pickle=False) as rec:
+        z, reason = score.unpack(rec, run, NAME)
+    if reason or len(z) != 100:
+        raise ValueError("Incomplete E3 replay")
+    return z
+
+
 def run(root, panel_dir, out, device):
     guard(root, out)
     if out.exists():
@@ -140,13 +152,7 @@ def run(root, panel_dir, out, device):
     hashes = {}
     for i, (run, geo) in enumerate(cases(root, panel, "validation")):
         guard(root, out)
-        key = f"{NAME}/{run.case.sid}.npz"
-        path = root / "fidelity/panel" / key
-        verify_file(path, {"bytes": files[key]["size"], "sha256": files[key]["sha256"]})
-        with np.load(path, allow_pickle=False) as rec:
-            z, reason = score.unpack(rec, run, NAME)
-        if reason or len(z) != 100:
-            raise ValueError("Incomplete E3 replay")
+        z = saved(root, files, run)
         truth, pred = [], []
         for h in STEPS:
             fields = z[:h] * scale.std[:, None, None, None] + scale.mean[:, None, None, None]

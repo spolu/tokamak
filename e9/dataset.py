@@ -30,7 +30,18 @@ ROSTER = (*cohort("pilot"), *cohort("validation"))
 
 
 def guard(root, out):
-    for path in (root, out, Path("."), Path("e1"), Path("e9"), Path("results/E9")):
+    for path in (
+        root,
+        out,
+        root.parent,
+        out.parent,
+        Path("."),
+        Path("e1"),
+        Path("e1/.private"),
+        Path(".e0"),
+        Path("e9"),
+        Path("results/E9"),
+    ):
         if (path / "HOLD").exists():
             raise RuntimeError("Hold")
 

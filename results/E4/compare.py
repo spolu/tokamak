@@ -9,7 +9,7 @@ import numpy as np
 from forecast import data, moment13
 from forecast.exports import cohort, digest
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).parent / "live"
 CONTROL = "6f233e6f9b7782093b96d30be855901f4a4c9b13b960078e1d8974e7ad0017b9"
 REVISION = "f77c3ec4844c42a188674b18f1dfb8421eef8c9c"
 METRICS = ("valid_loss", "valid_h4_loss", "valid_lead_4")
@@ -98,11 +98,43 @@ def paired(old, new):
                 }
 
 
-def rows(control, job, *, complete):
+def by_run(old, new):
+    """Match common nine-field means by run; never pool the four extra fields with them."""
+    left, right = full(old).mean(axis=2), full(new).mean(axis=2)
+    reset, free = new["validation"]["m3"], new["rollout"]["valid"]["m3"]
+    a, b = np.asarray(reset["by_run"]), np.asarray(free["by_run"])
+    if a.shape != (16, 4) or b.shape != (16, 4, 4):
+        raise ValueError("Incomplete M3 support")
+    if any(not np.isfinite(x).all() or (x < 0).any() for x in (a, b)):
+        raise ValueError("Invalid M3 scores")
+    np.testing.assert_allclose(a.mean(axis=0), [reset["fields"][f] for f in moment13.M3])
+    np.testing.assert_allclose(b.mean(axis=(0, 2)), free["lead_mse"])
+    np.testing.assert_allclose([a.mean(), b.mean()], [reset["mse"], free["mse"]])
+    for k, extra in enumerate((a, b.mean(axis=1), b[:, -1])):
+        for j, case in enumerate(cohort("validation")):
+            yield {
+                "targets": new["curve"]["examples"],
+                "run": case.sid,
+                "group": case.group,
+                "metric": METRICS[k],
+                "moment9": left[k, j],
+                "moment13_common": right[k, j],
+                **dict(zip(moment13.M3, extra[j], strict=True)),
+            }
+
+
+def rows(control, job, *, complete, run_table=None):
     folder = job / "evidence"
     match(control_file(control, "identity.json"), read(folder / "identity.json"))
     marker = read(job / "complete.json") if complete else None
     plan = moment13.PLAN
+    if complete and (
+        marker["revision"] != REVISION
+        or marker["status"] != "complete"
+        or marker["steps"] != plan.updates
+        or digest(folder / "identity.json") != marker["files"]["identity.json"]["sha256"]
+    ):
+        raise ValueError("Wrong or incomplete endpoint")
     history, details = [], []
     for step in range(0, plan.updates + 1, plan.recover_every):
         for scope in ("monitor", "scores") if step in plan.select_at else ("monitor",):
@@ -124,13 +156,16 @@ def rows(control, job, *, complete):
             ):
                 raise ValueError("Unmatched learning curve")
             if scope == "scores":
-                if (
-                    complete
-                    and read(job / f"audit-{step}.json")["sampler_sha"]
-                    != read(control / f"audit-{step}.json")["sampler_sha"]
-                ):
-                    raise ValueError("Unmatched sampler")
+                if complete:
+                    audits = [read(root / f"audit-{step}.json") for root in (control, job)]
+                    for receipt, score in zip(audits, (a, b), strict=True):
+                        if receipt["digest"] != score["checkpoint_sha256"]:
+                            raise ValueError("Wrong audited checkpoint")
+                    if audits[0]["sampler_sha"] != audits[1]["sampler_sha"]:
+                        raise ValueError("Unmatched sampler")
                 details.extend(paired(a, b))
+                if run_table is not None:
+                    run_table.extend(by_run(a, b))
             history.append(
                 {
                     "targets": d["examples"],
@@ -149,13 +184,14 @@ def rows(control, job, *, complete):
 
 
 def export(control, job, dest, *, complete=True):
-    history, details = rows(control, job, complete=complete)
+    cases = []
+    history, details = rows(control, job, complete=complete, run_table=cases)
     if not history:
         raise ValueError("No matched monitor point yet")
     if not complete and dest.resolve() == HERE.resolve():
         raise ValueError("Write live snapshots to a separate private folder")
     dest.mkdir(parents=True, exist_ok=True)
-    for name, table in [("curves", history), ("paired", details)]:
+    for name, table in [("curves", history), ("paired", details), ("runs", cases)]:
         if table:
             with (dest / (name + ".csv")).open("w", newline="") as stream:
                 w = csv.DictWriter(stream, fieldnames=table[0], lineterminator="\n")

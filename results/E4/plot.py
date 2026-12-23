@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FormatStrFormatter, MaxNLocator
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).parent / "live"
 MODELS = (
     ("moment9", "9-field control", "#0b6d84"),
     ("moment13_common", "13-field feedback", "#bf5015"),

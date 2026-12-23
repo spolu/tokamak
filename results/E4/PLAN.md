@@ -1,5 +1,7 @@
 # E4-B · Autoregressive third moments
 
+[Completed comparison](README.md) · [200 µs physical diagnostics](physics/README.md)
+
 **One new FAFT zero-shift XL 400k training run.** Compare against [E2d XL 400k](../E2d/double/README.md) and its [stored E3 free runs](../E3/README.md). The control is the independent 400k schedule, not the 400k checkpoint of the 1M schedule. No new control fit. The context sweep is retired. Velocity-distribution input and latent compression are parked.
 
 ## Data

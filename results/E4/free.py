@@ -12,6 +12,7 @@ from freerun.fidelity import read
 from e0 import floor, reference
 
 from ..E3 import fidelity as report
+from ..E3.positivity import classify
 from . import compare
 
 CONTROL = "faft-zero-xl-400k"
@@ -122,6 +123,7 @@ def collect(receipts, full, e3, scores, control, job, limits, cached):
     cases = cohort("validation")
     proofs = fidelity.tails(full, cases) if cached else {}
     result = {CONTROL: {}, MODEL: {}}
+    split = np.zeros((2, data.GRID[0]), dtype=int)
     for case, marker in zip(cases, panel.validation, strict=True):
         sid = case.sid
         path = scores / CONTROL / (sid + ".json")
@@ -140,13 +142,19 @@ def collect(receipts, full, e3, scores, control, job, limits, cached):
         with np.load(folder / "core/geometry.npz", allow_pickle=False) as geo:
             geometry = dict(geo)
         base = fidelity.check_baseline(run, folder, geometry, limits, refs[sid])
-        result[MODEL][sid] = measure(z, reason, run, geometry, panel.scales.fields, limits, base)
-    return result, refs
+        scale = panel.scales.fields
+        result[MODEL][sid] = measure(z, reason, run, geometry, scale, limits, base)
+        if not reason:
+            counts = classify(*(z[:, j] * scale.std[j] + scale.mean[j] for j in (0, 2, 4)))
+            grid = np.asarray(result[MODEL][sid]["validity"]["by_lead_and_x"])
+            np.testing.assert_array_equal(counts.sum(axis=0), grid[:, 2].sum(axis=0))
+            split += counts
+    return result, refs, split
 
 
 def export(receipts, full, e3, scores, control, job, out, *, cached=False):
     limits = setup.frozen()
-    result, refs = collect(receipts, full, e3, scores, control, job, limits, cached)
+    result, refs, split = collect(receipts, full, e3, scores, control, job, limits, cached)
     tables = {
         k: []
         for k in (
@@ -182,6 +190,16 @@ def export(receipts, full, e3, scores, control, job, out, *, cached=False):
                 report.horizon(rows, key, tables)
             ab = floor.aggregate({s: refs[s]["pair"] for s in ids}, ids=ids)
             report.comparisons({s: panel[s]["pair"] for s in ids}, key, ab, limits, tables)
+    if not any(r.get("failed_lead") for r in result[MODEL].values()):
+        tables["positivity"] = [
+            {
+                "checkpoint": MODEL,
+                "cell": i,
+                "nonpositive_M2par": nonpositive,
+                "positive_M2par": positive,
+            }
+            for i, (nonpositive, positive) in enumerate(split.T)
+        ]
     out.mkdir(parents=True, exist_ok=True)
     for k, rows in tables.items():
         report.write(out / (k + ".csv"), rows)

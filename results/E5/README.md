@@ -1,6 +1,6 @@
 # E5 · Model size versus training duration
 
-**[Training progress](progress.md)** · [Validation curves](progress.png) · [Full and monitor scores](progress.csv)
+**[Training progress](progress.md)** · [Validation curves](progress.png) · [Against XL 400k and 1M](vs-xl.png) · [Full and monitor scores](progress.csv)
 
 ## Eight-H100 benchmark
 

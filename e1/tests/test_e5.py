@@ -9,7 +9,7 @@ import torch
 from e0.physics import EV, MASS
 from results.E5 import estimate
 
-from forecast import e5
+from forecast import e5, startup
 from forecast.data import GRID
 from forecast.exports import cohort
 from freerun import hole
@@ -39,17 +39,50 @@ def test_exact_e5_schedules_and_models():
         e5.build("l")
 
 
-def test_estimate_separates_optimizer_and_lease_hours():
+def test_global_draw_and_gradient_survive_rank_split():
+    assert list(e5.DEVICES.values()) == [(0, 1), (2, 3), (4, 5, 6, 7)]
+    sizes = [500 + i for i in range(224)]
+    seed = 17
+    reference = np.random.default_rng(seed)
+    shards = {k: [np.random.default_rng(seed) for _ in v] for k, v in e5.DEVICES.items()}
+    for _ in range(50):
+        draw = np.array(startup.draw(reference, sizes))
+        for run, streams in shards.items():
+            pieces = [
+                np.array(startup.draw(rng, sizes))[:, e5.rank_slice(run, i)]
+                for i, rng in enumerate(streams)
+            ]
+            np.testing.assert_array_equal(np.concatenate(pieces, axis=1), draw)
+    # Equal-sized local means + one gradient average = the global B=4 objective.
+    x = torch.arange(12.0).reshape(4, 3)
+    w = torch.tensor([2.0, -1.0, 0.0], requires_grad=True)
+
+    def gradient(batch):
+        return torch.autograd.grad((batch @ w).square().mean(), w)[0]
+
+    for run, devices in e5.DEVICES.items():
+        local = [gradient(x[e5.rank_slice(run, i)]) for i in range(len(devices))]
+        torch.testing.assert_close(torch.stack(local).mean(0), gradient(x))
+        for bad in (-1, len(devices)):
+            with pytest.raises(ValueError):
+                e5.rank_slice(run, bad)
+
+
+def test_estimate_charges_the_whole_node_until_the_slowest_fit_finishes():
     frames = estimate.TRAIN * 820
     assert frames - estimate.TRAIN == 183456
     assert estimate.FRAME_BYTES == 497664
-    estimates = []
-    for key, (size, _) in e5.RUNS.items():
-        times = [estimate.hours(key, frames, scale) for scale in estimate.factors(size)]
-        assert times == sorted(times) and all(0 < train < total for train, total in times)
-        estimates.append(times[1])
-    assert estimates[0][0] * 2 == estimates[1][0]
-    assert sum(full for _, full in estimates) == pytest.approx(118.7, abs=0.1)
+    rates = estimate.assumed(*estimate.SCENARIOS["central"])
+    node = estimate.project(frames, rates)
+    assert node.lanes["xl-1.6m"][0] * 2 == node.lanes["xl-3.2m"][0]
+    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(27.06, abs=0.01)
+    assert node.paid_gpu_hours == 8 * node.elapsed
+    assert node.idle_tail == pytest.approx(43.52, abs=0.01)
+    assert node.compute_eur == pytest.approx(685.51, abs=0.01)
+    slower = estimate.project(frames, rates | {"xxl": estimate.Rates(10, 30, 45)})
+    assert slower.elapsed == slower.lanes["xxl-1.6m"][1] > node.elapsed
+    with pytest.raises(ValueError):
+        estimate.Rates(0, 50, 8)
 
 
 def test_hole_directional_cancellation_and_missing_support():

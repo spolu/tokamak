@@ -31,14 +31,14 @@ Pass these panels unchanged to `forecast.fit.train` and the training panel to th
 
 ## E5 · Train224 planning only
 
-[Three-fit protocol and GPU estimates](../results/E5/PLAN.md) · [Ion-temperature dip](../results/E3/hole/ion-temperature-hole.pdf). `forecast.e5` specifies the two XL schedules and the 95,958,088-parameter XXL. `freerun.hole` scores the fixed three-cell ion-temperature test on aligned, unstandardized moment9 windows and reports panel errors against input repetition and Gkeyll variability. Run it separately on warm, common-age cold and final cold windows.
+[Three-fit protocol and GPU estimates](../results/E5/PLAN.md) · [Ion-temperature dip](../results/E3/hole/ion-temperature-hole.pdf). `forecast.e5` specifies both XL schedules, the 95,958,088-parameter XXL and the [2 + 2 + 4 GPU split](../results/E5/PLAN.md#one-eight-gpu-node). Every rank makes the same ordered global draw via `startup.draw`, then slices IDs and targets with `e5.rank_slice(run, rank)` before calling `StartupTraining.batch`. Do not call `sample` independently with a smaller local batch. `freerun.hole` scores the fixed three-cell ion-temperature test on aligned, unstandardized moment9 windows and reports panel errors against input repetition and Gkeyll variability. Run it separately on warm, common-age cold and final cold windows.
 
 ```sh
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
 uv run --locked pytest -q tests/test_e5.py
 ```
 
-These are offline checks. The train224 admission, host-backed sampler, scoring cadence and runner are **not** implemented by the historical train32 launchers. Wait for the complete verified panel and a separate launch budget.
+These are offline checks. The train224 admission, host-backed sampler, DDP runner, distributed checkpointing and scoring cadence are **not** implemented by the historical train32 launchers. Run the [benchmark and approval gates](../results/E5/PLAN.md#benchmark-and-gono-go) before production. Wait for the complete verified panel and a separate launch budget.
 
 ## Frozen reference · C=4, B=4, H=1
 

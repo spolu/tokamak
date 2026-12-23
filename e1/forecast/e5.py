@@ -1,6 +1,6 @@
 """E5: the three approved configurations. No data admission, GPU allocation or training."""
 
-from . import big
+from . import big, startup
 from .fit import Schedule
 from .mixers import SpatialAblation
 from .model import AxialT
@@ -10,15 +10,30 @@ RUNS = {
     "xl-3.2m": ("xl", 3_200_000),
     "xxl-1.6m": ("xxl", 1_600_000),
 }
+# Three separate process groups. These are physical ordinals before CUDA_VISIBLE_DEVICES.
+DEVICES = {
+    "xl-1.6m": (0, 1),
+    "xl-3.2m": (2, 3),
+    "xxl-1.6m": (4, 5, 6, 7),
+}
 PARAMETERS = {"xl": 28_049_704, "xxl": 95_958_088}
 STOP = big.STOP
 
 
+def rank_slice(run, rank):
+    """Slice a shared, ordered four-target draw by group-local rank, not physical GPU ID."""
+    world = len(DEVICES[run])
+    if type(rank) is not int or not 0 <= rank < world or startup.BATCH % world:
+        raise ValueError("Invalid E5 rank or group size")
+    local = startup.BATCH // world
+    return slice(rank * local, (rank + 1) * local)
+
+
 def schedule(run):
     _, targets = RUNS[run]
-    steps = targets // 4
+    steps = targets // startup.BATCH
     return Schedule(
-        batch=4,
+        batch=startup.BATCH,
         updates=steps,
         warmup=steps // 50,
         log_every=500,

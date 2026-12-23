@@ -157,7 +157,7 @@ def launch(root: Path, weights: Path, dest: Path, revision, publish, guard):
         raise RuntimeError("Expected one GPU")
     gc.collect()
     torch.cuda.empty_cache()
-    torch.cuda.matmul.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     limits = setup.frozen()
     panel = inputs.prepare(root)

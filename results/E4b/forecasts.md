@@ -1,10 +1,22 @@
 # E4b · Short forecasts during training
 
-**Interim · 23 December 2026 · Full validation through 300k, monitors through 320k.** At 300k the startup-trained XL nearly matches the original on reset (+0.8% MSE), but its fourth-step error is 10.3% higher. These short forecasts do not test whether turbulence develops from frame zero. That requires the [paired 400k rollouts](PLAN.md).
+**23 December 2026 · Final short forecasts.** Including startup in training cost 1.25% in reset MSE and 3.85% at +8 µs at 400k. Both models see four observed frames here. Whether turbulence develops from frame zero is a separate question for the [paired rollouts](PLAN.md).
 
 [Matched scores](forecasts.csv) · [Plot](forecasts.png) · [Code](forecasts.py) · [Original XL 400k](../E2d/double/README.md)
 
-![The startup-trained model has higher error at all three full checkpoints. The reset gap narrows while the fourth-step gap varies.](forecasts.png)
+![The startup-trained model has higher error at all four full checkpoints. The reset gap narrows while the fourth-step gap varies.](forecasts.png)
+
+## Endpoints · 400,000 sampled targets
+
+| Validation MSE | Original XL | Startup-trained XL | Relative change | Startup wins / 16 |
+|---|---:|---:|---:|---:|
+| Reset +2 µs | 0.005610 | 0.005680 | +1.25% | 1 |
+| Four-step mean | 0.016454 | 0.016930 | +2.89% | 4 |
+| Fourth step +8 µs | 0.029816 | 0.030966 | +3.85% | 4 |
+
+Both fits reached 100,000 optimizer updates and selected the final checkpoint by full validation reset MSE. Training reset MSE on the original support was 0.003681 vs 0.003772. Validation reset rose in both geometry groups: +1.94% at κ = 1.2 and +0.50% at κ = 1.8. On matched four-step origins the relative gap grew from +1.25% at +2 µs to +1.74%, +2.55% and +3.85% at successive leads. Electron M1 accounted for 83.8% of the net reset difference and 83.6% at +8 µs.
+
+The fourth-step gap was smaller than at 300k (+10.3%) and smaller than the final fixed-window monitor suggested (+7.8%). This is one seed per training policy, not an estimate of variation across seeds.
 
 ## Third full evaluation · 300,000 sampled targets
 
@@ -16,7 +28,7 @@
 
 Both fits more than halved their fourth-step errors between 200k and 300k. The original improved more, so the relative gap widened. Electron M1 accounts for 84.0% of the net fourth-step difference. On the matched four-step origins, the E4b penalty grows with lead: +0.8%, +2.3%, +5.9% and +10.3%.
 
-At 320k the fixed-window monitor shows E4b 2.2% higher on reset, 3.0% higher on the four-step mean and 3.9% higher at +8 µs. The final full evaluation is at 400k.
+At 320k the fixed-window monitor shows E4b 2.2% higher on reset, 3.0% higher on the four-step mean and 3.9% higher at +8 µs. These are not full scores.
 
 ## Second full evaluation · 200,000 sampled targets
 
@@ -48,5 +60,5 @@ Reproduce from `e1/` using the two private evidence directories containing `iden
 
 ```sh
 PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E4b.forecasts \
-  --original ORIGINAL_EVIDENCE --trained E4B_EVIDENCE --through 320000
+  --original ORIGINAL_EVIDENCE --trained E4B_EVIDENCE --through 400000
 ```

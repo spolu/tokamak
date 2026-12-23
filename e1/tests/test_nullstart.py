@@ -102,6 +102,25 @@ def test_free_feedback_evicts_zeros_then_initial_observation(monkeypatch):
         replay.initial(frame.double())
 
 
+def test_launch_disables_tf32_before_loading_inputs(monkeypatch, tmp_path):
+    class Backend:
+        allow_tf32 = True
+
+    matmul, cudnn = Backend(), Backend()
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
+    monkeypatch.setattr(torch.backends.cuda, "matmul", matmul)
+    monkeypatch.setattr(torch.backends, "cudnn", cudnn)
+
+    def verify():
+        assert not matmul.allow_tf32 and not cudnn.allow_tf32
+        raise RuntimeError("Reached input verification")
+
+    monkeypatch.setattr(replay.setup, "frozen", verify)
+    with pytest.raises(RuntimeError, match="Reached input verification"):
+        replay.launch(tmp_path, tmp_path, tmp_path, "test", None, lambda: None)
+
+
 def test_bounded_null_start_artifacts_and_census():
     assert ns.PLAN == big.schedule(targets=400000)
     names = tuple(replay.artifacts())

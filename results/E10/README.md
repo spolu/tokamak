@@ -1,5 +1,7 @@
 # E10 pilot · What did Axial-T learn about electric drift?
 
+**Latest:** [Does negative triangularity separate particle and energy transport?](channels/README.md) · [Paired fluxes and adjacent rings](channels/channels.png) · [Triangularity scan](channels/scan.png)
+
 **Follow-up:** [Density–velocity alignment and triangularity](alignment/README.md) · [Mode contrasts](alignment/shaping.png) · [Forecasts and FAFT](alignment/prediction.png)
 
 [**Earlier E10 + E9 review (PDF)**](report/TCV-ion-transport.pdf) · [Scope and reproduction](report/README.md)

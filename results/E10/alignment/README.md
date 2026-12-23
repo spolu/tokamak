@@ -1,5 +1,7 @@
 # E10 · Which fluctuations carry the triangularity difference?
 
+**[Replication on 92 additional pairs](../channels/README.md#what-did-replicate):** weighted modes 1–2 carried 91% of the mean turbulent ion flux contrast at matched ages. [Triangularity scan](../channels/scan.png) · [Why the full signed flux depends on the sampled ring](../channels/README.md#why-the-sampled-position-matters).
+
 **The first two binormal modes account for nearly all the mean difference in separatrix turbulent ion flux between opposite triangularities. Different modes dominate fast changes in density–velocity alignment.** This separates a promising shaping diagnostic from a much weaker forecasting result.
 
 - **Shape:** positive triangularity had lower mean flux in 24/24 pairs over each run’s last 400 µs, **19/24** over the same nominal simulation ages. The low-mode contribution to alignment was lower in **23/24** pairs under either comparison.

@@ -12,7 +12,8 @@ from e0 import floor, moment9, reference
 from e0.physics import EV
 from e9.score import write
 
-from .alignment import check, spectrum
+from . import alignment
+from .alignment import spectrum
 
 CASES = (*e5_panel.training(), *exports.cohort("validation"))
 ORIGINAL = frozenset((*exports.cohort("train32"), *exports.cohort("validation")))
@@ -21,6 +22,12 @@ SITES = (5, 12, 26)
 LOCATIONS = ("edge", "sep", "SOL")
 UNIT = 1.5 * EV * 1e20 / 1000  # T in eV, Gamma in 10^20 m^-2 s^-1, F in kW/m^2
 R0 = 0.8727315068
+
+
+def check(root, out):
+    alignment.check(root, out)
+    if Path("results/E10/channels/HOLD").exists():
+        raise RuntimeError("Hold")
 
 
 def pairs():
@@ -290,9 +297,6 @@ def reduce(row, sl):
 
 def run(panel, out):
     check(panel.parent, out)
-    guard = Path("results/E10/channels/HOLD")
-    if guard.exists():
-        raise RuntimeError("Hold")
     idx, clocks, ends = verify(panel)
     matched = {c for pair in pairs() for c in pair}
     rows, profiles, coverage = [], [], []
@@ -300,8 +304,6 @@ def run(panel, out):
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     for i, case in enumerate(CASES):
         check(panel.parent, out)
-        if guard.exists():
-            raise RuntimeError("Hold")
         item = read_case(case, idx[case.sid], clocks[case])
         header = {
             "run": case.sid,

@@ -469,6 +469,8 @@ Inspect spectral weights and attention heads for candidate scales. Perturb one i
 
 **[Alignment follow-up](results/E10/alignment/README.md):** over the 48 cached runs, weighted binormal modes 1–2 account for most of the mean positive-minus-negative triangularity difference in separatrix turbulent ion flux. Modes 3–5 account for more of the temporal variation in density–velocity correlation. Adding density–potential cross-spectra improved +2 µs correlation forecasts, not the next 20 µs mean. Replicate on fresh geometry groups and matched simulation ages before using this scale separation.
 
+**[Negative triangularity and transport channels](results/E10/channels/README.md):** on the 92 additional pairs at matched ages, the standard separatrix sample gave higher signed ion particle and thermal fluxes together for negative triangularity in all 92. In the 12 pairs with adjacent rings cached, both contrasts reversed across the midplane over the final 400 µs. The grad-B contribution is strongly position dependent. Do not infer net particle exhaust, heat loss or global confinement from one ring. The low-mode contrast in turbulent ion flux replicated (84/92).
+
 ### E11 · Try to break the rule
 
 Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the hypothesis, use fresh Gkeyll runs. Fork identical turbulent states and compare against unchanged restarts.

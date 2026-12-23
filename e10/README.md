@@ -1,6 +1,8 @@
 # E10 · Frozen model probes
 
-**Latest:** [Ion transport efficiency, phase and triangularity](../results/E10/alignment/README.md) · [Methods and reproduction](ALIGNMENT.md)
+**Particle and thermal transport:** [Results](../results/E10/channels/README.md) · [Protocol and checks](../results/E10/channels/PLAN.md) · [Offline reproduction](CHANNELS.md)
+
+**Alignment:** [Ion transport efficiency, phase and triangularity](../results/E10/alignment/README.md) · [Methods and reproduction](ALIGNMENT.md)
 
 ## FAFT XL 400k · Ion heat
 

@@ -29,16 +29,16 @@ Pass these panels unchanged to `forecast.fit.train` and the training panel to th
 - `identity.json` and checkpoints record `settings.startup`; `baseline.json` records the planned sampler census and ordered draw digest for that schedule and sampler seed. Check the saved RNG state at actual checkpoints; an early stop does not consume the full plan.
 - For a cold rollout use [initial](nullstart/replay.py) on the standardized initial state once and feed back predictions. Report separately from four-observation warm continuations. Repeated frame zero is an E3B control only.
 
-## E5 · Train224 planning only
+## E5 · Train32 benchmark complete, train224 planned
 
 [Three-fit protocol and GPU estimates](../results/E5/PLAN.md) · [Ion-temperature dip](../results/E3/hole/ion-temperature-hole.pdf). `forecast.e5` specifies both XL schedules, the 95,958,088-parameter XXL and the [2 + 2 + 4 GPU split](../results/E5/PLAN.md#one-eight-gpu-node). Every rank makes the same ordered global draw via `startup.draw`, then slices IDs and targets with `e5.rank_slice(run, rank)` before calling `StartupTraining.batch`. Do not call `sample` independently with a smaller local batch. `freerun.hole` scores the fixed three-cell ion-temperature test on aligned, unstandardized moment9 windows and reports panel errors against input repetition and Gkeyll variability. Run it separately on warm, common-age cold and final cold windows.
 
 ```sh
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
-uv run --locked pytest -q tests/test_e5.py
+uv run --locked pytest -q tests/test_e5.py tests/test_e5_probe.py
 ```
 
-These are offline checks. The train224 admission, host-backed sampler, DDP runner, distributed checkpointing and scoring cadence are **not** implemented by the historical train32 launchers. Run the [benchmark and approval gates](../results/E5/PLAN.md#benchmark-and-gono-go) before production. Wait for the complete verified panel and a separate launch budget.
+These offline commands read the [completed benchmark](../results/E5/README.md) and test the projection. Add `--prior` to the calculator to reproduce the pre-probe scenarios. [`forecast.e5_probe`](forecast/e5_probe.py) tested host-backed sampling, DDP and same-layout resume on train32 only. It is not a production launcher. Train224 still requires admission, streaming preparation, full scoring and recovery checks, the [preflight gates](../results/E5/PLAN.md#benchmark-and-gono-go) and a separate budget and approval.
 
 ## Frozen reference · C=4, B=4, H=1
 

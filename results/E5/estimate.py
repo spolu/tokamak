@@ -1,8 +1,10 @@
 """E5 single-node planning. No cloud calls, data loading, optimizer updates or GPU allocation."""
 
 import argparse
+import csv
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 from forecast import e5
 from forecast.data import FIELDS, GRID
@@ -59,6 +61,34 @@ def assumed(pair, quad, slowdown):
     }
 
 
+def measured():
+    """Conservative per-column rates from the simultaneous 2 + 2 + 4 train32 probe."""
+    with Path(__file__).with_name("benchmark.csv").open() as stream:
+        rows = [r for r in csv.DictReader(stream) if r["phase"] == "concurrent"]
+    if sorted(r["run"] for r in rows) != sorted(e5.RUNS):
+        raise ValueError("Missing or repeated concurrent benchmark")
+    for r in rows:
+        n = len(e5.DEVICES[r["run"]])
+        if (
+            int(r["gpus"]) != n
+            or int(r["local_batch"]) * n != 4
+            or int(r["steps"]) < 100
+            or r["resume_exact"] != "True"
+            or not float(r["gradient_cosine"]) >= 0.98
+            or not float(r["relative_loss_delta"]) <= 0.02
+        ):
+            raise ValueError("Unmatched probe configuration or failed parity")
+    result = {}
+    for size in e5.PARAMETERS:
+        group = [r for r in rows if e5.RUNS[r["run"]][0] == size]
+        result[size] = Rates(
+            min(float(r["targets_s"]) for r in group),
+            min(float(r["predictions_s"]) for r in group),
+            max(float(r["save_s"]) for r in group),
+        )
+    return result
+
+
 def hours(run, frames, rates, fixed=FIXED_H):
     if frames <= 35 * TRAIN or not math.isfinite(fixed) or fixed < 0:
         raise ValueError("Invalid frame count or overhead")
@@ -107,7 +137,9 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--train-frames", type=int, default=TRAIN * 820)
     cli.add_argument("--fixed-hours", type=float, default=FIXED_H)
-    cli.add_argument(
+    source = cli.add_mutually_exclusive_group()
+    source.add_argument("--prior", action="store_true", help="Show the pre-probe scenarios.")
+    source.add_argument(
         "--rates",
         type=float,
         nargs=6,
@@ -116,11 +148,20 @@ def main():
     )
     args = cli.parse_args()
     frames = args.train_frames
-    configs = {k: assumed(*v) for k, v in SCENARIOS.items()}
-    if args.rates is not None:
+    if args.prior:
+        configs = {k: assumed(*v) for k, v in SCENARIOS.items()}
+    elif args.rates is not None:
         configs = {
             "supplied group rates": {"xl": Rates(*args.rates[:3]), "xxl": Rates(*args.rates[3:])}
         }
+    else:
+        rates = measured()
+        configs = {"train32 probe rates": rates}
+        for factor in (0.9, 0.8):
+            configs[f"{factor:.0%} of probe throughput"] = {
+                size: Rates(r.train * factor, r.score * factor, r.checkpoint)
+                for size, r in rates.items()
+            }
     print(
         f"{frames:,} frames, {frames - TRAIN:,} targets; {(frames + VALID_FRAMES) * FRAME_BYTES / 2**30:.2f} GiB with validation"
     )

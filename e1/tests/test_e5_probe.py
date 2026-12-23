@@ -1,7 +1,20 @@
 import numpy as np
 import pytest
+from results.E5 import estimate
 
 from forecast import e5, e5_probe, startup
+
+
+def test_train32_probe_projection_uses_concurrent_rates_and_bills_idle_siblings():
+    rates = estimate.measured()
+    assert rates["xl"].train == pytest.approx(60.64194)
+    assert rates["xl"].score == pytest.approx(153.99176)
+    assert rates["xl"].checkpoint == pytest.approx(4.96809)
+    assert rates["xxl"].train == pytest.approx(62.36477)
+    node = estimate.project(224 * 820, rates)
+    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(19.54441)
+    assert node.compute_eur == pytest.approx(495.08, abs=0.01)
+    assert node.idle_tail == pytest.approx(51.64, abs=0.01)
 
 
 def test_probe_reconstructs_serial_draws_and_preserves_history_boundaries():

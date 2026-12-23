@@ -367,7 +367,7 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 ### E5 · Model size versus training duration
 
-**[Plan and GPU estimates](results/E5/PLAN.md) · waiting for verified train224.** On the same 224 training and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
+**[Plan](results/E5/PLAN.md) · [eight-H100 benchmark passed](results/E5/README.md) · waiting for verified train224.** On the same 224 training and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
 
 | FAFT zero-shift | Parameters | Sampled targets | AdamW updates | Approx. passes |
 |---|---:|---:|---:|---:|
@@ -377,7 +377,7 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 Use the [frame-1 sampler](#dataset-preparation-for-new-fits), training-only train224 scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Recompute passes as sampled targets divided by the verified count of eligible targets.
 
-**Execution:** use [one eight-GPU H100 SXM node](results/E5/PLAN.md#one-eight-gpu-node) with three independent distributed jobs: GPUs 0–1 for XL 1.6M, 2–3 for XL 3.2M, 4–7 for XXL 1.6M. Split each global draw of four across ranks (2, 2 and 1 targets per rank respectively); average gradients only within a fit. No change to learning rate, update count or scoring. First verify numerical parity, resume and measured throughput in the concurrent layout. Budget the whole node through the last verified completion, including idle GPUs. Require explicit budget approval before either a benchmark or production.
+**Execution:** use [one eight-GPU H100 SXM node](results/E5/PLAN.md#one-eight-gpu-node) with three independent distributed jobs: GPUs 0–1 for XL 1.6M, 2–3 for XL 3.2M, 4–7 for XXL 1.6M. Split each global draw of four across ranks (2, 2 and 1 targets per rank respectively); average gradients only within a fit. No change to learning rate, update count or scoring. The disposable train32 probe verified numerical parity, same-layout recovery and concurrent throughput. Repeat a bounded preflight on the actual train224 data path. Budget the whole node through the last verified completion, including idle GPUs. Require explicit budget approval before either a benchmark or production.
 
 **Evaluation:** retain the matched short forecasts, E3 warm continuations and physical checks. Report [E4b cold starts](results/E4b/PLAN.md#matched-evaluation) at 800–998 µs and in each run’s last 100 frames. Compare the [positive/negative triangularity split](results/E4b/triangularity.png), sustained separatrix flux and failures per run. Require the [ion-temperature hole test](#ion-temperature-hole-test) on **every fit**, separately for warm, common-age cold and final-window cold forecasts. No physical diagnostic enters the loss.
 

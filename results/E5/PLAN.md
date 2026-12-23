@@ -1,6 +1,6 @@
 # E5 · More training or a larger FAFT?
 
-**Planned · 23 December 2026. Waiting for verified train224.** Three independent fits, one corpus, one seed. No smaller-corpus sweep, train64 pilot, M/L grid, additional seeds or test access. This plan is not a GPU reservation or spending authorization.
+**[Train32 benchmark passed](README.md) · 23 December 2026. Production awaits verified train224 and separate funding.** Three independent fits, one corpus, one seed. No smaller-corpus sweep, train64 pilot, M/L grid, additional seeds or test access. This plan is not a GPU reservation or spending authorization.
 
 [Protocol](../../PROTOCOL.md#e5--model-size-versus-training-duration) · [8× H100 execution](#one-eight-gpu-node) · [Benchmark](#benchmark-and-gono-go) · [Configurations](../../e1/forecast/e5.py) · [Runtime calculator](estimate.py) · [Startup evidence](../E4b/README.md) · [Figure 2 follow-up on Antoine’s feedback](../E3/hole/ion-temperature-hole.pdf) · [Hole evaluator](../../e1/freerun/hole.py)
 
@@ -23,7 +23,7 @@ Compare both changes to the anchor. Compare the long XL and short XXL on **quali
 | XL | 544 / 288 | 17 / 18 | 9 × 32 | 6 |
 | XXL | 1,024 / 512 | 32 / 32 | 16 × 32 | 6 |
 
-Widen the existing [FAFT](../E2d/FAFT.md), not its depth, context or resolution. Both keep 32 channels per temporal head, 16 per spatial head, a 4× MLP, seven binormal bins, 2 × 2 × 2 patches, real geometry and prescribed controls. The 1,024-wide configuration is the ~100M model. Parameter counts and full-grid output shapes were checked on PyTorch’s metadata-only device, not benchmarked on GPU.
+Widen the existing [FAFT](../E2d/FAFT.md), not its depth, context or resolution. Both keep 32 channels per temporal head, 16 per spatial head, a 4× MLP, seven binormal bins, 2 × 2 × 2 patches, real geometry and prescribed controls. The 1,024-wide configuration is the ~100M model. We checked parameter counts and full-grid output shapes on PyTorch’s metadata-only device, then [benchmarked both widths on H100 SXM](README.md#measured-on-train32).
 
 - Fixed grid 36 × 24 × 16, 2 µs cadence, nine native fields, C=4, physical batch four, H=1. BF16 autocast with FP32 weights and loss. AdamW, weight decay 0.01, linear warmup for 2% of updates to 0.0003, cosine to 0.00003. No gradient accumulation, recomputation or change to the objective.
 - Scratch seed 17. Match initial XL weights and the first 400,000 optimizer draws of four targets across all three fits. Store ordered draw digests and sampler states. **Do not extend a decayed fit or treat the long run’s midpoint as a short run.** The [previous schedule comparison](../E2d/double/README.md) showed why.
@@ -79,11 +79,11 @@ Use **one Scaleway `H100-SXM-8-80G` in Paris 2**, with 8 × 80 GB GPUs, 128 vCPU
 
 | Fit | Physical GPUs | DDP ranks | Targets per rank | Global batch | Training¹ | Finish¹ |
 |---|---|---:|---:|---:|---:|---:|
-| XL · 1.6M | 0–1 | 2 | 2 | 4 | 10.1 h | 14.8 h |
-| XL · 3.2M | 2–3 | 2 | 2 | 4 | 20.3 h | 27.1 h |
-| XXL · 1.6M | 4–7 | 4 | 1 | 4 | 16.0 h | 22.3 h |
+| XL · 1.6M | 0–1 | 2 | 2 | 4 | 7.33 h | 10.94 h |
+| XL · 3.2M | 2–3 | 2 | 2 | 4 | 14.66 h | 19.54 h |
+| XXL · 1.6M | 4–7 | 4 | 1 | 4 | 7.13 h | 10.94 h |
 
-¹ Central estimates from the common start, not GPU benchmarks. The long XL is the expected last finisher; XXL can become the bottleneck. **Budget the whole node until the last fit and verification finish**, not just the GPUs still active. The central projection is 216.5 billed GPU-hours, including 43.5 GPU-hours after individual groups finish. Do not change group sizes mid-run or start additional jobs on freed GPUs.
+¹ [Projections from measured concurrent train32 rates](README.md#train224-projection), not train224 timings. The long XL is the expected last finisher. **Budget the whole node until the last fit and verification finish**, not just the GPUs still active. The projection is 156.4 billed GPU-hours, including 51.6 GPU-hours after individual groups finish. Do not change group sizes mid-run or start additional jobs on freed GPUs.
 
 ### Preserve the experiment under DDP
 
@@ -101,7 +101,7 @@ Size scratch from verified E0 inputs, local cache and outstanding uploads. Budge
 
 ### Benchmark and go/no-go
 
-**No paid probe or production lease is authorized by this plan.** A separate engineering probe may use the verified train32 cache before train224 is ready, with its own approval, lease and cleanup. Target at most **25 minutes of node time** (€10.55 bare compute; proposed €15 all-in ceiling). This is not a train32 experiment: discard all probe updates, use no validation outcomes for tuning and never transfer weights into E5.
+**[The separately approved train32 probe passed](README.md#correctness).** We used 11 min 27 s of the 25-minute node allowance, stayed under €15 and discarded all probe weights. No validation outcomes entered the probe. The requirements below remain in force for production. No further paid work is authorized.
 
 1. With the actual C=4 and global B=4, compare one, two and four GPUs per width on identical draws. Check single-device vs DDP objectives and gradients before timing. Require finite values, relative loss difference ≤2% and gradient cosine ≥0.98 versus a single-device FP32 reference. Verify equal seed-17 initialization within size and matching global sampler state. For a fixed DDP layout, verify the next draw, LR and update after a save/restore against the uninterrupted control.
 2. Run the exact **2 + 2 + 4** arrangement concurrently. Discard warmup, time at least 100 complete optimizer steps per group, include CPU loading and NCCL synchronization, and measure scoring, checkpoint publication/readback and peak memory. Record aggregate targets/s per group, not per rank. Check peak allocation below 90% on every GPU. Use the slower XL group’s rates. Repeat a bounded preflight on the real train224 path before production.
@@ -110,7 +110,11 @@ Size scratch from verified E0 inputs, local cache and outstanding uploads. Budge
 
 ### Cost sensitivity
 
-Paris 2 catalog snapshot, 23 December 2026: **€25.3308 per node-hour**. These are assumptions about aggregate group throughput relative to one H100 PCIe, not measured speedups or confidence bounds. The quoted ratios include any SXM advantage. Apply them to optimization and distributed scoring, not checkpoint I/O or fixed overhead.
+Paris 2 catalog snapshot, 23 December 2026: **€25.3308 per node-hour**. [The current estimate](README.md#train224-projection) is **19.54 h / €495.08** at measured concurrent rates, **23.90 h / €605.48** at 80% of those rates. Neither is a maximum lease.
+
+#### Pre-probe estimates · superseded
+
+The original assumptions below describe aggregate group throughput relative to one H100 PCIe, not measured speedups or confidence bounds. The quoted ratios include any SXM advantage. Apply them to optimization and distributed scoring, not checkpoint I/O or fixed overhead.
 
 | Scenario | XL pair | XXL quartet | XXL compute factor¹ | Node hours | Compute only |
 |---|---:|---:|---:|---:|---:|
@@ -124,11 +128,12 @@ Paris 2 catalog snapshot, 23 December 2026: **€25.3308 per node-hour**. These 
 
 The node time is the **maximum**, not sum, of the three completion times. Report actual training GPU-hours per fit and total paid node time separately. Exclude queueing from run time. Compute prices exclude a separate probe, disks, IPs, watchdog, object storage, transfer, tax margin and retries. The €1,000 ceiling is cumulative, **not available from scratch**; do not launch on these projections.
 
-Reproduce from `e1/` offline. The second command illustrates how to substitute **measured** aggregate group rates (example inputs only: targets/s, predictions/s, seconds per save for XL then XXL). Replace the estimated frame count and fixed overhead too.
+#### Reproduce offline
+
+From `e1/`, the calculator reads [measured group rates](benchmark.csv) by default. Use `--prior` for the table above. For a new preflight, pass `--train-frames`, `--fixed-hours` and `--rates` (targets/s, predictions/s, seconds per save for XL then XXL).
 
 ```sh
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
-PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate \
-  --train-frames 183680 --fixed-hours 2 --rates 43.84 92.8 8.1 27.86 58.97 27.71
-uv run --locked pytest -q tests/test_e5.py
+PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate --prior
+uv run --locked pytest -q tests/test_e5.py tests/test_e5_probe.py
 ```

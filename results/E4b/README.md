@@ -71,6 +71,18 @@ Each entry below is a sign match for positive minus negative triangularity, at f
 
 The new model got all three resolved turbulent-flux signs right at the common age, but the median contrast error across all 24 was **2.03** versus **0.79** for predicting no change or holding the initial input, **1.01** for the original model and **1.44** for A. Six target contrasts carried a drift flag. In the final cold window, two SOL pairs lacked valid density support; the model got 13/22 flux signs right. The warm flux contrast error (0.97) still exceeded predicting no change (0.76).
 
+### When do the signs diverge?
+
+**The cold forecasts develop transport for both signs. The difference emerges later.** From 202 to 400 µs, all 16 runs produced at least half the archived separatrix turbulent flux. The median forecast/Gkeyll ratio was 76% at negative and 77% at positive triangularity. Yet at the edge, the ratio for absolute density fluctuation RMS was lower on the positive side in **all eight matched pairs**, both in that block and in the next. By the last block through 1 ms, the model overpredicted mean edge density by a median 46% on the positive side, versus less than 1% error in the negative median ratio.
+
+[![Matched triangularity pairs: edge fluctuation amplitude, mean density and separatrix turbulent transport over the first millisecond.](triangularity.png)](triangularity.png)
+
+[Reproduce](triangularity.py) with `python -m results.E4b.triangularity` from the repository root using NumPy and Matplotlib. The plot averages ten [20 µs bins](traces.csv) for each run before dividing by its Gkeyll counterpart. The first block covers frames 1–100, the last 401–500. Each snapshot is centered separately. This differs from the joint time–space centering over frames 400–499 in the primary scorecard.
+
+**What breaks at the separatrix?** Turbulent particle flux equals density RMS × radial velocity RMS × their correlation. At 800–998 µs, the positive-triangularity forecasts retained a median 74% of Gkeyll density fluctuation amplitude and 52% of radial velocity amplitude, but the correlation changed sign in 5/8 cases. Its median was −0.11 versus +0.36 in Gkeyll. For negative triangularity, the corresponding amplitudes were 100% and 91%, and correlation was +0.40 versus +0.37. These are separate medians, not factors to multiply. With warm starts the positive-triangularity median correlation was +0.375 versus +0.373, and median paired flux recovery was 97% over 200 µs.
+
+**Hypothesis, not a diagnosis.** A bias in the balance between turbulent drive and damping could let the mean profiles drift and eventually disrupt the coupling between density and radial velocity. [Hoffmann et al., §V and Fig. 10](https://arxiv.org/pdf/2605.01117v3#page=10) report stronger linear trapped-electron-mode drive at positive triangularity. The network could be missing part of that drive. Linear growth rates do not explain nonlinear saturation on their own. One seed, two shape groups and the shorter warm horizon cannot separate startup sensitivity from accumulated rollout error. A discriminating test would compare equal-duration forecasts from several true histories, tracking the gradients, drift and density–velocity correlation before transport drops.
+
 ## Physical validity
 
 All **48/48** new rollouts finished numerically: 12,640 predictions per cold model and 1,600 new warm predictions. No nonfinite or runaway stops. Numerical completion is not physical validity.

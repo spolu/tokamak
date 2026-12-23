@@ -1,10 +1,20 @@
 # E5 · Training progress
 
-**23 December 2026 · Full validation at 400k targets (100k AdamW updates).** XXL now leads on all three validation metrics. It beats the matched XL schedule on reset in **all 16 runs**. All three fits remain in progress. No terminal physics results yet.
+**23 December 2026 · Full validation at 600k targets (150k AdamW updates).** XXL still leads on reset. XL 1.6M now leads on the four-step mean and at +8 µs in **all 16 runs**. All three fits remain in progress. No terminal physics results yet.
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
-**480k fixed monitor:** XXL leads E5 on reset (0.006603) and narrowly on +8 µs (0.043308 vs 0.043866 for XL 1.6M). This samples 256 origins per metric, not the full panel.
+## Full validation · 600k targets
+
+| Schedule | Reset +2 µs | Four-step mean | +8 µs | Runs beating XL 1.6M on each measure |
+|---|---:|---:|---:|---:|
+| XL 1.6M | 0.006076 | **0.022043** | **0.043194** | Reference |
+| XL 3.2M | 0.006791 | 0.026203 | 0.052191 | 0 / 0 / 0 of 16 |
+| XXL 1.6M | **0.005879** | 0.026890 | 0.056063 | 14 / 0 / 0 of 16 |
+
+XXL reduces reset MSE 3.2% versus XL 1.6M, but its +8 µs error is 29.8% higher. The advantage reverses by the second free step: XXL beats XL 1.6M in 14, 3, 0 and 0 runs at +2, +4, +6 and +8 µs. Electron M1 accounts for 92.8% of the net +8 µs difference. This is an error decomposition, not an explanation of the cause.
+
+**680k fixed monitor:** the rollout gap narrowed. At +8 µs, XL 1.6M scored 0.031231 and XXL 0.032422, with eight wins each. The monitor samples 256 origins per metric. The next full validation is at 800k.
 
 ## Full validation · 400k targets
 
@@ -16,7 +26,7 @@
 
 At matched exposure, XXL lowers reset error **4.9%**, four-step mean **5.2%** and +8 µs error **5.1%** versus XL 1.6M. Its +8 µs error fell 37.4% since 200k, versus 24.0% for XL 1.6M. XXL used 6.99 training GPU-hours versus 3.59 for XL 1.6M, excluding evaluation and publication.
 
-This is 25% of both short schedules but only 12.5% of the long XL schedule. Their learning rates differ. The next full check is at 600k targets.
+400k represents 25% of both short schedules but only 12.5% of the long XL schedule. Their learning rates differ.
 
 ## Full validation · 200k targets
 
@@ -38,6 +48,8 @@ Lines use fixed monitors with only 256 origins per metric; dots use full validat
 
 ![E5 compared with the original XL 400k and 1M runs on the same error scale](vs-xl.png)
 
+At **600k targets**, the original XL 1M schedule leads the E5 fits on all three full scores. Its reset error is 0.005406 versus 0.005879 for E5 XXL. At +8 µs it scores 0.032064 versus 0.043182 for E5 XL 1.6M. The original XL 400k schedule had already ended.
+
 At **400k sampled targets** (100k optimizer updates), E5 XXL beats the original XL 1M run at the same point by **3.8% on reset, 7.7% on four-step mean and 10.2% at +8 µs**. The original XL 400k endpoint still beats all four longer schedules at that exposure.
 
 | Full validation at 400k targets · train32 scale | Reset | Four-step mean | +8 µs |
@@ -48,7 +60,7 @@ At **400k sampled targets** (100k optimizer updates), E5 XXL beats the original 
 | E5 XL 3.2M | 0.007805 | 0.030258 | 0.057653 |
 | E5 XXL 1.6M | 0.006755 | 0.025909 | 0.050458 |
 
-The lead is not settled: at the **480k monitor**, original XL 1M has lower reset and +8 µs error than E5 XXL (0.006302 vs 0.006601 and 0.039450 vs 0.043301). Do not compare these monitor values to full scores. The dashed lines use 10k-target intervals; E5 uses 40k. The plot starts at 40k and never extrapolates.
+At the **680k monitor**, E5 XXL beats original XL 1M by 8.8% on reset, while E5 XL 1.6M is 1.8% higher at +8 µs. Do not compare monitor values to full scores. The dashed lines use 10k-target intervals; E5 uses 40k. The plot starts at 40k and never extrapolates.
 
 **Common units.** We checked identical validation exports, nine fields, history, target support and run weighting. The [original XL 400k](../E2d/double/README.md) and [XL 1M](../E2d/big/README.md) trained on 32 runs. Their scores stay in their published units. For this plot only, multiply each E5 run’s field MSE by `(σ220 / σ32)²` for that field before averaging. Mean shifts cancel in prediction minus truth. This changes neither the predictions nor official E5 scores above. Data diversity, startup coverage and learning-rate schedules differ; this comparison does not isolate a data-size effect.
 

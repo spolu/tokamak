@@ -1,0 +1,336 @@
+"""Disposable E5 throughput and DDP correctness probe. Train32 only, no production launch."""
+
+import hashlib
+import json
+import os
+import time
+from datetime import timedelta
+
+import numpy as np
+import torch
+import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel
+
+from . import data, e5, panels, startup
+from .exports import cohort, digest
+from .model import rollout_loss
+from .training import update
+
+WARMUP = 8
+ISOLATED = 32
+CONCURRENT = 100
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def pack(root, dest, guard):
+    """Store standardized real frames once in a shared host cache, never padded windows."""
+    torch.set_num_threads(4)
+    runs = []
+    for case in cohort("train32"):
+        guard()
+        runs.append(data.load(root, case))
+    sizes = startup.lengths(r.frame for r in runs)
+    require(sum(sizes) == 27126, "Wrong benchmark frame count")
+    scales = panels.frozen(runs)
+    dest.mkdir(mode=0o700)
+    frames = np.lib.format.open_memmap(
+        dest / "frames.npy", mode="w+", dtype="<f4", shape=(sum(sizes), 9, *data.GRID)
+    )
+    pos = 0
+    for run in runs:
+        guard()
+        for j in range(0, len(run.frame), 16):
+            block = scales.fields.apply(run.fields[j : j + 16], 1)
+            frames[pos : pos + len(block)] = block
+            pos += len(block)
+    frames.flush()
+    require(pos == len(frames), "Incomplete pack")
+    np.savez(
+        dest / "static.npz",
+        sizes=sizes,
+        geo=np.stack([scales.geometry.apply(r.geometry, 0) for r in runs]),
+        ctrl=np.stack([scales.controls.apply(r.controls, 0) for r in runs]),
+    )
+
+
+def partition(batch, world, rank):
+    """Isolated probes also use widths of 1, 2 and 4 GPUs, independent of production layout."""
+    require(world in (1, 2, 4) and 0 <= rank < world, "Rank scope")
+    require(len(batch) == 2 and all(len(a) == 4 for a in batch), "Expected global batch four")
+    sl = slice(rank * (4 // world), (rank + 1) * (4 // world))
+    return batch[0][sl], batch[1][sl]
+
+
+def offsets(sizes, ids, targets, horizon):
+    ids, targets = np.asarray(ids), np.asarray(targets)
+    sizes = np.asarray(sizes)
+    require(horizon in (1, 4) and ids.shape == targets.shape and ids.ndim == 1, "Window")
+    require(ids.dtype.kind in "iu" and targets.dtype.kind in "iu", "Integer indices required")
+    require(np.all((ids >= 0) & (ids < len(sizes))), "Run")
+    require(np.all((targets >= 1) & (targets + horizon <= sizes[ids])), "Target")
+    local = targets[:, None] + np.arange(-4, horizon)
+    starts = np.cumsum([0, *sizes[:-1]])
+    return starts[ids, None] + local.clip(min=0), local[:, :4] < 0
+
+
+class Host:
+    def __init__(self, path, device):
+        self.device = device
+        with np.load(path / "static.npz", allow_pickle=False) as g:
+            self.sizes = g["sizes"].tolist()
+            self.geo = torch.from_numpy(g["geo"]).to(device)
+            self.ctrl = torch.from_numpy(g["ctrl"]).to(device)
+        # Private mapping of shared clean pages; the read-only mount prevents source mutation.
+        self.frames = torch.from_numpy(
+            np.load(path / "frames.npy", mmap_mode="c", allow_pickle=False)
+        )
+        require(self.frames.shape == (sum(self.sizes), 9, *data.GRID), "Cache shape")
+        self.buffers = {}
+
+    def batch(self, ids, t, horizon=1):
+        positions, pad = offsets(self.sizes, ids, t, horizon)
+        n = positions.size
+        if n not in self.buffers:
+            self.buffers[n] = torch.empty((n, 9, *data.GRID), pin_memory=True)
+        buf = self.buffers[n]
+        torch.index_select(self.frames, 0, torch.from_numpy(positions.ravel()), out=buf)
+        # Blocking copy: the next sample can reuse this buffer without racing the DMA.
+        x = buf.to(self.device).view(len(ids), 4 + horizon, 9, *data.GRID)
+        hist = x[:, :4].contiguous()
+        if pad.any():
+            hist.masked_fill_(torch.from_numpy(pad).to(self.device)[..., None, None, None, None], 0)
+        i = torch.as_tensor(ids, device=self.device)
+        return hist, self.geo[i], self.ctrl[i], x[:, 4:]
+
+
+def aligned_clock():
+    torch.cuda.synchronize()
+    dist.barrier()
+    torch.cuda.synchronize()
+    return time.perf_counter()
+
+
+def slowest(start, device):
+    torch.cuda.synchronize()
+    t = torch.tensor(time.perf_counter() - start, device=device, dtype=torch.float64)
+    dist.all_reduce(t, op=dist.ReduceOp.MAX)
+    return t.item()
+
+
+def gradient(model, batch, bf16):
+    model.zero_grad(set_to_none=True)
+    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=bf16):
+        loss = rollout_loss(model, *batch)
+    loss.backward()
+    return loss.detach().float(), torch.cat([p.grad.flatten() for p in model.parameters()])
+
+
+def parity(model, host, rank, world, device):
+    # Deliberately test all padded contexts and one ordinary context in a single update.
+    draw = ([0, 7, 17, 31], [1, 2, 3, 92])
+    if rank == 0:
+        ref, grad = gradient(model, host.batch(*draw), False)
+        model.zero_grad(set_to_none=True)
+    ddp = DistributedDataParallel(
+        model, device_ids=[device.index], broadcast_buffers=False, gradient_as_bucket_view=True
+    )
+    loss, flat = gradient(ddp, host.batch(*partition(draw, world, rank)), True)
+    dist.all_reduce(loss)
+    loss /= world
+    stats = torch.zeros(4, dtype=torch.float64, device=device)
+    if rank == 0:
+        stats[0] = ref
+        stats[1] = loss
+        stats[2] = (loss - ref).abs() / ref.abs().clamp_min(1e-20)
+        stats[3] = torch.nn.functional.cosine_similarity(grad, flat, dim=0)
+    dist.broadcast(stats, 0)
+    a, b, delta, cosine = stats.tolist()
+    require(np.isfinite([a, b, delta, cosine]).all(), "Nonfinite parity check")
+    require(delta <= 0.02 and cosine >= 0.98, f"Parity failed: {delta} {cosine}")
+    ddp.zero_grad(set_to_none=True)
+    return ddp, {"fp32": a, "bf16": b, "relative": delta, "cosine": cosine}
+
+
+@torch.inference_mode()
+def score(model, host, rank, world, guard):
+    """Time reset and four free steps on fixed train-only windows. No selection."""
+    model.eval()
+    total = torch.zeros((), device=host.device, dtype=torch.float64)
+    count = 0
+    begin = aligned_clock()
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        for i in range(rank, len(host.sizes), world):
+            guard()
+            for h in (1, 4):
+                available = host.sizes[i] - 32 - h + 1
+                t = 32 + ((2 * np.arange(16) + 1) * available) // 32
+                for ids in np.split(t, 2):
+                    hist, geo, ctrl, truth = host.batch([i] * len(ids), ids, h)
+                    for j in range(h):
+                        pred = model(hist, geo, ctrl).float()
+                        total += (pred.double() - truth[:, j]).square().mean()
+                        count += len(ids)
+                        if j + 1 < h:
+                            hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
+    dist.all_reduce(total)
+    elapsed = slowest(begin, host.device)
+    require(torch.isfinite(total).item() and count * world == 2560, "Bad forward benchmark")
+    return count * world / elapsed
+
+
+def draw_hash(draws, device, world):
+    local = torch.tensor(draws, device=device, dtype=torch.long)
+    parts = [torch.empty_like(local) for _ in range(world)]
+    dist.all_gather(parts, local)
+    ordered = torch.cat(parts, dim=-1).cpu().numpy().astype("<i8")
+    require(ordered.shape == (len(draws), 2, 4), "Global draw shape")
+    return hashlib.sha256(ordered.tobytes()).hexdigest()
+
+
+def run(cache, out, run_id, *, concurrent, guard, wait, publish):
+    """Called by one bounded torchrun group; only the leader writes files or publishes."""
+    guard()
+    torch.set_num_threads(2)
+    torch.set_float32_matmul_precision("highest")
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+
+    rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
+    require(world in (1, 2, 4) and world == torch.cuda.device_count(), "GPU count")
+    require(0 <= rank < world and int(os.environ["RANK"]) == rank, "Expected one node")
+    size, _ = e5.RUNS[run_id]
+    if concurrent:
+        require(len(e5.DEVICES[run_id]) == world, "Assignment mismatch")
+    plan = e5.schedule(run_id)
+    device = torch.device("cuda", rank)
+    torch.cuda.set_device(device)
+    require(
+        "H100" in torch.cuda.get_device_name(device) and torch.cuda.is_bf16_supported(), "Device"
+    )
+    dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
+    host = Host(cache, device)
+    torch.manual_seed(plan.seed)
+    model = e5.build(size).to(device)
+    require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")
+    if rank == 0:
+        initial = hashlib.sha256()
+        for p in model.parameters():
+            initial.update(p.detach().cpu().numpy().tobytes())
+    ddp, check = parity(model, host, rank, world, device)
+    opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
+    rng = np.random.default_rng(plan.seed)
+    draws = []
+
+    def step():
+        guard()
+        part = partition(startup.draw(rng, host.sizes), world, rank)
+        draws.append(part)
+        lr = opt.param_groups[0]["lr"]
+        loss, norm = update(ddp, opt, host.batch(*part), bf16=True)
+        scheduler.step()
+        value = torch.tensor(loss, device=device, dtype=torch.float64)
+        dist.all_reduce(value)
+        return part, lr, value.item() / world, norm
+
+    for _ in range(WARMUP):
+        step()
+    dist.barrier()
+    if concurrent and rank == 0:
+        wait("train")
+    torch.cuda.reset_peak_memory_stats(device)
+    begin = aligned_clock()
+    started = time.time()
+    steps = CONCURRENT if concurrent else ISOLATED
+    for _ in range(steps):
+        _, _, loss, norm = step()
+    elapsed = slowest(begin, device)
+    fingerprint = draw_hash(draws, device, world)
+    stats = {
+        "run": run_id,
+        "size": size,
+        "ranks": world,
+        "local_batch": 4 // world,
+        "concurrent": concurrent,
+        "steps": steps,
+        "warmup": WARMUP,
+        "started": started,
+        "seconds": elapsed,
+        "targets_s": steps * 4 / elapsed,
+        "draw_sha256": fingerprint,
+        "parity": check,
+        "final_batch_mse": loss,
+        "gradient_norm": norm,
+    }
+    if concurrent:
+        if rank == 0:
+            wait("score")
+        stats["predictions_s"] = score(model, host, rank, world, guard)
+        states = [None] * world
+        dist.all_gather_object(states, (torch.get_rng_state(), torch.cuda.get_rng_state(device)))
+        checkpoint = out / "probe.pt"
+        if rank == 0:
+            wait("save")
+            stats["save_started"] = time.time()
+            start = time.perf_counter()
+            with checkpoint.open("xb") as f:
+                torch.save(
+                    {
+                        "model": model.state_dict(),
+                        "optimizer": opt.state_dict(),
+                        "scheduler": scheduler.state_dict(),
+                        "sampler": rng.bit_generator.state,
+                        "states": states,
+                        "run": run_id,
+                        "world": world,
+                        "step": len(draws),
+                    },
+                    f,
+                )
+                f.flush()
+                os.fsync(f.fileno())
+            publish(checkpoint)
+            stats["save_s"] = time.perf_counter() - start
+            stats["checkpoint_bytes"] = checkpoint.stat().st_size
+            stats["checkpoint_sha256"] = digest(checkpoint)
+        dist.barrier()
+        previous = step()
+        params = [p.detach().clone() for p in model.parameters()]
+        obj = torch.load(checkpoint, weights_only=True, map_location="cpu")
+        require(
+            obj["world"] == world and obj["run"] == run_id and obj["step"] == len(draws) - 1,
+            "Restore identity",
+        )
+        model.load_state_dict(obj["model"], strict=True)
+        opt.load_state_dict(obj["optimizer"])
+        scheduler.load_state_dict(obj["scheduler"])
+        rng.bit_generator.state = obj["sampler"]
+        cpu, gpu = obj["states"][rank]
+        torch.set_rng_state(cpu)
+        torch.cuda.set_rng_state(gpu, device)
+        resumed = step()
+        diff = torch.stack(
+            [(p.detach() - x).abs().max() for p, x in zip(model.parameters(), params, strict=True)]
+        ).max()
+        dist.all_reduce(diff, op=dist.ReduceOp.MAX)
+        require(previous[:2] == resumed[:2], "Changed sampler or LR on resume")
+        exact = torch.tensor(int(previous == resumed), device=device)
+        dist.all_reduce(exact, op=dist.ReduceOp.MIN)
+        stats["resume_max_abs"] = diff.item()
+        stats["resume_exact"] = bool(exact.item() and diff.item() == 0)
+    peak = torch.tensor(torch.cuda.max_memory_allocated(device), device=device)
+    dist.all_reduce(peak, op=dist.ReduceOp.MAX)
+    stats["peak_bytes"] = peak.item()
+    stats["device_bytes"] = torch.cuda.get_device_properties(device).total_memory
+    require(stats["peak_bytes"] < 0.9 * stats["device_bytes"], "Memory headroom")
+    if rank == 0:
+        stats["initial_sha256"] = initial.hexdigest()
+        with (out / "metrics.json").open("x") as f:
+            json.dump(stats, f, sort_keys=True, allow_nan=False)
+        print(json.dumps(stats), flush=True)
+    dist.barrier()
+    dist.destroy_process_group()

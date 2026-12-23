@@ -8,6 +8,8 @@ The improvement is large, but uneven. **Neither cold-start model passed the whol
 
 ![Each row shows the same simulation at a common age and at its final window. Ten startup-trained runs recover substantial outward flux near 1 ms; eight retain it at the end. Warm starts avoid the split.](cases.png)
 
+**Decision:** adopt [training from frame 1](../../PROTOCOL.md#dataset-preparation-for-new-fits) for future fits. Keep the existing short-forecast scorecard and report cold and warm physical checks separately. [Shared preparation code](../../e1/forecast/startup.py) · [Usage](../../e1/README.md#new-forecast-fits--train-from-frame-1).
+
 ## What changed
 
 Both networks are nine-field FAFT zero-shift XL, trained from scratch on the same 32 simulations with seed 17, physical batch four and 400,000 sampled targets. We reused the [original checkpoint](../E2/checkpoints.json). The original sampler started at frame 32. The new one starts at frame 1. It saw **1,532** examples with missing history and **13,833** more from frames 4–31. This tests early transients **and** padding together, not padding alone.

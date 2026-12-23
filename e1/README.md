@@ -7,10 +7,27 @@ Run from this directory. E1 has its own Python 3.12 environment and lock. E3 imp
 ```sh
 cd e1
 uv sync --locked
-uv run --locked ruff check forecast freerun tests
-uv run --locked ruff format --check forecast freerun tests
+uv run --locked ruff check forecast freerun nullstart tests
+uv run --locked ruff format --check forecast freerun nullstart tests
 uv run --locked pytest -q
 ```
+
+## New forecast fits · train from frame 1
+
+Use the [shared dataset preparation](forecast/startup.py) for new four-frame, one-step fits. [Protocol](../PROTOCOL.md#dataset-preparation-for-new-fits) · [E4b evidence](../results/E4b/README.md). The launchers below reproduce historical experiments, **not** the default training support.
+
+```python
+from forecast import startup
+
+training, validation, baselines = startup.prepare(root, device, guard)
+```
+
+Pass these panels unchanged to `forecast.fit.train` and the training panel to the capacity check. Use physical batch four. The existing loader admits train32 and validation16 here; this does not unlock larger cohorts or test cases. For later cohorts, wrap the approved standardized training panel in `startup.StartupTraining` and keep validation unwrapped. Fit each set of scales on its own training frames only, never on padding.
+
+- Preserve contiguous IDs from zero. Sample a run uniformly, then one target uniformly from frame 1 through its final frame. Fill only missing pre-zero **standardized dynamic inputs** with zeros. Keep real geometry and controls. The first three targets use padding; frames 4–31 are ordinary four-observation examples. No oversampling.
+- The optimizer has 27,094 distinct train32 targets. The existing 32-frame eligibility rule still governs scores, persistence, monitors and selection: 26,102 / 12,144 train / validation resets and 26,006 / 12,096 four-step origins. Do not change `data.HISTORY`, `origins`, the raw exports or the frozen E3 contracts.
+- `identity.json` and checkpoints record `settings.startup`; `baseline.json` records the planned sampler census and ordered draw digest for that schedule and sampler seed. Check the saved RNG state at actual checkpoints; an early stop does not consume the full plan.
+- For a cold rollout use [initial](nullstart/replay.py) on the standardized initial state once and feed back predictions. Report separately from four-observation warm continuations. Repeated frame zero is an E3B control only.
 
 ## Frozen reference · C=4, B=4, H=1
 
@@ -98,7 +115,7 @@ For the H=1-only control pass `horizon=1` to the same entry point. This uses the
 ## Interfaces
 
 - `data.load(root, case)` checks the two clocks, revisions, field labels, geometry and controls. It packs one float32 state per frame. `origins` returns positions of the last history frame, not the target.
-- `stats.fit(runs, panel)` requires the entire ordered training panel. `Windows.sample` draws a run uniformly, then an eligible origin in it. Refit on train32 before validation; pilot normalization is disposable.
+- `stats.fit(runs, panel)` requires the entire ordered training panel. `Windows.sample` and unwrapped `Panel.sample` use complete histories for historical controls. Use `startup.prepare` for new forecasts. Pilot normalization is disposable.
 - `model(history, geometry, controls)` expects standardized tensors with shapes `[B,C,9,X,Y,Z]` (C=4 for the frozen reference), `[B,11,X,Y,Z]` and `[B,3]`. Its output is the standardized next state, not an increment. `rollout_loss` backpropagates through all predictions; `recompute=True` trades compute for memory.
 - `metrics.evaluate` resets history at every eligible origin. A prediction callback receives a batch of histories plus **one** run's unbatched static conditioning. It never receives future frames. Report the ratio of aggregate scores, not an average of ratios.
 - `training.save` writes immutable private checkpoints. Use unique paths, pin each returned digest externally, and supply the identical model, transforms, code revision and complete schedule settings to `resume`. Exact reproducibility is tested on CPU; GPU kernel determinism needs its own check.

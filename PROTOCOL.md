@@ -38,9 +38,9 @@ $$\\mathcal{L}\_{H}(\\theta) = \\frac{1}{9HN}\\sum\_{h=1}^{H}\\sum\_{c=1}^{9}\\s
 
 Here `t` indexes saved frames 2 µs apart, `H` is the number of predicted frames, `N` is the number of spatial cells, and `σc` is field `c`’s standard deviation fitted on training data only. The formula uses predictions and targets in physical units. If both are already standardized, take their MSE directly.
 
-**E1 decision: train at H=1 only.** Optimize one next-frame prediction from true history. No horizon curriculum or H>1 training. In the [matched 200k comparison](results/E1/closeout.md#why-h1-only), direct H=1 won on reset and four-step mean error. The curriculum improved the fourth lead alone, not enough to change the decision.
+**E1 decision: train at H=1 only.** Optimize one next-frame prediction from the observed history available so far, [including startup](#dataset-preparation-for-new-fits). No horizon curriculum or H>1 training. In the [matched 200k comparison](results/E1/closeout.md#why-h1-only), direct H=1 won on reset and four-step mean error. The curriculum improved the fourth lead alone, not enough to change the decision.
 
-Longer rollouts are **evaluation only**. Start from true history, except for [E3B](#e3b--shaping-trends), which tests repeated frame zero, and [E4b](results/E4b/PLAN.md), which tests null slots before frame zero. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
+Longer rollouts are **evaluation only**. Start once from four observations (warm) or `[0,0,0,I]` (cold). Keep these results separate. Repeating frame zero was an [E3B control](#e3b--shaping-trends), not the cold-start default. Feed back predicted moments and potential directly, without dividing by density or converting through temperature. Score every lead against Gkeyll; weight fields and cells equally. Do not clip or mask low-density cells. Report one-step reset separately. Transport statistics and physical consistency are evaluation criteria, not loss terms.
 
 ## 1. Architecture at a glance
 
@@ -89,6 +89,26 @@ On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per he
 
 The three exports are additive, not copies of one another. **Budget 1 TB of fast storage** for the estimated 450–714 GB of uncompressed exports. The original archives and temporary extraction space are separate.
 
+### Dataset preparation for new fits
+
+**Decision after [E4b](results/E4b/README.md): train from frame 1.** Make the initial transient part of every new four-frame forecast dataset, across data and model sizes, seeds and matched controls. Preserve [E7’s independent pre-registration](#e7--power-jump). This changes which examples the optimizer sees, not the exported fields, network, loss or scoring windows. Retain the old sampler only for reproductions or an explicitly labeled ablation.
+
+1. **Keep the entire native sequence.** For a run with `N` frames require IDs `0…N−1` on the matched clocks. Keep transients and revision transitions. Fail on missing frame zero, duplicates or gaps. Never invent frames at a restart, cross a run boundary or use the end of another run as history.
+2. **Fit scales before padding.** Use only real frames from the designated training cohort, including frame zero. Standardize the dynamic fields, then fill slots **before frame zero** with literal zeros in every dynamic channel. Padding is not a physical zero passed through the transform or a repeated initial state. Never store it in the exports or include it in normalization. Keep the run’s real geometry and prescribed controls in every example.
+3. **Draw a run uniformly, then a target uniformly from `1…N−1`.** Use the four preceding slots, oldest first. Train on observed frames, never on future frames or predictions. No extra startup weighting. Frame zero is an input, never a target. Let `I = G₀` denote the standardized initial state:
+
+| Target | Dynamic history for training |
+| --- | --- |
+| G₁ | `[0, 0, 0, I]` |
+| G₂ | `[0, 0, I, G₁]` |
+| G₃ | `[0, I, G₁, G₂]` |
+| G₄ | `[I, G₁, G₂, G₃]` |
+| Gₖ, k ≥ 5 | `[Gₖ₋₄, Gₖ₋₃, Gₖ₋₂, Gₖ₋₁]` |
+
+**Audit training and scoring separately.** The [shared sampler](e1/forecast/startup.py) gives `Σ(N−1)` distinct targets. On train32 this is **27,094**, up from 26,102: 96 padded targets and 896 unpadded targets at frames 4–31. Recompute counts for each cohort. Record the policy, ordered draw digest and sampled counts by target range. Compare models on the same roster with the same sampler seed and budget. Do not mix historical and startup-trained fits on a scaling curve.
+
+**Keep comparable scores.** The 32-frame eligibility rule still defines the unpadded reset and four-step scorecards, monitors, persistence and checkpoint selection, not optimizer eligibility. Only the last four observations enter the model. Validation16 retains **12,144 reset** and **12,096 four-step** origins. In cold free runs, replace G₁ onward with predictions only; G₅ is the first forecast with no observed dynamic input. Report cold and warm statistics separately, including numerical failures and physical violations. Never fold cold starts into the matched reset score.
+
 ## 2. Reference data and first experiment
 
 Use Hoffmann et al.’s *Gkeyll TCV Miller Geometry Parameter Scan Dataset* (Zenodo, DOI 10.5281/zenodo.20146930) and *High-throughput full-f gyrokinetics of the tokamak boundary* (arXiv:2605.01117v3). The scan covers the confined plasma edge and scrape-off layer (SOL). We forecast nine 3D fields, not the full 5D distributions.
@@ -123,7 +143,7 @@ Each holdout covers both triangularity signs and every power, but only **two ind
 
 1. **Validate eight training runs first.** Use κ = 1.7 and both signs of δ = 0.60 (`00192`–`00195` and `00220`–`00223`) at all four powers. Expect 1.78 TB of archives and 15–24 GB across the three exports. Check the grid, cadence, diagnostic reconstruction and actual bytes before continuing.
 2. **Process the remaining 232 runs.** Apply the same extractor to 216 more training runs and all 16 validation runs. Write separate `core`, `extended` and `kinetic` outputs keyed by run ID and physical time. Record units, grids, checksums, missing frames and bytes per class. Inspect `00179` for completeness: its listed size is unusually small. Never silently replace a run.
-3. **Freeze the extraction recipe.** Fit normalization on training runs only. Keep the 16 test archives out of E0. Apply the frozen recipe when the test protocol opens.
+3. **Freeze the extraction recipe.** Preserve real frame zero and the full 2 µs sequence for [training from startup](#dataset-preparation-for-new-fits). Do not trim or pad archives. Fit normalization on training runs only. Keep the 16 test archives out of E0. Apply the frozen recipe when the test protocol opens.
 
 #### Estimated disk use after extraction
 
@@ -333,6 +353,8 @@ At evaluation, both models start from `[0,0,0,I]` and feed back predictions only
 
 **Closed 23 December 2026.** [Results](results/E4b/README.md) · [Per-case comparison](results/E4b/cases.png). The startup-trained model recovered at least half the archived separatrix turbulent particle flux in 10/16 runs at 800–998 µs and 8/16 in the final window, versus 0/16 for the original at both times. Neither cold model passed the whole-grid checks. The half-flux comparison is descriptive, not a selection rule.
 
+**Adopt the [dataset preparation](#dataset-preparation-for-new-fits), not a claim of physical validity.** At 800–998 µs, median separatrix density RMS reached 27.01% versus 27.73% in Gkeyll and 5.77% for the original fit. Reset MSE rose 1.25%. Cold-start transport remained unreliable, especially at positive triangularity, and nonpositive densities increased. This comparison tested early transient coverage and padding together.
+
 #### Kinetic compression (parked with E4-C)
 
 Only reconsider if a future C comparison consistently improves on both matched alternatives.
@@ -346,6 +368,8 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 ### E5 · Data and model scaling at fixed resolution
 
 **Does the forecast reference need more trajectories or more parameters?** Keep the spatial grid and 2 µs output interval fixed. Use the nested 8, 32, 64, 160 and 224 training runs at fixed update count. Then hold the corpus fixed and compare the roughly 3.5M-parameter reference size with 10M, 30M and, if justified, 100M parameters. Keep the same 16 validation runs throughout.
+
+Apply the [frame-1 sampler](#dataset-preparation-for-new-fits) throughout. Fit normalization on each rung’s real training frames only. For a matched train32 XL 400k point, use the [startup-trained E4b endpoint](results/E4b/README.md), not the original E2d sampler. Report [E4b cold starts](results/E4b/PLAN.md#matched-evaluation) at 800–998 µs and in each run’s last 100 frames alongside the separate E3 warm continuations. Show per-run transport and physical failures by triangularity sign; medians alone hid collapses in E4b.
 
 **Decision:** plot forecast error, useful horizon and transport fidelity against GPU-hours. Report the ion-temperature hole classification for each model, budget and seed. Run 100M only if the smaller models still improve with capacity. Freeze the candidate, evaluation code and thresholds before opening either test panel.
 
@@ -375,11 +399,11 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 
 ### E6 · New Shapes
 
-Apply the frozen E1, E3 and [ion-temperature hole](#ion-temperature-hole-test) tests to all 16 unseen-geometry runs. Report each shape group, power and triangularity sign. Separate seed variability from physical variability. Frames are not independent runs.
+Apply the frozen E1, E3, [cold-start](results/E4b/PLAN.md#matched-evaluation) and [ion-temperature hole](#ion-temperature-hole-test) tests to all 16 unseen-geometry runs. Report each shape group, power and triangularity sign. Separate seed variability from physical variability. Frames are not independent runs.
 
 ### E7 · Power Jump
 
-Pre-register E7 before the all-power comparisons. Use `power_challenge_role` to train from scratch on 156 runs below 5 MW and select on 16 at 1 MW. Apply both tests to 16 runs at 5 MW. Report 12 familiar shapes and four new ones separately.
+Use `power_challenge_role` to train from scratch on 156 runs below 5 MW and select on 16 at 1 MW. Independently pre-register the [startup policy](#dataset-preparation-for-new-fits) on that lower-power split before comparing models. E4b included 5 MW, so do not import its model, scales, thresholds or results to choose E7 settings. Apply the frozen short-forecast, warm and cold tests to 16 runs at 5 MW. Report 12 familiar shapes and four new ones separately.
 
 Exclude the remaining 68 runs from E7. No 5 MW data or choices from the all-power experiment enter fitting, normalization, tuning or reference calibration. Open E6 and E7 only after both protocols are frozen.
 
@@ -394,7 +418,7 @@ Match hardware, duration, resolution, output cadence and fields. Report elapsed 
 | Measurement | Include |
 | --- | --- |
 | Warm start | Load a turbulent state, encode, roll forward, decode and write diagnostics. |
-| Cold start | Start from the same initial conditions. Count solver spin-up and history generation. |
+| Cold start | Start from the same initial conditions. Give the network `[0,0,0,I]`. Count initialization and all spin-up. Report any solver-assisted history generation separately and include its cost. |
 | Break-even | Divide preprocessing and training cost by savings per new run. |
 
 Only the cold start establishes end-to-end speedup. If Gkeyll supplies the first 800 µs of a 1 ms run, the maximum is 1.25× at uniform solver cost.

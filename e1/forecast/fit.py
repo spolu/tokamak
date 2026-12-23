@@ -12,6 +12,7 @@ import torch
 from .exports import digest
 from .model import AxialT
 from .panels import SCALE_PIN, prepare
+from .startup import StartupTraining, census
 from .training import contract, save, update
 
 
@@ -144,7 +145,6 @@ def train(
         raise ValueError("Inconsistent schedule")
     if dest.exists():
         raise FileExistsError("Never overwrite an existing fit")
-    dest.mkdir(parents=True)
     settings = asdict(plan) | {
         "recompute": False,
         "device": torch.cuda.get_device_name() if next(model.parameters()).is_cuda else "cpu",
@@ -153,6 +153,11 @@ def train(
         "scales": SCALE_PIN,
         "validation_markers": [r.marker_sha256 for r in valid_panel.runs],
     }
+    if isinstance(train_panel, StartupTraining):
+        # Replay the planned draws with a private RNG, not the optimizer's RNG.
+        baselines = baselines | {"startup": census(train_panel.sizes, plan)}
+        settings["startup"] = train_panel.policy
+    dest.mkdir(parents=True)
     if early_stop is not None:
         settings["early_stop"] = asdict(early_stop)
     if track_four:

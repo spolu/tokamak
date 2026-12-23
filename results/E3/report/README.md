@@ -1,6 +1,6 @@
 # A neural forecast captures the radial structure of TCV edge transport
 
-[**Read the eight-page PDF**](FAFT-TCV.pdf) · Scientific discussion draft for review, not for publication.
+[**Read the eight-page PDF**](FAFT-TCV.pdf) · [Figure 2 follow-up: the ion-temperature hole](../hole/README.md) · Scientific discussion drafts for review, not for publication.
 
 FAFT learned to predict the next 2 µs of Gkeyll fields, without a transport objective. Over 200 µs, median radial profile correlations reached **0.960 for turbulent particle flux** and **0.957 for electron conductive heat flux**. At the separatrix, the corresponding fluxes were 23% and 29% low. Pages 4–5 separate the contributions from fluctuation amplitudes and correlations.
 

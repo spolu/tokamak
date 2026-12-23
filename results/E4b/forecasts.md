@@ -1,6 +1,6 @@
 # E4b · Short forecasts during training
 
-**23 December 2026 · Final short forecasts.** Including startup in training cost 1.25% in reset MSE and 3.85% at +8 µs at 400k. Both models see four observed frames here. Whether turbulence develops from frame zero is a separate question for the [paired rollouts](PLAN.md).
+**23 December 2026 · Final short forecasts.** Including startup in training cost 1.25% in reset MSE and 3.85% at +8 µs at 400k. Both models see four observed frames here. The [paired rollout results](README.md) show what happens when each model instead starts from frame zero.
 
 [Matched scores](forecasts.csv) · [Plot](forecasts.png) · [Code](forecasts.py) · [Original XL 400k](../E2d/double/README.md)
 

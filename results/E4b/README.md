@@ -1,0 +1,104 @@
+# E4b · Can FAFT develop turbulence from one initial frame?
+
+**Yes, in some geometries.** At 800–998 µs, the startup-trained model produced at least half the archived outward turbulent particle flux at the separatrix in **10 of 16** validation runs. The original model did so in **none**. By the final window, eight of those ten still did. With four observed turbulent frames instead of a cold start, the same new model did so in **all 16**.
+
+The improvement is large, but uneven. **Neither cold-start model passed the whole-grid physical checks in any run.** Startup training also increased the number of nonpositive densities. These are forecasts of archived Gkeyll simulations, not validated replacements for the solver.
+
+[Design](PLAN.md) · [Short forecasts](forecasts.md) · [Startup traces](startup.png) · [All runs](cases.png) · [Profile errors](profile-errors.csv) · [Shaping errors](contrast-errors.csv) · [Physical checks](validity.csv)
+
+![Each row shows the same simulation at a common age and at its final window. Ten startup-trained runs recover substantial outward flux near 1 ms; eight retain it at the end. Warm starts avoid the split.](cases.png)
+
+## What changed
+
+Both networks are nine-field FAFT zero-shift XL, trained from scratch on the same 32 simulations with seed 17, physical batch four and 400,000 sampled targets. We reused the [original checkpoint](../E2/checkpoints.json). The original sampler started at frame 32. The new one starts at frame 1. It saw **1,532** examples with missing history and **13,833** more from frames 4–31. This tests early transients **and** padding together, not padding alone.
+
+Both cold runs start from `[0,0,0,I]`. `I` is the actual initial field; zeros are missing slots **after normalization**. Geometry and controls remain real. The first prediction is at 2 µs. By the fifth prediction every dynamic input comes from the network itself. No added noise, later observations, restarts or clipping. This differs from [E3B](../E3B/README.md), which repeated frame zero or used a short solver bootstrap with a 1M model.
+
+The [short-forecast cost](forecasts.md) was small: **+1.25%** reset MSE and **+3.85%** at +8 µs on the original validation support. Both models selected their actual 400k endpoints. One seed per policy; no test cases.
+
+## At the same simulation age
+
+Frames 400–499, before the frame-500 solver revision transition. Values are medians over all 16 cases. Wins count cases where the startup-trained model has smaller absolute error, not differences between medians. Density RMS is relative to mean density. Flux units: 10²⁰ m⁻² s⁻¹ for turbulent E×B particle flux, kW/m² for electron conductive heat.
+
+| Site and statistic | Gkeyll | Original | Startup-trained | Wins / 16 |
+|---|---:|---:|---:|---:|
+| Edge density (10¹⁹ m⁻³) | 3.09 | 0.42 | 3.53 | 14 |
+| Edge density RMS | 8.29% | 15.68% | 8.40% | 12 |
+| Edge electron temperature (eV) | 199 | 244 | 143 | 8 |
+| Edge turbulent particle flux | 4.03 | 3.85 | 2.82 | 14 |
+| Separatrix density (10¹⁹ m⁻³) | 0.862 | 0.401 | 0.849 | 12 |
+| Separatrix density RMS | 27.73% | 5.77% | 27.01% | 14 |
+| Separatrix turbulent particle flux | 8.12 | 0.042 | 6.44 | 10 |
+| Separatrix electron conductive heat | 16.03 | 0.037 | 9.08 | 12 |
+| SOL turbulent particle flux | 4.24 | 2.83 | 4.19 | 8 |
+| SOL electron conductive heat | 7.99 | 1.52 | 3.63 | 13 |
+
+**The median hides two groups.** In ten cases the new model recovered 55–119% of each run's Gkeyll separatrix turbulent flux. In the other six it produced −17% to +0.22%, including five inward predictions. The original never exceeded 5.3%. The 50% line describes this gap after the fact; it is not a selection rule. Across all 16, the new median absolute flux error fell from 8.12 to 3.09, but its 90th percentile remained 9.19. Median absolute density RMS error fell from 21.61 to 2.72 percentage points.
+
+**Growth and persistence differ.** Both networks crossed half the Gkeyll reference fluctuation level at the separatrix in all 16 runs. In the last two 20 µs bins through 1 ms, 12 original and seven startup-trained runs were below that level in both bins, versus none for Gkeyll. This diagnostic centers each snapshot over the binormal coordinate before time averaging. The table instead centers over the joint 100-frame window. Neither fluctuation amplitude alone nor the crossing test measures transport.
+
+![Median density, electron temperature, instantaneous relative density fluctuations and turbulent particle flux through one millisecond.](startup.png)
+
+## How long does it last?
+
+The final 100 frames span different ages in different archives. The cold predictions continue without a reset. The warm comparison starts separately with the four observed frames immediately preceding those same 100 targets. It reuses the [original warm forecasts](../E3/free-runs.md). It tests continuing existing turbulence, not generating it from scratch.
+
+| Separatrix turbulent flux | Gkeyll median | Original median | New median | Original ≥ half | New ≥ half | New wins / 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Cold, 800–998 µs | 8.12 | 0.042 | 6.44 | 0 | 10 | 10 |
+| Cold, final window | 8.65 | 0.061 | 2.57 | 0 | 8 | 10 |
+| Warm, final window | 8.65 | 7.06 | 7.81 | 15 | 16 | 14 |
+
+In the final cold window, eight runs retained 71–111% of the archived outward flux; the other eight predicted inward flux. Two additional losses came at κ = 1.2, δ = +0.15, 0.1 and 0.5 MW. Different archive lengths confound geometry and elapsed time. The comparison does not isolate a cause for the decay.
+
+**Warm starts remained strong.** The new model reduced median absolute separatrix flux error from 1.68 to 0.99 and electron conductive heat error from 4.32 to 2.68 kW/m², improving 14/16 and 12/16 cases respectively. Better warm transport statistics can coexist with slightly higher short-forecast MSE.
+
+## Does it predict the effect of shaping?
+
+**Not reliably from frame zero.** At 800–998 µs, substantial separatrix flux returned in 7/8 negative-triangularity and 3/8 positive-triangularity cases. At the end those counts were 7/8 and 1/8. Gkeyll transported particles outward in every case. A model that loses transport on only one side of a pair can badly exaggerate the shaping effect.
+
+Each entry below is a sign match for positive minus negative triangularity, at fixed κ, |δ|, power and radius. Eight pairs × three sites give 24 correlated comparisons. A is the preceding Gkeyll window, B the target. “Resolved” requires matching A/B signs, adequate B sampling and |B| > 2 jackknife SE for the contrast. It is not a confidence guarantee.
+
+| Statistic | Earlier Gkeyll vs B, cold age | Original cold | New cold | New cold, resolved only | New warm, final window |
+|---|---:|---:|---:|---:|---:|
+| Density | 22/24 | 17/24 | 16/24 | 11/14 | 21/24 |
+| Electron temperature | 18/24 | 15/24 | 14/24 | 3/9 | 19/24 |
+| Ion temperature | 24/24 | 8/24 | 12/24 | 4/11 | 23/24 |
+| Turbulent particle flux | 15/24 | 14/24 | 13/24 | 3/3 | 15/24 |
+| Electron conductive heat | 9/24 | 10/24 | 8/24 | 1/2 | 17/24 |
+
+The new model got all three resolved turbulent-flux signs right at the common age, but the median contrast error across all 24 was **2.03** versus **0.79** for predicting no change or holding the initial input, **1.01** for the original model and **1.44** for A. Six target contrasts carried a drift flag. In the final cold window, two SOL pairs lacked valid density support; the model got 13/22 flux signs right. The warm flux contrast error (0.97) still exceeded predicting no change (0.76).
+
+## Physical validity
+
+All **48/48** new rollouts finished numerically: 12,640 predictions per cold model and 1,600 new warm predictions. No nonfinite or runaway stops. Numerical completion is not physical validity.
+
+| Cold-start check | Original | Startup-trained |
+|---|---:|---:|
+| Whole-grid failures, entire trajectory | 16/16 | 16/16 |
+| Whole-grid failures, 800–998 µs | 16/16 | 16/16 |
+| Whole-grid failures, final window | 16/16 | 16/16 |
+| Three-site midplane failures, 800–998 µs | 0/16 | 7/16 |
+| Three-site midplane failures, final window | 0/16 | 8/16 |
+| Nonpositive electron densities, 800–998 µs | 36,396 | 372,105 |
+| Nonpositive parallel electron temperatures at positive density, 800–998 µs | 270,768 | 395,191 |
+
+Each 100-frame window covers 22,118,400 grid samples per channel across the panel. The new model had fewer cases exceeding the parallel electron temperature limit (13 rather than 16) but more violations overall. The [frozen limits](../E3/setup.md) apply per run and channel. No repairs or low-density masks. Invalid densities block derived statistics at affected radii. Midplane statistics can look good while other cells fail; these cold checks do not certify the warm trajectories.
+
+## Figures, tables and verification
+
+The radial panels show all four 1 MW shapes. Bands show block jackknife uncertainty where available. Tables include all powers, both geometry groups and the pooled comparison.
+
+| Initialization and window | Profiles | Turbulence | Signed transport | Triangularity |
+|---|---|---|---|---|
+| Cold · 800–998 µs | [Profiles](age-profiles.png) | [Fluctuations](age-turbulence.png) | [Fluxes](age-transport.png) | [Contrasts](age-shaping.png) |
+| Cold · final | [Profiles](tail-profiles.png) | [Fluctuations](tail-turbulence.png) | [Fluxes](tail-transport.png) | [Contrasts](tail-shaping.png) |
+| Warm · final | [Profiles](warm-profiles.png) | [Fluctuations](warm-turbulence.png) | [Fluxes](warm-transport.png) | [Contrasts](warm-shaping.png) |
+
+[24,480 profile rows](profiles.csv) · [12,240 contrasts](contrasts.csv) · [Profile errors](profile-errors.csv) · [Contrast errors](contrast-errors.csv) · [20 µs traces](traces.csv) · [Growth](growth.csv) · [Cold validity](validity.csv) · [Reproduction](PLAN.md#reproduce-the-comparison)
+
+The [fit](../../e1/nullstart/fit.py) completed on one H100. The first replay launcher failed before inference. We fixed the PyTorch TF32 setting, verified both endpoints, switched the stopped instance to an RTX PRO 4500 Blackwell and ran evaluation only. Both cold models used the same GPU in FP32 with TF32 disabled. The original warm control used an L40S; the warm comparison is not a bitwise hardware match.
+
+Verified **357 private objects** (26,897,239,637 bytes) under `e4b/nullstart-01/xl/`, including all 40 checkpoints, 48 new trajectories and 16 diagnostic bundles. Checked both optimizer and sampler states at 200k and 400k, the Gkeyll references against E3B and the final windows against E3. Independently verified removal of the worker and watchdog, disks, IPs, security groups and temporary watchdog access. Estimated leases: H100 €19.45, RTX €0.60, watchdog €0.55, **€20.60 total** before tax and persistent storage. The RTX recovery stayed within the €5 cap.
+
+Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.

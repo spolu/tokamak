@@ -331,6 +331,8 @@ For B replace 9 by 13 in both the channel sum and normalization of the shared H=
 
 At evaluation, both models start from `[0,0,0,I]` and feed back predictions only. Compare the [E3 shaping statistics](results/E3/shaping.md) at matched simulation ages and on the original final windows, with a separate warm-start control. This is independent of E4-B (`moment13`).
 
+**Closed 23 December 2026.** [Results](results/E4b/README.md) · [Per-case comparison](results/E4b/cases.png). The startup-trained model recovered at least half the archived separatrix turbulent particle flux in 10/16 runs at 800–998 µs and 8/16 in the final window, versus 0/16 for the original at both times. Neither cold model passed the whole-grid checks. The half-flux comparison is descriptive, not a selection rule.
+
 #### Kinetic compression (parked with E4-C)
 
 Only reconsider if a future C comparison consistently improves on both matched alternatives.

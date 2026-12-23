@@ -1,6 +1,6 @@
 # E4b · Learning from frame zero
 
-[Short-forecast checkpoints during training](forecasts.md) · [Matched scores](forecasts.csv)
+**Completed 23 December 2026.** [Startup and shaping results](README.md) · [All 16 cases](cases.png) · [Short forecasts](forecasts.md) · [Matched scores](forecasts.csv)
 
 **Data engineering, not a new architecture.** Does training on the initial transient let FAFT develop turbulence and recover the effect of shaping from a single Gkeyll initialization? Compare one new nine-field FAFT zero-shift XL 400k fit with the [existing nine-field XL 400k](../E2d/double/README.md). Neither receives the [E4-B third moments](../E4/PLAN.md) or kinetic distributions.
 
@@ -40,6 +40,7 @@ Use the verified private E0 receipts, full validation exports, previous E3-2 pan
 export PYTHONPATH=..
 uv run --locked python -B -m results.E4b.compare RECEIPTS FULL E3_PREDICTIONS E3_METADATA E4B_JOB
 uv run --locked --with matplotlib==3.11.2 python -B -m results.E4b.plots
+uv run --locked --with matplotlib==3.11.2 python -B -m results.E4b.cases
 ```
 
 `E4B_JOB` holds the audited `complete.json`, `results.json` and `evidence/` folder. `E3_PREDICTIONS` contains the original `faft-zero-xl-400k/<run>.npz` files. The `--cached` option accepts the original verified Figure 11 window cache instead of `FULL`. Neither command launches inference. The tables label common-age cold runs `age`, final-window cold runs `tail` and matched four-frame continuations `warm`. `original` and `trained` refer to the original and expanded-support 400k endpoints respectively. A blank is undefined, never zero. Report support with every comparison, including how many cases have a defined input baseline.

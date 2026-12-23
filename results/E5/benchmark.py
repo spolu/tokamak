@@ -1,4 +1,4 @@
-"""Plot measured train32 scaling and the corresponding full-budget train224 projection."""
+"""Plot measured train32 scaling and the corresponding full-budget train220 projection."""
 
 import csv
 from pathlib import Path
@@ -33,7 +33,7 @@ def plot():
     fig.subplots_adjust(left=0.07, bottom=0.25, top=0.78, right=0.975, wspace=0.52)
     for ax, title, subtitle in (
         (left, "Measured · train32", "Targets/s per group, global batch four"),
-        (right, "Projected · train224", "Elapsed hours on one 8× H100 SXM node"),
+        (right, "Projected · train220", "Elapsed hours on one 8× H100 SXM node"),
     ):
         ax.set_title(title, fontsize=15, loc="left", color=INK, fontweight="bold", pad=36)
         ax.text(0, 1.08, subtitle, transform=ax.transAxes, color=MUTED)

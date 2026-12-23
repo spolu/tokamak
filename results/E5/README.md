@@ -1,6 +1,6 @@
 # E5 · Eight-H100 benchmark
 
-**23 December 2026 · All nine measurements passed.** The three jobs sustained **60.8, 60.6 and 62.4 targets/s** together. At those rates the [three-fit plan](PLAN.md) takes **19.5 hours and €495 in node compute**, down 28% from the initial 27.1 h / €686 estimate. This is a train224 projection, not a production run or a spending limit.
+**23 December 2026 · All nine measurements passed.** The three jobs sustained **60.8, 60.6 and 62.4 targets/s** together. At those rates the [three-fit plan](PLAN.md) takes **19.5 hours and €495 in node compute**, down 28% from the initial 27.1 h / €686 estimate. This is a train220 projection, not a production run or a spending limit.
 
 [Measurements](benchmark.csv) · [Probe source](../../e1/forecast/e5_probe.py) · [Calculator](estimate.py) · [Protocol](../../PROTOCOL.md#e5--model-size-versus-training-duration)
 
@@ -8,7 +8,7 @@
 
 ## Measured on train32
 
-One Scaleway H100-SXM-8-80G in Paris 2. Eight H100 80 GB HBM3 GPUs, NV18 between every pair. PyTorch 2.11.0+cu130, CUDA 13.0, NCCL 2.28.9, driver 580.196.07. [Source revision](https://github.com/spolu/tokamak/commit/96c0d5d991f8bbeeaa207d898a83f588bb3c96f9). We used only 27,126 real frames from the 32 verified training runs. No validation, test or train224 fit. We discarded all probe weights.
+One Scaleway H100-SXM-8-80G in Paris 2. Eight H100 80 GB HBM3 GPUs, NV18 between every pair. PyTorch 2.11.0+cu130, CUDA 13.0, NCCL 2.28.9, driver 580.196.07. [Source revision](https://github.com/spolu/tokamak/commit/96c0d5d991f8bbeeaa207d898a83f588bb3c96f9). We used only 27,126 real frames from the 32 verified training runs. No validation or test access, no production fit. We discarded all probe weights.
 
 **Isolated throughput.** Discard eight warmup updates, then time 32 optimizer updates per configuration. Each global batch contains four targets regardless of GPU count.
 
@@ -36,25 +36,27 @@ Concurrent rates fell only 2.1–3.0% below their isolated equivalents. The time
 - **Restart:** all three concurrent groups saved model, optimizer, scheduler, sampler and per-rank RNG states. Each restored its local checkpoint in the same process group and reproduced the next draw, LR, loss, gradient norm and parameters exactly. Maximum absolute parameter difference **0** on every rank. This was not a fresh-process or different-layout restart test.
 - **Storage:** each save includes local serialization, flush, immutable upload and complete remote SHA-256 readback. A second independent readback verified all 1,825,419,573 checkpoint bytes before deletion. Only metrics, worker log and completion marker remain under private logical ID `e5/bench-01/probe/`.
 
-## Train224 projection
+## Train220 projection
 
-Use the slower XL training and scoring rates and the longer XL save time for **both** XL jobs. Keep the [planned cadence](PLAN.md#measurements-and-stopping), 183,680 estimated training frames, all 16 validation runs, full budgets and two provisional hours per concurrent job for shared staging, preflight, terminal physics and verification.
+The [four unavailable archives](PLAN.md#available-training-runs) reduce the training roster to 220. The target budgets stay fixed; only monitor and terminal training-score counts change in the calculator.
+
+Use the slower XL training and scoring rates and the longer XL save time for **both** XL jobs. Keep the [planned cadence](PLAN.md#measurements-and-stopping), 180,400 estimated training frames, all 16 validation runs, full budgets and two provisional hours per concurrent job for shared staging, preflight, terminal physics and verification.
 
 | Job | Train | Score | Save | Fixed allowance | Finish | Training GPU-hours |
 |---|---:|---:|---:|---:|---:|---:|
-| XL · 1.6M | 7.33 h | 1.55 h | 0.06 h | 2 h | 10.94 h | 14.66 |
-| XL · 3.2M | 14.66 h | 2.78 h | 0.11 h | 2 h | 19.54 h | 29.32 |
-| XXL · 1.6M | 7.13 h | 1.65 h | 0.16 h | 2 h | 10.94 h | 28.51 |
+| XL · 1.6M | 7.33 h | 1.54 h | 0.06 h | 2 h | 10.93 h | 14.66 |
+| XL · 3.2M | 14.66 h | 2.76 h | 0.11 h | 2 h | 19.53 h | 29.32 |
+| XXL · 1.6M | 7.13 h | 1.64 h | 0.16 h | 2 h | 10.93 h | 28.51 |
 
-**The long XL sets the bill.** The two short jobs finish together, leaving six GPUs idle for about 8.6 hours. At €25.3308 per node-hour we pay for all 156.4 GPU-hours, including 51.6 idle GPU-hours (33%). No job resizing or extra fits. The long XL and short XXL now project to similar training GPU-hours, but the experiment fixes target counts, not compute.
+**The long XL sets the bill.** The two short jobs finish together, leaving six GPUs idle for about 8.6 hours. At €25.3308 per node-hour we pay for all 156.2 GPU-hours, including 51.6 idle GPU-hours (33%). No job resizing or extra fits. The long XL and short XXL now project to similar training GPU-hours, but the experiment fixes target counts, not compute.
 
 | Sustained training and scoring rates | Node time | Node compute |
 |---|---:|---:|
-| Measured probe rates | 19.54 h | €495.08 |
-| 90% of probe rates | 21.48 h | €544.14 |
-| 80% of probe rates | 23.90 h | €605.48 |
+| Measured probe rates | 19.53 h | €494.69 |
+| 90% of probe rates | 21.46 h | €543.72 |
+| 80% of probe rates | 23.88 h | €605.00 |
 
-These are scenarios, not bounds. Each concurrent timing spans only 6.4–6.6 s of optimization and one save. The larger host cache, uneven validation run lengths, sustained throughput, full scoring reductions, FP32 physics and end-to-end verification remain unmeasured on train224. Costs exclude disks, IPs, watchdog, object storage, transfer, tax margin and retries.
+These are scenarios, not bounds. Each concurrent timing spans only 6.4–6.6 s of optimization and one save. The larger host cache, uneven validation run lengths, sustained throughput, full scoring reductions, FP32 physics and end-to-end verification remain unmeasured on train220. Costs exclude disks, IPs, watchdog, object storage, transfer, tax margin and retries.
 
 ## Probe cost and cleanup
 
@@ -62,7 +64,7 @@ The first controller reused a boot receipt and stopped after staging. Inspection
 
 Both node leases totaled **686.64 s** (11 min 27 s) of the 25-minute allowance. Estimated worker and watchdog leases **€4.86** before tax; **€7.11** with the probe’s conservative operating allowances and margin, below €15. These are estimates, not an invoice. Independent checks confirmed removal of both hosts, both volumes, three temporary IPs, both security groups and the temporary watchdog credentials and permissions.
 
-**No production launch.** The current cumulative campaign ceiling cannot accommodate the projected fits on the reserved budget. Require verified train224, a production data path and bounded preflight, refreshed cumulative costs, sufficient funding and separate approval. No benchmark process remains active.
+**No production launch.** The current cumulative campaign ceiling cannot accommodate the projected fits on the reserved budget. Require verified train220, a production data path and bounded preflight, refreshed cumulative costs, sufficient funding and separate approval. No benchmark process remains active.
 
 ### Reproduce offline
 
@@ -72,5 +74,5 @@ From `e1/`, no cloud access or optimizer updates:
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate --prior
 PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E5.benchmark
-uv run --locked pytest -q tests/test_e5.py tests/test_e5_probe.py
+uv run --locked pytest -q tests/test_e5.py tests/test_e5_panel.py tests/test_e5_probe.py
 ```

@@ -8,9 +8,8 @@ from pathlib import Path
 
 from forecast import e5
 from forecast.data import FIELDS, GRID
+from forecast.e5_panel import TRAIN, VALID
 
-TRAIN = 224
-VALID = 16
 VALID_FRAMES = 12_656
 FRAME_BYTES = math.prod(GRID) * len(FIELDS) * 4
 RATE = 27.4  # XL targets/s, H100 PCIe, global batch four.

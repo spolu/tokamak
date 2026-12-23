@@ -76,18 +76,18 @@ On the verified 36 × 24 × 16 grid, Axial-T uses 65,664 attention scores per he
 
 ## Data classes
 
-**Extract three datasets per run. Keep the originals separately.** E0 covers 224 training and 16 validation runs. The 16 test runs stay sealed.
+**Extract three datasets per run. Keep the originals separately.** E0 targets the 220 available training runs and all 16 validation runs. The 16 test runs stay sealed.
 
-| Class | What we keep | Purpose | Size for 240 runs |
+| Class | What we keep | Purpose | Estimate for 236 runs |
 | --- | --- | --- | ---: |
-| `core` | Density, parallel flow and two directional temperatures per species, plus electrostatic potential. Geometry, prescribed controls and timestamps. | Potential and conditioning for forecasting; independent diagnostic checks and original persistence baseline. | 87–98 GB |
-| `extended` | Native velocity moments, radial velocities, particle and thermal energy fluxes, source terms and integrated diagnostics. | Eight forecast channels, additional moments for E4, reference diagnostics and E9 flux targets. | 177–198 GB |
-| `kinetic` | Electron and ion distributions, reduced to one `float32` cell average per species per 5D cell. | Reserved for the parked velocity-space comparison. | 186–418 GB |
-| `full` | Original `.gkyl` archives with native discontinuous Galerkin (DG) coefficients and metadata. | Cold storage for verification and re-extraction. Not a fourth training input. | 72.81 TB |
+| `core` | Density, parallel flow and two directional temperatures per species, plus electrostatic potential. Geometry, prescribed controls and timestamps. | Potential and conditioning for forecasting; independent diagnostic checks and original persistence baseline. | 86–97 GB |
+| `extended` | Native velocity moments, radial velocities, particle and thermal energy fluxes, source terms and integrated diagnostics. | Eight forecast channels, additional moments for E4, reference diagnostics and E9 flux targets. | 174–195 GB |
+| `kinetic` | Electron and ion distributions, reduced to one `float32` cell average per species per 5D cell. | Reserved for the parked velocity-space comparison. | 183–411 GB |
+| `full` | Original `.gkyl` archives with native discontinuous Galerkin (DG) coefficients and metadata. | Cold storage for verification and re-extraction. Not a fourth training input. | 72.04 TB |
 
 **No change to the exports.** Assemble `moment9` at load time from `extended` (`M0`, `M1`, `M2par`, `M2perp` for each species) and `core` (`phi`). Select channels by name. Require matching run, grid, frame, native time and solver revision. Flag missing channels; never infer them by multiplying cell-averaged density, flow and temperature. No fourth export or archive replay is needed for this change.
 
-The three exports are additive, not copies of one another. **Budget 1 TB of fast storage** for the estimated 450–714 GB of uncompressed exports. The original archives and temporary extraction space are separate.
+The three exports are additive, not copies of one another. **Budget 1 TB of fast storage** for the estimated 442–703 GB of uncompressed exports. The original archives and temporary extraction space are separate.
 
 ### Dataset preparation for new fits
 
@@ -127,11 +127,11 @@ Related work: GyroSwin (arXiv:2510.07314) forecasts 5D gyrokinetic dynamics. GKF
 
 ### Train / validation / test
 
-**224 / 16 / 16 runs.** Each shape group contains both signs of triangularity and all four heating powers at a fixed elongation κ and absolute triangularity magnitude. Keep all frames, restarts and derived examples from a group together.
+**220 / 16 / 16 available runs · 252 total.** The [frozen manifest](Gkeyll%20TCV%20run%20splits.json) assigns 224 / 16 / 16. Four training archives are [unavailable](results/E0/README.md): `00054`, `00111`, `00179`, `00241`. Exclude exactly those four from E5; never replace them, infer availability from arrival order or move a holdout. Keep all available frames, restarts and derived examples from each (κ, |δ|) group together. The original grid has two signs and four powers per group.
 
 | Split | Runs | Shape groups | Use |
 | --- | ---: | --- | --- |
-| Train | 224 | 28 remaining groups | Fit models and normalization statistics. |
+| Train | 220 | All 28 training groups: 24 × 8 runs and 4 × 7 | Fit models and normalization statistics. |
 | Validation | 16 | (1.2, 0.15) and (1.8, 0.60) | Choose architecture, history, width and checkpoint. |
 | Test | 16 | (1.1, 0.30) and (1.7, 0.45) | Score frozen models once. |
 
@@ -142,19 +142,19 @@ Each holdout covers both triangularity signs and every power, but only **two ind
 **Extract `core`, `extended` and `kinetic` for every training and validation run. No training or new simulations.**
 
 1. **Validate eight training runs first.** Use κ = 1.7 and both signs of δ = 0.60 (`00192`–`00195` and `00220`–`00223`) at all four powers. Expect 1.78 TB of archives and 15–24 GB across the three exports. Check the grid, cadence, diagnostic reconstruction and actual bytes before continuing.
-2. **Process the remaining 232 runs.** Apply the same extractor to 216 more training runs and all 16 validation runs. Write separate `core`, `extended` and `kinetic` outputs keyed by run ID and physical time. Record units, grids, checksums, missing frames and bytes per class. Inspect `00179` for completeness: its listed size is unusually small. Never silently replace a run.
+2. **Process the other 228 available runs.** Apply the same extractor to 212 more training runs and all 16 validation runs. Write separate `core`, `extended` and `kinetic` outputs keyed by run ID and physical time. Record units, grids, checksums, missing frames and bytes per class. A late archive requires a new roster decision, not a change to an ongoing comparison.
 3. **Freeze the extraction recipe.** Preserve real frame zero and the full 2 µs sequence for [training from startup](#dataset-preparation-for-new-fits). Do not trim or pad archives. Fit normalization on training runs only. Keep the 16 test archives out of E0. Apply the frozen recipe when the test protocol opens.
 
 #### Estimated disk use after extraction
 
-| Export | Train · 224 | Validation · 16 | Combined · 240 |
+| Export | Train · 220 | Validation · 16 | Combined · 236 |
 | --- | ---: | ---: | ---: |
-| `core` | 81.4–91.6 GB | 5.8–6.5 GB | 87.2–98.2 GB |
-| `extended` | 164.9–185.2 GB | 11.8–13.2 GB | 176.6–198.4 GB |
-| `kinetic` at 20 µs | 173.3–195.0 GB | 12.4–13.9 GB | 185.7–208.9 GB |
-| `kinetic` at 10 µs | 346.7–390.0 GB | 24.8–27.9 GB | 371.4–417.9 GB |
-| **Total at 20 µs** | **420–472 GB** | **30–34 GB** | **450–505 GB** |
-| **Total at 10 µs** | **593–667 GB** | **42–48 GB** | **635–714 GB** |
+| `core` | 80.0–90.0 GB | 5.8–6.5 GB | 85.8–96.5 GB |
+| `extended` | 161.9–181.9 GB | 11.8–13.2 GB | 173.7–195.1 GB |
+| `kinetic` at 20 µs | 170.2–191.5 GB | 12.4–13.9 GB | 182.6–205.5 GB |
+| `kinetic` at 10 µs | 340.5–383.1 GB | 24.8–27.9 GB | 365.3–410.9 GB |
+| **Total at 20 µs** | **412–463 GB** | **30–34 GB** | **442–497 GB** |
+| **Total at 10 µs** | **582–655 GB** | **42–48 GB** | **625–703 GB** |
 
 **Use one kinetic row, not both.** The release reports two cadences. Each row spans the two reported radial grid sizes. These are planning estimates, not measured file sizes. Replace them with the eight-run measurements before scaling.
 
@@ -180,15 +180,15 @@ The manifest gives **listed archive bytes**. The training sizes below are **esti
 | E0 · Pilot only | 8 | 1.78 TB | 6,560 | 2.9–3.3 GB |
 | E1–E2 · First models and E3 evaluation | 32 | 10.08 TB | 26,240 | 11.6–13.1 GB |
 | Intermediate inventory · no E5 fit | 64 | 19.43 TB | 52,480 | 23.2–26.1 GB |
-| Intermediate inventory · no E5 fit | 160 | 48.56 TB | 131,200 | 58.0–65.3 GB |
-| E5 · Full training split | 224 | 68.18 TB | 183,680 | 81.3–91.4 GB |
+| Available from train160 · no E5 fit | 157 | 48.00 TB | 128,740 | 57.0–64.1 GB |
+| E5 · train220 | 220 | 67.42 TB | 180,400 | 79.8–89.8 GB |
 | Validation | 16 | 4.63 TB | 13,120 | 5.8–6.5 GB |
 | Locked test | 16 | 4.83 TB | 13,120 | 5.8–6.5 GB |
-| **Full scan** | **256** | **77.64 TB** | **209,920** | **92.9–104.5 GB** |
+| **Available scan including sealed tests** | **252** | **76.87 TB** | **206,640** | **91.4–102.8 GB** |
 
-Training subsets are nested selections from E0, not additional downloads. **E1 including validation** uses 17.4–19.6 GB of selected field values for 48 runs. This is the size of the nine channels alone, not additional storage or total disk I/O. Store frames once and construct overlapping windows at load time. The test and full-scan rows are for later planning only.
+Training subsets are nested selections from E0, not additional downloads. **E1 including validation** uses 17.4–19.6 GB of selected field values for 48 runs. This is the size of the nine channels alone, not additional storage or total disk I/O. Store frames once and construct overlapping windows at load time. The test and available-scan rows are for later planning only.
 
-For comparison, the final 200 µs across all runs give about **25,600 frames** (11.3–12.7 GB). A reduced E9 export of 10 radial quantities at every 3D timestamp would occupy **269–302 MB**. Neither count represents independent experiments.
+For comparison, the final 200 µs across the 252 available runs give **25,200 frames** (11.1–12.5 GB). A reduced E9 export of 10 radial quantities at every 3D timestamp would occupy **264–298 MB**. Neither count represents independent experiments.
 
 #### Reference checks before training
 
@@ -367,17 +367,17 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 ### E5 · Model size versus training duration
 
-**[Plan](results/E5/PLAN.md) · [eight-H100 benchmark passed](results/E5/README.md) · waiting for verified train224.** On the same 224 training and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
+**[Plan](results/E5/PLAN.md) · [eight-H100 benchmark passed](results/E5/README.md) · waiting for verified train220.** On the same [220 training](e1/forecast/e5_panel.py) and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
 
 | FAFT zero-shift | Parameters | Sampled targets | AdamW updates | Approx. passes |
 |---|---:|---:|---:|---:|
-| XL · anchor | 28,049,704 | 1.6M | 400k | 8.7 |
-| XL · duration | 28,049,704 | 3.2M | 800k | 17.4 |
-| XXL · capacity | 95,958,088 | 1.6M | 400k | 8.7 |
+| XL · anchor | 28,049,704 | 1.6M | 400k | 8.9 |
+| XL · duration | 28,049,704 | 3.2M | 800k | 17.8 |
+| XXL · capacity | 95,958,088 | 1.6M | 400k | 8.9 |
 
-Use the [frame-1 sampler](#dataset-preparation-for-new-fits), training-only train224 scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Recompute passes as sampled targets divided by the verified count of eligible targets.
+Use the [frame-1 sampler](#dataset-preparation-for-new-fits), train220-only scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Recompute passes as sampled targets divided by the verified count of eligible targets.
 
-**Execution:** use [one eight-GPU H100 SXM node](results/E5/PLAN.md#one-eight-gpu-node) with three independent distributed jobs: GPUs 0–1 for XL 1.6M, 2–3 for XL 3.2M, 4–7 for XXL 1.6M. Split each global draw of four across ranks (2, 2 and 1 targets per rank respectively); average gradients only within a fit. No change to learning rate, update count or scoring. The disposable train32 probe verified numerical parity, same-layout recovery and concurrent throughput. Repeat a bounded preflight on the actual train224 data path. Budget the whole node through the last verified completion, including idle GPUs. Require explicit budget approval before either a benchmark or production.
+**Execution:** use [one eight-GPU H100 SXM node](results/E5/PLAN.md#one-eight-gpu-node) with three independent distributed jobs: GPUs 0–1 for XL 1.6M, 2–3 for XL 3.2M, 4–7 for XXL 1.6M. Split each global draw of four across ranks (2, 2 and 1 targets per rank respectively); average gradients only within a fit. No change to learning rate, update count or scoring. The disposable train32 probe verified numerical parity, same-layout recovery and concurrent throughput. Repeat a bounded preflight on the actual train220 data path. Budget the whole node through the last verified completion, including idle GPUs. Require explicit budget approval before either a benchmark or production.
 
 **Evaluation:** retain the matched short forecasts, E3 warm continuations and physical checks. Report [E4b cold starts](results/E4b/PLAN.md#matched-evaluation) at 800–998 µs and in each run’s last 100 frames. Compare the [positive/negative triangularity split](results/E4b/triangularity.png), sustained separatrix flux and failures per run. Require the [ion-temperature hole test](#ion-temperature-hole-test) on **every fit**, separately for warm, common-age cold and final-window cold forecasts. No physical diagnostic enters the loss.
 
@@ -413,9 +413,9 @@ Apply the frozen E1, E3, [cold-start](results/E4b/PLAN.md#matched-evaluation) an
 
 ### E7 · Power Jump
 
-Use `power_challenge_role` to train from scratch on 156 runs below 5 MW and select on 16 at 1 MW. Independently pre-register the [startup policy](#dataset-preparation-for-new-fits) on that lower-power split before comparing models. E4b included 5 MW, so do not import its model, scales, thresholds or results to choose E7 settings. Apply the frozen short-forecast, warm and cold tests to 16 runs at 5 MW. Report 12 familiar shapes and four new ones separately.
+Keep the independent `power_challenge_role` assignments. Of 156 nominal training runs below 5 MW, 154 are available (`00054`, `00241` missing). Confirm the roster at pre-registration. Train from scratch and select on the unchanged 16 at 1 MW. Independently pre-register the [startup policy](#dataset-preparation-for-new-fits) on that lower-power split before comparing models. E4b included 5 MW, so do not import its model, scales, thresholds or results to choose E7 settings. Apply the frozen short-forecast, warm and cold tests to 16 runs at 5 MW. Report 12 familiar shapes and four new ones separately.
 
-Exclude the remaining 68 runs from E7. No 5 MW data or choices from the all-power experiment enter fitting, normalization, tuning or reference calibration. Open E6 and E7 only after both protocols are frozen.
+Keep all 68 unused assignments excluded from E7 (66 available; `00111` and `00179` missing). No 5 MW data or choices from the all-power experiment enter fitting, normalization, tuning or reference calibration. Open E6 and E7 only after both protocols are frozen.
 
 ## 6. Measure the speedup
 

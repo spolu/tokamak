@@ -9,7 +9,7 @@ import torch
 from e0.physics import EV, MASS
 from results.E5 import estimate
 
-from forecast import e5, startup
+from forecast import e5, e5_panel, startup
 from forecast.data import GRID
 from forecast.exports import cohort
 from freerun import hole
@@ -41,7 +41,7 @@ def test_exact_e5_schedules_and_models():
 
 def test_global_draw_and_gradient_survive_rank_split():
     assert list(e5.DEVICES.values()) == [(0, 1), (2, 3), (4, 5, 6, 7)]
-    sizes = [500 + i for i in range(224)]
+    sizes = [500 + i for i in range(len(e5_panel.training()))]
     seed = 17
     reference = np.random.default_rng(seed)
     shards = {k: [np.random.default_rng(seed) for _ in v] for k, v in e5.DEVICES.items()}
@@ -70,15 +70,15 @@ def test_global_draw_and_gradient_survive_rank_split():
 
 def test_estimate_charges_the_whole_node_until_the_slowest_fit_finishes():
     frames = estimate.TRAIN * 820
-    assert frames - estimate.TRAIN == 183456
+    assert frames - estimate.TRAIN == 180_180
     assert estimate.FRAME_BYTES == 497664
     rates = estimate.assumed(*estimate.SCENARIOS["central"])
     node = estimate.project(frames, rates)
     assert node.lanes["xl-1.6m"][0] * 2 == node.lanes["xl-3.2m"][0]
-    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(27.06, abs=0.01)
+    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(27.04, abs=0.01)
     assert node.paid_gpu_hours == 8 * node.elapsed
-    assert node.idle_tail == pytest.approx(43.52, abs=0.01)
-    assert node.compute_eur == pytest.approx(685.51, abs=0.01)
+    assert node.idle_tail == pytest.approx(43.51, abs=0.01)
+    assert node.compute_eur == pytest.approx(684.88, abs=0.01)
     slower = estimate.project(frames, rates | {"xxl": estimate.Rates(10, 30, 45)})
     assert slower.elapsed == slower.lanes["xxl-1.6m"][1] > node.elapsed
     with pytest.raises(ValueError):

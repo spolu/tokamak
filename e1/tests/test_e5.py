@@ -69,8 +69,8 @@ def test_global_draw_and_gradient_survive_rank_split():
 
 
 def test_estimate_charges_the_whole_node_until_the_slowest_fit_finishes():
-    frames = estimate.TRAIN * 820
-    assert frames - estimate.TRAIN == 180_180
+    frames = estimate.TRAIN_FRAMES
+    assert frames - estimate.TRAIN == 180_783
     assert estimate.FRAME_BYTES == 497664
     rates = estimate.assumed(*estimate.SCENARIOS["central"])
     node = estimate.project(frames, rates)
@@ -78,7 +78,7 @@ def test_estimate_charges_the_whole_node_until_the_slowest_fit_finishes():
     assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(27.04, abs=0.01)
     assert node.paid_gpu_hours == 8 * node.elapsed
     assert node.idle_tail == pytest.approx(43.51, abs=0.01)
-    assert node.compute_eur == pytest.approx(684.88, abs=0.01)
+    assert node.compute_eur == pytest.approx(684.92, abs=0.01)
     slower = estimate.project(frames, rates | {"xxl": estimate.Rates(10, 30, 45)})
     assert slower.elapsed == slower.lanes["xxl-1.6m"][1] > node.elapsed
     with pytest.raises(ValueError):

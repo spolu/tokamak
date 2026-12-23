@@ -367,15 +367,15 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 ### E5 · Model size versus training duration
 
-**[Plan](results/E5/PLAN.md) · [eight-H100 benchmark passed](results/E5/README.md) · waiting for verified train220.** On the same [220 training](e1/forecast/e5_panel.py) and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
+**[Plan](results/E5/PLAN.md) · [eight-H100 benchmark passed](results/E5/README.md) · [train220 verified](results/E0/train220.md).** On the same [220 training](e1/forecast/e5_panel.py) and 16 validation runs, does doubling training duration or widening FAFT yield more useful physics per GPU-hour? Three independent scratch fits only. No dataset ladder, train64 calibration or M/L sweep.
 
 | FAFT zero-shift | Parameters | Sampled targets | AdamW updates | Approx. passes |
 |---|---:|---:|---:|---:|
 | XL · anchor | 28,049,704 | 1.6M | 400k | 8.9 |
-| XL · duration | 28,049,704 | 3.2M | 800k | 17.8 |
+| XL · duration | 28,049,704 | 3.2M | 800k | 17.7 |
 | XXL · capacity | 95,958,088 | 1.6M | 400k | 8.9 |
 
-Use the [frame-1 sampler](#dataset-preparation-for-new-fits), train220-only scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Recompute passes as sampled targets divided by the verified count of eligible targets.
+Use the [frame-1 sampler](#dataset-preparation-for-new-fits), train220-only scales, seed 17, four frames, physical batch four and H=1. Keep the 36 × 24 × 16 grid and 2 µs cadence. Match draws through the common budget. Give each fit a complete 2% warmup and cosine schedule; the XL long run’s midpoint is not the short run. Divide sampled targets by **180,783** eligible targets (181,003 real frames minus 220 initial states). All 660 padded targets must appear in the full-budget draw streams.
 
 **Execution:** use [one eight-GPU H100 SXM node](results/E5/PLAN.md#one-eight-gpu-node) with three independent distributed jobs: GPUs 0–1 for XL 1.6M, 2–3 for XL 3.2M, 4–7 for XXL 1.6M. Split each global draw of four across ranks (2, 2 and 1 targets per rank respectively); average gradients only within a fit. No change to learning rate, update count or scoring. The disposable train32 probe verified numerical parity, same-layout recovery and concurrent throughput. Repeat a bounded preflight on the actual train220 data path. Budget the whole node through the last verified completion, including idle GPUs. Require explicit budget approval before either a benchmark or production.
 

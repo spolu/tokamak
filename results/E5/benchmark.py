@@ -16,7 +16,7 @@ XL, XXL, OTHER = "#1864ae", "#098170", "#95b5ce"
 def plot():
     with (ROOT / "benchmark.csv").open() as f:
         rows = [r for r in csv.DictReader(f) if r["phase"] == "isolated"]
-    node = estimate.project(estimate.TRAIN * 820, estimate.measured())
+    node = estimate.project(estimate.TRAIN_FRAMES, estimate.measured())
     plt.rcParams.update(
         {
             "font.size": 11,

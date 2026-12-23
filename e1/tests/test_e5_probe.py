@@ -11,9 +11,9 @@ def test_train32_probe_projection_uses_concurrent_rates_and_bills_idle_siblings(
     assert rates["xl"].score == pytest.approx(153.99176)
     assert rates["xl"].checkpoint == pytest.approx(4.96809)
     assert rates["xxl"].train == pytest.approx(62.36477)
-    node = estimate.project(220 * 820, rates)
-    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(19.52937)
-    assert node.compute_eur == pytest.approx(494.69, abs=0.01)
+    node = estimate.project(estimate.TRAIN_FRAMES, rates)
+    assert node.elapsed == node.lanes["xl-3.2m"][1] == pytest.approx(19.53046)
+    assert node.compute_eur == pytest.approx(494.72, abs=0.01)
     assert node.idle_tail == pytest.approx(51.62, abs=0.01)
 
 

@@ -10,6 +10,7 @@ from forecast import e5
 from forecast.data import FIELDS, GRID
 from forecast.e5_panel import TRAIN, VALID
 
+TRAIN_FRAMES = 181_003  # E0 train220 closeout, 23 December.
 VALID_FRAMES = 12_656
 FRAME_BYTES = math.prod(GRID) * len(FIELDS) * 4
 RATE = 27.4  # XL targets/s, H100 PCIe, global batch four.
@@ -134,7 +135,7 @@ def project(frames, rates, fixed=FIXED_H):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--train-frames", type=int, default=TRAIN * 820)
+    cli.add_argument("--train-frames", type=int, default=TRAIN_FRAMES)
     cli.add_argument("--fixed-hours", type=float, default=FIXED_H)
     source = cli.add_mutually_exclusive_group()
     source.add_argument("--prior", action="store_true", help="Show the pre-probe scenarios.")

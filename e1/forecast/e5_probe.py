@@ -107,6 +107,25 @@ class Host:
         return hist, self.geo[i], self.ctrl[i], x[:, 4:]
 
 
+def check_startup(host, rank, world, guard):
+    """Check all four initial histories for each training run against its real frames."""
+    starts = np.cumsum([0, *host.sizes[:-1]])
+    for i in range(rank, len(starts), world):
+        guard()
+        real = host.frames[starts[i] : starts[i] + 5].to(host.device)
+        for t in (1, 2, 3, 4):
+            h, g, c, y = host.batch([i], [t])
+            expected = torch.zeros_like(h[0])
+            expected[-t:] = real[:t]
+            require(
+                torch.equal(h[0], expected) and torch.equal(y[0, 0], real[t]), "Startup history"
+            )
+            require(
+                torch.equal(g[0], host.geo[i]) and torch.equal(c[0], host.ctrl[i]),
+                "Startup conditioning",
+            )
+
+
 def aligned_clock():
     torch.cuda.synchronize()
     dist.barrier()
@@ -178,7 +197,13 @@ def score(model, host, rank, world, guard):
                             hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
     dist.all_reduce(total)
     elapsed = slowest(begin, host.device)
-    require(torch.isfinite(total).item() and count * world == 2560, "Bad forward benchmark")
+    require(
+        len(host.sizes) in (32, 220)
+        and len(host.sizes) % world == 0
+        and torch.isfinite(total).item()
+        and count * world == len(host.sizes) * 16 * 5,
+        "Bad forward benchmark",
+    )
     return count * world / elapsed
 
 
@@ -213,6 +238,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     )
     dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
     host = Host(cache, device)
+    check_startup(host, rank, world, guard)
     torch.manual_seed(plan.seed)
     model = e5.build(size).to(device)
     require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")

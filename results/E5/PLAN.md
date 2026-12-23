@@ -1,6 +1,6 @@
 # E5 · More training or a larger FAFT?
 
-**[Train32 benchmark passed](README.md) · 23 December 2026. Production awaits verified train220 and separate funding.** Three independent fits, one corpus, one seed. No smaller-corpus sweep, train64 pilot, M/L grid, additional seeds or test access. This plan is not a GPU reservation or spending authorization.
+**[Train32 benchmark passed](README.md) · 23 December 2026. [Train220 verified](../E0/train220.md); production approved subject to preflight.** Three independent fits, one corpus, one seed. No smaller-corpus sweep, train64 pilot, M/L grid, additional seeds or test access. This plan is not a GPU reservation or spending authorization.
 
 [Protocol](../../PROTOCOL.md#e5--model-size-versus-training-duration) · [8× H100 execution](#one-eight-gpu-node) · [Benchmark](#benchmark-and-gono-go) · [Configurations](../../e1/forecast/e5.py) · [Runtime calculator](estimate.py) · [Startup evidence](../E4b/README.md) · [Figure 2 follow-up on Antoine’s feedback](../E3/hole/ion-temperature-hole.pdf) · [Hole evaluator](../../e1/freerun/hole.py)
 
@@ -8,11 +8,11 @@
 
 | Run | Parameters | Targets | AdamW updates | Warmup | Nominal passes¹ | Comparison |
 |---|---:|---:|---:|---:|---:|---|
-| `xl-1.6m` | 28,049,704 | 1,600,000 | 400,000 | 8,000 | 8.88 | Anchor |
-| `xl-3.2m` | 28,049,704 | 3,200,000 | 800,000 | 16,000 | 17.76 | Double the training budget at fixed size |
-| `xxl-1.6m` | 95,958,088 | 1,600,000 | 400,000 | 8,000 | 8.88 | Increase capacity at fixed exposure |
+| `xl-1.6m` | 28,049,704 | 1,600,000 | 400,000 | 8,000 | 8.85 | Anchor |
+| `xl-3.2m` | 28,049,704 | 3,200,000 | 800,000 | 16,000 | 17.70 | Double the training budget at fixed size |
+| `xxl-1.6m` | 95,958,088 | 1,600,000 | 400,000 | 8,000 | 8.85 | Increase capacity at fixed exposure |
 
-¹ Planning assumption: 820 real frames per training run, so `D = Σ(Nᵢ − 1) ≈ 180,180` eligible targets. Replace this estimate with the verified counts. A pass is `sampled targets / D`, not a shuffle without replacement. A target in run i receives `samples / (220 × (Nᵢ − 1))` expected draws. Report actual unique coverage and repetition by run, including padded targets.
+¹ [Verified](../E0/train220.md): 181,003 native frames, `D = Σ(Nᵢ − 1) = 180,783` eligible targets. A pass is `sampled targets / D`, not a shuffle without replacement. A target in run i receives `samples / (220 × (Nᵢ − 1))` expected draws. Report actual unique coverage and repetition by run, including padded targets.
 
 Compare both changes to the anchor. Compare the long XL and short XXL on **quality per measured GPU-hour**, not as equal-compute trials. These three fits cannot determine the optimal XXL duration, a data-scaling exponent or seed variance. Earlier train32 results provide context, not a controlled comparison of corpus sizes.
 
@@ -42,12 +42,23 @@ The [E0 inventory](../E0/README.md) contains **220 of 224** frozen training IDs:
 
 All 28 training groups remain: 24 have eight runs and four have seven. There are 111 negative and 109 positive triangularities, with 56 / 55 / 55 / 54 runs at 0.1 / 0.5 / 1 / 5 MW. Sample uniformly by available run; do not rebalance, impute or drop the matched cases. Freeze this roster for all three fits, normalization, calibration, monitors and training scores. All eight validation pairs remain complete.
 
+### Startup coverage before training
+
+Seed 17, uniform run then uniform target. [Serial replay](../../e1/forecast/e5_inputs.py) over the verified lengths gives the following expectations if each schedule finishes. These are sampler checks, not training results.
+
+| Sampled targets | Distinct targets | G₁ | G₂ | G₃ | Targets 4–31 |
+|---|---:|---:|---:|---:|---:|
+| 1.6M | 180,737 | 2,013 | 2,000 | 1,995 | 56,253 |
+| 3.2M | 180,783 | 4,058 | 3,961 | 3,983 | 112,591 |
+
+Both streams include all 660 padded targets. Verify histories for G₁ through G₄ on the packed inputs and compare each 10k-update interval with its independent ordered digest. Reinitialize every model and optimizer after the disposable preflight. [Cold evaluation](../../e1/freerun/e5_replay.py) uses only G₀ as observed dynamic input.
+
 ## Data and launch gates
 
 1. Require the exact [train220 roster](../../e1/forecast/e5_panel.py) and the existing validation16 in manifest order. Check all 236 E0 completion markers, indices and input payloads. An archive or partial upload does not count. No substitutions, holdout moves, late additions or access to the 16 sealed tests. E0 controls extraction. No kinetic or M3 inputs.
 2. Verify digests, clocks from frame zero, revisions, field order, geometry, controls and E0 references. Fit scales once on **real train220 frames only**. Freeze their digest, split, source, sampler and scoring code before training. Keep validation out of calibration. Recompute persistence, training variability and physical thresholds on the new training support using the E3 recipe; retain E3’s train32 limits as a separately labeled fixed comparison. Never relax a limit after seeing forecasts.
-3. Implement and verify the train220 loader and runner separately. The existing train32 loader, checkpoint contracts and E3 source pins are not train220 authorization. Test exact frame-1 padding, sampled batch parity, CPU-to-GPU transfer, restart including RNG, full-score reductions, immutable checkpoint readback and the new artifact inventory before production. Verify the panel’s frozen persistence and archived A/B physical diagnostics independently.
-4. First obtain a refreshed cumulative cost ledger, explicit launch approval, quota and a hard lease for the entire eight-GPU node. Budget all concurrent work, staging, idle hardware, monitoring, storage, network, tax margin and cleanup against the **€1,000 cumulative ceiling**. The estimates below do **not** establish enough headroom. No automatic budget increase, substitution, fallback fit or deadline extension.
+3. Verify the [train220 loader](../../e1/forecast/e5_inputs.py) and [distributed runner](../../e1/forecast/e5_run.py) separately. The existing train32 loader, checkpoint contracts and E3 source pins are not train220 authorization. Test exact frame-1 padding, sampled batch parity, CPU-to-GPU transfer, restart including RNG, full-score reductions, immutable checkpoint readback and the new artifact inventory before production. Verify the panel’s frozen persistence and archived A/B physical diagnostics independently.
+4. First obtain a refreshed cumulative cost ledger, explicit launch approval, quota and a hard lease for the entire eight-GPU node. Budget all concurrent work, staging, idle hardware, monitoring, storage, network, tax margin and cleanup against the **approved cumulative and E5 ceilings**. The estimates below do **not** establish enough headroom. No automatic budget increase, substitution, fallback fit or deadline extension.
 5. Pass the [distributed benchmark and budget checks](#benchmark-and-gono-go). Reset all seeds and optimizers before the fits.
 
 ## Measurements and stopping
@@ -108,13 +119,13 @@ Use **one Scaleway `H100-SXM-8-80G` in Paris 2**, with 8 × 80 GB GPUs, 128 vCPU
 
 ### Memory and staging
 
-At 497,664 bytes per real FP32 frame, train220 is an estimated 89.78 GB and validation16 6.30 GB: **89.48 GiB together**, before model or activations. GPU memory is not pooled. Use one read-only, host-backed packed dataset shared by all ranks and bounded pinned transfers. A global B=4 update moves about 9.95 MB of dynamic inputs and targets, divided across the ranks. Keep normalization and scoring chunked. Never store overlapping histories or fetch random examples directly from object storage.
+At 497,664 bytes per real FP32 frame, train220 is 90.08 GB and validation16 6.30 GB: **89.76 GiB together**, before model or activations. GPU memory is not pooled. Use one read-only, host-backed packed dataset shared by all ranks and bounded pinned transfers. A global B=4 update moves about 9.95 MB of dynamic inputs and targets, divided across the ranks. Keep normalization and scoring chunked. Never store overlapping histories or fetch random examples directly from object storage.
 
 Size scratch from verified E0 inputs, local cache and outstanding uploads. Budget for ~87 GB of private recovery states plus ~21 GB of trajectories, evidence, temporary staging and logs. Verify a simultaneous save from all three groups. Do not assume the previous single-worker limits, timeouts or upload sizes fit XXL.
 
 ### Benchmark and go/no-go
 
-**[The separately approved train32 probe passed](README.md#correctness).** We used 11 min 27 s of the 25-minute node allowance, stayed under €15 and discarded all probe weights. No validation outcomes entered the probe. The requirements below remain in force for production. No further paid work is authorized.
+**[The separately approved train32 probe passed](README.md#correctness).** We used 11 min 27 s of the 25-minute node allowance, stayed under €15 and discarded all probe weights. No validation outcomes entered the probe. The requirements below remain in force for production. The production authorization covers one node only, including the bounded train220 preflight. No automatic retry.
 
 1. With the actual C=4 and global B=4, compare one, two and four GPUs per width on identical draws. Check single-device vs DDP objectives and gradients before timing. Require finite values, relative loss difference ≤2% and gradient cosine ≥0.98 versus a single-device FP32 reference. Verify equal seed-17 initialization within size and matching global sampler state. For a fixed DDP layout, verify the next draw, LR and update after a save/restore against the uninterrupted control.
 2. Run the exact **2 + 2 + 4** arrangement concurrently. Discard warmup, time at least 100 complete optimizer steps per group, include CPU loading and NCCL synchronization, and measure scoring, checkpoint publication/readback and peak memory. Record aggregate targets/s per group, not per rank. Check peak allocation below 90% on every GPU. Use the slower XL group’s rates. Repeat a bounded preflight on the real train220 path before production.
@@ -123,7 +134,7 @@ Size scratch from verified E0 inputs, local cache and outstanding uploads. Budge
 
 ### Cost sensitivity
 
-Paris 2 catalog snapshot, 23 December 2026: **€25.3308 per node-hour**. [The current estimate](README.md#train220-projection) is **19.53 h / €494.69** at measured concurrent rates, **23.88 h / €605.00** at 80% of those rates. Neither is a maximum lease.
+Paris 2 catalog snapshot, 23 December 2026: **€25.3308 per node-hour**. [The current estimate](README.md#train220-projection) is **19.53 h / €494.72** at measured concurrent rates, **23.89 h / €605.04** at 80% of those rates. Neither is a maximum lease.
 
 #### Pre-probe estimates · superseded
 
@@ -133,13 +144,13 @@ Recalculated for train220. The original assumptions below describe aggregate gro
 |---|---:|---:|---:|---:|---:|
 | Faster groups | 1.7× | 3.0× | 2.56× | 25.58 | €648 |
 | Central | 1.6× | 2.6× | 2.56× | 27.04 | €685 |
-| Slower groups | 1.5× | 2.4× | 2.56× | 28.69 | €727 |
+| Slower groups | 1.5× | 2.4× | 2.56× | 28.70 | €727 |
 | Slower groups, dense XXL | 1.5× | 2.4× | 3.47× | 31.71 | €803 |
-| Weak scaling, dense XXL | 1.3× | 1.8× | 3.47× | 41.51 | €1,051 |
+| Weak scaling, dense XXL | 1.3× | 1.8× | 3.47× | 41.51 | €1,052 |
 
 ¹ Relative to XL on the same single device. The central XXL slowdown is the geometric mean of the width ratio (1.88×) and per-token dense matrix work ratio (3.47×). [E4b](../E4b/forecasts.md) on H100 PCIe measured 27.4 training targets/s, ~58 BF16 scoring predictions/s and ~8.1 s residual overhead per recovery interval. Scale checkpoint time by parameter count. Include the score cadence above and a provisional two hours per concurrent lane for common staging, preflight, terminal physics and verification.
 
-The node time is the **maximum**, not sum, of the three completion times. Report actual training GPU-hours per fit and total paid node time separately. Exclude queueing from run time. Compute prices exclude a separate probe, disks, IPs, watchdog, object storage, transfer, tax margin and retries. The €1,000 ceiling is cumulative, **not available from scratch**; do not launch on these projections.
+The node time is the **maximum**, not sum, of the three completion times. Report actual training GPU-hours per fit and total paid node time separately. Exclude queueing from run time. Compute prices exclude a separate probe, disks, IPs, watchdog, object storage, transfer, tax margin and retries. The campaign ceiling is cumulative, **not available from scratch**; do not launch on these projections.
 
 #### Reproduce offline
 
@@ -148,5 +159,5 @@ From `e1/`, the calculator reads [measured group rates](benchmark.csv) by defaul
 ```sh
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate --prior
-uv run --locked pytest -q tests/test_e5.py tests/test_e5_panel.py tests/test_e5_probe.py
+uv run --locked pytest -q tests/test_e5*.py
 ```

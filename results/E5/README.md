@@ -40,7 +40,7 @@ Concurrent rates fell only 2.1–3.0% below their isolated equivalents. The time
 
 The [four unavailable archives](PLAN.md#available-training-runs) reduce the training roster to 220. The target budgets stay fixed; only monitor and terminal training-score counts change in the calculator.
 
-Use the slower XL training and scoring rates and the longer XL save time for **both** XL jobs. Keep the [planned cadence](PLAN.md#measurements-and-stopping), 180,400 estimated training frames, all 16 validation runs, full budgets and two provisional hours per concurrent job for shared staging, preflight, terminal physics and verification.
+Use the slower XL training and scoring rates and the longer XL save time for **both** XL jobs. Keep the [planned cadence](PLAN.md#measurements-and-stopping), 181,003 verified training frames, all 16 validation runs, full budgets and two provisional hours per concurrent job for shared staging, preflight, terminal physics and verification.
 
 | Job | Train | Score | Save | Fixed allowance | Finish | Training GPU-hours |
 |---|---:|---:|---:|---:|---:|---:|
@@ -52,9 +52,9 @@ Use the slower XL training and scoring rates and the longer XL save time for **b
 
 | Sustained training and scoring rates | Node time | Node compute |
 |---|---:|---:|
-| Measured probe rates | 19.53 h | €494.69 |
-| 90% of probe rates | 21.46 h | €543.72 |
-| 80% of probe rates | 23.88 h | €605.00 |
+| Measured probe rates | 19.53 h | €494.72 |
+| 90% of probe rates | 21.47 h | €543.75 |
+| 80% of probe rates | 23.89 h | €605.04 |
 
 These are scenarios, not bounds. Each concurrent timing spans only 6.4–6.6 s of optimization and one save. The larger host cache, uneven validation run lengths, sustained throughput, full scoring reductions, FP32 physics and end-to-end verification remain unmeasured on train220. Costs exclude disks, IPs, watchdog, object storage, transfer, tax margin and retries.
 
@@ -64,7 +64,7 @@ The first controller reused a boot receipt and stopped after staging. Inspection
 
 Both node leases totaled **686.64 s** (11 min 27 s) of the 25-minute allowance. Estimated worker and watchdog leases **€4.86** before tax; **€7.11** with the probe’s conservative operating allowances and margin, below €15. These are estimates, not an invoice. Independent checks confirmed removal of both hosts, both volumes, three temporary IPs, both security groups and the temporary watchdog credentials and permissions.
 
-**No production launch.** The current cumulative campaign ceiling cannot accommodate the projected fits on the reserved budget. Require verified train220, a production data path and bounded preflight, refreshed cumulative costs, sufficient funding and separate approval. No benchmark process remains active.
+**Production scope.** The [verified train220 roster](../E0/train220.md) and a separate authorization cover one bounded attempt. Require fresh throughput, numerical parity, restart, startup and budget checks before admitting all three fits. The train32 benchmark is closed.
 
 ### Reproduce offline
 
@@ -74,5 +74,5 @@ From `e1/`, no cloud access or optimizer updates:
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate
 PYTHONPATH=.. uv run --locked python -B -m results.E5.estimate --prior
 PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E5.benchmark
-uv run --locked pytest -q tests/test_e5.py tests/test_e5_panel.py tests/test_e5_probe.py
+uv run --locked pytest -q tests/test_e5*.py
 ```

@@ -1,5 +1,7 @@
 # E5 · Eight-H100 benchmark
 
+**[Production launch · 23 December](launch.md)** — Train220 passed preflight and all three fits started. The measurements below are from the earlier train32 benchmark.
+
 **23 December 2026 · All nine measurements passed.** The three jobs sustained **60.8, 60.6 and 62.4 targets/s** together. At those rates the [three-fit plan](PLAN.md) takes **19.5 hours and €495 in node compute**, down 28% from the initial 27.1 h / €686 estimate. This is a train220 projection, not a production run or a spending limit.
 
 [Measurements](benchmark.csv) · [Probe source](../../e1/forecast/e5_probe.py) · [Calculator](estimate.py) · [Protocol](../../PROTOCOL.md#e5--model-size-versus-training-duration)

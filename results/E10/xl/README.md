@@ -2,7 +2,7 @@
 
 **At the separatrix, a slow temperature profile and a fast turbulent particle flux describe most of the opposition between two ion heat contributions.** A coefficient extracted from FAFT’s weights gave **13.3%** error on Gkeyll data in new geometries. A simpler radial displacement model gave **9.2%**. The weight-derived coefficient did **not** predict net ion heat or beat persistence 20 µs ahead.
 
-[Weight interventions](mechanism.png) · [Physical checks](law.png) · [Frozen transfer plan](PLAN.md) · [Reproduce](../../../e10/README.md#faft-xl-400k--ion-heat) · [Earlier Axial-T pilot](../README.md)
+[**Joint E10 + E9 review (PDF)**](../report/TCV-ion-transport.pdf) · [Weight interventions](mechanism.png) · [Physical checks](law.png) · [Frozen transfer plan](PLAN.md) · [Reproduce](../../../e10/README.md#faft-xl-400k--ion-heat) · [Earlier Axial-T pilot](../README.md)
 
 We used the original [FAFT zero-shift XL 400k](../../E2d/double/README.md), **not** the startup-trained model or the 1M run. One seed, 28,049,704 parameters, four observed frames. No new fits or solver simulations. We used eight training runs for discovery, then [froze the coefficients](https://github.com/spolu/tokamak/commit/25006ec19792f76945441076bf6a24fe9ca2b328) before measuring transfer on 16 validation simulations. These two validation geometry groups are familiar from model development, not blind tests. The locked test set stayed sealed.
 

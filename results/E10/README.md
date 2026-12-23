@@ -1,5 +1,7 @@
 # E10 pilot · What did Axial-T learn about electric drift?
 
+[**Joint E10 + E9 review (PDF)**](report/TCV-ion-transport.pdf) · [Scope and reproduction](report/README.md)
+
 **Second pass:** [FAFT XL 400k · opposing contributions to ion heat](xl/README.md) · [Physical checks](xl/law.png) · [Weight probes](xl/mechanism.png).
 
 **The best one-step model uses differences in electric potential to move density fluctuations in the direction of E×B drift.** It also uses the preceding frame to correct that motion. We traced most of this correction to three temporal attention heads, then intervened on those heads at different times. Their effect on the model survived the check. **Their timing did not yield a better physical law.**

@@ -4,7 +4,7 @@
 
 **The clearest spatial pattern points outward.** In 15 of 16 Gkeyll validation runs, velocity fluctuations four cells outside the separatrix correlated more strongly with separatrix flux **14 µs earlier** than 14 µs later. The original FAFT XL 400k reproduced the average order across six outer measurements in its own autonomous forecasts. This is a timing relationship, not evidence that flux caused the fluctuations.
 
-[Forecast plan before transfer](https://github.com/spolu/tokamak/blob/ef1a2da48497aca48179a6f3146dfaa54e64f511/results/E9/PLAN.md) · [Pilot delays before transfer](PLAN.md#follow-up--which-side-leads-exploratory) · [Reproduce](../../e9/README.md) · [E10 motivation](../E10/xl/README.md)
+[**Joint E10 + E9 review (PDF)**](../E10/report/TCV-ion-transport.pdf) · [Forecast plan before transfer](https://github.com/spolu/tokamak/blob/ef1a2da48497aca48179a6f3146dfaa54e64f511/results/E9/PLAN.md) · [Pilot delays before transfer](PLAN.md#follow-up--which-side-leads-exploratory) · [Reproduce](../../e9/README.md) · [E10 motivation](../E10/xl/README.md)
 
 ## 1 · What is predictable?
 

@@ -1,4 +1,8 @@
-# E5 · Eight-H100 benchmark
+# E5 · Model size versus training duration
+
+**[Training progress](progress.md)** · [Validation curves](progress.png) · [Full and monitor scores](progress.csv)
+
+## Eight-H100 benchmark
 
 **[Production launch · 23 December](launch.md)** — Train220 passed preflight and all three fits started. The measurements below are from the earlier train32 benchmark.
 

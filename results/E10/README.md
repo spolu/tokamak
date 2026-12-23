@@ -1,5 +1,7 @@
 # E10 pilot · What did Axial-T learn about electric drift?
 
+**Second pass:** [FAFT XL 400k · opposing contributions to ion heat](xl/README.md) · [Physical checks](xl/law.png) · [Weight probes](xl/mechanism.png).
+
 **The best one-step model uses differences in electric potential to move density fluctuations in the direction of E×B drift.** It also uses the preceding frame to correct that motion. We traced most of this correction to three temporal attention heads, then intervened on those heads at different times. Their effect on the model survived the check. **Their timing did not yield a better physical law.**
 
 This is a first [E10](../../PROTOCOL.md#e10--extract-a-rule) investigation, not a closure result. We examined [H=1, update 25,000](../E1/h1.md) (validation MSE 0.021676 at +2 µs). All new measurements use **training** histories from eight runs at κ=1.7, δ=±0.6, four powers. No new fits, validation probes, sealed tests or solver restarts. One seed, one architecture, one geometry group. The [code and reproduction notes](../../e10/README.md) specify every window and control. [Public measurements](pilot.json) · [Plots](plot.py).

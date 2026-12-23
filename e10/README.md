@@ -1,4 +1,48 @@
-# E10 · Reproduce the Axial-T pilot
+# E10 · Frozen model probes
+
+## FAFT XL 400k · Ion heat
+
+[Results](../results/E10/xl/README.md) · [Frozen choices](../results/E10/xl/PLAN.md) · [Weight probes](xl.py) · [Interventions](intervene.py) · [Physical readouts](transport.py). This study uses the **original** nine-field `faft-zero-xl-400k` at update 100,000, not E4b or a 1M intermediate. The independent [endpoint manifest](../results/E2/checkpoints.json) pins the state. The E3 loader checks its checksum before weights-only loading, identity, transforms, input markers, architecture, parameter count and finite values. Never run these scripts against sealed tests.
+
+From the repository root, use the E1 environment. `ROOT` points to a private, already verified cache: `e3/weights/` (original endpoint), `h1/receipts/` (E0 metadata, geometry, reference diagnostics), `inputs/` (eight pilots), `fig11/` (authenticated final 200 validation frames), `free2/w01/` (E3 receipts) and `fidelity/panel/` (E3 predictions). No cloud APIs, restarts or training. Only `transfer` needs E3 predictions. Keep per-history observations in a new private directory. `OUT` must not exist yet.
+
+```sh
+set -eu
+umask 077
+export PYTHONPATH="$PWD/e1:$PWD" OMP_NUM_THREADS=3
+PY=e1/.venv/bin/python
+ROOT=e1/.private
+OUT=.cache/e10-xl-reproduction
+DEV=mps  # or cpu
+mkdir "$OUT"
+"$PY" -B -m e10.xl "$ROOT" "$OUT/pilot" pilot --device "$DEV"
+"$PY" -B -m e10.xl "$ROOT" "$OUT/validation" validation --device "$DEV"
+"$PY" -B -m e10.intervene "$ROOT" "$OUT/edits" --device "$DEV"
+"$PY" -B -m e10.atlas "$OUT" "$OUT/atlas.json"
+"$PY" -B -m e10.check_law "$ROOT" "$OUT/law.json"
+"$PY" -B -m e10.crosscheck "$ROOT" "$OUT/law.json" "$OUT/crosscheck.json"
+"$PY" -B -m e10.displacement "$ROOT" "$OUT/diagnosis.json"
+"$PY" -B -m e10.transfer "$ROOT" "$OUT/transfer.json"
+```
+
+Public-only checks and figure regeneration:
+
+```sh
+PYTHONPATH="$PWD/e1:$PWD" e1/.venv/bin/python -B -m pytest -q -c e1/pyproject.toml e10
+(cd e1 && uv run --locked --with matplotlib==3.11.2 python ../results/E10/xl/plot.py)
+```
+
+### Measurement contract
+
+- **Inputs.** Four observed, standardized frames. Use the fixed offsets in the [plan](../results/E10/xl/PLAN.md) within each final 200-frame tail. Probes predict one frame at +2 µs. Fixed fields and prescribed controls come from that run only. The physical transfer test uses real Gkeyll blocks, not those single-step forecasts.
+- **Spectral gates.** Rebuild the exact CPU seed-17 initialization. For block `l`, bin `k`, move all nine 32-channel groups along `W(l,k) − W₀(l,k)` with a real scalar gate. Take the inner product of that displacement with the derivative at the trained weights, including real and imaginary parts. Control draws (seed 815) right-multiply each group displacement by its own signed permutation of output channels; these preserve displacement norm on any fixed activation. Report the ratio of Frobenius norms, not a phase or a fraction of plasma energy. Bins 0 and 6 are real. Results refer to the 12-patch y grid, not a Fourier decomposition of the 24 physical cells.
+- **Temporal gates.** At the newest query add `g × (head output − current value)` before mixing the heads. Gate zero leaves the forecast intact; −1 substitutes its own current value. The older tokens and other routes stay active. Report the derivative of each readout with respect to each of 102 gates. Head numbers in the report start at 1. Sensitivities are RMS over histories; squared shares normalize within a gate family, not across the network. The cosine and through-zero slopes pool all relevant gates and four windows inside each run before taking a median across runs.
+- **Readouts.** Compute `P`, `X`, `Q` and the scalar-temperature variant in FP64 on the CPU using the actual E0 Jacobian weights, trapezoidal endpoints, native spatial differences, and `bmag`. Match the differentiable readout against the [E3 midplane stencil](../e1/freerun/radial.py) for every history. Backpropagate the resulting adjoint through FP32 FAFT. Detach the E×B drift in both P and X for `fixed_v`; subtract from the full derivative to isolate `velocity_only`. No clipping, masking or physical correction. Require positive ion density for ratios.
+- **Validation edits.** Use last input index 86 once in each validation tail. For the first block DC and bin 3 (the strongest nonzero pilot gate), check learned changes and rotation 1 with ±0.02 steps. Check block 2 head 9 the same way, then perform full self-only substitutions for all 17 heads of that block separately. Compare the nine-field standardized full-grid MSE and the physical readouts to the actual next frame. The largest relative RMS discrepancy of the 15 finite-difference checks was 0.13%. On the first validation case at index 86, the CPU vs Apple M4 Max MPS relative norm differences were below 4×10⁻⁶ for levels, spectral derivatives and temporal derivatives.
+- **Temperature edits.** At z = 8, change only ion `M2par` and `M2perp` by opposite increments `∓2 e nᵢ/mᵢ` for a ±3 eV change in `Tperp−Tpar`. Hold density, flow and total thermal energy fixed. At the newest input edit one of x = 11, 12, 13; at x = 12 also edit each older input separately. Four balanced random binormal sign patterns use the same pointwise absolute increments. Report half the difference between opposite edits. These are off-trajectory model probes, not perturbed kinetic solutions.
+- **Files.** [atlas.json](../results/E10/xl/atlas.json) contains aggregate maps, per-run slopes, controls and interventions. Readout order is `P, X, Q, iso, P_fixed, X_fixed`. Intervention order is `P, X, Q, MSE`; the ablation error table starts with intact then all 17 cuts. [law.json](../results/E10/xl/law.json) stores same-block and next-block scores. [crosscheck.json](../results/E10/xl/crosscheck.json) independently reconstructs separatrix covariances from the E0 reference cuts, including the other 24 train32 runs. [diagnosis.json](../results/E10/xl/diagnosis.json) and [transfer.json](../results/E10/xl/transfer.json) are post-hoc tests on the same validation panel. The former compares profiles from A to 20 µs blocks from B. The latter uses the frozen E3 trajectory with no new observations. MAEs use kW/m², temperatures use eV. Normalized MAE divides each run’s MAE by its own mean absolute target, then gives every run equal weight.
+
+## Reproduce the Axial-T pilot
 
 [Results](../results/E10/README.md) · [Aggregate measurements](../results/E10/pilot.json) · [Model](../e1/forecast/model.py) · [Protocol](../PROTOCOL.md#e10--extract-a-rule)
 

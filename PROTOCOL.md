@@ -461,6 +461,8 @@ Hoffmann et al. report negative effective ion heat diffusivity at the separatrix
 
 Inspect spectral weights and attention heads for candidate scales. Perturb one input, radius, lag or mode at a time and compare the response with matched random perturbations. Keep effects that recur across seeds and architectures. Test how much predictive skill a threshold, memory timescale or spatial response curve retains.
 
+**Exploratory results:** [Axial-T electric drift](results/E10/README.md) · [FAFT XL 400k ion heat](results/E10/xl/README.md). At the separatrix, a local displacement estimate using the ratio of ion temperature-anisotropy and density gradients plus the turbulent ion particle flux described the opposing heat contributions with 9.2% normalized error in the same 20 µs block. It did not beat persistence in the next block. Neither the sign of the net heat nor a causal closure follows. Test independent seeds, architectures and matched gradient interventions before adopting a rule.
+
 ### E11 · Try to break the rule
 
 Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the hypothesis, use fresh Gkeyll runs. Fork identical turbulent states and compare against unchanged restarts.

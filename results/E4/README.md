@@ -4,15 +4,13 @@
 
 [Design](PLAN.md) · [Model](../../e1/forecast/moment13.py) · [Matched comparison](compare.py) · [Plots](plot.py) · [E3 control physics](../E3/README.md)
 
-## Monitor through 290k · full validation through 200k
+## Full validation through 300k · monitors through 340k
 
-**The +8 µs advantage at 200k did not persist on the monitor.** At every one of the nine fixed-window checks from 210k to 290k the nine-field control had lower error on all three metrics. Across those nine checks the median increases with 13 fields were 21.3% on reset, 18.9% on four-step mean and 17.1% at +8 µs. These are repeated measurements on the same small panel, not full evaluations.
+**At 300k the nine-field control wins again on every metric.** The 13-field model has higher reset and four-step mean error in all 16 runs and higher +8 µs error in 15. All nine shared fields have higher mean error on all three metrics. The control also has lower training reset MSE (0.004520 vs 0.005952). Training time differs by only 12 seconds over roughly three GPU-hours.
 
-At 290k, four-step monitor MSE was 0.023763 vs 0.019881 for the control. All 16 runs favored the control on that metric. The next full comparison is at 300k.
+The four-step gap is larger in the low-elongation group (+34.1%) than in the high-elongation group (+17.8%). Electron M1 accounts for 70.1% of the net increase in four-step MSE. On the common four-step support, the 13-field model's disadvantage widens with lead: +21.5%, +24.9%, +27.6%, +28.6%. This reverses the pattern at 200k.
 
 ### Full validation
-
-At 200k the 13-field forecast loses on reset but wins at +8 µs. The effect changes sign between +4 and +6 µs.
 
 | Targets | Common-nine validation MSE | 9-field control | 13-field feedback | Change | Runs improved |
 |---|---|---:|---:|---:|---:|
@@ -22,10 +20,13 @@ At 200k the 13-field forecast loses on reset but wins at +8 µs. The effect chan
 | 200k | Reset +2 µs | 0.008340 | 0.009942 | +19.2% | 0/16 |
 | | Four-step mean | 0.036297 | 0.032487 | −10.5% | 13/16 |
 | | Fourth step +8 µs | 0.074792 | 0.060515 | −19.1% | 14/16 |
+| 300k | Reset +2 µs | 0.006253 | 0.007595 | +21.5% | 0/16 |
+| | Four-step mean | 0.018764 | 0.023847 | +27.1% | 0/16 |
+| | Fourth step +8 µs | 0.034301 | 0.044104 | +28.6% | 1/16 |
 
-![Matched validation errors with fixed-window monitors through 290k and full evaluations through 200k](live/comparison.png)
+![Matched validation errors with fixed-window monitors through 340k and full evaluations through 300k](live/comparison.png)
 
-[Learning curves](live/curves.csv) · [Full comparisons by field and geometry](live/paired.csv). Negative change in the table means lower error; the CSV's `reduction_pct` uses the opposite sign. Both full checkpoints passed independent readback, including the optimizer and matching sampler states.
+[Learning curves](live/curves.csv) · [Full comparisons by field and geometry](live/paired.csv). Negative change in the table means lower error; the CSV's `reduction_pct` uses the opposite sign. All three full checkpoints passed independent readback, including the optimizer and matching sampler states.
 
 ### Where does the 200k improvement come from?
 
@@ -38,11 +39,13 @@ At 200k the 13-field forecast loses on reset but wins at +8 µs. The effect chan
 
 All four leads use the same 12,096 origins; reset above has 12,144. The +8 µs gain appears in both geometry groups: 16.7% at κ = 1.2 (8/8 runs) and 22.0% at κ = 1.8 (6/8). **Electron M1 alone explains the four-step win:** its mean MSE fell from 0.2532 to 0.2110, more than offsetting increases in each of the other eight fields. At 100k, all nine fields had higher mean error on all three metrics.
 
-The model also learned to predict M3. Its four-channel reset MSE fell from 0.04125 at 100k to 0.02790 at 200k, versus persistence at 0.58937. These four errors are **not included** in the two tables.
+The model also learned to predict M3. Its four-channel reset MSE fell from 0.04125 at 100k to 0.02790 at 200k and 0.02045 at 300k, versus persistence at 0.58937. These four errors are **not included** in the two tables.
 
-### Why wait for later checkpoints?
+### Was the 200k improvement sustained?
 
-Between 190k and 200k the control's +8 µs monitor error rose from 0.05080 to 0.07413; the 13-field fit rose from 0.05676 to 0.06168. Both got worse, but the control worsened more. Across the first 29 nonzero monitor points, 13-field feedback improved reset at 0/29, four-step mean at 3/29 and +8 µs at 5/29. Training is ongoing; endpoint accuracy, physical validity and transport remain open.
+No. Between 190k and 200k the control's +8 µs monitor error rose from 0.05080 to 0.07413; the 13-field fit rose from 0.05676 to 0.06168. Both got worse, but the control worsened more. **Every fixed-window check from 210k to 340k favored the control on all three metrics.** Across those 14 checks, median increases with 13 fields were 21.4% on reset, 20.0% on four-step mean and 19.2% at +8 µs. These are repeated measurements on the same small panel.
+
+Training is ongoing. The next comparison is the matched 400k endpoint, including physical validity and transport over 200 µs. No inference about closure follows from the short forecasts alone.
 
 ## Matched evaluation
 

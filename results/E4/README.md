@@ -4,9 +4,15 @@
 
 [Design](PLAN.md) · [Model](../../e1/forecast/moment13.py) · [Matched comparison](compare.py) · [Plots](plot.py) · [E3 control physics](../E3/README.md)
 
-## Halfway · 200k targets
+## Monitor through 290k · full validation through 200k
 
-**The 13-field forecast loses on reset but wins at +8 µs on this checkpoint.** The effect changes sign between +4 and +6 µs. It is not yet a consistent advantage: the control's fourth-step error spikes at 200k, and the 13-field model lost on the preceding four fixed-window checks.
+**The +8 µs advantage at 200k did not persist on the monitor.** At every one of the nine fixed-window checks from 210k to 290k the nine-field control had lower error on all three metrics. Across those nine checks the median increases with 13 fields were 21.3% on reset, 18.9% on four-step mean and 17.1% at +8 µs. These are repeated measurements on the same small panel, not full evaluations.
+
+At 290k, four-step monitor MSE was 0.023763 vs 0.019881 for the control. All 16 runs favored the control on that metric. The next full comparison is at 300k.
+
+### Full validation
+
+At 200k the 13-field forecast loses on reset but wins at +8 µs. The effect changes sign between +4 and +6 µs.
 
 | Targets | Common-nine validation MSE | 9-field control | 13-field feedback | Change | Runs improved |
 |---|---|---:|---:|---:|---:|
@@ -17,7 +23,7 @@
 | | Four-step mean | 0.036297 | 0.032487 | −10.5% | 13/16 |
 | | Fourth step +8 µs | 0.074792 | 0.060515 | −19.1% | 14/16 |
 
-![Matched validation errors with fixed-window monitors and full evaluations through 200k](live/comparison.png)
+![Matched validation errors with fixed-window monitors through 290k and full evaluations through 200k](live/comparison.png)
 
 [Learning curves](live/curves.csv) · [Full comparisons by field and geometry](live/paired.csv). Negative change in the table means lower error; the CSV's `reduction_pct` uses the opposite sign. Both full checkpoints passed independent readback, including the optimizer and matching sampler states.
 
@@ -36,7 +42,7 @@ The model also learned to predict M3. Its four-channel reset MSE fell from 0.041
 
 ### Why wait for later checkpoints?
 
-Between 190k and 200k the control's +8 µs monitor error rose from 0.05080 to 0.07413; the 13-field fit rose from 0.05676 to 0.06168. Both got worse, but the control worsened more. Across all 20 nonzero monitor points, 13-field feedback improved reset at 0/20, four-step mean at 3/20 and +8 µs at 5/20. These are repeated measurements on the same small panel, not independent trials. Training is ongoing; endpoint accuracy, physical validity and transport remain open.
+Between 190k and 200k the control's +8 µs monitor error rose from 0.05080 to 0.07413; the 13-field fit rose from 0.05676 to 0.06168. Both got worse, but the control worsened more. Across the first 29 nonzero monitor points, 13-field feedback improved reset at 0/29, four-step mean at 3/29 and +8 µs at 5/29. Training is ongoing; endpoint accuracy, physical validity and transport remain open.
 
 ## Matched evaluation
 
@@ -69,5 +75,7 @@ PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E4.
 ```
 
 For partial, nonterminal records, use `--live --dest PRIVATE_SNAPSHOT` on the first command and pass the same directory to the second. Live snapshots are provisional until checkpoint hashes and sampler states have been audited.
+
+After verified 400k completion, [the free-run comparison](free.py) reads the 16 stored endpoint trajectories and original E3 control scores. Run `PYTHONPATH=.. uv run --locked python -B -m results.E4.free RECEIPTS FULL E3_EVIDENCE E3_SCORES CONTROL JOB OUT` using the [E3 input layout](../E3/fidelity/README.md#reproduction). It checks numerical stops on all 13 channels before applying the frozen physical diagnostics to the nine shared fields. No inference or refitting.
 
 Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.

@@ -1,5 +1,7 @@
 # E10 · Frozen model probes
 
+**Latest:** [Ion transport efficiency, phase and triangularity](../results/E10/alignment/README.md) · [Methods and reproduction](ALIGNMENT.md)
+
 ## FAFT XL 400k · Ion heat
 
 [Results](../results/E10/xl/README.md) · [Frozen choices](../results/E10/xl/PLAN.md) · [Weight probes](xl.py) · [Interventions](intervene.py) · [Physical readouts](transport.py). This study uses the **original** nine-field `faft-zero-xl-400k` at update 100,000, not E4b or a 1M intermediate. The independent [endpoint manifest](../results/E2/checkpoints.json) pins the state. The E3 loader checks its checksum before weights-only loading, identity, transforms, input markers, architecture, parameter count and finite values. Never run these scripts against sealed tests.

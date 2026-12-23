@@ -1,5 +1,7 @@
 # E9 · What reaches the scrape-off layer?
 
+[Next: E10 · Local transport efficiency, phase and triangularity](../../E10/alignment/README.md)
+
 **Knowing the size of fluctuations at the separatrix helps predict outer turbulence. Knowing the signed turbulent ion flux adds little once those amplitudes are known.** The effect is clearest four cells outside the separatrix. It weakens farther out. This is a forecast comparison, not a causal test.
 
 [Plan frozen before scoring](https://github.com/spolu/tokamak/commit/15d7fdceb29936a800a2deaca9590f9b2a261ead) · [Earlier timing observation](../README.md#2--which-side-leads) · [Model inputs](PLAN.md) · [Implementation](../../../e9/outward.py)

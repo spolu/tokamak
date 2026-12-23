@@ -1,6 +1,8 @@
 # E10 pilot · What did Axial-T learn about electric drift?
 
-[**Joint E10 + E9 review (PDF)**](report/TCV-ion-transport.pdf) · [Scope and reproduction](report/README.md)
+**Follow-up:** [Density–velocity alignment and triangularity](alignment/README.md) · [Mode contrasts](alignment/shaping.png) · [Forecasts and FAFT](alignment/prediction.png)
+
+[**Earlier E10 + E9 review (PDF)**](report/TCV-ion-transport.pdf) · [Scope and reproduction](report/README.md)
 
 **Second pass:** [FAFT XL 400k · opposing contributions to ion heat](xl/README.md) · [Physical checks](xl/law.png) · [Weight probes](xl/mechanism.png).
 

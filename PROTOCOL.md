@@ -457,6 +457,8 @@ Match geometry, prescribed power, origins and budget across comparisons, but wit
 
 **[E9 pilot results](results/E9/README.md):** on 16 validation simulations, adding local fluctuation amplitudes to density, temperature and their gradients cut MSE for the next 20 µs of separatrix turbulent ion particle flux by 9.5% for the transformer and 5.1% for ridge. History and distant rings did not help consistently. Outer fluctuation amplitudes correlated more with earlier than later separatrix flux at six pilot-selected delays. Warm FAFT XL reproduced the average time ordering, not necessarily the events. This is a late-window pilot, not a closed solver or causal test.
 
+**[Outward forecast test](results/E9/outward/README.md):** across the six frozen radius–delay pairs, adding separatrix fluctuation amplitudes to the outer ring’s local history cut MSE by 6.2% for ridge and 12.6% for a small transformer. Adding signed turbulent ion flux afterward gave only 0.2–0.4%, with no consistent within-run benefit. Far-SOL skill remained weak.
+
 ### E10 · Extract a rule
 
 Hoffmann et al. report negative effective ion heat diffusivity at the separatrix in 77% of runs and opposing parallel and perpendicular contributions in 99%. This concerns conductive heat flux, not net energy flow. Can anisotropy or shear predict the cancellation 20 µs ahead at matched gradients?
@@ -464,6 +466,8 @@ Hoffmann et al. report negative effective ion heat diffusivity at the separatrix
 Inspect spectral weights and attention heads for candidate scales. Perturb one input, radius, lag or mode at a time and compare the response with matched random perturbations. Keep effects that recur across seeds and architectures. Test how much predictive skill a threshold, memory timescale or spatial response curve retains.
 
 **Exploratory results:** [Axial-T electric drift](results/E10/README.md) · [FAFT XL 400k ion heat](results/E10/xl/README.md). At the separatrix, a local displacement estimate using the ratio of ion temperature-anisotropy and density gradients plus the turbulent ion particle flux described the opposing heat contributions with 9.2% normalized error in the same 20 µs block. It did not beat persistence in the next block. Neither the sign of the net heat nor a causal closure follows. Test independent seeds, architectures and matched gradient interventions before adopting a rule.
+
+**[Alignment follow-up](results/E10/alignment/README.md):** over the 48 cached runs, weighted binormal modes 1–2 account for most of the mean positive-minus-negative triangularity difference in separatrix turbulent ion flux. Modes 3–5 account for more of the temporal variation in density–velocity correlation. Adding density–potential cross-spectra improved +2 µs correlation forecasts, not the next 20 µs mean. Replicate on fresh geometry groups and matched simulation ages before using this scale separation.
 
 ### E11 · Try to break the rule
 

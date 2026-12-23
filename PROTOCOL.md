@@ -290,6 +290,8 @@ Preserve the sign of mean fluxes. Break out species, profile gradients, spatial 
 
 Use absolute differences for scalars, mean absolute differences across profile or spectral bins, and Wasserstein distance for distributions. Report the median and 90th percentile across matched runs. For each metric, divide the median C vs B discrepancy by the median A vs B discrepancy. **1× means the typical error matches Gkeyll’s own window-to-window variability.** It is a reference, not a lower bound. For near-zero fluxes, use a fixed training scale. If reference variability is near zero, report absolute error against the E0 tolerance instead of a ratio.
 
+**Future scorecards:** add the [ion-temperature hole test](#ion-temperature-hole-test) alongside stability, fluctuation power and signed transport. This does not change the frozen E3 results or eligibility rules.
+
 **Conditional stress test (not triggered):** extend finalists to 500 µs and 1 ms where the record permits. Compare matched subwindows for drift in profiles, fluxes and particle and energy balances. The separate E3B startup study is not a confirmation run.
 
 ### E3B · Shaping trends
@@ -343,13 +345,35 @@ Give a control model the same latent capacity initialized from 3D fields alone. 
 
 **Does the forecast reference need more trajectories or more parameters?** Keep the spatial grid and 2 µs output interval fixed. Use the nested 8, 32, 64, 160 and 224 training runs at fixed update count. Then hold the corpus fixed and compare the roughly 3.5M-parameter reference size with 10M, 30M and, if justified, 100M parameters. Keep the same 16 validation runs throughout.
 
-**Decision:** plot forecast error, useful horizon and transport fidelity against GPU-hours. Run 100M only if the smaller models still improve with capacity. Freeze the candidate, evaluation code and thresholds before opening either test panel.
+**Decision:** plot forecast error, useful horizon and transport fidelity against GPU-hours. Report the ion-temperature hole classification for each model, budget and seed. Run 100M only if the smaller models still improve with capacity. Freeze the candidate, evaluation code and thresholds before opening either test panel.
+
+#### Ion-temperature hole test
+
+**Does the model reproduce the dip just inside the separatrix and the recovery outside it, without inventing a dip elsewhere?** [Figure 2 of our report](results/E3/report/FAFT-TCV.pdf#page=2) motivated this test. Hoffmann et al. discuss [hot eddies](https://arxiv.org/pdf/2510.11874v2#page=10) and [trapped ions and recycling](https://arxiv.org/pdf/2605.01117v3#page=11). Matching the profile does not identify the mechanism. Use this test for evaluation only, not as a loss or a substitute for the [E3 physical checks](results/E3/setup.md#selection).
+
+**Measure the same radii in every run.** Use the [E3 windows](results/E3/setup.md#forecast-horizon): earlier Gkeyll A, final Gkeyll B and aligned 200 µs free forecast C. Also score I, the four observed input frames repeated 25 times. Reconstruct ion temperatures from each window’s own moments before averaging over 100 frames and 24 binormal cells with the [Figure 2 weights](results/E3/fig11.md#what-the-plots-measure). At the outboard midplane (`z = 8`, zero-based), define two signed differences in eV:
+
+| Observable | Fixed radial cells | Positive means |
+| --- | --- | --- |
+| Inner drop `D = Ti[5] − Ti[10]` | −2.17 cm to −0.50 cm | Temperature falls approaching the separatrix. |
+| Outer recovery `H = Ti[15] − Ti[10]` | −0.50 cm to +1.17 cm | Temperature rises into the SOL. |
+
+Never move the cells to fit a model’s extrema. Report `H∥` and `H⊥` at the same two cells and check `H = (H∥ + 2H⊥)/3`. A correct total can hide compensating directional errors.
+
+**Classify each run.** For B and C separately, apply the [E0 block check](e0/floor.py) to the per-frame binormal means of each radial difference using five 40 µs blocks. A sign is unresolved if under-sampled, drifting or within two block standard errors of zero. Two resolved positive signs (`D > 0` and `H > 0`) mean a hole is present; either resolved negative sign means absent. Otherwise mark inconclusive. Compare C against B and count hits, misses, false positives, correct absences and inconclusive cases. Report numerical stops, incomplete windows and nonpositive ion density at any required cell separately as missing support. Never clip, shift windows or drop runs.
+
+**Classify each model.** Report signed `D`, `H`, `H∥` and `H⊥` per run and the median and P90 absolute errors against B for C, I and A. For each observable, give two labels:
+
+- **Better than / tied with / worse than input repetition:** compare the median absolute error of C with that of I. This tests whether forecasting adds skill beyond preserving the initial profile.
+- **Within / above Gkeyll variability:** is C’s median absolute error at most A’s? Adjacent-window variation is a reference, not a noise floor.
+
+Keep finite estimates with uncertainty flags. With missing support, report coverage instead of a partial aggregate. Show all 16 validation runs, both geometry groups and matched ±δ pairs at every power. Highlight κ = 1.8, δ = +0.60 at 1 MW, but never classify a model from that case alone.
 
 ## 5. Test generalization
 
 ### E6 · New Shapes
 
-Apply the frozen E1 and E3 tests to all 16 unseen-geometry runs. Report each shape group, power and triangularity sign. Separate seed variability from physical variability. Frames are not independent runs.
+Apply the frozen E1, E3 and [ion-temperature hole](#ion-temperature-hole-test) tests to all 16 unseen-geometry runs. Report each shape group, power and triangularity sign. Separate seed variability from physical variability. Frames are not independent runs.
 
 ### E7 · Power Jump
 

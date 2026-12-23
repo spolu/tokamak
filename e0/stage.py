@@ -98,16 +98,19 @@ def stage(
     prefix_sha256=None,
     review=None,
     validation=False,
+    tier=None,
 ):
     sid, size = row["id"], row["listed_bytes"]
     if review is None:
+        if tier is not None:
+            raise ValueError("Training increments require reviewed pilot evidence")
         if validation:
             raise ValueError("Validation requires reviewed pilot evidence")
         admitted = admission(sid)
     else:
         from e0.train32 import authorize
 
-        admitted = authorize(sid, *review, validation=validation)
+        admitted = authorize(sid, *review, validation=validation, tier=tier)
     u = urlsplit(url)
     if (
         row != admitted

@@ -1,5 +1,7 @@
 # E0 · Gkeyll reference audit
 
+**23 December · [Training expansion](../../e0/expansion.py).** The upload snapshot has 220 of 224 training archives. Reuse 32 verified exports and process the other 188 (57.337 TB), starting with train64. Missing: 00054, 00111 and 00179 at train160; 00241 at train224. No substitutions. Keep tests sealed, validation and train32 scales unchanged. Archive presence is not export verification: require each run’s [completion manifest](exports.md) under `v1/train/`.
+
 **[Train32 and validation complete](train32.md)** · [Public downloads](EXTRACT.md) · [Frozen train32 scales](train32-scales.json) · [Validation scorecards](validation.md) · [Reproduction](exports.md#reproduce-the-e0-baselines)
 
 32 training and 16 validation runs, 39,782 frames, 7,975 kinetic pairs. All 177.88 GB of reduced exports passed readback. The +2 µs `moment9` validation persistence MSE is **0.15904347** over 12,528 eligible targets. The Gkeyll A–B comparison shows drift and limited support for some observables. No sealed test data were used.
@@ -17,7 +19,7 @@ All 256 parameter rows and file sizes match the [NERSC HPSS listing](https://por
 | E3 | 64 | 16 | 24.056 |
 | E0, excluding test | 224 | 16 | 72.811 |
 
-**Train8 first, then train32.** The [eight pilots](train8.md) covered 00192–00195 and 00220–00223. After reviewing reconstruction, cadence, sizes and exploratory comparisons, we reused all eight exports and processed 24 additional train32 runs (8.295 TB) plus the separately authorized validation cohort. Test access, training beyond train32, model fitting and solver reruns remain outside this queue. Never substitute another run.
+**Train8 first, then train32.** The [eight pilots](train8.md) covered 00192–00195 and 00220–00223. After reviewing reconstruction, cadence, sizes and exploratory comparisons, we reused all eight exports and processed 24 additional train32 runs (8.295 TB) plus the separately authorized validation cohort. Test access, training beyond train32, model fitting and solver reruns were outside that queue. Never substitute another run.
 
 ## Train8 → train32
 

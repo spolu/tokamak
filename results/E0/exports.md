@@ -6,7 +6,7 @@ The original archives stay private. [Reduced exports](EXTRACT.md) support anonym
 
 ## Discover a run
 
-Use the five-digit ID from the frozen geometry split, not bucket listing order. The object prefix is `v1/train/<id>/` for the 32 training runs or `v1/validation/<id>/` for the 16 validation runs. Train8 is a subset of train32. No test run belongs in either prefix.
+Use the five-digit ID from the frozen geometry split, not bucket listing order. The object prefix is `v1/train/<id>/` for training runs or `v1/validation/<id>/` for the 16 validation runs. The [training expansion](README.md) adds only previously unexported fit IDs; do not infer availability from an archive listing or the requested training size. Train8 is a subset of train32. No test run belongs in either prefix.
 
 1. Request `_verified.json` first. A missing marker means **not ready**, even if arrays are listed.
 2. Require schema 1, the requested ID, `role` (`fit` for train, `select` for validation) and the [pinned split digest](../../e0/manifest.py). The marker also records the extraction revision and raw SHA-256. The eight pilot revisions precede the validation admission change; their array recipe is unchanged.

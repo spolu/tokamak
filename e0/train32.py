@@ -8,7 +8,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from e0.catalog import capture_row
+from e0.catalog import TrainingIncrement, capture_row
 from e0.export import export
 from e0.fetch import fetch
 from e0.manifest import PILOT, PIN, runs
@@ -44,12 +44,17 @@ def validation_runs():
     return sorted(rows, key=lambda x: (-x["listed_bytes"], x["id"]))
 
 
-def authorize(sid, review, approved_digest, *, validation=False):
+def authorize(sid, review, approved_digest, *, validation=False, tier=None):
     """Caller pins the reviewed evidence and the intended split, never infer from a path."""
-    row = capture_row(sid, extension=not validation, validation=validation)
+    if tier is not None and not isinstance(tier, TrainingIncrement):
+        raise ValueError("Use a named training increment")
+    row = capture_row(
+        sid, extension=tier if tier is not None else not validation, validation=validation
+    )
+    if tier is None and row not in (validation_runs() if validation else increment()):
+        raise ValueError("Unreviewed cohort")
     raw = review.read_bytes()
-    cohort = validation_runs() if validation else increment()
-    if row not in cohort or hashlib.sha256(raw).hexdigest() != approved_digest:
+    if hashlib.sha256(raw).hexdigest() != approved_digest:
         raise ValueError("Unreviewed pilot evidence")
     evidence = json.loads(raw)
     hashes = [evidence["table_sha256"], evidence["scores_sha256"]]

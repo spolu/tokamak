@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from e0.catalog import capture_row
+from e0.catalog import TrainingIncrement, capture_row
+from e0.expansion import pending
 from e0.manifest import PILOT, PIN, digest, runs
 from e0.train32 import authorize, increment, validation_runs
 
@@ -48,6 +49,37 @@ def test_validation_is_opt_in_and_disjoint():
             capture_row(sid, extension=True, validation=True)
 
 
+def test_later_increments_require_exact_opt_in():
+    for row in runs():
+        for tier in TrainingIncrement:
+            sid = row["id"]
+            if row["geometry_first_train_size"] == tier.value:
+                assert capture_row(sid, extension=tier) == row
+                assert row["geometry_role"] == "fit"
+            else:
+                with pytest.raises(ValueError):
+                    capture_row(sid, extension=tier)
+            with pytest.raises(ValueError):
+                capture_row(sid, extension=tier, validation=True)
+    with pytest.raises(ValueError):
+        capture_row("00054", extension=160)
+
+
+def test_current_training_inventory():
+    rows = runs()
+    baseline = {r["id"] for r in rows if 0 < r["geometry_first_train_size"] <= 32}
+    missing = {"00054", "00111", "00179", "00241"}
+    received = {r["id"] for r in rows} - missing
+    queue = pending(received, baseline)
+    assert len(queue) == 188 and sum(r["listed_bytes"] for r in queue) == 57_337_448_705_536
+    assert {r["geometry_role"] for r in queue} == {"fit"}
+    assert [r["geometry_first_train_size"] for r in queue] == [64] * 32 + [160] * 93 + [224] * 63
+    assert pending(received, baseline | {queue[0]["id"]}) == queue[1:]
+    for wrong in (set(), baseline | {"00008"}, baseline | {"00044"}, baseline | missing):
+        with pytest.raises(ValueError):
+            pending(received, wrong)
+
+
 def test_pilot_evidence(tmp_path):
     sizes = {"core": 2, "extended": 3, "kinetic": 4}
     pilots = {k: {"report": hashlib.sha256(k.encode()).hexdigest(), "sizes": sizes} for k in PILOT}
@@ -62,6 +94,13 @@ def test_pilot_evidence(tmp_path):
     p.write_text(json.dumps(evidence))
     approved = digest(p)
     assert authorize("00036", p, approved)["id"] == "00036"
+    tier = TrainingIncrement.TRAIN160
+    assert authorize("00054", p, approved, tier=tier)["id"] == "00054"
+    for sid in ("00192", "00036", "00044", "00008", "00241"):
+        with pytest.raises(ValueError):
+            authorize(sid, p, approved, tier=tier)
+    with pytest.raises(ValueError):
+        authorize("00054", p, "f" * 64, tier=tier)
     assert authorize("00044", p, approved, validation=True)["geometry_role"] == "select"
     for other in ("00192", "00036", "00008", "00179"):
         with pytest.raises(ValueError):

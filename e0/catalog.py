@@ -8,6 +8,7 @@ import re
 import struct
 import tarfile
 from collections import Counter, defaultdict
+from enum import Enum
 from pathlib import Path, PurePosixPath
 
 import numpy as np
@@ -26,8 +27,27 @@ BM = "BiMaxwellianMoments"
 REQUIRED = ("field", *(s + "_" + BM for s in SPECIES))
 
 
+class TrainingIncrement(Enum):
+    """Later disjoint increments; a plain True still admits only the original train32 increment."""
+
+    TRAIN64 = 64
+    TRAIN160 = 160
+    TRAIN224 = 224
+
+
 def capture_row(sid, *, extension=False, validation=False):
     """Require one disjoint cohort. Default to the eight reviewed pilots."""
+    if isinstance(extension, TrainingIncrement):
+        row = admission(sid, pilot=False)
+        if (
+            validation
+            or row["geometry_role"] != "fit"
+            or row["geometry_first_train_size"] != extension.value
+        ):
+            raise ValueError("Not in the requested training increment")
+        return row
+    if type(extension) is not bool:
+        raise ValueError("Use a named training increment")
     if validation:
         row = admission(sid, pilot=False)
         if extension or row["geometry_role"] != "select" or row["geometry_first_train_size"] != 0:

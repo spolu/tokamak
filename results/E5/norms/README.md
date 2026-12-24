@@ -4,7 +4,7 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-[First MAE checkpoint, two-GPU admission checks and RMSE failure analysis](pairs.md). At 40k targets the MAE fit reduced the fixed reset MSE monitor by 18.16% and the fourth-lead monitor by 24.14%. No full validation or endpoint results yet.
+[MAE checkpoints, two-GPU admission checks and RMSE failure analysis](pairs.md). At 80k targets the MAE fit reduced the fixed reset MSE monitor by 19.77% and the fourth-lead MSE monitor by 23.49% versus the MSE fit. No full validation or endpoint results yet.
 
 ## What changes
 
@@ -23,6 +23,8 @@ A reduces the influence of high-error fields without replacing spatial squared e
 
 Use the [E5 data and schedule](../PLAN.md): FAFT zero-shift XXL (95,958,088 parameters), train220, the same training-only transforms, validation16, four slots, one target, real frame zero and null prehistory, BF16 autocast, FP32 parameters, AdamW, seed 17. Each fit draws 1,600,000 ordered targets in 400,000 global updates of four examples. Two ranks process two examples each. The MSE control used four ranks of one, so reduction order can differ. Verify identical initialization and draws. Warm up for 8,000 updates to 0.0003; decay to 0.00003. No accumulation or recomputation.
 
+**Different training losses, one common validation metric.** The [evaluator](../../../e1/forecast/e5_run.py#L100-L141) computes standardized squared error for every model, with the same train220 scales, validation origins, cells, fields and run weights. Compare like-for-like: `100 × (candidate MSE / control MSE − 1)` at the same target count, horizon and scoring scope. A negative change is an improvement. Never compare the optimizer logs across norms.
+
 Keep the original **MSE** monitors and scoring support regardless of the optimizer loss. Checkpoint every 10,000 updates (40,000 targets), full validation every 50,000 updates (200,000 targets). Select by full reset MSE, report actual terminal state separately. The same three-score early stop applies. Use no test data and never feed the physics scores into updates or selection.
 
 ## Terminal physics only
@@ -37,4 +39,4 @@ Use the [standard E5 replay](../../../e1/freerun/e5_replay.py) once per fit on a
 
 Also report the continuous warm correction MSE alongside those five metrics. Apply the same train220 calibration to all four fits and keep the train32 correction units. Require all 34 interior radial cells per profile and all 16 cases for a median. Preserve missing support, sign reversals and numerical stops. Half-flux recovery is not a physical pass. At the endpoints, compare shaping responses as well as absolute profiles.
 
-[Training objectives and pair layout](../../../e1/xxl_norms.py) · [Tests](../../../e1/tests/test_xxl_norms.py). Private logical roots `e5/norms-02/{a,b,c}/`; `e5/norms-01/` is the retired preflight only. Require data, full-batch parity, checkpoint restore, throughput and budget checks for each fit. At most 24 hours per fit and 72 hours total including cleanup. No automatic extensions or repeated fits.
+[Training objectives and pair layout](../../../e1/xxl_norms.py) · [Tests](../../../e1/tests/test_xxl_norms.py). Private logical roots `e5/norms-02/{a2,b,c}/`; `e5/norms-01/` and `e5/norms-02/a/` contain retired preflights only. Require data, full-batch parity, checkpoint restore, throughput and budget checks for each fit. At most 24 hours per fit and 72 hours total including cleanup. No automatic extensions or repeated fits.

@@ -2,6 +2,18 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## B · 80,000 targets
+
+**Same metric, different training objectives.** Both models predict the same nine standardized fields. The [validation code](../../../e1/forecast/e5_run.py#L100-L141) squares both models' errors and weights each simulation equally. The percentage is the change in that common MSE, not a comparison of MAE with MSE. The fixed monitor uses 16 origins in each of 16 validation simulations. Full validation begins at 200k targets.
+
+| Validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.01605160 | 0.01287811 | −19.77% | 16/16 |
+| Four-step mean | 0.05303771 | 0.04018694 | −24.23% | 15/16 |
+| Fourth lead · +8 µs | 0.09656752 | 0.07388291 | −23.49% | 15/16 |
+
+All nine field averages improved again on each metric. Electron M1 reset MSE fell 13.99%, accounting for 52.9% of the total reset improvement. This is 5% of the training budget, not evidence about long-run transport.
+
 ## B · first checkpoint at 40,000 targets
 
 **MAE-trained XXL improved all three validation MSE metrics at 2.5% of the training budget.** The comparison uses the [archived MSE-trained XXL](../progress.csv) at the same 10,000 updates. These are fixed monitors (16 origins per simulation, 16 simulations), not full validation or autonomous physics. Each simulation has equal weight. Both fits used identical initial weights, ordered targets, training scales and schedules. The MAE fit used two ranks of two examples rather than four ranks of one.
@@ -36,6 +48,10 @@ Both ranks reported `ValueError: Nonfinite parity check`. This happened **before
 - CPU FP32 diagnostic, one example at a time, no optimizer: mean RMSE **1.05813670**. All four forward outputs and parameter gradients were finite. The lowest individual field RMSE was **0.4783**, far from the smoothing scale of 10⁻⁶. The ARM CPU used seed 17 but did **not** reproduce the GPU host's initialization byte for byte. This check is not a GPU parity result.
 
 The failure remains unexplained. Neither a hardware fault nor an unstable loss follows from the trace. A [failure-only diagnostic](../../../e1/xxl_parity.py) can report the original four values, nonfinite gradient counts, first affected parameter and FP64 norms if a future probe fails. It never repeats a forward pass, changes the thresholds or suppresses the failure. It is not installed on B or C. [Tests](../../../e1/tests/test_xxl_parity.py).
+
+### RMSE replacement
+
+One [replacement](https://github.com/spolu/tokamak/commit/3b3937bc055e62e7030af96ef50e9d0c6d12e9c0) queued at 17:29 CET, behind C. Its preflight adds failure reporting only. Training code, parity thresholds, data and optimizer schedule are unchanged. The two RMSE attempts share the original time and cost limits. No production RMSE result yet.
 
 ## B · MAE passed admission
 

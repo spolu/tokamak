@@ -294,6 +294,18 @@ def plot(folder):
             series = [r for r in rows if r["model"] == model and r["mode"] == mode]
             x = np.array([int(r["step"]) / 1000 for r in series])
             y = np.array([float(r[key]) * scale if r[key] else np.nan for r in series])
+            if scale == 100 and not np.isfinite(y).all():
+                # Show which checkpoints lack a complete panel without inventing an error.
+                missing = x[~np.isfinite(y)]
+                ax.scatter(
+                    missing,
+                    np.full_like(missing, -0.07 - j * 0.045),
+                    transform=ax.get_xaxis_transform(),
+                    color=c,
+                    marker="|",
+                    s=36,
+                    clip_on=False,
+                )
             # Different marker outlines keep exact ties visible. Never offset actual steps.
             ax.plot(x, y, color=c, lw=1.45, alpha=0.88, zorder=2)
             ax.scatter(
@@ -322,7 +334,7 @@ def plot(folder):
     fig.text(
         0.52,
         0.017,
-        "Final 200 µs  ·  16 validation simulations  ·  Dashed: archived Gkeyll  ·  Pass counts use each fit’s training calibration",
+        "16 validation runs  ·  Ticks below flux panels: missing profiles  ·  Dashed: Gkeyll  ·  Pass counts use each fit’s calibration",
         ha="center",
         fontsize=9,
         color="#52677e",

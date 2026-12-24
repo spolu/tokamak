@@ -14,6 +14,12 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
+## First intermediate cold results
+
+At **400k sampled targets** (100k optimizer updates), E5 XL 1.6M already sustains at least half the archived separatrix flux in **12/16** runs. The original XL 400k endpoint does so in **0/16**. Their training data, startup coverage and learning-rate schedules differ. This is not a controlled comparison of dataset size.
+
+Both first intermediate checkpoints completed all 16 cold trajectories. Nonpositive midplane densities prevent complete radial comparisons: only 2/16 profiles at this E5 checkpoint and 8/16 at the original XL’s 100k-target checkpoint have support across all 34 cells. The missing medians appear as ticks below the error panel. At the original 100k point, two cases reach half the reference flux, 13 fall below and one lacks separatrix support.
+
 ## Checkpoint coverage
 
 Each point represents 16 cases. Lines connect measured points, not inferred intermediate scores. The header counts measured checkpoints by start type, including the three reused endpoints. The comparison targets 40 saved checkpoints each from the original XL 400k and the two completed E5 1.6M fits. No training, checkpoint selection or test data. Reuse the three measured endpoints. For each of the 117 intermediate states, run the same 16 validation simulations twice in FP32, with TF32 off, one trajectory at a time per GPU.

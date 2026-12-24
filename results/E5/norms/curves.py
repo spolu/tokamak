@@ -111,7 +111,7 @@ def export(source, control, truth_file, dest):
 
     ids = [c.sid for c in cohort("validation")]
     forecasts = list(short_rows(source, control, ids))
-    physics = list(physics_rows(source, truth_file, ids))
+    physics = list(physics_rows(source, truth_file, ids)) if truth_file else []
     if not all(any(r["model"] == name and r["step"] == 0 for r in forecasts) for name in STYLES):
         raise ValueError("Incomplete initial scores")
     keys = [(r["model"], int(r["step"]), r["mode"]) for r in physics]
@@ -119,7 +119,40 @@ def export(source, control, truth_file, dest):
         raise ValueError("Duplicate physical score")
     dest.mkdir(exist_ok=True, parents=True)
     grid.write(dest / "forecasts.csv", forecasts)
-    grid.write(dest / "physics.csv", physics)
+    if physics:
+        grid.write(dest / "physics.csv", physics)
+
+
+def changes(rows):
+    """Use ratios of balanced MSEs, not means of case ratios or ratios of training losses."""
+    scores = {}
+    for r in rows:
+        name, scope, step, t = r["model"], r["scope"], int(r["step"]), int(r["targets"])
+        key = name, scope, t
+        if (
+            name not in STYLES
+            or scope not in ("monitor", "full")
+            or step % (10000 if scope == "monitor" else 50000)
+            or not 0 <= step <= 400000
+            or (not step and scope == "full")
+            or t != 4 * step
+            or key in scores
+        ):
+            raise ValueError("Invalid comparison checkpoint")
+        x = np.array([float(r[k]) for k in METRICS])
+        if not np.isfinite(x).all() or (x < 0).any():
+            raise ValueError("Invalid MSE")
+        scores[key] = x
+    out = []
+    for (name, scope, t), x in scores.items():
+        if name == "mse" or not t:
+            continue
+        ref = scores.get(("mse", scope, t))
+        if ref is None or (ref <= 0).any():
+            raise ValueError("Missing or zero matched control")
+        row = {"model": name, "scope": scope, "targets": t}
+        out.append(row | dict(zip(METRICS, 100 * (x / ref - 1), strict=True)))
+    return out
 
 
 def plot(dest, *, physics):
@@ -129,6 +162,15 @@ def plot(dest, *, physics):
 
     stem = "physics" if physics else "forecasts"
     rows = grid.read(dest / f"{stem}.csv")
+    if not physics:
+        rows = changes(rows)
+        if not rows:
+            raise ValueError("No post-initialization scores")
+        end = max(r["targets"] for r in rows) // 1000
+        stride = next(n for n in (40, 80, 120, 200, 400) if end / n <= 6)
+        values = [r[m] for r in rows for m in METRICS] + [0]
+        low, high = min(values), max(values)
+        pad = max(3, 0.1 * (high - low))
     fields = PANELS if physics else [("monitor", key, title, 1) for key, title in METRICS.items()]
     fig, grid_axes = plt.subplots(
         3 if physics else 1,
@@ -150,7 +192,11 @@ def plot(dest, *, physics):
         0.03,
         0.946 if physics else 0.9,
         "XXL 1.6M · "
-        + ("Physical quality by training loss" if physics else "Validation MSE by training loss"),
+        + (
+            "Physical quality by training loss"
+            if physics
+            else "Change in validation MSE vs MSE training"
+        ),
         color=ink,
         size=18,
         weight="bold",
@@ -184,14 +230,25 @@ def plot(dest, *, physics):
             ref = float(grid.read(HERE.parent / "grid/reference.csv")[0]["gkeyll_mse"])
             ax.axhline(ref * factor, ls=":", color=soft, lw=1.1)
             ax.set_title("×10⁻⁶  ↓", loc="right", color=soft, size=10, pad=9)
-        if not physics or key == "correction_mse":
+        if key == "correction_mse":
             ax.set_yscale("log")
             ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+        if not physics:
+            ax.axhline(0, color=STYLES["mse"][1], lw=1.5)
+            ax.set_ylim(low - pad, high + pad)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}%"))
         for i, (name, (_, color)) in enumerate(STYLES.items()):
+            if not physics and name == "mse":
+                continue
             points = {int(r["targets"]): r for r in rows if r["model"] == name and r[field] == mode}
             xs = np.arange(40000, 1600001, 40000)
-            ys = np.array([float(points.get(t, {}).get(key) or "nan") * factor for t in xs])
-            ax.plot(xs / 1000, ys, ".-", color=color, lw=1.6, ms=5)
+            ys = np.array(
+                [
+                    float(points[t][key]) * factor if t in points and points[t][key] != "" else np.nan
+                    for t in xs
+                ]
+            )
+            ax.plot(xs / 1000, ys, "o-", color=color, lw=1.6, ms=3 if physics else 5)
             if physics:
                 missing = [
                     t / 1000
@@ -215,14 +272,19 @@ def plot(dest, *, physics):
                     [int(r["targets"]) / 1000 for r in full],
                     [float(r[key]) for r in full],
                     marker="D",
-                    s=30,
-                    color=color,
-                    edgecolor="white",
-                    lw=0.6,
+                    s=85,
+                    facecolor="none",
+                    edgecolor=color,
+                    lw=1.5,
                     zorder=4,
                 )
-        ax.set_xlim(0, 1630)
-        ax.set_xticks(range(0, 1601, 200 if physics else 400))
+        if physics:
+            ax.set_xlim(0, 1630)
+            ax.set_xticks(range(0, 1601, 200))
+        else:
+            margin = max(12, end * 0.035)
+            ax.set_xticks(range(stride, end + 1, stride))
+            ax.set_xlim(40 - margin, end + margin)
     fig.text(
         0.52,
         0.052 if physics else 0.087,
@@ -234,7 +296,7 @@ def plot(dest, *, physics):
     note = (
         "Ticks below panels: missing or partial support. Gaps: no complete score. Dotted line: Gkeyll correction. All models use train220 limits."
         if physics
-        else "Lines: fixed monitor after initialization. Diamonds: full validation. Lower is better. All three metrics use MSE, regardless of training norm."
+        else "Below zero = less error. Circles: fixed monitor. Diamonds: full validation. Each point uses the same target count and scoring scope as its control."
     )
     fig.text(0.03, 0.013, note, color=soft, size=9.5)
     fig.savefig(dest / f"{stem}.png", dpi=160, bbox_inches="tight", pad_inches=0.18)
@@ -249,8 +311,9 @@ if __name__ == "__main__":
     parser.add_argument("--dest", type=Path, default=HERE)
     args = parser.parse_args()
     if args.source:
-        if not args.control or not args.truth:
-            parser.error("--source requires --control and --truth")
+        if not args.control:
+            parser.error("--source requires --control")
         export(args.source, args.control, args.truth, args.dest)
-    for kind in (False, True):
-        plot(args.dest, physics=kind)
+    plot(args.dest, physics=False)
+    if (args.dest / "physics.csv").is_file():
+        plot(args.dest, physics=True)

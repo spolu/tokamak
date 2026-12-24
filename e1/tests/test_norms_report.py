@@ -30,6 +30,31 @@ def test_original_gate_and_helper_queue():
         estimate(groups[:2], probe)
 
 
+def test_compare_only_with_same_scope_and_budget():
+    def score(name, scope, value, step=50000):
+        return {
+            "model": name,
+            "step": step,
+            "targets": step * 4,
+            "scope": scope,
+            "reset": value,
+            "four": value,
+            "lead4": value,
+        }
+
+    control = [score("mse", "monitor", 2), score("mse", "full", 4)]
+    candidate = [score("mae", "monitor", 1), score("mae", "full", 4)]
+    rows = curves.changes(candidate + control)
+    assert [r["reset"] for r in rows] == [-50, 0]
+    assert curves.changes([score("mae", "monitor", 2, 0)]) == []
+    with pytest.raises(ValueError, match="matched control"):
+        curves.changes(candidate + control[:1])
+    with pytest.raises(ValueError, match="matched control"):
+        curves.changes(control + [score("mae", "monitor", 2, 40000)])
+    with pytest.raises(ValueError, match="checkpoint"):
+        curves.changes(control + control)
+
+
 def test_monitor_comparison_uses_validation_not_objective(tmp_path):
     ids = [str(i) for i in range(16)]
 

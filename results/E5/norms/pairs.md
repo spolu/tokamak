@@ -1,8 +1,47 @@
-# XXL 1.6M loss sweep · two-GPU checks
+# XXL 1.6M loss sweep · matched forecasts
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## B · 80,000 targets
+## B · first full validation at 200,000 targets
+
+**MAE training beat MSE training on every metric in every validation simulation.** At 50,000 updates (12.5% of the schedule), both fits used the same 12,144 reset and 12,096 four-step origins across the same 16 simulations. Each simulation contributes equally. The full scores below are independent of the smaller fixed monitors. The comparison uses the [original XXL 1.6M schedule](../progress.csv), not the shorter follow-up.
+
+| Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.01008041 | 0.00716847 | −28.89% | 16/16 |
+| Four-step mean | 0.04155792 | 0.02732225 | −34.26% | 16/16 |
+| Fourth lead · +8 µs | 0.08066180 | 0.05421103 | −32.79% | 16/16 |
+
+The reset improvement ranged from 21.0% to 39.6% across runs. All nine field averages improved on all three metrics. Electron M1 accounts for 64.8% of the reset gain, 68.6% of the four-step gain and 67.9% of the fourth-lead gain. The gains do not yet establish sustained turbulence or realistic transport.
+
+| Field | Reset change | Four-step change | +8 µs change |
+|---|---:|---:|---:|
+| Electron M0 | −57.22% | −55.14% | −53.95% |
+| Ion M0 | −54.77% | −52.00% | −50.72% |
+| Electron M1 | −25.42% | −30.92% | −29.07% |
+| Ion M1 | −48.41% | −48.61% | −47.55% |
+| Electron M2 parallel | −46.56% | −47.90% | −47.59% |
+| Ion M2 parallel | −41.33% | −33.56% | −31.65% |
+| Electron M2 perpendicular | −46.00% | −49.73% | −49.72% |
+| Ion M2 perpendicular | −51.23% | −47.97% | −46.38% |
+| Potential | −14.33% | −31.69% | −36.55% |
+
+[Matched curves](forecasts.png) · [MSEs and paired wins](forecasts.csv). The CSV includes all archived MSE checkpoints; the plot shows only comparisons with a new score at the same target count and scope. Replot from the repository root with `python -m results.E5.norms.curves` in the E1 plotting environment.
+
+## All three objectives · first matched monitor at 40,000 targets
+
+At the first common checkpoint, **RMSE led at reset; relative L2 led on the four-step mean and fourth lead**. All three alternatives reduced the nine field averages on all three metrics versus the MSE control. This is a fixed monitor at 2.5% of the budget, not a final ranking.
+
+| Training loss | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ | Wins vs control · reset / mean / +8 |
+|---|---:|---:|---:|---:|
+| MSE control | 0.02672092 | 0.07626941 | 0.12797115 | — |
+| A · RMSE | **0.02011970** | 0.05795949 | 0.09871963 | 16 / 15 / 14 |
+| B · MAE | 0.02186943 | 0.05763791 | 0.09707550 | 16 / 16 / 15 |
+| C · Relative L2 | 0.02092593 | **0.05495206** | **0.09079816** | 16 / 15 / 15 |
+
+Relative L2 cut fourth-lead error by 8.02% versus RMSE and 6.47% versus MAE, winning 13/16 and 12/16 paired comparisons respectively. RMSE cut reset error by 8.00% versus MAE in the aggregate and won all 16 cases. The new fits used the same two-rank layout; the archived MSE model used four ranks.
+
+## B and C · 80,000 targets
 
 **Same metric, different training objectives.** Both models predict the same nine standardized fields. The [validation code](../../../e1/forecast/e5_run.py#L100-L141) squares both models' errors and weights each simulation equally. The percentage is the change in that common MSE, not a comparison of MAE with MSE. The fixed monitor uses 16 origins in each of 16 validation simulations. Full validation begins at 200k targets.
 
@@ -12,19 +51,13 @@
 | Four-step mean | 0.05303771 | 0.04018694 | −24.23% | 15/16 |
 | Fourth lead · +8 µs | 0.09656752 | 0.07388291 | −23.49% | 15/16 |
 
-All nine field averages improved again on each metric. Electron M1 reset MSE fell 13.99%, accounting for 52.9% of the total reset improvement. This is 5% of the training budget, not evidence about long-run transport.
+For B, all nine field averages improved again on each metric. Electron M1 reset MSE fell 13.99%, accounting for 52.9% of the total reset improvement.
 
-## B · first checkpoint at 40,000 targets
+C scored **0.01258531 / 0.04047105 / 0.07286619** on the same monitor. That is 21.59%, 23.69% and 24.54% below the MSE control, respectively, with 16/16 wins on each metric. C and B were much closer: C had 2.27% lower reset, 0.71% higher four-step mean and 1.38% lower fourth-lead error, with 8, 4 and 9 paired wins against B. Neither dominates at this checkpoint.
 
-**MAE-trained XXL improved all three validation MSE metrics at 2.5% of the training budget.** The comparison uses the [archived MSE-trained XXL](../progress.csv) at the same 10,000 updates. These are fixed monitors (16 origins per simulation, 16 simulations), not full validation or autonomous physics. Each simulation has equal weight. Both fits used identical initial weights, ordered targets, training scales and schedules. The MAE fit used two ranks of two examples rather than four ranks of one.
+## B · 40,000-target reset by field
 
-| Validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
-|---|---:|---:|---:|---:|
-| Reset · +2 µs | 0.02672092 | 0.02186943 | −18.16% | 16/16 |
-| Four-step mean | 0.07626941 | 0.05763791 | −24.43% | 16/16 |
-| Fourth lead · +8 µs | 0.12797115 | 0.09707550 | −24.14% | 15/16 |
-
-All nine field averages improved on each metric. The first electron parallel velocity moment (M1) still dominates reset error. Its MSE fell only 6.3%, accounting for 23.5% of the aggregate reset improvement. The other eight fields improved by 29–56%. This is an early optimization result. The first full validation is at 200,000 targets; the endpoint rollouts will test whether transport and physical validity also improve.
+The first electron parallel velocity moment (M1) still dominated reset error. Its MSE fell only 6.3%, accounting for 23.5% of the aggregate reset improvement. The other eight fields improved by 29–56%.
 
 | Field | Reset · MSE training | Reset · MAE training | Change |
 |---|---:|---:|---:|
@@ -38,7 +71,7 @@ All nine field averages improved on each metric. The first electron parallel vel
 | Ion M2 perpendicular | 0.00868254 | 0.00444858 | −48.76% |
 | Potential | 0.01492148 | 0.00971882 | −34.87% |
 
-## A · RMSE stopped before training
+## First A attempt · stopped before training
 
 Both ranks reported `ValueError: Nonfinite parity check`. This happened **before the first optimizer update**. It is not evidence that training diverged. The [probe](../../../e1/forecast/e5_probe.py) compares an FP32 reference on four examples with BF16 distributed gradients on two ranks. Rank zero broadcasts four numbers: the two losses, relative loss difference and gradient cosine. Both ranks check the same numbers. The failed run did not record which number was nonfinite.
 
@@ -51,12 +84,12 @@ The failure remains unexplained. Neither a hardware fault nor an unstable loss f
 
 ### RMSE replacement
 
-One [replacement](https://github.com/spolu/tokamak/commit/3b3937bc055e62e7030af96ef50e9d0c6d12e9c0) queued at 17:29 CET, behind C. Its preflight adds failure reporting only. Training code, parity thresholds, data and optimizer schedule are unchanged. The two RMSE attempts share the original time and cost limits. No production RMSE result yet.
+The [replacement](https://github.com/spolu/tokamak/commit/3b3937bc055e62e7030af96ef50e9d0c6d12e9c0) started production at 18:20 CET after passing the **unchanged** parity test. Its only source change was failure reporting. All four parity statistics matched the successful eight-GPU probe exactly, including gradient cosine **0.999989**. The next update matched exactly after restore. The replacement measured 36.77 targets/s and 78.02 BF16 predictions/s in preflight. The two RMSE attempts share the original time and cost limits.
 
 ## B · MAE passed admission
 
 The two-H100 pair trained at **36.80 targets/s** over 100 timed probe steps and scored at **77.91 BF16 predictions/s**. Checkpoint save and readback took 14.13 s. Loss difference vs FP32: **0.00719%**; gradient cosine **0.999979**. The next update matched exactly after restore. A fresh process started production at 16:53 CET. All run-level step-zero validation errors matched the archived XXL 1.6M MSE model. Compare only like-for-like validation MSE, never raw optimizer losses.
 
-## C · Relative L2 awaiting capacity
+## C · Relative L2 passed admission
 
-The original dispatcher halted after A failed. A new watcher for the unclaimed C fit started at 17:04 CET. It retains the original input, code, parity, cost and deadline checks. No fit or lease counts as started while waiting for stock.
+The original dispatcher halted after the first A attempt failed. The new watcher acquired a pair and production started at 18:03 CET. Preflight measured 36.76 targets/s and 78.16 BF16 predictions/s, with gradient cosine **0.999983** and an exact next update after restore. All three active fits matched the original seed-17 initialization, global draws and step-zero monitor. Their scales, calibration, persistence and draw manifests were byte-identical.

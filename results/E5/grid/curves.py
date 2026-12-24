@@ -247,6 +247,24 @@ def export(source, dest):
     write(dest / "reference.csv", [{"gkeyll_mse": mse, **dict(zip(data.FIELDS, parts, strict=True))}])
 
 
+def series(rows, j, mode, key, scale):
+    """Keep absent checkpoints separate from present but undefined statistics."""
+    expected = np.arange(1, 41) * STRIDES[j]
+    panel = [r for r in rows if r["model"] == MODELS[j] and r["mode"] == mode]
+    by_step = {int(r["step"]): r for r in panel}
+    if len(by_step) != len(panel) or not set(by_step) <= set(expected):
+        raise ValueError("Unexpected checkpoint grid")
+    absent = np.array([step not in by_step for step in expected])
+    y = np.full(40, np.nan)
+    for i, step in enumerate(expected):
+        if absent[i]:
+            continue
+        r = by_step[step]
+        if r[key] and (key != "power_pass" or r["power_support"] == "21"):
+            y[i] = float(r[key]) * scale
+    return expected / 1000, y, absent
+
+
 def plot(folder):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter
@@ -294,24 +312,20 @@ def plot(folder):
             ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
         if scale == 1e6:
             ax.axhline(ref * scale, color="#586a80", lw=1, ls="--", zorder=1)
-        for j, (model, c) in enumerate(zip(MODELS, COLORS, strict=True)):
-            series = [r for r in rows if r["model"] == model and r["mode"] == mode]
-            x = np.array([int(r["step"]) / 1000 for r in series])
-            y = np.array([float(r[key]) * scale if r[key] else np.nan for r in series])
-            if key == "power_pass":
-                y = np.where([r["power_support"] == "21" for r in series], y, np.nan)
-            if not np.isfinite(y).all():
-                # Show which checkpoints lack a complete panel without inventing an error.
-                missing = x[~np.isfinite(y)]
-                ax.scatter(
-                    missing,
-                    np.full_like(missing, -0.07 - j * 0.045),
-                    transform=ax.get_xaxis_transform(),
-                    color=c,
-                    marker="|",
-                    s=36,
-                    clip_on=False,
-                )
+        for j, c in enumerate(COLORS):
+            x, y, absent = series(rows, j, mode, key, scale)
+            for mask, marker in ((absent, "x"), (~absent & ~np.isfinite(y), "|")):
+                missing = x[mask]
+                if missing.size:
+                    ax.scatter(
+                        missing,
+                        np.full_like(missing, -0.07 - j * 0.045),
+                        transform=ax.get_xaxis_transform(),
+                        color=c,
+                        marker=marker,
+                        s=36,
+                        clip_on=False,
+                    )
             # Different marker outlines keep exact ties visible. Never offset actual steps.
             ax.plot(x, y, color=c, lw=1.45, alpha=0.88, zorder=2)
             ax.scatter(
@@ -340,7 +354,7 @@ def plot(folder):
     fig.text(
         0.52,
         0.017,
-        "16 validation runs  ·  Ticks below panels: incomplete support  ·  Dashed: Gkeyll  ·  Pass counts use each fit’s calibration",
+        "16 validation runs  ·  Tick: incomplete support  ·  ×: missing checkpoint panel  ·  Dashed: Gkeyll  ·  Fit-specific limits",
         ha="center",
         fontsize=9,
         color="#52677e",

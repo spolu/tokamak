@@ -14,11 +14,25 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
-## Warm complete · 120/120 warm and 103/120 cold checkpoints
+## Closed · 120/120 warm and 119/120 cold
+
+**The cold sweep reached its time limit during the XXL 1.56M checkpoint** (390k updates). We verified 11 of its 16 complete trajectory files; five cases and the checkpoint summary are missing. We retained the 11 files privately but excluded the entire panel from all curves and statistics. The 1.6M endpoint was already available. No extension, retry or substitution.
 
 **No warm checkpoint passes the grid limits in all 16 runs.** The best count is 14/16. Seven checkpoints pass all 21 power checks; each of those seven passes the grid limits in **0/16** runs. Power is fully measurable at 92/120 checkpoints. A missing test is not a measured failure.
 
-All 3,472 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **46/120 warm and 21/103 cold** panels have complete radial errors for all 16 cases. The three reused endpoints per start are included in checkpoint counts, not in the new trajectory total.
+All 3,728 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **46/120 warm and 23/119 cold** panels have complete radial errors for all 16 cases. The three reused endpoints per start are included in checkpoint counts, not in the new trajectory total.
+
+**The best warm statistical losses do not guarantee sustained cold transport.** The original XXL 1.6M schedule reaches its lowest [warm power and signed flux losses](../losses/README.md) at 1.44M targets. That checkpoint passes all 21 warm power tests and has 13.6% warm radial flux error. But from a cold start it predicts inward flux in 8/16 cases. Just 5/16 reach half the positive archived flux. Its median forecast/Gkeyll separatrix ratio is 0.0046. The endpoint reaches half in 16/16 despite slightly higher warm losses.
+
+| XXL targets | Warm power passes | Warm radial error | Cold ≥ half | Cold inward | Cold radial profiles |
+|---|---:|---:|---:|---:|---:|
+| 1.36M | 21/21 | 19.5% | 14/16 | 1 | 12/16 |
+| 1.44M | 21/21 | 13.6% | 5/16 | 8 | 9/16 |
+| 1.48M | 17/21 | 22.8% | 6/16 | 8 | 12/16 |
+| 1.52M | 19/21 | 13.1% | 8/16 | 7 | 9/16 |
+| 1.60M | 21/21 | 14.0% | 16/16 | 0 | 16/16 |
+
+All five rows have 16 measurable cold separatrix fluxes. The last column counts cases with all 34 interior radial cells measurable, not physical passes. Only the endpoint in this table supports a 16-run cold radial median. All five fail the whole-grid warm test in every case.
 
 **Cold XXL transport splits into two groups at 1.28M targets.** At 1.24M, all 16 cases reach half the archived separatrix flux, the median forecast/Gkeyll ratio is 0.957 and the median radial flux error is 20.0%. At 1.28M, seven cases retain 72–128% of the archived flux. The other nine produce only −1.93% to +0.31%, including six weak reversals. The median ratio falls to 0.002; 14/16 individual ratios fall. All 16 separatrix sites remain measurable, but only 14 radial profiles do. Meanwhile the warm grid pass count rises from 0 to 4 and warm power passes fall from 18 to 13. These are adjacent checkpoints from one fit, not independent trials.
 
@@ -42,7 +56,15 @@ The original XL reaches half the archived flux in 7/16 cases at 200k targets, ve
 
 ## Checkpoint coverage
 
-Each point represents 16 cases. The correction axis is logarithmic. Ticks below a panel identify missing statistics, not zero error or zero passes. Lines connect measured points, not inferred intermediate scores. The header counts measured checkpoints by start type, including the three reused endpoints. The comparison targets 40 saved checkpoints each from the original XL 400k and the two completed E5 1.6M fits. No training, checkpoint selection or test data. Reuse the three measured endpoints. For each of the 117 intermediate states, run the same 16 validation simulations twice in FP32, with TF32 off, one trajectory at a time per GPU.
+Each point represents 16 cases. The correction axis is logarithmic. Ticks below a panel identify missing statistics, not zero error or zero passes. A cross marks a missing checkpoint panel and breaks the line. The header counts measured checkpoints by start type, including the three reused endpoints. The comparison covers 40 saved checkpoints each from the original XL 400k and the two E5 1.6M fits. No training, checkpoint selection or test data. For each of the 117 intermediate states, the plan was to run the same 16 validation simulations twice in FP32, with TF32 off, one trajectory at a time per GPU.
+
+| Model | Warm panels | Complete warm radial errors | Cold panels | Complete cold radial errors |
+|---|---:|---:|---:|---:|
+| Original XL 400k | 40 | 13 | 40 | 12 |
+| XL 1.6M | 40 | 18 | 40 | 7 |
+| XXL 1.6M | 40 | 15 | 39 | 4 |
+
+**Archive and cleanup.** The private `e5/grid-01/` archive holds 1,872 new warm and 1,867 new cold windows. Verified 3,974 objects (186,122,978,916 bytes), including all 116 complete cold reports and the 11 unscored cold windows. The deadline prevented the cold worker from writing its terminal success manifest. We verified the saved file hashes against the worker inventory, checked every scored trajectory link and read back the 11 unscored windows in full. The [archive helper](../../../e1/grid_window.py) preserves the native target clock even when the warm replay omits revision metadata. Both GPU hosts, the independent watchdog, dedicated disks, temporary IPs, security groups and watchdog credentials were removed and independently checked. Estimated leases: €3.83 warm (both attempts), €27.84 cold and €0.41 watchdog, **€32.08 total**, excluding storage and tax.
 
 - **Warm:** four native frames before the last 100 targets, then no observations. Measure radial turbulent particle flux error, fluctuation power, grid pass count and the continuous validity score below.
 - **Cold:** the standardized initial frame and three null slots, then uninterrupted prediction to archive end. Measure final-window radial flux error and the number of cases reaching half the Gkeyll separatrix turbulent flux. The original 400k cold control also uses null slots, as in E4b.

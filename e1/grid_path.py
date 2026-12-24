@@ -11,6 +11,7 @@ from e0.physics import MASS
 
 from forecast import data, e5, exports, fit, panels, stats, training
 from freerun import diagnostics, e5_replay, inputs, radial, rules, runner
+from grid_window import scored_window
 
 MODELS = ("xl-400k", "xl-1.6m", "xxl-1.6m")
 STRIDES = (2500, 10000, 10000)
@@ -219,23 +220,14 @@ def launch(mode, rank, world, dest, guard, publish, log):
                 if mode == "warm"
                 else e5_replay.cold(model, run, panel, guard)
             )
-            n = len(rec["frame"])
-            if not rec["failure"] and (
-                n != (100 if mode == "warm" else len(run.frame) - 1)
-                or not np.array_equal(rec["frame"][-100:], run.frame[-100:])
-            ):
-                raise ValueError("Clock mismatch")
-            # Keep the scored window privately for new diagnostics, not the unscored cold prefix.
-            for field in ("standardized", "frame", "time_s", "revision"):
-                rec[field] = rec[field][-100:].copy()
-            rec.update(generated=n, optimizer_step=step)
+            rec = scored_window(rec, run, mode, step)
             path = dest / key / (run.case.sid + ".npz")
             runner.save(path, rec)
             publish(str(path.relative_to(dest)))
             row = {
                 "sid": run.case.sid,
                 "marker": run.marker_sha256,
-                "generated": n,
+                "generated": rec["generated"],
                 "failure": rec["failure"],
                 "sha256": exports.digest(path),
             }

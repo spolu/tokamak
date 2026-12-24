@@ -53,6 +53,23 @@ def test_power_no_partial_medians():
     )
 
 
+def test_plot_breaks_at_unscored_checkpoint_without_inventing_zero():
+    common = {"model": "xxl-1.6m", "mode": "cold"}
+    rows = [
+        dict(common, step="380000", half_flux="0", median_relative_l1=""),
+        dict(common, step="400000", half_flux="16", median_relative_l1="0.19"),
+    ]
+    x, y, missing = curves.series(rows, 2, "cold", "half_flux", 1)
+    np.testing.assert_array_equal(x[-3:], [380, 390, 400])
+    np.testing.assert_array_equal(y[-3:], [0, np.nan, 16])
+    np.testing.assert_array_equal(missing[-3:], [False, True, False])
+    _, y, missing = curves.series(rows, 2, "cold", "median_relative_l1", 100)
+    np.testing.assert_array_equal(y[-3:], [np.nan, np.nan, 19])
+    np.testing.assert_array_equal(missing[-3:], [False, True, False])
+    with pytest.raises(ValueError, match="checkpoint grid"):
+        curves.series(rows + rows, 2, "cold", "half_flux", 1)
+
+
 def test_three_archived_endpoints():
     root = Path(__file__).resolve().parents[2] / "results/E5/grid"
     rows = curves.read(root / "curves.csv")

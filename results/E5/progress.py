@@ -116,7 +116,9 @@ def plot(dest):
         ax.spines[:].set_visible(False)
         ax.tick_params(length=0, pad=6, colors="#42566a")
         ax.set_axisbelow(True)
-        if max(int(r["targets"]) for r in rows) <= 320000:
+        if max(int(r["targets"]) for r in rows) == 3200000:
+            ax.set_xticks(np.arange(0, 3201, 800))
+        elif max(int(r["targets"]) for r in rows) <= 320000:
             ax.set_xticks(np.arange(40, 1 + max(int(r["targets"]) for r in rows) / 1000, 40))
     axes[0].set_ylabel("Validation MSE")
     fig.supxlabel("Sampled training targets (thousands)", y=0.055, fontsize=11)

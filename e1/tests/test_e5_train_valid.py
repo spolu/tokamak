@@ -39,6 +39,7 @@ def test_published_train_validation_pairs():
             for r in csv.DictReader(f)
             if r["job"] == "xl" and int(r["examples"])
         }
+    full_training = {}
     with (ROOT / "train-valid.csv").open() as f:
         for r in csv.DictReader(f):
             run, scope, n = r["run"], r["scope"], r["targets"]
@@ -49,7 +50,12 @@ def test_published_train_validation_pairs():
             elif scope == "full" and int(n) < (3200000 if run == "xl-3.2m" else 1600000):
                 assert not any(r[k] for k in ("train", "train32_subset", "valid_over_train"))
                 continue
+            if run != "xl-400k" and scope == "full":
+                assert run not in full_training
+                full_training[run] = int(n)
+                assert float(r["train32_subset"]) > 0
             assert float(r["valid_over_train"]) == pytest.approx(
                 float(r["validation"]) / float(r["train"])
             )
     assert not reference and not baseline
+    assert full_training == {"xl-1.6m": 1600000, "xxl-1.6m": 1600000, "xl-3.2m": 3200000}

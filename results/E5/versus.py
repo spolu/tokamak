@@ -157,7 +157,7 @@ def plot(dest):
     with (dest / "vs-xl.csv").open() as f:
         rows = [r for r in csv.DictReader(f) if int(r["targets"]) >= 40000]
     stop = max(int(r["targets"]) for r in rows) / 1000
-    ticks = [x for x in (40, 80, 120, 200, 300, 400, 600, 1000, 1600, 2400, 3200) if x <= stop]
+    ticks = [x for x in (40, 80, 120, 200, 400, 600, 1000, 1600, 3200) if x <= stop]
     ink, muted = "#183047", "#4d6378"
     fig, axes = plt.subplots(1, 3, figsize=(14, 5.6), sharex=True)
     fig.subplots_adjust(left=0.061, right=0.987, top=0.715, bottom=0.206, wspace=0.25)

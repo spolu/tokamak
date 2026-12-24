@@ -1,6 +1,12 @@
 # E5 · Training progress
 
-**24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** XL 3.2M is now training on a two-H100 node. [Detailed 1.6M physics results](physics/README.md) include all 64 trajectories.
+**24 December 2026 · All three fits finished training.** At similar training cost, **XXL 1.6M beats XL 3.2M** on reset, four-step mean and +8 µs error. Doubling XL’s training budget improves all three metrics in every validation simulation. This is a forecast comparison, not a physical ranking. Neither 1.6M endpoint passes the whole-grid screen. [1.6M physics](physics/README.md) · [Physics across checkpoints](grid/README.md)
+
+| Final validation · train220 scale | Reset +2 µs | Four-step mean | +8 µs | Training GPU-hours |
+|---|---:|---:|---:|---:|
+| XL 1.6M | 0.003386 | 0.009808 | 0.018243 | 14.39 |
+| XL 3.2M | 0.002941 | 0.008453 | 0.015870 | 28.80 |
+| XXL 1.6M | **0.002887** | **0.008028** | **0.014851** | 28.06 |
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Training vs validation](#training-vs-validation) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
@@ -21,7 +27,8 @@ All 8,000 updates matched exactly. At **2.64M targets**, we verified the 660,000
 | 2.4M | 0.003294 | 0.010397 | 0.020220 | 21.63 |
 | 2.6M | 0.003144 | 0.009808 | 0.019100 | 23.43 |
 | 2.8M | 0.003121 | 0.010967 | 0.022512 | 25.22 |
-| **3M** | **0.002957** | **0.008496** | **0.015928** | 27.01 |
+| 3M | 0.002957 | 0.008496 | 0.015928 | 27.01 |
+| **3.2M** | **0.002941** | **0.008453** | **0.015870** | 28.80 |
 
 At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The early-stop rule did not trigger.
 
@@ -37,7 +44,9 @@ The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the s
 
 At **2.8M**, reset improved another **0.74%** in aggregate, but the four-step mean rose **11.8%** and +8 µs error rose **17.9%**. Reset improved in 15/16 cases while +8 µs worsened in 15/16. Electron M1 accounts for 92.1% of the net +8 µs increase. The long XL beats the completed XL 1.6M by 7.8% on reset, but trails by 23.4% at +8 µs. XXL 1.6M still wins on all three metrics in all 16 cases. The 2.84M fixed monitor is 0.003163 / 0.009677 / 0.019452.
 
-At **3M**, long XL beats the completed XL 1.6M on all three metrics in **all 16 runs** for the first time. Versus 2.8M, reset fell 5.3%, four-step mean fell 22.5% and +8 µs fell 29.2%, also improving in every case. Electron M1 accounts for 89.8% of the net +8 µs gain. At comparable training cost (27.01 vs 28.06 GPU-hours), long XL still trails XXL 1.6M by 2.4%, 5.8% and 7.2%, with 0, 0 and 1 wins out of 16. The last full validation is scheduled at 3.2M.
+At **3M**, long XL beats the completed XL 1.6M on all three metrics in **all 16 runs** for the first time. Versus 2.8M, reset fell 5.3%, four-step mean fell 22.5% and +8 µs fell 29.2%, also improving in every case. Electron M1 accounts for 89.8% of the net +8 µs gain. At comparable training cost (27.01 vs 28.06 GPU-hours), long XL still trails XXL 1.6M by 2.4%, 5.8% and 7.2%, with 0, 0 and 1 wins out of 16.
+
+At **3.2M**, long XL lowers reset error by **13.1%**, four-step mean by **13.8%** and +8 µs error by **13.0%** versus the shorter XL. Most of the gain came before the final 200k targets, which cut the three errors by just 0.52%, 0.51% and 0.36%. Long XL finishes 1.9%, 5.3% and 6.9% above XXL 1.6M, winning 1/16, 3/16 and 3/16 runs respectively. GPU-hours count optimizer training, not validation, physics, or repeated updates during recovery.
 
 ## Full validation · 1.6M targets
 
@@ -55,15 +64,16 @@ The 3.2M schedule had used 14.42 training GPU-hours at 1.6M. The midpoint is not
 
 [![One-step training and validation error for original XL 400k and all three E5 schedules](train-valid.png)](train-valid.png)
 
-**XL 3.2M at 3.04M targets** (orange): fixed training MSE **0.002586**, validation **0.003100**, ratio **1.20×**. At 2.8M the same monitor scored 0.002722 / 0.003271 (1.20×). Both errors fell about 5% with little change in the ratio. The latest full validation score is 0.002957 at 3M on this common scale. There is no full training score yet.
+**XL 3.2M finished at 800,000 updates.** The final checkpoint also minimizes full reset validation MSE. On the common train32 scale, full training MSE is **0.002575** (173,963 origins), validation **0.002942** (12,144 origins), and validation/training **1.14×**. The orange dots are the full scores. The last fixed-window estimates were 0.002562 / 0.003083 (1.20×). The two ratios use different windows.
 
 | Full endpoint · train32 scale | Training runs | Training MSE | Validation MSE | Valid / train | Valid / same 32 training runs |
 |---|---:|---:|---:|---:|---:|
 | Original XL 400k | 32 | 0.003681 | 0.005610 | 1.52× | 1.52× |
 | E5 XL 1.6M | 220 | 0.003063 | 0.003386 | 1.11× | 1.14× |
+| E5 XL 3.2M | 220 | 0.002575 | 0.002942 | 1.14× | 1.19× |
 | E5 XXL 1.6M | 220 | 0.002492 | 0.002887 | 1.16× | 1.21× |
 
-**The gap is smaller for both E5 fits.** That holds even when we recompute training error on just the original 32 runs (last column). XXL has the lowest validation error, but XL 1.6M has the smallest relative gap. At 400k targets the original XL still leads on validation; the E5 fits finish after four times as many targets. These runs differ in training data, startup coverage and learning-rate schedules.
+**Doubling XL’s training budget reduced training error by 15.9% and validation error by 13.1%.** The ratio rose from 1.11× to 1.14×, but both errors fell. On the original 32 training runs alone, XL 3.2M scored 0.002473 over 26,102 origins. All three E5 fits have smaller relative gaps than the original XL even on that subset. XXL has the lowest validation error. At matched 400k exposure the original XL still leads on validation; the E5 endpoints use four or eight times as many targets. These runs differ in training data, startup coverage and learning-rate schedules.
 
 Each curve measures one-step reset MSE, not the loss of the latest optimizer batch. Training and validation use the same scoring rule from frame 32, with equal weight per simulation and per field. All validation scores use the same 16 runs. We convert each E5 field to the original train32 units before averaging.
 
@@ -75,7 +85,7 @@ Lines use 16 fixed origins per run, sampled every 10k targets for original XL an
 
 [Complete report](physics/README.md) · [Flux by case](physics/cases.png) · [Startup](physics/startup.png) · [Ion temperature](physics/holes.png)
 
-Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. XL 3.2M has not yet reached terminal physics evaluation.
+Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. These physics results cover only the two 1.6M endpoints.
 
 ### Separatrix turbulent particle flux
 
@@ -191,7 +201,7 @@ All three beat reset persistence (0.160778) in each validation run and on each f
 
 Each full score uses 12,144 reset and 12,096 four-step origins. Compute MSE over cells and origins within each simulation, then weight all 16 runs and nine fields equally. The last column counts strictly lower run-level error at matched exposure. The four-step forecast receives no new observations between leads.
 
-Lines use fixed monitors with only 256 origins per metric; dots use full validation. Only full reset scores enter checkpoint selection. The 1.6M endpoints test capacity. The effect of longer training awaits the XL 3.2M endpoint.
+Lines use fixed monitors with only 256 origins per metric; dots use full validation. Only full reset scores enter checkpoint selection. The 1.6M endpoints test capacity. The two XL endpoints test training duration.
 
 ## Against the original XL schedules
 
@@ -204,6 +214,7 @@ At **1.6M targets**, XXL lowers reset, four-step mean and +8 µs errors by **41.
 | Original XL 1M · final | 0.004933 | 0.013965 | 0.025428 |
 | E5 XL 1.6M · final | 0.003386 | 0.009806 | 0.018238 |
 | E5 XL 3.2M · halfway | 0.004069 | 0.013589 | 0.026504 |
+| E5 XL 3.2M · final | 0.002942 | 0.008452 | 0.015866 |
 | E5 XXL 1.6M · final | **0.002887** | **0.008027** | **0.014847** |
 
 At **1.4M targets**, E5 XXL reduces reset, four-step mean and +8 µs errors by **38.5%, 37.5% and 35.8%** versus the original XL 1M endpoint. E5 XL 1.6M reduces the same errors by 28.6%, 26.4% and 24.9%. Both beat that reference in 16/16 runs on each measure. These are unequal training budgets, not a controlled comparison of dataset sizes.

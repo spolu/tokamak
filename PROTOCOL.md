@@ -405,6 +405,10 @@ Never move the cells to fit a model’s extrema. Report `H∥` and `H⊥` at the
 
 Keep finite estimates with uncertainty flags. With missing support, report coverage instead of a partial aggregate. Show all 16 validation runs, both geometry groups and matched ±δ pairs at every power. At κ = 1.8, δ = +0.60, show both 1 MW (`00254`, drifting +13.1 eV rebound) and 0.1 MW (`00252`, resolved +7.9 eV rebound) with the five time blocks. These historical values refer to the final Gkeyll window, not the common-age window. Never classify a model from the examples alone. [Evaluator](e1/freerun/hole.py).
 
+### E5 follow-up · Shorter XXL schedule
+
+[One new fit](results/E5/short/README.md) at 1M sampled targets (250k updates, 5k warmup) on two H100 SXMs. Keep batch four, seed 17, native one-step MSE and the train220 controls. Compare with XXL 1.6M at matched exposure and at termination. This is separate from the original three-fit comparison. Diagnose candidate losses retrospectively on the original XXL 1.6M run; do not introduce them in the shorter fit.
+
 ## 5. Test generalization
 
 ### E6 · New Shapes

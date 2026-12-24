@@ -2,7 +2,7 @@
 
 **24 December 2026 · Matched XXL 1.6M loss ablation.** Three independent scratch fits. Reuse the [XXL 1.6M MSE control](../physics/README.md) and its [checkpoint physics](../grid/README.md); never retrain it or substitute the separate 1M run. No physical penalty, shape labels, clipping, synthetic noise, extra channels or multistep training.
 
-**Status: preflight only. No production updates or validation forecasts.** All three training pairs passed parity and exact restart checks. Two dedicated evaluators alone could not cover the planned grid within the lease. [Measured rates and scheduling estimates](preflight.md).
+**Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
 ## What changes
 
@@ -12,8 +12,8 @@ Let `y` be a single standardized target field for one example, `e` its predictio
 |---|---|---|
 | Existing control · MSE | `mean(e²)` | Prior 4 × 1 |
 | A · RMSE | `sqrt(mean(e²) + 1e−12)` | 0–1 |
-| B · MAE | `mean(abs(e))` | 2–3 |
-| C · Relative L2 | `‖e‖₂ / (‖y‖₂ + 1e−6)` | 4–5 |
+| B · MAE | `mean(abs(e))` | 0–1 |
+| C · Relative L2 | `‖e‖₂ / (‖y‖₂ + 1e−6)` | 0–1 |
 
 A reduces the influence of high-error fields without replacing spatial squared error with absolute error. B reduces sensitivity to isolated large residuals, including real bursts. C increases the weight of small-norm standardized targets. Monitor all three for numerical failure and loss of turbulence. Raw training objectives have different units and are **not** a common score.
 
@@ -23,9 +23,9 @@ Use the [E5 data and schedule](../PLAN.md): FAFT zero-shift XXL (95,958,088 para
 
 Keep the original **MSE** monitors and scoring support regardless of the optimizer loss. Checkpoint every 10,000 updates (40,000 targets), full validation every 50,000 updates (200,000 targets). Select by full reset MSE, report actual terminal state separately. The same three-score early stop applies. Use no test data and never feed the physics scores into updates or selection.
 
-## Live checkpoint evaluation
+## Terminal physics only
 
-GPUs 6–7 share the checkpoint queue, one whole panel per task. At full budget that is 40 checkpoints per fit, 120 panels total. Use the existing [grid diagnostics](../../../e1/grid_path.py) on all 16 cases at every checkpoint, FP32 with TF32 disabled. Warm: four observations then 100 predictions. Cold: one initial frame, three null slots, uninterrupted prediction to archive end. Compare the matched final 100 frames. The fit ranks run the standard E5 terminal physics once; the evaluators reuse those files for the terminal grid panel. Archive other checkpoints’ scored windows, clocks and failure records privately.
+Use the [standard E5 replay](../../../e1/freerun/e5_replay.py) once per fit on all 16 validation cases. Run the actual terminal checkpoint, not a reset-selected replacement, in FP32 with TF32 disabled. Warm: four observations then 100 predictions. Cold: one initial frame, three null slots, uninterrupted prediction to archive end. Compare the matched final 100 frames. Retain all intermediate recovery checkpoints, but launch no separate evaluation worker. Compare the five original metrics at the endpoints:
 
 1. Cold radial turbulent particle flux error (lower is better).
 2. Warm radial turbulent particle flux error (lower is better).
@@ -35,4 +35,4 @@ GPUs 6–7 share the checkpoint queue, one whole panel per task. At full budget 
 
 Also report the continuous warm correction MSE alongside those five metrics. Apply the same train220 calibration to all four fits and keep the train32 correction units. Require all 34 interior radial cells per profile and all 16 cases for a median. Preserve missing support, sign reversals and numerical stops. Half-flux recovery is not a physical pass. At the endpoints, compare shaping responses as well as absolute profiles.
 
-[Training objectives and assignments](../../../e1/xxl_norms.py) · [Evaluation](../../../e1/norm_grid.py) · [Tests](../../../e1/tests/test_xxl_norms.py) · [Matched aggregate readout](curves.py). Private logical root `e5/norms-01/`. One guarded eight-H100 SXM node; no retry or extension. Require data, full-batch parity, checkpoint restore, throughput and budget checks before production. No second GPU node for evaluation.
+[Training objectives and pair layout](../../../e1/xxl_norms.py) · [Tests](../../../e1/tests/test_xxl_norms.py). Private logical roots `e5/norms-02/{a,b,c}/`; `e5/norms-01/` is the retired preflight only. Require data, full-batch parity, checkpoint restore, throughput and budget checks for each fit. At most 24 hours per fit and 72 hours total including cleanup. No automatic extensions or repeated fits.

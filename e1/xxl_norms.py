@@ -2,6 +2,7 @@
 
 import sys
 from functools import partial
+from types import SimpleNamespace
 
 import torch
 
@@ -79,6 +80,32 @@ def bind(run):
         module.rollout_loss = loss
 
 
+def pair(run):
+    """Single-node layout. A worker sees only its own objective and two local GPUs."""
+    if run not in RUNS:
+        raise ValueError("Unknown loss")
+    return SimpleNamespace(
+        RUN=run,
+        RUNS={run: RUNS[run]},
+        DEVICES={run: (0, 1)},
+        PARAMETERS=PARAMETERS,
+        STOP=STOP,
+        build=build,
+        schedule=schedule,
+        rank_slice=rank_slice,
+    )
+
+
+def bind_pair(run):
+    """Use exactly the same probe and optimizer loss as the original eight-GPU preflight."""
+    from forecast import e5_probe, e5_run
+
+    config = pair(run)
+    bind(run)
+    e5_probe.e5 = e5_run.e5 = config
+    return config
+
+
 def fit_artifacts(run, end=None):
     """Read the frozen E5 output contract without changing the caller's run config."""
     from forecast import e5_run
@@ -86,7 +113,7 @@ def fit_artifacts(run, end=None):
     schedule(run)
     if e5_run.e5 is reference:
         yield from e5_run.artifacts("xxl-1.6m", end)
-    elif e5_run.e5 is sys.modules[__name__]:
+    elif e5_run.e5 is sys.modules[__name__] or e5_run.e5 == pair(run):
         yield from e5_run.artifacts(run, end)
     else:
         raise ValueError("Wrong job configuration")

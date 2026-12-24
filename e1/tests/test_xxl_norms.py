@@ -66,6 +66,28 @@ def test_probe_and_optimizer_use_same_objective(name, monkeypatch):
     assert set(e5_run.artifacts(name)) == set(norms.fit_artifacts(name))
 
 
+@pytest.mark.parametrize("name", norms.RUNS)
+def test_standalone_pair(name, monkeypatch):
+    for module in (e5_probe, e5_run, training):
+        monkeypatch.setattr(module, "rollout_loss", model.rollout_loss)
+    for module in (e5_probe, e5_run):
+        monkeypatch.setattr(module, "e5", e5)
+    expected = list(norms.fit_artifacts(name))
+    config = norms.bind_pair(name)
+    assert e5_run.e5 is e5_probe.e5 is config
+    assert config.RUNS == {name: ("xxl", 1_600_000)}
+    assert config.DEVICES == {name: (0, 1)}
+    assert config.schedule(name) == e5.schedule("xxl-1.6m")
+    assert config.STOP is e5.STOP
+    assert config.rank_slice(name, 1) == slice(2, 4)
+    assert e5_run.rollout_loss is e5_probe.rollout_loss is training.rollout_loss
+    assert e5_run.rollout_loss.args == (name,)
+    assert list(norms.fit_artifacts(name)) == list(e5_run.artifacts(name)) == expected
+    assert len(expected) == 958
+    with pytest.raises(ValueError):
+        norms.bind_pair(name)
+
+
 def test_layout_and_endpoint_reuse():
     assert [i for group in norms.DEVICES.values() for i in group] + list(norms.EVALUATORS) == list(
         range(8)

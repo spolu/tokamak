@@ -2,6 +2,18 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## B · full validation at 800,000 targets
+
+**25 December, 00:02 CET.** Halfway through training, B still beats the original MSE fit on all three aggregate MSE scores. Both models used 12,144 reset and 12,096 four-step origins. A and C have not yet reached this checkpoint.
+
+| Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.00453639 | 0.00361417 | −20.33% | 16/16 |
+| Four-step mean | 0.01520675 | 0.01173702 | −22.82% | 15/16 |
+| Fourth lead · +8 µs | 0.02937131 | 0.02313308 | −21.24% | 15/16 |
+
+B’s +8 µs MSE **fell 27.0%** from 600k to 800k. Its advantage narrowed because the control improved even faster (47.6%). All nine field averages improved against the control on all three metrics at 800k. Case `00255` was the only exception at the run level: four-step mean rose 25.6% and +8 µs MSE rose 46.4% versus the control. No endpoint physics yet.
+
 ## All three fits · full validation through 600,000 targets
 
 **B and C are nearly tied at 600k.** Both improved all three scores in every validation simulation versus the MSE control. C beat B by 0.93% on reset and 0.34% at +8 µs. B led by 0.01% on the four-step mean. Across the 16 paired cases C beat B in 12, 6 and 7 respectively. The small differences do not support picking a winner. These are single-seed comparisons.
@@ -21,7 +33,7 @@ All nine field averages improved for every alternative on all three metrics at e
 | B · MAE | −28.9 / −34.3 / −32.8% | −23.5 / −32.2 / −32.1% | −26.8 / −42.2 / −43.5% |
 | C · Relative L2 | −29.0 / −31.6 / −28.6% | −23.6 / −26.6 / −25.1% | −27.5 / −42.2 / −43.6% |
 
-**The margin depends on the checkpoint.** From 400k to 600k, the control’s +8 µs MSE rose from 0.05048 to 0.05606 while B’s fell from 0.03429 to 0.03170 and C’s from 0.03783 to 0.03159. B’s 800k *monitor* is 19.2% below the matching control monitor, not 43%. This is not a full 800k comparison. No endpoint rollouts are available yet.
+**The margin depends on the checkpoint.** From 400k to 600k, the control’s +8 µs MSE rose from 0.05048 to 0.05606 while B’s fell from 0.03429 to 0.03170 and C’s from 0.03783 to 0.03159. At 800k the +8 µs advantage narrowed to 19.2% on the fixed monitor and 21.2% on full validation.
 
 [Matched curves](forecasts.png) · [All scores, scopes and wins](forecasts.csv). Percentages compare equal-run standardized MSE at the same target count and scope. Full validation uses 12,144 reset and 12,096 four-step origins. The monitor samples 16 origins per simulation. The two sets overlap and are reported separately.
 

@@ -4,6 +4,23 @@
 
 **Launched 24 December 2026 at 14:34:48 CET.** [Training revision](https://github.com/spolu/tokamak/commit/7e58071ce975a1f5208ef13ae6ea8c11d8582854). Both H100s passed preflight: 36.47 targets/s, 77.94 evaluation predictions/s, 12.43 seconds for a synchronized save and readback. BF16 versus FP32 gradient cosine 0.999990. Next update reproduced exactly after restore. The new fit also reproduced all three initial validation monitor scores exactly. At that rate the optimizer alone takes about 7.6 hours, excluding scores and physics. The [retrospective diagnostics](../losses/README.md) use the old 1.6M run, not this fit.
 
+## 160k targets · 40,000 updates
+
+**Neither schedule has consistently lower monitor errors.** The short schedule leads on all three validation metrics at 40k and 120k and trails on all three at 80k and 160k. The first full validation is due at 200k. No autonomous physics results yet for the short model.
+
+| Fixed monitor at 160k | XXL 1M | XXL 1.6M at 160k | Change | Short wins |
+|---|---:|---:|---:|---:|
+| Training reset | 0.011662 | 0.011393 | +2.36% | 62/220 |
+| Validation reset | 0.011631 | 0.011474 | +1.37% | 5/16 |
+| Four-step mean | 0.044006 | 0.040933 | +7.51% | 2/16 |
+| Fourth step · +8 µs | 0.085374 | 0.079274 | +7.70% | 3/16 |
+
+[![Matched training and validation monitors](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Reducer and plot](compare.py). Each monitor uses 16 fixed origins per run, with equal run weights in train220 units. Compare only at the same target count and on the same scoring support. The CSV includes initialization; the plot starts at 40k. The original 1.6M schedule uses 8,000 warmup updates versus 5,000 here. All 25 planned draw intervals match. Run `python -m results.E5.short.compare` from the repository root with Matplotlib installed to replot the public table.
+
+## Design
+
 - **One fit:** FAFT zero-shift XXL, 95,958,088 parameters, context four, seed 17. Same 220 training runs, train-only scales, geometry, controls, frame-zero policy, global batch four and one-step native-moment MSE. No new penalty in this fit. No sealed tests.
 - **Schedule:** 1,000,000 sampled targets, 250,000 updates. Warm up for 5,000 updates to 0.0003; cosine decay to 0.00003. Same AdamW and ordered seed-17 stream as the first 1M targets of XXL 1.6M. The full draw plan covers 179,805/180,783 distinct targets and 656/660 padded targets. Do not rebalance. Two H100 SXMs with two examples per rank rather than four ranks of one. This can change floating-point reduction order.
 - **Controls:** CPU draw fingerprints, exact startup histories, initialization, BF16 parity, memory, throughput, save/readback and exact next-update recovery must pass before fresh training. Keep the original monitors and checkpoints every 10k updates, full validation every 50k, and E5 three-score early stop. Report the actual terminal checkpoint and the minimum full reset checkpoint separately.

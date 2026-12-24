@@ -1,14 +1,16 @@
 # E5 · Training progress
 
-**24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** **XL 3.2M resumed from its 2.52M checkpoint** after a service interruption.
+**24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** XL 3.2M is now training on a two-H100 node. [Detailed 1.6M physics results](physics/README.md) include all 64 trajectories.
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Training vs validation](#training-vs-validation) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
-## XL 3.2M · checkpoint recovery
+## XL 3.2M · checkpoint recovery and hardware change
 
 At 07:59 CET on 24 December, systemd stopped and restarted the training service during an unattended OS upgrade. The service had consumed its one-use access file, so the restart failed before it could launch another fit. The controller stopped the node and released its IP. This was not a model early stop. All 638,000 logged updates (2.552M targets) passed sequence, learning-rate and finiteness checks. We read back the last saved checkpoint at **630,000 updates (2.52M targets)** and verified its SHA-256.
 
 At **08:21 CET**, after explicit approval and verification of the original 3,340 stored objects, staged data and packed cache, we resumed only XL 3.2M on the same node and GPU pair. The continuation restores the model, AdamW, scheduler, sampler and both ranks’ RNG states. Before advancing past the interruption it checks loss, gradient norm and learning rate for exact agreement on each of the 8,000 updates since the checkpoint. Replayed updates do not count twice toward the target budget. The two finished fits remain unchanged.
+
+All 8,000 updates matched exactly. At **2.64M targets**, we verified the 660,000-update checkpoint off-host and switched the same instance and disk from eight H100 SXMs to two. The other six GPUs had been idle. Both DDP ranks kept their local batch of two, moving from physical GPUs 2–3 to 0–1. All 500 reference updates after the checkpoint matched exactly on the new pair before training advanced. The node rate fell from €25.3308 to €6.6198 per hour.
 
 | Full validation | Reset +2 µs | Four-step mean | +8 µs | Training GPU-hours |
 |---|---:|---:|---:|---:|
@@ -17,6 +19,7 @@ At **08:21 CET**, after explicit approval and verification of the original 3,340
 | 2M | 0.003711 | 0.013327 | 0.027121 | 18.03 |
 | 2.2M | 0.003484 | 0.011133 | 0.021492 | 19.83 |
 | 2.4M | 0.003294 | 0.010397 | 0.020220 | 21.63 |
+| 2.6M | 0.003144 | 0.009808 | 0.019100 | 23.43 |
 
 At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The early-stop rule did not trigger.
 
@@ -28,7 +31,7 @@ The **2.32M fixed monitor** scored 0.003538 / 0.010366 / 0.019867. Its +8 µs er
 
 At **2.4M**, the long XL beat the completed XL 1.6M on full reset error for the first time: **2.7% lower**, with wins in 15/16 runs. Four-step mean remained 6.0% higher (5/16 wins) and +8 µs error 10.8% higher (3/16 wins). XXL 1.6M still beat this checkpoint on every metric in every run. The long XL used 21.63 training GPU-hours versus 14.39 for the shorter XL and 28.06 for XXL.
 
-The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. These are monitor comparisons, not full-panel results. The next scheduled full score is at 2.6M.
+The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. These are monitor comparisons, not full-panel results. At **2.6M**, long XL beats the completed XL 1.6M on reset by 7.1% (16/16 runs). The four-step means are within 0.004% of each other and the fourth-step error remains 4.7% higher. The 2.64M fixed monitor is 0.003291 / 0.009324 / 0.017800. The next full check is at 2.8M.
 
 ## Full validation · 1.6M targets
 
@@ -60,7 +63,9 @@ Lines use 16 fixed origins per run, sampled every 10k targets for original XL an
 
 [CSV](train-valid.csv) · [Code](train_valid.py). From `e1/`, redraw with `PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E5.train_valid`. To regenerate the CSV, pass `--source E5_DIR XL400_DIR` with verified private records.
 
-## First physics results · 1.6M endpoints
+## Physics results · 1.6M endpoints
+
+[Complete report](physics/README.md) · [Flux by case](physics/cases.png) · [Startup](physics/startup.png) · [Ion temperature](physics/holes.png)
 
 Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. XL 3.2M has not yet reached terminal physics evaluation.
 

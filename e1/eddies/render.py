@@ -78,7 +78,7 @@ def encode(values, channel, plane):
 
 
 def combine(primary, comparison):
-    """Store the common Gkeyll sequence once. Never mix origins or normalization."""
+    """Join physical fields after undoing each model's own training normalization."""
     first, times, marker = primary
     second, other_times, other_marker = comparison
     if (
@@ -116,7 +116,13 @@ def build(cases, profile, *, compare=None):
     cfg = {
         "cases": [],
         "models": [
-            {"label": m.label, "parameters": m.parameters, "size": m.size.upper()} for m in models
+            {
+                "label": m.label,
+                "parameters": m.parameters,
+                "size": m.size.upper(),
+                "trainingRuns": int(m.panel.removeprefix("train")),
+            }
+            for m in models
         ],
         "fields": LABELS,
         "steps": STEPS,

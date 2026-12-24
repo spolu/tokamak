@@ -25,7 +25,10 @@ $("modelName").textContent = primary.label;
 $("forecastName").textContent = `FAFT ${primary.label}`;
 maps[1].setAttribute("aria-label", `FAFT zero-shift ${primary.label} forecast`);
 $("modelInfo").textContent = config.models
-  .map((m) => `${m.label} targets (${(m.parameters / 1e6).toFixed(2)}M parameters)`)
+  .map(
+    (m) =>
+      `${m.label} targets (${(m.parameters / 1e6).toFixed(2)}M parameters, ${m.trainingRuns} training runs)`,
+  )
   .join(" / ");
 if (baseline) {
   option("third", "model", baseline.label);
@@ -33,9 +36,11 @@ if (baseline) {
   $("baselineLabel").textContent = baseline.label;
   $("primaryLabel").textContent = primary.label;
   $("modelDifference").textContent =
-    primary.size === baseline.size
-      ? "The architecture is the same. Each model trained from scratch on its own schedule."
-      : "Model size and training budget both differ.";
+    primary.trainingRuns !== baseline.trainingRuns
+      ? `The models trained on ${primary.trainingRuns} and ${baseline.trainingRuns} runs respectively. Size, budget and startup sampling also differ. Each forecast uses its own training scales.`
+      : primary.size === baseline.size
+        ? "The architecture is the same. Each model trained from scratch on its own schedule."
+        : "Model size and training budget both differ.";
   if (location.hash === "#models") $("third").value = "model";
 }
 let mode = "free",

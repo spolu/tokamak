@@ -1,6 +1,7 @@
 """Build small private trajectories from a verified checkpoint and validation exports."""
 
 import argparse
+import hashlib
 import json
 import os
 from tempfile import NamedTemporaryFile
@@ -8,13 +9,13 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import torch
 
-from forecast.big import build
+from forecast import big, e5, e5_panel, startup
 from forecast.data import CONTROLS, FIELDS, GRID, STATIC, load, origins
 from forecast.exports import PIN, cohort, digest
 from forecast.panels import SCALE_FILE, SCALE_PIN
 from forecast.stats import Transform
 
-from .profiles import PRIVATE, PROFILES, ROOT, XL, XL_1M, M
+from .profiles import PRIVATE, PROFILES, ROOT, XXL, M
 
 CASES = tuple(c for c in cohort("validation") if c.power == 1.0)
 START, STEPS, HISTORY = 350, 100, 4
@@ -31,8 +32,8 @@ def guard():
         PRIVATE.parent / "e2",
         PRIVATE.parent / "double",
         PRIVATE.parent / "bigxl",
-        XL.folder,
-        XL_1M.folder,
+        PRIVATE.parent / "e5run",
+        *(profile.folder for profile in PROFILES.values() if profile != M),
         ROOT.parent / ".e0",
     ):
         if os.path.lexists(p / "HOLD"):
@@ -60,28 +61,60 @@ def require_endpoint(state, profile):
         raise ValueError(f"Wrong architecture or training schedule for {profile.label}")
 
 
+def require_training(state, profile):
+    """Check training-only normalization before using either model's transforms."""
+    ident = state["identity"]
+    settings = ident["settings"]
+    if ident["panel"] != profile.panel:
+        raise ValueError("Wrong training panel")
+    if profile == XXL:
+        # E5 writes its complete scales.json with fit.write_json. Rebuild that exact
+        # record from the authenticated checkpoint; no train220 data needed locally.
+        record = {"panel": ident["panel"], "markers": ident["inputs"], **ident["transforms"]}
+        raw = json.dumps(record, sort_keys=True, allow_nan=False).encode()
+        if (
+            state["run"] != profile.key
+            or settings["run"] != profile.key
+            or state["world"] != len(e5.DEVICES[profile.key])
+            or settings["world"] != state["world"]
+            or settings["startup"] != startup.policy(180_783)
+            or tuple(settings["train_ids"]) != tuple(c.sid for c in e5_panel.training())
+            or len(ident["inputs"]) != e5_panel.TRAIN
+            or hashlib.sha256(raw).hexdigest() != settings["proofs"]["cache/scales.json"]
+        ):
+            raise ValueError("Unverified E5 run, startup policy or scales")
+    else:
+        if (
+            settings["support_history"] != 32
+            or settings["scales"] != SCALE_PIN
+            or digest(SCALE_FILE) != SCALE_PIN
+        ):
+            raise ValueError("Unverified E2 support or scales")
+        frozen = json.loads(SCALE_FILE.read_bytes())["moment9"]
+        for key in ("mean", "std"):
+            np.testing.assert_allclose(ident["transforms"]["fields"][key], frozen[key], rtol=1e-10)
+
+
 def checkpoint(path, expected, profile=M):
     guard()
-    if digest(path) != expected or digest(SCALE_FILE) != SCALE_PIN:
-        raise ValueError("Unverified checkpoint or scales")
+    if digest(path) != expected:
+        raise ValueError("Unverified checkpoint")
     state = torch.load(path, weights_only=True, map_location="cpu")
     require_endpoint(state, profile)
+    require_training(state, profile)
     ident = state["identity"]
     settings = ident["settings"]
     if (
-        ident["panel"] != "train32"
-        or ident["split"] != PIN
+        ident["split"] != PIN
         or ident["history"] != HISTORY
         or tuple(ident["field_order"]) != FIELDS
         or tuple(ident["controls"]) != CONTROLS
         or tuple(ident["static"]) != tuple(STATIC.items())
-        or settings["support_history"] != 32
         or settings["horizon"] != 1
         or settings["batch"] != 4
-        or settings["scales"] != SCALE_PIN
     ):
         raise ValueError("Not a matched FAFT zero-shift model")
-    model = build(profile.size)
+    model = e5.build(profile.size) if profile == XXL else big.build(profile.size)
     if sum(p.numel() for p in model.parameters()) != profile.parameters:
         raise ValueError("Unexpected parameter count")
     model.load_state_dict(state["model"], strict=True)
@@ -91,9 +124,6 @@ def checkpoint(path, expected, profile=M):
         k: Transform(**{key: np.asarray(value) for key, value in t.items()})
         for k, t in ident["transforms"].items()
     }
-    frozen = json.loads(SCALE_FILE.read_bytes())["moment9"]
-    for key in ("mean", "std"):
-        np.testing.assert_allclose(getattr(transforms["fields"], key), frozen[key], rtol=1e-10)
     pins = dict(zip(cohort("validation"), settings["validation_markers"], strict=True))
     return model.eval(), transforms, pins
 

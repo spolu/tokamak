@@ -2,7 +2,9 @@
 
 [Offline viewer and replay code](../../e1/eddies/) · [1M schedule](../E2d/big/README.md) · [400k schedule](../E2d/double/README.md) · [200k schedule](README.md) · [FAFT zero-shift](../E2d/FAFT.md)
 
-**XL 1M replay:** open `.private/eddies/xl-1m/viewer/index.html` from `e1/`. Choose **XL · 400k** on the right or open `index.html#models` for Gkeyll, XL 1M and XL 400k at the same instant. Both models use the selected feedback mode. The labels and graph compare each model to Gkeyll; the top metrics describe XL 1M.
+**[XXL 1.6M replay and comparison](../E5/eddies.md):** open `.private/eddies/xxl-1.6m/viewer/index.html#models` from `e1/` for Gkeyll, XXL 1.6M and XL 1M. Each model uses its own training scales.
+
+**Earlier XL 1M replay:** open `.private/eddies/xl-1m/viewer/index.html` from `e1/`. Choose **XL · 400k** on the right or open `index.html#models` for Gkeyll, XL 1M and XL 400k at the same instant. Both models use the selected feedback mode. The labels and graph compare each model to Gkeyll; the top metrics describe XL 1M.
 
 **Inspect electron density fluctuations first.** Each map shows a radial × binormal plane through the same simulation time. Remove the binormal mean at each radius to reveal structures hidden by the density profile. Choose **Compare outlines** on the right, or open `index.html#outlines`. Solid white traces Gkeyll; dashed lime traces FAFT zero-shift. Step through +2, +8 and +16 µs, then switch between free rollout and reset at the same target.
 

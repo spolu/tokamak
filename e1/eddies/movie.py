@@ -58,7 +58,11 @@ def layout(page, profile, compare):
       brief.innerHTML=`<span>${modelTitle} · Four input frames · 2 µs per step</span><span>Plane 9 / 16 · 36 × 24 cells · Bilinear display</span>`;
       $('maps').before(brief);
       document.querySelector('footer').insertAdjacentHTML('beforebegin','<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last four solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>');
-      if (compare) $('guide').firstElementChild.textContent='Both models start from the same four solver frames. Neither sees any further observations.';
+      if (compare) {
+        const panel = primary.trainingRuns === baseline.trainingRuns ? '' :
+          ` Training: ${primary.trainingRuns} vs ${baseline.trainingRuns} runs.`;
+        $('guide').firstElementChild.textContent='Same four Gkeyll inputs, then predictions only.'+panel;
+      }
       $('forecastName').textContent=compare ? primary.label+' targets' : 'Free rollout';
       $('third').style.display='none';
       $('third').before(compare ? baseline.label+' targets' : 'One-step reset');

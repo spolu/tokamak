@@ -14,10 +14,17 @@ class Profile:
     width: int
     parameters: int
     revision: str
+    panel: str = "train32"
 
     @property
     def budget(self):
-        return "1M" if self.targets == 1_000_000 else f"{self.targets // 1000}k"
+        if self.targets >= 1_000_000:
+            return f"{self.targets / 1_000_000:g}M"
+        return f"{self.targets // 1000}k"
+
+    @property
+    def key(self):
+        return f"{self.size}-{self.budget.lower()}"
 
     @property
     def label(self):
@@ -26,10 +33,13 @@ class Profile:
     @property
     def folder(self):
         # Preserve the original M viewer, movies and trajectory cache in place.
-        return PRIVATE if self.size == "m" else PRIVATE / f"{self.size}-{self.budget.lower()}"
+        return PRIVATE if self.size == "m" else PRIVATE / self.key
 
 
 M = Profile("m", 200_000, 192, 3_615_240, "99fd7a71faf399b70070cc15c0978628fda01347")
 XL = Profile("xl", 400_000, 544, 28_049_704, "bf8193adb78bb4f449056cbe7c467afe3f9d6140")
 XL_1M = Profile("xl", 1_000_000, 544, 28_049_704, "eaebfef053b3c9c405ad5012b1b2e2a77f424e54")
-PROFILES = {"m-200k": M, "xl-400k": XL, "xl-1m": XL_1M}
+XXL = Profile(
+    "xxl", 1_600_000, 1024, 95_958_088, "67a291814935e8ff35b079238bfafc6062aa5715", "train220"
+)
+PROFILES = {p.key: p for p in (M, XL, XL_1M, XXL)}

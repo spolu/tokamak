@@ -1,14 +1,29 @@
 """Private comparison invariants, using no simulation payloads."""
 
 import base64
+import hashlib
+import json
 
 import numpy as np
 import pytest
 import torch
+from results.E5.eddy_alignment import alignment
 
-from eddies.predict import CASES, HISTORY, START, STEPS, infer, predict, require_endpoint, window
-from eddies.profiles import PRIVATE, PROFILES, XL, XL_1M, M
+from eddies import render
+from eddies.predict import (
+    CASES,
+    HISTORY,
+    START,
+    STEPS,
+    infer,
+    predict,
+    require_endpoint,
+    require_training,
+    window,
+)
+from eddies.profiles import PRIVATE, PROFILES, XL, XL_1M, XXL, M
 from eddies.render import LABELS, arrays, build, combine, encode
+from forecast import e5, e5_panel, startup
 from forecast.data import FIELDS, GRID
 from forecast.exports import cohort
 
@@ -49,6 +64,39 @@ def test_match_schedule_not_just_update_number(model):
         require_endpoint(state, model)
 
 
+def test_xxl_uses_train220_scales_and_startup_contract():
+    assert XXL.label == "XXL · 1.6M"
+    assert XXL.folder == PRIVATE / "xxl-1.6m"
+    assert e5.RUNS[XXL.key] == (XXL.size, XXL.targets)
+    assert e5.PARAMETERS[XXL.size] == XXL.parameters
+    ids = tuple(c.sid for c in e5_panel.training())
+    markers = tuple(f"test-{sid}" for sid in ids)
+    transforms = {"fields": {"mean": [1.25]}, "geometry": {}, "controls": {}}
+    raw = json.dumps({"panel": "train220", "markers": markers, **transforms}, sort_keys=True)
+    settings = {
+        "train_ids": ids,
+        "run": XXL.key,
+        "world": 4,
+        "startup": startup.policy(180_783),
+        "proofs": {"cache/scales.json": hashlib.sha256(raw.encode()).hexdigest()},
+    }
+    ident = {"panel": "train220", "inputs": markers, "transforms": transforms, "settings": settings}
+    state = {"identity": ident, "run": XXL.key, "world": 4}
+    require_training(state, XXL)
+    with pytest.raises(ValueError, match="training panel"):
+        require_training(state, XL_1M)
+    for wrong in (
+        {"panel": "train32"},
+        {"inputs": markers[::-1]},
+        {"transforms": {**transforms, "fields": {"mean": [2.5]}}},
+        {"settings": {**settings, "train_ids": ids[:-1]}},
+        {"settings": {**settings, "startup": startup.policy(32)}},
+        {"settings": {**settings, "run": "xl-1.6m"}},
+    ):
+        with pytest.raises(ValueError):
+            require_training({**state, "identity": {**ident, **wrong}}, XXL)
+
+
 def test_xl_replays_cannot_swap_weights_or_trajectories():
     assert M.folder == PRIVATE and XL.folder == PRIVATE / "xl-400k"
     assert XL_1M.folder == PRIVATE / "xl-1m" and XL_1M.label == "XL · 1M"
@@ -73,6 +121,49 @@ def test_xl_replays_cannot_swap_weights_or_trajectories():
         arrays(stale, case, "selected", XL_1M)
     with pytest.raises(ValueError, match="different checkpoints"):
         build(CASES, XL_1M, compare=XL_1M)
+
+
+def test_eddy_alignment_removes_profiles_not_amplitude_or_sign():
+    truth = np.arange(24).reshape(2, 3, 4)
+    forecast = (
+        truth * np.array([1.5, -0.5])[:, None, None] + np.array([10, -800, 70])[None, :, None]
+    )
+    corr, rms = alignment(truth, forecast)
+    np.testing.assert_allclose(corr, [1, -1])
+    np.testing.assert_allclose(rms, [1.5, 0.5])
+    with pytest.raises(ValueError, match="Undefined"):
+        alignment(truth, np.zeros_like(truth))
+
+
+def test_xxl_and_xl_use_separate_scales_before_comparison(monkeypatch):
+    monkeypatch.setattr(render, "GRID", (1, 1, 1))
+    frame = np.arange(START - HISTORY + 1, START + STEPS + 1)
+    observed = np.full((len(frame), len(FIELDS), 1, 1, 1), 14, dtype=np.float32)
+
+    def clip(profile, mean, std):
+        forecast = (observed[HISTORY:] - mean) / std
+        data = {
+            "case": CASES[0].sid,
+            "checkpoint": profile.key,
+            "variant": "faft-zero",
+            "fields": FIELDS,
+            "width": profile.width,
+            "targets": profile.targets,
+            "frame": frame,
+            "time_s": frame * 2e-6,
+            "obs": observed,
+            "free": forecast,
+            "reset": forecast,
+            "mean": np.full(len(FIELDS), mean),
+            "std": np.full(len(FIELDS), std),
+        }
+        values, times = arrays(data, CASES[0], profile.key, profile)
+        return values, times, "same"
+
+    values, _ = combine(clip(XXL, 10, 2), clip(XL_1M, 2, 4))
+    assert len(values) == 5
+    for physical in values[1:]:
+        np.testing.assert_array_equal(physical, observed[HISTORY:])
 
 
 def test_comparison_requires_identical_observations_and_clock():

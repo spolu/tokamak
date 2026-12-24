@@ -14,9 +14,11 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
-## Intermediate results · 89 warm and 29 cold checkpoints
+## Warm complete · 120/120 warm and 49/120 cold checkpoints
 
-All 1,792 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **23/89 warm and 7/29 cold** panels have complete radial errors for all 16 cases.
+**No warm checkpoint passes the grid limits in all 16 runs.** The best count is 14/16. Seven checkpoints pass all 21 power checks; each of those seven passes the grid limits in **0/16** runs. Power is fully measurable at 92/120 checkpoints. A missing test is not a measured failure.
+
+All 2,608 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **46/120 warm and 11/49 cold** panels have complete radial errors for all 16 cases. The three reused endpoints per start are included in checkpoint counts, not in the new trajectory total.
 
 At **320k targets**, E5 XL passes the warm grid test in 14/16 runs but just 1/21 power checks. At **920k targets**, XXL has the lowest warm correction MSE observed so far (7.88 × 10⁻⁸), yet passes only 9/16 grid and 9/21 power checks. Neither measure alone captures physical quality.
 

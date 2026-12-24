@@ -1,6 +1,6 @@
 # E5 · Training progress
 
-**24 December 2026 · All three fits finished training.** At similar training cost, **XXL 1.6M beats XL 3.2M** on reset, four-step mean and +8 µs error. Doubling XL’s training budget improves all three metrics in every validation simulation. This is a forecast comparison, not a physical ranking. Neither 1.6M endpoint passes the whole-grid screen. [1.6M physics](physics/README.md) · [Physics across checkpoints](grid/README.md)
+**24 December 2026 · All three fits finished training.** At similar training cost, **XXL 1.6M beats XL 3.2M** on reset, four-step mean and +8 µs error. Doubling XL’s training budget improves all three metrics in every validation simulation. This is a forecast comparison, not a physical ranking. None of the three endpoints passes the whole-grid screen. [All three physics endpoints](endpoints/README.md) · [1.6M physics](physics/README.md) · [Physics across checkpoints](grid/README.md)
 
 | Final validation · train220 scale | Reset +2 µs | Four-step mean | +8 µs | Training GPU-hours |
 |---|---:|---:|---:|---:|
@@ -85,7 +85,7 @@ Lines use 16 fixed origins per run, sampled every 10k targets for original XL an
 
 [Complete report](physics/README.md) · [Flux by case](physics/cases.png) · [Startup](physics/startup.png) · [Ion temperature](physics/holes.png)
 
-Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. These physics results cover only the two 1.6M endpoints.
+Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. These physics results cover only the two 1.6M endpoints. [See the three-way report](endpoints/README.md) for long XL, including its five cold transport reversals.
 
 ### Separatrix turbulent particle flux
 

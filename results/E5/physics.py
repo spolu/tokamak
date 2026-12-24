@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from forecast import exports
+from forecast import e5, exports
 from freerun import e5_replay, hole
 from freerun import startup_metrics as sm
 
@@ -18,11 +18,11 @@ ROOT = Path(__file__).parent
 MODELS = ("xl-1.6m", "xxl-1.6m")
 
 
-def names(row):
-    """Use E4b's paired reducer with XL as its reference and XXL as the alternative."""
+def names(row, alternative="xxl"):
+    """Use E4b's paired reducer with short XL as its reference."""
 
     def label(s):
-        return s.replace("original", "xl").replace("trained", "xxl")
+        return s.replace("original", "xl").replace("trained", alternative)
 
     return {label(k): label(v) if k == "model" else v for k, v in row.items()}
 
@@ -153,7 +153,7 @@ def profile_scores(rows):
 
 
 def short_scores(model, folder, cases):
-    full = read(folder / "scores/400000.json")
+    full = read(folder / f"scores/{e5.schedule(model).updates:06}.json")
     for case, reset, four in zip(
         cases, full["validation"]["by_run"], full["four"]["by_run"], strict=True
     ):
@@ -172,13 +172,17 @@ def short_scores(model, folder, cases):
             }
 
 
-def export(source, dest):
+def export(source, dest, *, alternative="xxl-1.6m"):
+    if alternative not in ("xxl-1.6m", "xl-3.2m"):
+        raise ValueError("Expected the capacity or duration comparison")
+    pair = (MODELS[0], alternative)
+    tag = "xxl" if alternative == MODELS[1] else "long"
     cases = exports.cohort("validation")
     limits = read(source / "panel/calibration.json")
     persistence = read(source / "panel/persistence.json")["validation"]["mse"]
     models, indices, reports = {}, {}, {}
     out = defaultdict(list)
-    for model in MODELS:
+    for model in pair:
         folder = source / model
         ident = read(folder / "identity.json")
         sel = read(folder / "selection.json")
@@ -187,8 +191,9 @@ def export(source, dest):
         if (
             ident["settings"]["run"] != model
             or ident["split"] != exports.PIN
-            or terminal["step"] != 400000
-            or terminal != read(folder / "scores/400000.json")["curve"]
+            or terminal["step"] != e5.schedule(model).updates
+            or terminal != read(folder / f"scores/{terminal['step']:06}.json")["curve"]
+            or terminal != sel["selected"]
             or sel["reason"] != "budget"
             or [r["sid"] for r in panel["reports"]] != [c.sid for c in cases]
         ):
@@ -234,7 +239,7 @@ def export(source, dest):
     for i, case in enumerate(cases):
         sid = case.sid
         arrays, cold = [], {}
-        for model, tag in zip(MODELS, ("original", "trained"), strict=True):
+        for model, view in zip(pair, ("original", "trained"), strict=True):
             folder = source / model
             ident, terminal = models[model]
             info = read(folder / "physics" / (sid + ".json"))
@@ -249,8 +254,8 @@ def export(source, dest):
                 or not np.array_equal(z["cells"], sm.INTERIOR)
             ):
                 raise ValueError("Mismatched metrics")
-            cold[tag] = info["cold"]
-            if cold[tag]["failure"] or len(z["cold_grid"]) != len(z["frame"]) - 1:
+            cold[view] = info["cold"]
+            if cold[view]["failure"] or len(z["cold_grid"]) != len(z["frame"]) - 1:
                 raise ValueError("Incomplete cold trajectory: review before aggregation")
             for j, field in enumerate(reference.POSITIVE):
                 out["cold-frames"].append(
@@ -268,7 +273,7 @@ def export(source, dest):
                 entry = info["windows"][w]
                 holes(model, case, w, entry, out)
                 if entry["steps"] != 100 or entry["failure"]:
-                    raise ValueError("Incomplete short-fit window: retain and review missing support")
+                    raise ValueError("Incomplete window: retain and review missing support")
                 counts = np.array(entry["validity"]["by_lead_and_x"])
                 mid = np.array(entry["validity"]["plane_by_lead_and_radius"])
                 if w != "warm":
@@ -312,7 +317,7 @@ def export(source, dest):
             strict=True,
         ):
             out[key].extend(rows)
-    for model in MODELS:
+    for model in pair:
         warm_table(model, reports[model], limits, indices[model], out)
     out["profile-scores"] = list(profile_scores(out["profiles"]))
     out["contrasts"] = list(compare.contrasts(out["profiles"]))
@@ -322,7 +327,7 @@ def export(source, dest):
         raise ValueError("Incomplete support")
     dest.mkdir(exist_ok=True, parents=True)
     for k, rows in out.items():
-        write(dest / (k + ".csv"), [names(row) for row in rows])
+        write(dest / (k + ".csv"), [names(row, tag) for row in rows])
         print(k, len(rows))
 
 

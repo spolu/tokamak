@@ -1,0 +1,2 @@
+model,stable,power_pass,power_resolved,eligible,reasons,score
+xl-3.2m,0,19,21,False,stability,

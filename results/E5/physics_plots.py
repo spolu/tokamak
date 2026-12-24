@@ -13,6 +13,8 @@ ROOT = Path(__file__).parent / "physics"
 INK, GRAY = "#172f44", "#526779"
 COLORS = {"B": INK, "xl": "#206cb6", "xxl": "#00856b", "prior": "#bb572b"}
 NAMES = {"B": "Gkeyll", "xl": "XL 1.6M", "xxl": "XXL 1.6M", "prior": "E4b startup XL 400k"}
+COLORS["long"] = "#c25112"
+NAMES["long"] = "XL 3.2M"
 WINDOWS = {"age": "Cold · 800–998 µs", "tail": "Cold · final 200 µs", "warm": "Warm · final 200 µs"}
 
 
@@ -62,7 +64,7 @@ def label(ax, name):
     ax.set_title(name, loc="left", color=INK, size=11.5, weight="bold", pad=10)
 
 
-def cases(root, rows):
+def cases(root, rows, keys=("prior", "xl", "xxl")):
     def panel(records):
         return {
             (r["run"], r["window"]): r
@@ -75,7 +77,6 @@ def cases(root, rows):
     ids = sorted({k[0] for k in data})
     if len(data) != 48 or len(ids) != 16 or data.keys() != old.keys():
         raise ValueError("Missing flux outcomes")
-    keys = ("prior", "xl", "xxl")
     fig, axes = canvas(
         "Separatrix particle transport in every validation run",
         "Turbulent E×B flux as a fraction of each run’s Gkeyll value. The dotted line marks half; the solid line marks agreement.",
@@ -103,7 +104,7 @@ def cases(root, rows):
             b = float(v["B"])
             if b <= 0 or not np.isclose(b, float(prev["B"]), rtol=1e-8):
                 raise ValueError("Unmatched denominator")
-            values = [float(prev["trained"]) / b, float(v["xl"]) / b, float(v["xxl"]) / b]
+            values = [float(prev["trained"] if k == "prior" else v[k]) / b for k in keys]
             ax.plot([min(values), max(values)], [i, i], color="#a4b7c4", lw=1.25, zorder=1)
             for k, x, dy in zip(keys, values, (-0.17, 0, 0.17), strict=True):
                 ax.scatter(x, i + dy, s=37, color=COLORS[k], edgecolor="white", lw=0.6, zorder=2)
@@ -122,13 +123,14 @@ def cases(root, rows):
     )
 
 
-def ion(root, rows):
+def ion(root, rows, keys=("B", "xl", "xxl")):
     fig, axes = canvas(
         "Ion temperature across the separatrix",
         "κ = 1.8, δ = +0.60  ·  Outboard midplane  ·  Temperature relative to cell 10. D and H use the two marked shoulders, not fitted extrema.",
         3,
         2,
         (11.5, 9),
+        keys,
         sharex=True,
     )
     for i, (w, window) in enumerate(WINDOWS.items()):
@@ -151,8 +153,8 @@ def ion(root, rows):
             x = np.array([float(v["x_cm"]) for v in rec])
             ax.axvline(0, color=GRAY, lw=1, ls=":")
             ax.axhline(0, color=GRAY, lw=0.7)
-            for k in ("B", "xl", "xxl"):
-                y = np.array([float(r[k]) for r in rec])
+            for k in keys:
+                y = np.array([float(r[k] or "nan") for r in rec])
                 y -= y[6]
                 ax.plot(x, y, color=COLORS[k], lw=2, marker="o", ms=5, markevery=[1, 6, 11])
             ax.set_xticks([-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5])
@@ -166,9 +168,10 @@ def ion(root, rows):
     )
 
 
-def startup(root, rows):
+def startup(root, rows, keys=("xl", "xxl"), traces=None):
     signs = {r["run"]: float(r["delta"]) > 0 for r in rows}
-    traces = load(root, "traces")
+    if traces is None:
+        traces = load(root, "traces")
     fields = (
         ("edge", "ne_rms", "Edge density RMS"),
         ("edge", "ne", "Edge density"),
@@ -180,7 +183,7 @@ def startup(root, rows):
         2,
         3,
         (13.5, 7.6),
-        ("xl", "xxl"),
+        keys,
         sharex=True,
         sharey="col",
     )
@@ -202,7 +205,7 @@ def startup(root, rows):
                 raise ValueError("Nonpositive reference")
             x = np.arange(200, 1001, 200)
             ax.axhline(1, color=INK, lw=1, ls=":")
-            for k in ("xl", "xxl"):
+            for k in keys:
                 y = blocks(k) / ref
                 q = np.quantile(y, [0.25, 0.5, 0.75], axis=0)
                 ax.fill_between(x, q[0], q[2], color=COLORS[k], alpha=0.10, lw=0)
@@ -217,7 +220,7 @@ def startup(root, rows):
     )
 
 
-def profiles(root, rows, w, contrast=False):
+def profiles(root, rows, w, contrast=False, keys=("B", "xl", "xxl")):
     key = "abs_delta" if contrast else "delta"
     data = [r for r in rows if r["window"] == w and float(r["power_MW"]) == 1]
     shapes = sorted({(float(r["kappa"]), float(r[key])) for r in data})
@@ -242,6 +245,7 @@ def profiles(root, rows, w, contrast=False):
         len(fields),
         len(shapes),
         (10.7 if contrast else 14, 12),
+        keys,
         sharex=True,
         sharey="row",
     )
@@ -264,7 +268,7 @@ def profiles(root, rows, w, contrast=False):
             ax.axvline(0, ls=":", lw=1, color=GRAY)
             if contrast or metric in ("ne_skew", "exb_turb", "Qe"):
                 ax.axhline(0, lw=0.8, color="#a4b7c4")
-            for k in ("B", "xl", "xxl"):
+            for k in keys:
                 y = np.array([float(r[k] or "nan") for r in p]) * factor
                 se = (
                     np.array(

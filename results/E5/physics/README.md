@@ -2,7 +2,7 @@
 
 **XXL reproduces the radial shape of turbulent transport and sustains outward flux from frame zero. It still overpredicts transport in many cases, and neither model passes the physical checks.** The two fits differ in capacity, not their data, target stream or training duration in updates. This is the completed 1.6M comparison, not the result of the longer XL schedule.
 
-[Training curves](../train-valid.png) · [All forecast scores](../progress.md) · [Protocol](../PLAN.md) · [Ion-temperature hole](#ion-temperature-hole) · [Tables and reproduction](#tables-and-reproduction)
+[All three endpoints, including XL 3.2M](../endpoints/README.md) · [Training curves](../train-valid.png) · [All forecast scores](../progress.md) · [Protocol](../PLAN.md) · [Ion-temperature hole](#ion-temperature-hole) · [Tables and reproduction](#tables-and-reproduction)
 
 ## What improved?
 

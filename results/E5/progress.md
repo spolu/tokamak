@@ -1,10 +1,12 @@
 # E5 · Training progress
 
-**24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** XL 3.2M is still training.
+**24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** **XL 3.2M stopped before its endpoint.**
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Training vs validation](#training-vs-validation) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
-## XL 3.2M · beyond the midpoint
+## XL 3.2M · interrupted
+
+The worker reported a process termination at 07:59 CET on 24 December, not an early stop. The controller stopped the node and released its IP. All 638,000 logged updates (2.552M targets) passed sequence, learning-rate and finiteness checks. We read back the last saved checkpoint at **630,000 updates (2.52M targets)** and verified its SHA-256. The last 8,000 logged updates have no saved model state. The latest full validation is **2.4M**. No long-XL endpoint, checkpoint selection or terminal physics result is available.
 
 | Full validation | Reset +2 µs | Four-step mean | +8 µs | Training GPU-hours |
 |---|---:|---:|---:|---:|
@@ -24,7 +26,7 @@ The **2.32M fixed monitor** scored 0.003538 / 0.010366 / 0.019867. Its +8 µs er
 
 At **2.4M**, the long XL beat the completed XL 1.6M on full reset error for the first time: **2.7% lower**, with wins in 15/16 runs. Four-step mean remained 6.0% higher (5/16 wins) and +8 µs error 10.8% higher (3/16 wins). XXL 1.6M still beat this checkpoint on every metric in every run. The long XL used 21.63 training GPU-hours versus 14.39 for the shorter XL and 28.06 for XXL.
 
-The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. The next full check is at 2.6M.
+The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. These are monitor comparisons, not full-panel results.
 
 ## Full validation · 1.6M targets
 
@@ -58,7 +60,7 @@ Lines use 16 fixed origins per run, sampled every 10k targets for original XL an
 
 ## First physics results · 1.6M endpoints
 
-Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. The full three-way comparison awaits XL 3.2M.
+Both fits completed 16 uninterrupted cold starts from the initial frame and 16 warm starts from four observed turbulent frames. Each fit generated 12,640 cold and 1,600 warm predictions. We checked the endpoint identities, output inventories, per-case reports, validity counts and profile reductions. The interrupted XL 3.2M fit has no comparable physics evaluation.
 
 ### Separatrix turbulent particle flux
 

@@ -12,6 +12,7 @@
 | 1.8M | 0.004100 | 0.014878 | 0.029644 | 16.23 |
 | 2M | 0.003711 | 0.013327 | 0.027121 | 18.03 |
 | 2.2M | 0.003484 | 0.011133 | 0.021492 | 19.83 |
+| 2.4M | 0.003294 | 0.010397 | 0.020220 | 21.63 |
 
 At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The early-stop rule did not trigger.
 
@@ -19,7 +20,11 @@ At **2M**, the long XL schedule reached its lowest reset and four-step errors so
 
 At **2.2M**, the long XL set new lows on all three full scores for this schedule. Relative to 2M, reset fell 6.1% (16/16 runs improved), four-step mean fell 16.5% (15/16) and +8 µs fell 20.8% (15/16). Electron M1 accounted for 88.8% of the net +8 µs improvement. Compared with the completed XL 1.6M, the long XL still has 2.9% higher reset error, 13.5% higher four-step mean and 17.8% higher +8 µs error.
 
-The **2.32M fixed monitor** scored 0.003538 / 0.010366 / 0.019867. Its +8 µs error spiked to 0.030059 at 2.28M before dropping to 9.6% below the 2.2M monitor. The next full check is at 2.4M.
+The **2.32M fixed monitor** scored 0.003538 / 0.010366 / 0.019867. Its +8 µs error spiked to 0.030059 at 2.28M before dropping to 9.6% below the 2.2M monitor.
+
+At **2.4M**, the long XL beat the completed XL 1.6M on full reset error for the first time: **2.7% lower**, with wins in 15/16 runs. Four-step mean remained 6.0% higher (5/16 wins) and +8 µs error 10.8% higher (3/16 wins). XXL 1.6M still beat this checkpoint on every metric in every run. The long XL used 21.63 training GPU-hours versus 14.39 for the shorter XL and 28.06 for XXL.
+
+The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. The next full check is at 2.6M.
 
 ## Full validation · 1.6M targets
 

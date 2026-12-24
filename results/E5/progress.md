@@ -52,7 +52,7 @@ The 3.2M schedule had used 14.42 training GPU-hours at 1.6M. The midpoint is not
 
 [![One-step training and validation error for original XL 400k and all three E5 schedules](train-valid.png)](train-valid.png)
 
-**XL 3.2M at 2.88M targets** (orange): fixed training MSE **0.002628**, validation **0.003145**, ratio **1.20×**. At 2.8M, the same monitor scored 0.002722 / 0.003271 (1.20×). Both errors fell by about 3.5%. The latest full validation score is 0.003122 at 2.8M on this common scale. There is no full training score yet.
+**XL 3.2M at 2.92M targets** (orange): fixed training MSE **0.002649**, validation **0.003156**, ratio **1.19×**. At 2.8M, the same monitor scored 0.002722 / 0.003271 (1.20×). Since then training error fell 2.7% and validation error fell 3.5%. The latest full validation score is 0.003122 at 2.8M on this common scale. There is no full training score yet.
 
 | Full endpoint · train32 scale | Training runs | Training MSE | Validation MSE | Valid / train | Valid / same 32 training runs |
 |---|---:|---:|---:|---:|---:|

@@ -288,13 +288,19 @@ def plot(folder):
             ax.set_yticks([0, 5, 10, 15, 21] if cap == 21 else range(0, 17, 4))
         else:
             ax.set_ylim(bottom=0, auto=True)
+        log_mse = scale == 1e6 and all(float(r[key]) > 0 for r in rows if r["mode"] == mode and r[key])
+        if log_mse:
+            ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
         if scale == 1e6:
             ax.axhline(ref * scale, color="#586a80", lw=1, ls="--", zorder=1)
         for j, (model, c) in enumerate(zip(MODELS, COLORS, strict=True)):
             series = [r for r in rows if r["model"] == model and r["mode"] == mode]
             x = np.array([int(r["step"]) / 1000 for r in series])
             y = np.array([float(r[key]) * scale if r[key] else np.nan for r in series])
-            if scale == 100 and not np.isfinite(y).all():
+            if key == "power_pass":
+                y = np.where([r["power_support"] == "21" for r in series], y, np.nan)
+            if not np.isfinite(y).all():
                 # Show which checkpoints lack a complete panel without inventing an error.
                 missing = x[~np.isfinite(y)]
                 ax.scatter(
@@ -318,7 +324,7 @@ def plot(folder):
                 lw=1.4,
                 zorder=3 + j,
             )
-        if scale != 1:
+        if scale != 1 and not log_mse:
             ax.set_ylim(bottom=0)
         ax.set_xlim(-4, 408)
         ax.set_xticks(np.arange(0, 401, 50))
@@ -334,7 +340,7 @@ def plot(folder):
     fig.text(
         0.52,
         0.017,
-        "16 validation runs  ·  Ticks below flux panels: missing profiles  ·  Dashed: Gkeyll  ·  Pass counts use each fit’s calibration",
+        "16 validation runs  ·  Ticks below panels: incomplete support  ·  Dashed: Gkeyll  ·  Pass counts use each fit’s calibration",
         ha="center",
         fontsize=9,
         color="#52677e",

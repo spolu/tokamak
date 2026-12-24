@@ -2,6 +2,17 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## Fixed monitors · 00:22 CET, 25 December
+
+The latest checkpoint shared by all three fits is **680k targets**. C had the lowest reset MSE, while B led on both longer horizons. The ordering changed again by 720k: C’s fourth-lead error was 0.02607 versus B’s 0.03315. A had not reached that checkpoint. These are fixed monitors, not full validation or autonomous rollouts.
+
+| Training loss at 680k | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ |
+|---|---:|---:|---:|
+| MSE control | 0.005066 | 0.016656 | 0.032422 |
+| A · RMSE | 0.004214 | 0.014049 | 0.028348 |
+| B · MAE | 0.004204 | **0.012443** | **0.024019** |
+| C · Relative L2 | **0.004119** | 0.012989 | 0.025314 |
+
 ## B · full validation at 800,000 targets
 
 **25 December, 00:02 CET.** Halfway through training, B still beats the original MSE fit on all three aggregate MSE scores. Both models used 12,144 reset and 12,096 four-step origins. A and C have not yet reached this checkpoint.

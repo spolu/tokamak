@@ -1,4 +1,4 @@
-"""Paired reset scores for the original 400k and both finished E5 schedules."""
+"""Paired reset scores for the original 400k and all three E5 schedules."""
 
 import csv
 
@@ -46,7 +46,7 @@ def test_published_train_validation_pairs():
             if run == "xl-400k":
                 assert float(r["train"]) == baseline.pop((scope, n))
                 assert r["train32_subset"] == r["train"]
-            elif scope == "full" and int(n) < 1600000:
+            elif scope == "full" and int(n) < (3200000 if run == "xl-3.2m" else 1600000):
                 assert not any(r[k] for k in ("train", "train32_subset", "valid_over_train"))
                 continue
             assert float(r["valid_over_train"]) == pytest.approx(

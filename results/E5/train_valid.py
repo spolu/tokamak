@@ -8,7 +8,7 @@ import numpy as np
 
 from results.E5.versus import ORIGINALS, ROOT, STYLES, load
 
-RUNS = ("xl-400k", "xl-1.6m", "xxl-1.6m")
+RUNS = ("xl-400k", "xl-1.6m", "xxl-1.6m", "xl-3.2m")
 NAME = "train-valid"
 
 
@@ -54,7 +54,8 @@ def export(evidence, xl400, dest):
         raise ValueError("Wrong XL 400k reference")
     sigma = np.asarray(load(panels.SCALE_FILE)["moment9"]["std"])
     np.testing.assert_array_equal(sigma, base["transforms"]["fields"]["std"])
-    with (ROOT / "vs-xl.csv").open() as f:
+    comparison = dest / "vs-xl.csv"
+    with (comparison if comparison.exists() else ROOT / "vs-xl.csv").open() as f:
         valid = {
             (r["run"], r["scope"], int(r["targets"])): float(r["reset"])
             for r in csv.DictReader(f)
@@ -90,7 +91,11 @@ def export(evidence, xl400, dest):
         ident = load(folder / "identity.json")
         cfg = ident["settings"]
         markers = dict(zip(ids, ident["inputs"], strict=True))
-        selection = load(folder / "selection.json")
+        terminal = None
+        if (folder / "selection.json").exists():
+            terminal = load(folder / "selection.json")["terminal"]
+        steps = sorted(n // 4 for name, kind, n in valid if name == run and kind == "monitor")
+        budget = 800000 if run == "xl-3.2m" else 400000
         if (
             cfg["run"] != run
             or cfg["train_ids"] != ids
@@ -98,23 +103,32 @@ def export(evidence, xl400, dest):
             or cfg["validation_markers"] != base["settings"]["validation_markers"]
             or cfg["startup"]["evaluation_support_history"] != 32
             or ident["field_order"] != base["field_order"]
-            or selection["terminal"]["step"] != 400000
+            or cfg["updates"] != budget
+            or not steps
+            or steps[-1] > budget
+            or steps != list(range(10000, steps[-1] + 1, 10000))
+            or (terminal is None and run != "xl-3.2m")
+            or (terminal is not None and terminal["step"] != steps[-1])
         ):
-            raise ValueError("Mismatched panels or incomplete run")
+            raise ValueError("Mismatched panels or checkpoint coverage")
         weights = (np.asarray(ident["transforms"]["fields"]["std"]) / sigma) ** 2
-        for step in range(10000, 400001, 10000):
+        for step in steps:
             record = load(folder / f"monitor/{step:06}.json")
             curve = record["curve"]
             if curve["step"] != step or curve["train_loss"] != record["train"]["mse"]:
                 raise ValueError("Mismatched monitor")
             add(run, "monitor", 4 * step, *training(record["train"], ids, shared, weights, False))
             if step % 50000 == 0:
+                if (run, "full", 4 * step) not in valid:
+                    if step == steps[-1] and terminal is None:
+                        continue
+                    raise ValueError("Missing full validation record")
                 full = load(folder / f"scores/{step:06}.json")["curve"]
                 if full["checkpoint_sha256"] != curve["checkpoint_sha256"]:
                     raise ValueError("Different checkpoints")
                 pair = (None, None)
-                if step == 400000:
-                    if full != selection["terminal"]:
+                if terminal is not None and step == terminal["step"]:
+                    if full != terminal:
                         raise ValueError("Mismatched terminal checkpoint")
                     pair = training(load(folder / "terminal_train.json"), ids, shared, weights, True)
                 add(run, "full", 4 * step, *pair)
@@ -149,18 +163,18 @@ def plot(dest):
         handles=handles,
         loc="center",
         bbox_to_anchor=(0.5, 0.835),
-        ncol=7,
+        ncol=8,
         frameon=False,
         labelcolor=ink,
         fontsize=11,
-        columnspacing=1.9,
+        columnspacing=1.2,
     )
     for ax, title in ((left, "Reset MSE"), (right, "Validation MSE / training MSE")):
         ax.set_title(title, loc="left", color=ink, size=13, weight="bold", pad=10)
         ax.set_xscale("log")
-        ax.set_xlim(9, 1800)
-        ticks = [10, 20, 40, 100, 200, 400, 800, 1600]
-        ax.set_xticks(ticks, labels=[f"{n}k" if n < 1000 else "1.6M" for n in ticks])
+        ax.set_xlim(9, 3600)
+        ticks = [10, 20, 40, 100, 200, 400, 800, 1600, 3200]
+        ax.set_xticks(ticks, labels=[f"{n}k" if n < 1000 else f"{n / 1000:g}M" for n in ticks])
         ax.set_axisbelow(True)
         ax.grid(color="#e0e8ed", lw=0.8)
         ax.tick_params(length=0, pad=6, colors=muted, labelsize=10)
@@ -195,11 +209,14 @@ def plot(dest):
                         lw=1.5 if train else 1,
                         zorder=4,
                     )
-                    if ax == right:
+                    if ax == right and y:
                         ax.annotate(
                             f"{y[-1]:.2f}×",
                             (x[-1], y[-1]),
-                            xytext=(10, 0),
+                            xytext={
+                                "xxl-1.6m": (-22, 27),
+                                "xl-1.6m": (8, -8),
+                            }.get(run, (10, 4)),
                             textcoords="offset points",
                             va="center",
                             color=color,

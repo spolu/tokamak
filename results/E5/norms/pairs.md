@@ -2,9 +2,32 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## All three fits · full validation through 600,000 targets
+
+**B and C are nearly tied at 600k.** Both improved all three scores in every validation simulation versus the MSE control. C beat B by 0.93% on reset and 0.34% at +8 µs. B led by 0.01% on the four-step mean. Across the 16 paired cases C beat B in 12, 6 and 7 respectively. The small differences do not support picking a winner. These are single-seed comparisons.
+
+| Training loss | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ | Wins vs control · reset / mean / +8 |
+|---|---:|---:|---:|---:|
+| MSE control | 0.00587934 | 0.02688977 | 0.05606346 | — |
+| A · RMSE | 0.00430263 | 0.01719145 | 0.03583646 | 16 / 16 / 15 |
+| B · MAE | 0.00430099 | **0.01555231** | 0.03170128 | 16 / 16 / 16 |
+| C · Relative L2 | **0.00426101** | 0.01555380 | **0.03159273** | 16 / 16 / 16 |
+
+All nine field averages improved for every alternative on all three metrics at each of the first three full validations. Electron M1 accounted for 80% of B’s and 82% of C’s fourth-lead improvement at 600k.
+
+| Change vs MSE training · reset / mean / +8 | 200k | 400k | 600k |
+|---|---:|---:|---:|
+| A · RMSE | −30.0 / −39.2 / −38.3% | −22.1 / −27.1 / −26.2% | −26.8 / −36.1 / −36.1% |
+| B · MAE | −28.9 / −34.3 / −32.8% | −23.5 / −32.2 / −32.1% | −26.8 / −42.2 / −43.5% |
+| C · Relative L2 | −29.0 / −31.6 / −28.6% | −23.6 / −26.6 / −25.1% | −27.5 / −42.2 / −43.6% |
+
+**The margin depends on the checkpoint.** From 400k to 600k, the control’s +8 µs MSE rose from 0.05048 to 0.05606 while B’s fell from 0.03429 to 0.03170 and C’s from 0.03783 to 0.03159. B’s 800k *monitor* is 19.2% below the matching control monitor, not 43%. This is not a full 800k comparison. No endpoint rollouts are available yet.
+
+[Matched curves](forecasts.png) · [All scores, scopes and wins](forecasts.csv). Percentages compare equal-run standardized MSE at the same target count and scope. Full validation uses 12,144 reset and 12,096 four-step origins. The monitor samples 16 origins per simulation. The two sets overlap and are reported separately.
+
 ## B · first full validation at 200,000 targets
 
-**MAE training beat MSE training on every metric in every validation simulation.** At 50,000 updates (12.5% of the schedule), both fits used the same 12,144 reset and 12,096 four-step origins across the same 16 simulations. Each simulation contributes equally. The full scores below are independent of the smaller fixed monitors. The comparison uses the [original XXL 1.6M schedule](../progress.csv), not the shorter follow-up.
+**MAE training beat MSE training on every metric in every validation simulation.** At 50,000 updates (12.5% of the schedule), both fits used the same 12,144 reset and 12,096 four-step origins across the same 16 simulations. Each simulation contributes equally. The full scores below use the full support rather than the smaller fixed monitors. The comparison uses the [original XXL 1.6M schedule](../progress.csv), not the shorter follow-up.
 
 | Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
 |---|---:|---:|---:|---:|

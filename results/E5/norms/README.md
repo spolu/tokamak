@@ -4,7 +4,7 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-**First full validation · 200k targets.** MAE training reduced reset MSE by **28.89%**, four-step mean by **34.26%** and +8 µs MSE by **32.79%** versus the matched MSE fit. All three metrics improved in all 16 validation simulations. At 40k, the first fixed monitor shared by A/B/C, RMSE led on reset and relative L2 led on both longer-horizon scores. All three fits are running; no endpoint physics yet.
+**Full validation · 600k targets.** MAE and relative L2 reduced +8 µs MSE by **43.45% and 43.65%** versus the matched MSE fit. Both improved all three scores in all 16 validation simulations. They differ by less than 1% on each score. RMSE training improved +8 µs MSE by 36.08%. All three fits are running; no endpoint physics yet.
 
 [Matched scores and admission checks](pairs.md) · [Aggregate CSV](forecasts.csv) · [Plot code](curves.py)
 

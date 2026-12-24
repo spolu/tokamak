@@ -20,10 +20,13 @@ HERE = Path(__file__).resolve().parent
 BLUE, TEAL, ORANGE, INK, SLATE = "#006397", "#0a816a", "#bf5015", "#122d42", "#405c70"
 FOCUS, LOW = "00254", "00252"
 XL, ORIGINAL, LARGE = "faft-zero-xl-400k", "faft-zero-xl-1m", "faft-zero-l-400k"
+E5 = HERE.parents[1] / "E5/physics"
+NEW_XL, XXL = "xl-1.6m", "xxl-1.6m"
 LINES = (
     ("B", "Gkeyll", BLUE, "-"),
-    (XL, "FAFT XL 400k", TEAL, "--"),
-    (ORIGINAL, "FAFT XL 1M", ORANGE, "-."),
+    (ORIGINAL, "XL 1M · Fig. 2", "#717682", ":"),
+    (NEW_XL, "XL 1.6M", TEAL, "--"),
+    (XXL, "XXL 1.6M", ORANGE, "-."),
 )
 
 
@@ -63,7 +66,85 @@ def measurements():
             np.testing.assert_allclose(
                 float(r["value"]), float(curves[sid, source, int(r["cell"])]["Ti"]), rtol=2e-9
             )
-    return data, curves, ids
+    cold = add_e5(data, curves, ids)
+    return data, curves, ids, cold
+
+
+def add_e5(data, curves, ids):
+    """Use the two independent 1.6M endpoints. Never pool cold and warm starts."""
+    models = (NEW_XL, XXL)
+    records = [
+        r for r in rows(E5 / "holes.csv") if r["model"] in models and r["window"] in ("warm", "tail")
+    ]
+    panel = {(r["run"], r["model"], r["window"], r["source"]): r for r in records}
+    if (
+        len(records) != len(panel)
+        or len(panel) != len(ids) * 2 * 2 * 4
+        or any(r["missing"] for r in records)
+    ):
+        raise ValueError("Missing or duplicate E5 hole observations")
+    cold = {}
+    for sid in ids:
+        for model in models:
+            for window, dest in (("warm", data), ("tail", cold)):
+                for src in ("A", "B", "I"):
+                    record = panel[sid, model, window, src]
+                    if src == "I" and window == "tail":
+                        # Only the initial state, not the four observed turbulent frames.
+                        if record["H"] != panel[sid, NEW_XL, "tail", "I"]["H"]:
+                            raise ValueError("Mismatched cold inputs")
+                        cold[sid, "input"] = record
+                        continue
+                    ref = data[sid, "input" if src == "I" else src]
+                    keys = ("kappa", "delta", "power_MW", "D", "H", "Hpar", "Hperp")
+                    if src != "I":
+                        keys += tuple(f"H_block_{i}" for i in range(1, 6))
+                    np.testing.assert_allclose(
+                        [float(record[k]) for k in keys],
+                        [float(ref[k]) for k in keys],
+                        rtol=1e-8,
+                        atol=1e-7,
+                    )
+                pred = panel[sid, model, window, "C"]
+                target = panel[sid, model, window, "B"]
+                if (
+                    pred["first_frame"] != target["first_frame"]
+                    or target["first_frame"] != panel[sid, NEW_XL, "warm", "B"]["first_frame"]
+                    or state(data[sid, "B"]) != target["hole"]
+                    or state(pred) != pred["hole"]
+                ):
+                    raise ValueError("E5 start or classification changed")
+                h = float(pred["H"])
+                np.testing.assert_allclose(
+                    [
+                        float(pred["outside"]) - float(pred["inside"]),
+                        (float(pred["Hpar"]) + 2 * float(pred["Hperp"])) / 3,
+                        np.mean([float(pred[f"H_block_{i}"]) for i in range(1, 6)]),
+                    ],
+                    h,
+                    atol=2e-6,
+                )
+                dest[sid, model] = pred
+    for r in rows(E5 / "profiles.csv"):
+        sid, i = r["run"], int(r["cell"])
+        if r["window"] != "warm" or r["metric"] != "Ti" or sid not in (FOCUS, LOW) or not 5 <= i <= 23:
+            continue
+        ref = curves[sid, "B", i]
+        for k in ("B", "x_cm"):
+            np.testing.assert_allclose(float(r[k]), float(ref["Ti" if k == "B" else k]), atol=2e-6)
+        for model, column in ((NEW_XL, "xl"), (XXL, "xxl")):
+            if (sid, model, i) in curves or not np.isfinite(float(r[column])):
+                raise ValueError("Duplicate or missing Ti")
+            curves[sid, model, i] = {"x_cm": r["x_cm"], "Ti": r[column]}
+    for sid in (FOCUS, LOW):
+        for model in models:
+            a, b, c = [float(curves[sid, model, i]["Ti"]) for i in (5, 10, 15)]
+            np.testing.assert_allclose(
+                [a - b, b, c],
+                [float(data[sid, model][k]) for k in ("D", "inside", "outside")],
+                atol=2e-6,
+            )
+    return cold
 
 
 def state(row):
@@ -73,7 +154,7 @@ def state(row):
     return "present" if signs == {"positive"} else "inconclusive"
 
 
-def summary(data, curves, ids):
+def summary(data, curves, ids, cold):
     def errors(m):
         return np.array([abs(float(data[s, m]["H"]) - float(data[s, "B"]["H"])) for s in ids])
 
@@ -81,26 +162,24 @@ def summary(data, curves, ids):
         return f"{float(v):+.1f}".replace("-", "−")
 
     table = []
-    for m in ("B", "input", LARGE, XL, ORIGINAL):
+    for m in ("B", "input", LARGE, XL, ORIGINAL, NEW_XL, XXL):
         a, b = [float(curves[FOCUS, m, j]["Ti"]) for j in (10, 15)]
         row = data[FOCUS, m]
         table.append([f"{a:.1f}", f"{b:.1f}", *[signed(row[k]) for k in ("Hpar", "Hperp", "H")]])
-    outcomes = [(state(data[s, "B"]), state(data[s, XL])) for s in ids]
     if (
         state(data[FOCUS, "B"]) != "inconclusive"
         or data[FOCUS, "B"]["H_drift_flag"] != "True"
-        or outcomes[ids.index(LOW)] != ("present", "present")
-        or outcomes.count(("present", "present")) != 1
-        or outcomes.count(("absent", "absent")) != 1
+        or any(state(data[LOW, m]) != "present" for m in ("B", NEW_XL, XXL))
+        or state(cold[LOW, XXL]) != "present"
+        or state(cold[LOW, NEW_XL]) != "inconclusive"
     ):
         raise ValueError("Revisit the interpretation of the window flags")
     return {
         "table": table,
-        "train": f"{float(data['00222', 'train-B']['H']):.1f}",
-        "low": [signed(data[LOW, m]["H"]) for m in ("B", XL, "input")],
-        "median": [f"{np.median(errors(m)):.2f}" for m in (XL, ORIGINAL, "input")],
-        "false": outcomes.count(("absent", "present")),
-        "uncertain": sum("inconclusive" in r for r in outcomes),
+        "low": [f"{float(data[LOW, m]['H']):.2f}" for m in ("B", NEW_XL, XXL)],
+        "initial": signed(cold[LOW, "input"]["H"]),
+        "cold": f"{float(cold[LOW, XXL]['H']):.2f}",
+        "median": [f"{np.median(errors(m)):.2f}" for m in (NEW_XL, XXL, "input", "A")],
     }
 
 
@@ -114,37 +193,40 @@ def figure(data, curves, tmp):
             "svg.fonttype": "path",
         }
     )
-    fig, grid = plt.subplots(1, 3, figsize=(7.1, 2.48))
-    fig.subplots_adjust(left=0.058, right=0.985, top=0.715, bottom=0.2, wspace=0.3)
-    for ax, title in zip(
-        grid, ("1 MW  ·  ion T (eV)", "1 MW  ·  rebound (eV)", "0.1 MW  ·  ion T (eV)"), strict=True
-    ):
+    fig, grid = plt.subplots(2, 2, figsize=(7.1, 3.48))
+    fig.subplots_adjust(left=0.066, right=0.98, top=0.81, bottom=0.14, wspace=0.19, hspace=0.44)
+    titles = (
+        f"{power} MW  ·  {what} (eV)" for power in (1, 0.1) for what in ("Ion temperature", "Rebound")
+    )
+    for ax, title in zip(grid.flat, titles, strict=True):
         ax.spines[:].set_visible(False)
         ax.grid(axis="y", color="#d9e3e9", lw=0.55)
         ax.set_axisbelow(True)
         ax.tick_params(length=0, pad=2, labelsize=7.6, colors=SLATE)
         ax.set_title(title, fontsize=9.1, weight="bold", loc="left", color=INK, pad=6)
-    for ax, sid in ((grid[0], FOCUS), (grid[2], LOW)):
-        ax.axvline(0, color=SLATE, ls=":", lw=0.9)
+    for (profile, blocks), sid in zip(grid, (FOCUS, LOW), strict=True):
+        profile.axvline(0, color=SLATE, ls=":", lw=0.9)
         for m, label, col, style in LINES:
-            profile = [curves[sid, m, j] for j in range(5, 24)]
-            x, y = [[float(r[key]) for r in profile] for key in ("x_cm", "Ti")]
-            ax.plot(
-                x, y, color=col, label=label, ls=style, lw=1.65, marker="o", markevery=[5, 10], ms=3.7
-            )
-        ax.set_xlabel("From separatrix (cm)", labelpad=4)
-        ax.set_xticks([-2, 0, 2, 4])
-        ax.set_xlim(-2.28, 4.05)
-    ax = grid[1]
-    ax.axhline(0, color=SLATE, lw=0.65)
-    for m, _, col, style in LINES:
-        values = [float(data[FOCUS, m][f"H_block_{i}"]) for i in range(1, 6)]
-        ax.plot(np.arange(20, 200, 40), values, color=col, ls=style, lw=1.65, marker="o", ms=3.7)
-    ax.set_xticks([20, 60, 100, 140, 180])
-    ax.set_xlabel("Block midpoint (µs)", labelpad=4)
-    ax.set_ylim(-4, 25)
+            points = [curves[sid, m, j] for j in range(5, 24)]
+            x, y = [[float(r[key]) for r in points] for key in ("x_cm", "Ti")]
+            opts = {"color": col, "ls": style, "lw": 1.55, "marker": "o", "ms": 3.4}
+            profile.plot(x, y, label=label, markevery=[5, 10], **opts)
+            values = [float(data[sid, m][f"H_block_{i}"]) for i in range(1, 6)]
+            blocks.plot(np.arange(20, 200, 40), values, **opts)
+        profile.set_xticks([-2, -1, 0, 1, 2, 3, 4])
+        profile.set_xlim(-2.28, 4.05)
+        blocks.set_xticks([20, 60, 100, 140, 180])
+        blocks.axhline(0, color=SLATE, lw=0.65)
+        blocks.set_ylim((-4, 25) if sid == FOCUS else (0, 17))
+    grid[1, 0].set_xlabel("Distance from separatrix (cm)", labelpad=3)
+    grid[1, 1].set_xlabel("Block midpoint (µs)", labelpad=3)
     fig.legend(
-        *grid[0].get_legend_handles_labels(), loc="upper center", ncols=3, frameon=False, handlelength=3
+        *grid[0, 0].get_legend_handles_labels(),
+        loc="upper center",
+        ncols=4,
+        frameon=False,
+        handlelength=2.7,
+        columnspacing=1.9,
     )
     fig.savefig(tmp / "hole.svg", metadata={"Date": None})
     fig.savefig(HERE / "hole.png", dpi=240)
@@ -152,10 +234,10 @@ def figure(data, curves, tmp):
 
 
 def build():
-    data, curves, ids = measurements()
+    data, curves, ids, cold = measurements()
     with TemporaryDirectory() as folder:
         tmp = Path(folder)
-        (tmp / "values.json").write_text(json.dumps(summary(data, curves, ids)))
+        (tmp / "values.json").write_text(json.dumps(summary(data, curves, ids, cold)))
         figure(data, curves, tmp)
         src = tmp / "note.typ"
         src.write_bytes((HERE / "note.typ").read_bytes())

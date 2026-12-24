@@ -4,9 +4,23 @@
 
 **Launched 24 December 2026 at 14:34:48 CET.** [Training revision](https://github.com/spolu/tokamak/commit/7e58071ce975a1f5208ef13ae6ea8c11d8582854). Both H100s passed preflight: 36.47 targets/s, 77.94 evaluation predictions/s, 12.43 seconds for a synchronized save and readback. BF16 versus FP32 gradient cosine 0.999990. Next update reproduced exactly after restore. The new fit also reproduced all three initial validation monitor scores exactly. At that rate the optimizer alone takes about 7.6 hours, excluding scores and physics. The [retrospective diagnostics](../losses/README.md) use the old 1.6M run, not this fit.
 
-## 400k targets · 100,000 updates · fixed monitors
+## Second full validation · 400k targets · 100,000 updates
 
-**The short schedule now has lower reset error in every training and validation run on the monitor.** At +8 µs it wins 13/16 validation cases. The full 400k validation is pending.
+**The shorter schedule improves all three full validation averages at matched exposure.** It lowers reset MSE in all 16 cases and all nine fields. Electron M1 accounts for 76.5% of the net reset improvement and 75.2% of the +8 µs improvement. At +8 µs eight field averages improve; the electron parallel second moment worsens slightly. Neither schedule has finished its cosine decay at this comparison point.
+
+| Full validation at 400k | XXL 1M | XXL 1.6M at 400k | Change | Short wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.006202 | 0.006756 | −8.20% | 16/16 |
+| Four-step mean | 0.023470 | 0.025917 | −9.44% | 13/16 |
+| Fourth step · +8 µs | 0.045723 | 0.050475 | −9.42% | 13/16 |
+
+**Both schedules show a jump on the fixed monitor from 480k to 520k.** The short schedule's reset MSE rises 3.9%, but its +8 µs error rises **61.4%** (0.03932 → 0.06346). The 1.6M schedule's +8 µs error rises **53.4%** (0.04331 → 0.06645). Electron M1 contributes 85.0% and 88.5% of the respective net increases. For the shorter schedule the mean loss over the preceding 10,000 optimizer updates falls from 0.005776 to 0.005318 and the maximum logged gradient norm falls from 0.250 to 0.128. The two fits share the same ordered draws but different learning rates. The coincidence does not identify a cause.
+
+At 520k the short schedule retains lower monitor errors than the reference by 16.7% on reset, 9.8% on the four-step mean and 4.5% at +8 µs. Full validation next at 600k. No short-schedule autonomous results yet.
+
+## 400k fixed monitors
+
+The short schedule has lower monitor reset error in every training and validation run at 400k. At +8 µs it wins 13/16 validation cases.
 
 | Fixed monitor at 400k | XXL 1M | XXL 1.6M at 400k | Change | Short wins |
 |---|---:|---:|---:|---:|

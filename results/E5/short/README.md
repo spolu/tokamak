@@ -4,9 +4,21 @@
 
 **Launched 24 December 2026 at 14:34:48 CET.** [Training revision](https://github.com/spolu/tokamak/commit/7e58071ce975a1f5208ef13ae6ea8c11d8582854). Both H100s passed preflight: 36.47 targets/s, 77.94 evaluation predictions/s, 12.43 seconds for a synchronized save and readback. BF16 versus FP32 gradient cosine 0.999990. Next update reproduced exactly after restore. The new fit also reproduced all three initial validation monitor scores exactly. At that rate the optimizer alone takes about 7.6 hours, excluding scores and physics. The [retrospective diagnostics](../losses/README.md) use the old 1.6M run, not this fit.
 
-## 160k targets · 40,000 updates
+## First full validation · 200k targets · 50,000 updates
 
-**Neither schedule has consistently lower monitor errors.** The short schedule leads on all three validation metrics at 40k and 120k and trails on all three at 80k and 160k. The first full validation is due at 200k. No autonomous physics results yet for the short model.
+**The 1M schedule reduces reset error in all 16 cases** at matched exposure. Electron M1 supplies 68.6% of the net reset improvement. The four-step and fourth-step means also improve, with wins in 10 of 16 cases each. These are interim scores, not evidence of better autonomous physics.
+
+| Full validation at 200k | XXL 1M | XXL 1.6M at 200k | Change | Short wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.009537 | 0.010080 | −5.39% | 16/16 |
+| Four-step mean | 0.040034 | 0.041558 | −3.67% | 10/16 |
+| Fourth step · +8 µs | 0.078303 | 0.080662 | −2.92% | 10/16 |
+
+Full scores cover 12,144 reset and 12,096 four-step origins. At 240k the **fixed monitor** still favors the short schedule by 3.17%, 3.05% and 1.86% respectively. The next full score is at 400k.
+
+## Earlier monitors
+
+Neither schedule consistently led early: the short schedule won all three validation averages at 40k and 120k but trailed at 80k and 160k.
 
 | Fixed monitor at 160k | XXL 1M | XXL 1.6M at 160k | Change | Short wins |
 |---|---:|---:|---:|---:|

@@ -14,11 +14,13 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
-## Warm complete · 120/120 warm and 75/120 cold checkpoints
+## Warm complete · 120/120 warm and 88/120 cold checkpoints
 
 **No warm checkpoint passes the grid limits in all 16 runs.** The best count is 14/16. Seven checkpoints pass all 21 power checks; each of those seven passes the grid limits in **0/16** runs. Power is fully measurable at 92/120 checkpoints. A missing test is not a measured failure.
 
-All 3,024 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **46/120 warm and 16/75 cold** panels have complete radial errors for all 16 cases. The three reused endpoints per start are included in checkpoint counts, not in the new trajectory total.
+All 3,232 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **46/120 warm and 18/88 cold** panels have complete radial errors for all 16 cases. The three reused endpoints per start are included in checkpoint counts, not in the new trajectory total.
+
+**All 16 cold XXL trajectories predict inward separatrix flux at 960k targets**, against positive archived flux. At 1M, every forecast lies within 1.7% of zero in units of its own archived flux. At 1.04M all 16 predict outward flux and 14 reach at least half the archived value. The median forecast/Gkeyll ratio changes from −0.118 to 0.001 to 0.784. All three checkpoints have complete separatrix support, but only 12, 10 and 8 complete radial profiles respectively. The 1.04M checkpoint also passes 13/16 warm grid checks and 17/21 warm power checks. This is the original 1.6M schedule, **not** the [new 1M fit](../short/README.md).
 
 **Cold transport can change sharply between adjacent checkpoints.** XXL reaches half the archived separatrix flux in 10/16 runs at 800k targets but just 1/16 at 840k. Both have all 16 separatrix measurements. The median forecast/Gkeyll ratio falls from 0.919 to 0.182; 11 of 16 individual ratios fall. Only 12 and 10 runs respectively have complete radial profiles, so neither has a 16-run radial error median. At 640k, all 16 XXL profiles are measurable but the median error is 86.5% and only 1/16 reaches half the separatrix flux.
 

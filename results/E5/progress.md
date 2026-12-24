@@ -2,7 +2,7 @@
 
 **24 December 2026 · Both 1.6M fits finished.** XXL beats XL on all three forecast metrics in **all 16 validation simulations**. From frame zero, XXL also sustains at least half the archived outward separatrix flux in all 16 final windows, up from 8/16 for the [E4b startup model](../E4b/README.md). It tends to overshoot. **Neither endpoint passes whole-grid physical checks.** XL 3.2M is still training.
 
-[Aggregate CSV](progress.csv) · [Plot](progress.png) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
+[Aggregate CSV](progress.csv) · [Plot](progress.png) · [Training vs validation](#training-vs-validation) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
 ## XL 3.2M · beyond the midpoint
 
@@ -37,6 +37,24 @@ The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the s
 **At the same 1.6M targets, XXL reduces reset error by 14.7%, four-step mean by 18.1% and +8 µs error by 18.6%.** It used 28.06 training GPU-hours versus 14.39 for XL. Both ran all 400,000 updates and saw 180,737 of 180,783 distinct training targets. Both reached minimum full reset error at the final checkpoint. Full training reset MSE was 0.003063 for XL and 0.002491 for XXL over 173,963 origins.
 
 The 3.2M schedule had used 14.42 training GPU-hours at 1.6M. The midpoint is not a substitute for its endpoint.
+
+## Training vs validation
+
+[![One-step training and validation error and their ratio for original XL 400k and the two completed 1.6M fits](train-valid.png)](train-valid.png)
+
+| Full endpoint · train32 scale | Training runs | Training MSE | Validation MSE | Valid / train | Valid / same 32 training runs |
+|---|---:|---:|---:|---:|---:|
+| Original XL 400k | 32 | 0.003681 | 0.005610 | 1.52× | 1.52× |
+| E5 XL 1.6M | 220 | 0.003063 | 0.003386 | 1.11× | 1.14× |
+| E5 XXL 1.6M | 220 | 0.002492 | 0.002887 | 1.16× | 1.21× |
+
+**The gap is smaller for both E5 fits.** That holds even when we recompute training error on just the original 32 runs (last column). XXL has the lowest validation error, but XL 1.6M has the smallest relative gap. At 400k targets the original XL still leads on validation; the E5 fits finish after four times as many targets. These runs differ in training data, startup coverage and learning-rate schedules.
+
+Each curve measures one-step reset MSE, not the loss of the latest optimizer batch. Training and validation use the same scoring rule from frame 32, with equal weight per simulation and per field. All validation scores use the same 16 runs. We convert each E5 field to the original train32 units before averaging.
+
+Lines use 16 fixed origins per run, sampled every 10k targets for original XL and every 40k for E5. Markers use all eligible origins. Original XL has paired full scores every 100k targets. E5 has full validation every 200k but full training only at the endpoint. Blank training cells mean no measurement. We never divide full validation by a training monitor.
+
+[CSV](train-valid.csv) · [Code](train_valid.py). From `e1/`, redraw with `PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E5.train_valid`. To regenerate the CSV, pass `--source E5_DIR XL400_DIR` with verified private records.
 
 ## First physics results · 1.6M endpoints
 

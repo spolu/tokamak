@@ -1,0 +1,124 @@
+"""Loss arithmetic, global-batch partitioning and replay coverage. CPU only."""
+
+import json
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+import norm_grid
+import xxl_norms as norms
+from forecast import e5, e5_probe, e5_run, exports, model, training
+from forecast.data import GRID
+
+
+@pytest.mark.parametrize("name", norms.RUNS)
+def test_objective_and_two_rank_reduction(name):
+    rng = np.random.default_rng(42)
+    x, y = [rng.normal(size=(4, 9, 3, 5, 2)).astype("f4") for _ in range(2)]
+    y *= np.arange(1, 10)[None, :, None, None, None]
+    x[0] = y[0]
+    x[2] *= 10
+    xn, yn = torch.tensor(x, requires_grad=True), torch.tensor(y)
+    losses = []
+    for a, b in zip(x.reshape(-1, 30), y.reshape(-1, 30), strict=True):
+        d = a.astype(float) - b
+        losses.append(
+            {
+                "rmse": np.sqrt(np.mean(d**2) + 1e-12),
+                "mae": np.mean(abs(d)),
+                "relative": np.linalg.norm(d) / (np.linalg.norm(b.astype(float)) + 1e-6),
+            }[name]
+        )
+    full = norms.objective(name, xn, yn)
+    assert float(full.detach()) == pytest.approx(np.mean(losses), rel=1e-6)
+    parts = [norms.rank_slice(name, rank) for rank in range(2)]
+    split = torch.stack([norms.objective(name, xn[s], yn[s]) for s in parts]).mean()
+    torch.testing.assert_close(full, split)
+    grad = torch.autograd.grad(full, xn)[0]
+    torch.testing.assert_close(grad, torch.autograd.grad(split, xn)[0])
+    assert torch.isfinite(grad).all() and not grad[0].count_nonzero()
+    zeros = torch.zeros_like(yn)
+    assert torch.isfinite(norms.objective(name, xn.bfloat16(), zeros))
+
+
+@pytest.mark.parametrize("name", norms.RUNS)
+def test_probe_and_optimizer_use_same_objective(name, monkeypatch):
+    for module in (e5_probe, e5_run, training):
+        monkeypatch.setattr(module, "rollout_loss", model.rollout_loss)
+    for module in (e5_probe, e5_run):
+        monkeypatch.setattr(module, "e5", e5)
+    norms.bind(name)
+    with pytest.raises(ValueError):
+        norms.bind(name)
+    assert e5_probe.rollout_loss is training.rollout_loss is e5_run.rollout_loss
+    history = torch.ones(2, 4, 9, 1, 2, 3)
+    y = torch.full_like(history[:, :1], 3)
+    args = (lambda h, g, c: h[:, -1], history, None, None, y)
+    assert e5_run.rollout_loss(*args) == pytest.approx(
+        float(norms.objective(name, history[:, -1], y[:, 0]))
+    )
+    for change in (history, y[:, :0]):
+        with pytest.raises(ValueError):
+            e5_run.rollout_loss(*args[:-1], change)
+    assert e5_run.e5.schedule(name) == e5.schedule("xxl-1.6m")
+    assert set(e5_run.artifacts(name)) == set(norms.fit_artifacts(name))
+
+
+def test_layout_and_endpoint_reuse():
+    assert [i for group in norms.DEVICES.values() for i in group] + list(norms.EVALUATORS) == list(
+        range(8)
+    )
+    panels = list(norms.assignments())
+    assert len({(run, step) for _, run, step in panels}) == len(panels) == 120
+    for gpu in norms.EVALUATORS:
+        group = [(r, t) for g, r, t in panels if g == gpu]
+        assert len(group) == 60 and all(sum(k == r for k, _ in group) == 20 for r in norms.RUNS)
+    for _, run, step in panels:
+        assert len(set(norms.grid_keys(run, step))) == 33
+        assert list(norms.grid_keys(run, step, terminal=True)) == [
+            f"grid/{run}/{step:06}/scores.json"
+        ]
+    assert norms.schedule("mae").updates == 400_000
+    assert len(set(norms.fit_artifacts("rmse"))) == len(set(e5_run.artifacts("xxl-1.6m")))
+
+
+def test_window_retains_failure_and_rejects_bad_clock():
+    run = SimpleNamespace(
+        case=exports.cohort("validation")[0],
+        marker_sha256="m",
+        frame=np.arange(660),
+        time_s=np.arange(660) * 2e-6,
+    )
+    rec = {
+        "sid": run.case.sid,
+        "marker": "m",
+        "frame": run.frame[1:4],
+        "time_s": run.time_s[1:4],
+        "sha256": "s",
+        "origin": 0,
+        "failed_lead": 3,
+        "failure": "runaway",
+        "standardized": np.zeros((3, 9, *GRID), dtype="f4"),
+    }
+    assert norm_grid.window(rec, run, "cold", "s", 10000)["generated"] == 3
+    for variant in (
+        {"failure": "", "failed_lead": 0},
+        {"time_s": run.time_s[:3]},
+        {"sha256": "other"},
+    ):
+        with pytest.raises(ValueError):
+            norm_grid.window(rec | variant, run, "cold", "s", 10000)
+    rec.update(
+        frame=run.frame[-100:],
+        time_s=run.time_s[-100:],
+        origin=559,
+        failed_lead=0,
+        failure="",
+        standardized=np.broadcast_to(np.float32(0), (100, 9, *GRID)),
+    )
+    restored = norm_grid.window(
+        {k: np.asarray(v) for k, v in rec.items()}, run, "warm", "s", 400000
+    )
+    assert json.dumps(int(restored["generated"])) == "100"

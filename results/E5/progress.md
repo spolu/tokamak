@@ -10,10 +10,13 @@
 |---|---:|---:|---:|---:|
 | 1.6M | 0.004069 | 0.013592 | 0.026512 | 14.42 |
 | 1.8M | 0.004100 | 0.014878 | 0.029644 | 16.23 |
+| 2M | 0.003711 | 0.013327 | 0.027121 | 18.03 |
 
-At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The 1.6M checkpoint still has the lowest full reset error on this schedule; the early-stop rule did not trigger.
+At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The early-stop rule did not trigger.
 
-The **1.92M fixed monitor** improved to 0.003923 / 0.012540 / 0.024542. That is a 16.6% drop in +8 µs error from the 1.8M monitor. The next full check is at 2M.
+At **2M**, the long XL schedule reached its lowest reset and four-step errors so far. Relative to 1.8M, reset fell 9.5% (16/16 runs improved), four-step mean fell 10.4% (15/16) and +8 µs fell 8.5% (14/16). The +8 µs error remains 2.3% above this schedule’s midpoint. The completed XL 1.6M still beats this intermediate checkpoint on all three measures in all 16 runs.
+
+The **2.12M fixed monitor** improved to 0.003779 / 0.011575 / 0.022427. Its +8 µs error fell 19.1% from the 2M monitor. The next full check is at 2.2M.
 
 ## Full validation · 1.6M targets
 

@@ -4,6 +4,17 @@
 
 [Aggregate CSV](progress.csv) · [Plot](progress.png) · [Against XL 400k and 1M](#against-the-original-xl-schedules) · [Launch checks](launch.md) · [Plan](PLAN.md)
 
+## XL 3.2M · beyond the midpoint
+
+| Full validation | Reset +2 µs | Four-step mean | +8 µs | Training GPU-hours |
+|---|---:|---:|---:|---:|
+| 1.6M | 0.004069 | 0.013592 | 0.026512 | 14.42 |
+| 1.8M | 0.004100 | 0.014878 | 0.029644 | 16.23 |
+
+At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The 1.6M checkpoint still has the lowest full reset error on this schedule; the early-stop rule did not trigger.
+
+The **1.92M fixed monitor** improved to 0.003923 / 0.012540 / 0.024542. That is a 16.6% drop in +8 µs error from the 1.8M monitor. The next full check is at 2M.
+
 ## Full validation · 1.6M targets
 
 | Schedule | Reset +2 µs | Four-step mean | +8 µs | Runs beating XL 1.6M on each measure |
@@ -14,7 +25,7 @@
 
 **At the same 1.6M targets, XXL reduces reset error by 14.7%, four-step mean by 18.1% and +8 µs error by 18.6%.** It used 28.06 training GPU-hours versus 14.39 for XL. Both ran all 400,000 updates and saw 180,737 of 180,783 distinct training targets. Both reached minimum full reset error at the final checkpoint. Full training reset MSE was 0.003063 for XL and 0.002491 for XXL over 173,963 origins.
 
-The 3.2M schedule had used 14.42 training GPU-hours at 1.6M. Its **1.72M fixed monitor** is 0.004204 / 0.012629 / 0.024049. The midpoint is not a substitute for its endpoint.
+The 3.2M schedule had used 14.42 training GPU-hours at 1.6M. The midpoint is not a substitute for its endpoint.
 
 ## First physics results · 1.6M endpoints
 

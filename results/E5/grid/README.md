@@ -14,7 +14,11 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
-## Intermediate results · 38 warm and 15 cold checkpoints
+## Intermediate results · 89 warm and 29 cold checkpoints
+
+All 1,792 newly evaluated trajectories in these panels reached the archive endpoint. Numerical completion does not guarantee positive densities or usable profiles. Only **23/89 warm and 7/29 cold** panels have complete radial errors for all 16 cases.
+
+At **320k targets**, E5 XL passes the warm grid test in 14/16 runs but just 1/21 power checks. At **920k targets**, XXL has the lowest warm correction MSE observed so far (7.88 × 10⁻⁸), yet passes only 9/16 grid and 9/21 power checks. Neither measure alone captures physical quality.
 
 **XXL’s grid and power checks move in opposite directions.** At 160k targets, XXL passes the whole-grid test in **13/16** runs but just **3/21** power checks. At 1.6M it passes **0/16** and **21/21**. Warm radial flux error drops from 60.9% to 14.0%. The whole-state correction is similar at those two checkpoints (3.98 vs 3.88 × 10⁻⁷). This is a retrospective comparison, not a new selection rule.
 
@@ -24,7 +28,7 @@ The trajectories are not monotonic. At 800k, 1M and 1.2M targets, warm correctio
 
 At **400k sampled targets** (100k optimizer updates), E5 XL 1.6M already sustains at least half the archived separatrix flux in **12/16** runs. The original XL 400k endpoint does so in **0/16**. Their training data, startup coverage and learning-rate schedules differ. This is not a controlled comparison of dataset size.
 
-The original XL reaches half the archived flux in 7/16 cases at 200k targets, versus 0/16 at its endpoint. The original and E5 XL quarter-schedule checkpoints both completed all 16 cold trajectories. Nonpositive midplane densities prevent complete radial comparisons: only 2/16 profiles at this E5 checkpoint and 8/16 at the original XL’s 100k-target checkpoint have support across all 34 cells. The missing medians appear as ticks below the error panel. At the original 100k point, two cases reach half the reference flux, 13 fall below and one lacks separatrix support.
+The original XL reaches half the archived flux in 7/16 cases at 200k targets, versus 0/16 at its endpoint. Even the E5 fits can lose sustained transport mid-training: XL reaches half the archived reference in 0/16 cases at 600k and XXL in 0/16 at 1M. Nonpositive midplane densities prevent complete radial comparisons: only 2/16 profiles at this E5 checkpoint and 8/16 at the original XL’s 100k-target checkpoint have support across all 34 cells. The missing medians appear as ticks below the error panel. At the original 100k point, two cases reach half the reference flux, 13 fall below and one lacks separatrix support.
 
 ## Checkpoint coverage
 

@@ -1,6 +1,10 @@
 # E4b · Can FAFT develop turbulence from one initial frame?
 
-**Yes, in some geometries.** At 800–998 µs, the startup-trained model produced at least half the archived outward turbulent particle flux at the separatrix in **10 of 16** validation runs. The original model did so in **none**. By the final window, eight of those ten still did. With four observed turbulent frames instead of a cold start, the same new model did so in **all 16**.
+**[Update · XL and XXL at 1.6M targets](#when-do-the-signs-diverge)** — both now sustain at least half the archived separatrix flux in **8/8 positive-triangularity runs**, up from 1/8 in the final cold window. Both tend to overshoot. [Comparison plot](triangularity.png) · [E5 scorecards](../E5/physics/README.md)
+
+## Original comparison · XL 400k
+
+At 800–998 µs, the startup-trained model produced at least half the archived outward turbulent particle flux at the separatrix in **10 of 16** validation runs. The original model did so in **none**. By the final window, eight of those ten still did. With four observed turbulent frames instead of a cold start, the same new model did so in **all 16**.
 
 The improvement is large, but uneven. **Neither cold-start model passed the whole-grid physical checks in any run.** Startup training also increased the number of nonpositive densities. These are forecasts of archived Gkeyll simulations, not validated replacements for the solver.
 
@@ -73,17 +77,48 @@ The new model got all three resolved turbulent-flux signs right at the common ag
 
 ### When do the signs diverge?
 
-**The cold forecasts develop transport for both signs. The difference emerges later.** From 202 to 400 µs, all 16 runs produced at least half the archived separatrix turbulent flux. The median forecast/Gkeyll ratio was 76% at negative and 77% at positive triangularity. Yet at the edge, the ratio for absolute density fluctuation RMS was lower on the positive side in **all eight matched pairs**, both in that block and in the next. By the last block through 1 ms, the model overpredicted mean edge density by a median 46% on the positive side, versus less than 1% error in the negative median ratio.
+**24 December · The positive-triangularity collapse does not recur at 1.6M targets.** Both [E5 endpoints](../E5/physics/README.md) sustain outward transport in all eight positive-δ cases. Both overshoot in seven of those eight final windows. The problem has shifted from losing the flux to predicting its magnitude.
 
-[![Matched triangularity pairs: edge fluctuation amplitude, mean density and separatrix turbulent transport over the first millisecond.](triangularity.png)](triangularity.png)
+The comparison uses the same eight pairs of validation runs, matched by κ, |δ| and heating power. All three models use the same nine fields and start once from `[0,0,0,I]`. The 400k row is **E4b's startup-trained XL**, not the original E2d control. E5 changed both the training set (32 → 220 runs) and the budget (400k → 1.6M targets). Only the two 1.6M fits share the same training data, draw stream and update count.
 
-[Reproduce](triangularity.py) with `python -m results.E4b.triangularity` from the repository root using NumPy and Matplotlib. The plot averages ten [20 µs bins](traces.csv) for each run before dividing by its Gkeyll counterpart. The first block covers frames 1–100, the last 401–500. Each snapshot is centered separately. This differs from the joint time–space centering over frames 400–499 in the primary scorecard.
+[![Startup-trained XL 400k, XL 1.6M and XXL 1.6M: matched edge fluctuation amplitude, mean density and separatrix turbulent flux through 1 ms.](triangularity.png)](triangularity.png)
 
-**What breaks at the separatrix?** Turbulent particle flux equals density RMS × radial velocity RMS × their correlation. At 800–998 µs, the positive-triangularity forecasts retained a median 74% of Gkeyll density fluctuation amplitude and 52% of radial velocity amplitude, but the correlation changed sign in 5/8 cases. Its median was −0.11 versus +0.36 in Gkeyll. For negative triangularity, the corresponding amplitudes were 100% and 91%, and correlation was +0.40 versus +0.37. These are separate medians, not factors to multiply. With warm starts the positive-triangularity median correlation was +0.375 versus +0.373, and median paired flux recovery was 97% over 200 µs.
+**The early warning changed.** In E4b, at 202–400 µs, the median separatrix flux ratio was still similar for negative and positive δ (76% and 77%). But the edge density fluctuation RMS ratio was lower on the positive side in all eight pairs, both then and at 402–600 µs. Its positive-δ median fell from 89% to 85% of Gkeyll. At 1.6M, the corresponding ratios were **106% → 121% for XL** and **112% → 132% for XXL**. Even when the positive side is lower than the negative side, it need not be too weak. By the last block through 1 ms, positive-δ mean edge density reached 146% of Gkeyll for E4b versus 100% and 98% for the two E5 models.
 
-**Hypothesis, not a diagnosis.** A bias in the balance between turbulent drive and damping could let the mean profiles drift and eventually disrupt the coupling between density and radial velocity. [Hoffmann et al., §V and Fig. 10](https://arxiv.org/pdf/2605.01117v3#page=10) report stronger linear trapped-electron-mode drive at positive triangularity. The network could be missing part of that drive. Linear growth rates do not explain nonlinear saturation on their own. One seed, two shape groups and the shorter warm horizon cannot separate startup sensitivity from accumulated rollout error. A discriminating test would compare equal-duration forecasts from several true histories, tracking the gradients, drift and density–velocity correlation before transport drops.
+#### Separatrix transport by triangularity
+
+Median signed turbulent particle flux as a percentage of the same run's Gkeyll flux. Each entry is **negative δ / positive δ**, eight runs per sign. The last column counts runs reaching at least half the archived outward flux in the final cold window. This threshold is descriptive, not a physical pass.
+
+| Startup-trained fit | Cold · 800–998 µs | Cold · final | Warm · final | Cold final ≥ half |
+|---|---:|---:|---:|---:|
+| XL 400k | 83.4% / −1.7% | 87.8% / −0.2% | 88.2% / 96.8% | 7/8 · 1/8 |
+| XL 1.6M | 133.0% / 162.3% | 108.1% / 143.4% | 111.1% / 129.7% | 7/8 · 8/8 |
+| XXL 1.6M | 120.4% / 143.7% | 106.7% / 140.7% | 106.5% / 118.1% | 8/8 · 8/8 |
+
+**Positive δ remains harder.** In the final cold window, XXL's median absolute relative flux error was **8.8% at negative δ vs 40.7% at positive δ**. For XL 1.6M it was 16.5% vs 43.4%. XL's one sub-half result was at negative δ (`00227`, 46%). XXL's largest overshoot was at κ = 1.2, δ = +0.15, 5 MW (`00051`, 253%). See [all 16 cases](../E5/physics/cases.png).
+
+**Outward transport is not the same as a correct shaping response.** Gkeyll had larger final separatrix flux at positive δ in only 2/8 pairs. Both 1.6M cold forecasts predicted that ordering in 6/8. XL got the direction of the paired difference right in 0/8, XXL in 4/8. Only one of the eight reference differences was resolved; the earlier Gkeyll window itself agreed in 2/8. The final windows also differ in age. These are descriptive counts, not a reliable ranking of shaping skill. [Matched differences](../E5/physics/contrasts.csv)
+
+#### What changed in the flux?
+
+Turbulent flux is density fluctuation RMS × radial E×B velocity RMS × their correlation. The positive-δ cases show the switch clearly. These are medians over the eight **final cold** windows. The two RMS columns are ratios to Gkeyll; the correlation is dimensionless. Do not multiply separate medians.
+
+| Fit | Density RMS | Radial velocity RMS | Density–velocity correlation | Inward flux |
+|---|---:|---:|---:|---:|
+| Gkeyll | 100% | 100% | +0.373 | 0/8 |
+| XL 400k | 17.1% | 17.5% | −0.049 | 7/8 |
+| XL 1.6M | 112.9% | 132.5% | +0.343 | 0/8 |
+| XXL 1.6M | 116.9% | 131.9% | +0.323 | 0/8 |
+
+The correlation now has the right sign, but **both amplitudes are too large** in the median. The pattern already appears at the common age: the 400k positive-δ median correlation was −0.111 versus +0.365 in Gkeyll; XL and XXL 1.6M reached +0.329 and +0.335. With warm starts, XXL's final positive-δ median flux ratio drops from 141% to 118%, still high.
+
+**Revised hypothesis.** The 400k result suggested insufficient drive or excessive damping at positive δ. [Hoffmann et al., §V and Fig. 10](https://arxiv.org/pdf/2605.01117v3#page=10) report stronger linear trapped-electron-mode drive there. The E5 result argues against a general inability of this nine-field model to sustain that transport. The remaining discrepancy concerns fluctuation amplitudes and their nonlinear saturation. The identity above does not establish a mechanism, and these fits cannot separate training diversity from duration. Neither 1.6M model passes the [full-trajectory physical screen](../E5/physics/README.md#physical-checks).
+
+[Summary table](triangularity.csv) · [Code](triangularity.py) · [E4b traces](traces.csv) and [profiles](profiles.csv) · [E5 traces](../E5/physics/traces.csv) and [profiles](../E5/physics/profiles.csv). Reproduce with `python -m results.E4b.triangularity` from the repository root using NumPy and Matplotlib. The plot averages ten snapshot-centered 20 µs bins per run before dividing, from frames 1–100 through 401–500. The tables use joint time–space centering over frames 400–499 or each run's final 100 frames. The code checks matching pairs, reference values and the flux identity in each run.
 
 ## Physical validity
+
+The counts below refer to the two 400k fits. See [E5 physical checks](../E5/physics/README.md#physical-checks) for the 1.6M endpoints.
 
 All **48/48** new rollouts finished numerically: 12,640 predictions per cold model and 1,600 new warm predictions. No nonfinite or runaway stops. Numerical completion is not physical validity.
 

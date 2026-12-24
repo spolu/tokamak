@@ -1,4 +1,4 @@
-"""E4b retrospective: compare startup dynamics across matched triangularity signs."""
+"""E4b and E5: matched triangularity pairs, using published endpoint tables only."""
 
 import csv
 from pathlib import Path
@@ -6,46 +6,134 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent
+E5 = HERE.parent / "E5/physics"
+MODELS = (
+    ("XL 400k", "train32", HERE, "trained"),
+    ("XL 1.6M", "train220", E5, "xl"),
+    ("XXL 1.6M", "train220", E5, "xxl"),
+)
 SIGN = (("Negative δ", "#007f83"), ("Positive δ", "#bd4b13"))
 PANELS = (
     ("edge", "ne_rms", "Edge · density fluctuation RMS"),
     ("edge", "ne", "Edge · mean density"),
     ("separatrix", "exb_turb", "Separatrix · turbulent flux"),
 )
+WINDOWS = ("age", "tail", "warm")
+FIELDS = ("ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb")
 
 
-def ratios():
-    """Return [diagnostic, pair, sign, time block]. Average before dividing."""
-    with (HERE / "profiles.csv").open() as f:
-        shapes = {
-            r["run"]: (float(r["kappa"]), float(r["delta"]), float(r["power_MW"]))
-            for r in csv.DictReader(f)
-            if r["window"] == "age" and r["site"] == "edge" and r["metric"] == "ne"
-        }
-    pairs = sorted({(k, abs(d), p) for k, d, p in shapes.values()})
-    if len(pairs) != 8 or len(set(shapes.values())) != len(shapes) or len(shapes) != 16:
-        raise ValueError("Expected eight matched shape pairs")
-    # No interpolation or partial bins. Every mean uses ten complete 20 µs blocks.
-    values = np.full((2, len(PANELS), len(pairs), 2, 50), np.nan)
-    with (HERE / "traces.csv").open() as f:
-        for row in csv.DictReader(f):
-            if row["model"] not in ("truth", "trained"):
-                continue
-            k, d, p = shapes[row["run"]]
-            pair = pairs.index((k, abs(d), p))
-            time = int(row["end_us"])
-            if time not in range(20, 1001, 20):
-                raise ValueError("Unexpected time bin")
-            for j, (site, field, _) in enumerate(PANELS):
-                if row["site"] == site:
-                    idx = int(row["model"] == "trained"), j, pair, int(d > 0), time // 20 - 1
-                    if not np.isnan(values[idx]):
-                        raise ValueError("Duplicate trace bin")
-                    values[idx] = float(row[field])
-    truth, forecast = values.reshape(*values.shape[:-1], 5, 10).mean(axis=-1)
-    if not np.isfinite(values).all() or np.any(truth <= 0):
-        raise ValueError("Missing trace or nonpositive reference")
-    return forecast / truth
+def load(root, table):
+    with (root / f"{table}.csv").open() as f:
+        yield from csv.DictReader(f)
+
+
+def pairs(profiles):
+    """Row order is (κ, |δ|, power), then negative and positive δ within each pair."""
+    matched = {}
+    for r in profiles:
+        k, d, p = (float(r[key]) for key in ("kappa", "delta", "power_MW"))
+        key = (k, abs(d), p)
+        sides = matched.setdefault(key, {})
+        if d == 0 or sides.setdefault(d > 0, r["run"]) != r["run"]:
+            raise ValueError("Duplicate or unsigned shape")
+    if len(matched) != 8 or any(len(side) != 2 for side in matched.values()):
+        raise ValueError("Expected eight complete triangularity pairs")
+    ids = tuple(matched[k][sign] for k in sorted(matched) for sign in (False, True))
+    if len(set(ids)) != 16:
+        raise ValueError("Run assigned to multiple shapes")
+    return sorted(matched), ids
+
+
+def blocks(traces, ids, model):
+    """Return [diagnostic, pair, sign, block]. Each block spans ten complete 20 µs bins."""
+    values = np.full((len(PANELS), len(ids), 50), np.nan)
+    for row in traces:
+        if row["model"] != model:
+            continue
+        run = ids.index(row["run"])
+        time = int(row["end_us"])
+        if time not in range(20, 1001, 20):
+            raise ValueError("Unexpected time bin")
+        for j, (site, field, _) in enumerate(PANELS):
+            if row["site"] == site:
+                idx = j, run, time // 20 - 1
+                if not np.isnan(values[idx]):
+                    raise ValueError("Duplicate trace bin")
+                values[idx] = float(row[field])
+    if not np.isfinite(values).all():
+        raise ValueError("Incomplete trace panel")
+    return values.reshape(len(PANELS), 8, 2, 5, 10)
+
+
+def factors(profiles, ids, model):
+    """Joint binormal/time estimates, distinct from the snapshot-centered traces."""
+    values = np.full((len(WINDOWS), len(ids), len(FIELDS)), np.nan)
+    for row in profiles:
+        idx = WINDOWS.index(row["window"]), ids.index(row["run"]), FIELDS.index(row["metric"])
+        if row["cell"] != "12" or not np.isnan(values[idx]):
+            raise ValueError("Unmatched separatrix sample")
+        values[idx] = float(row[model])
+    if not np.isfinite(values).all():
+        raise ValueError("Incomplete separatrix panel")
+    ne, relative, velocity, correlation, flux = values.T.reshape(len(FIELDS), 8, 2, len(WINDOWS))
+    density = ne * relative
+    np.testing.assert_allclose(density * velocity * correlation, flux, rtol=2e-8)
+    return density, velocity, correlation, flux
+
+
+def summarize(label, cohort, truth, prediction):
+    density, velocity, corr, flux = prediction
+    ref_density, ref_velocity, ref_corr, ref_flux = truth
+    if np.any(ref_flux <= 0) or np.any(ref_density <= 0) or np.any(ref_velocity <= 0):
+        raise ValueError("Expected positive reference flux and RMS amplitudes")
+    for j, window in enumerate(WINDOWS):
+        for i, sign in enumerate(("negative", "positive")):
+            s = (slice(None), i, j)
+            ratio = flux[s] / ref_flux[s]
+            yield {
+                "model": label,
+                "training": cohort,
+                "window": window,
+                "delta": sign,
+                "runs": len(ratio),
+                "at_least_half": int((ratio >= 0.5).sum()),
+                "overshoot": int((ratio > 1).sum()),
+                "inward": int((ratio < 0).sum()),
+                "median_flux_ratio": np.median(ratio),
+                "median_absolute_relative_error": np.median(abs(ratio - 1)),
+                "median_density_rms_ratio": np.median(density[s] / ref_density[s]),
+                "median_velocity_rms_ratio": np.median(velocity[s] / ref_velocity[s]),
+                "median_correlation": np.median(corr[s]),
+                "median_reference_correlation": np.median(ref_corr[s]),
+            }
+
+
+def compare():
+    # The E5 physics directory contains endpoints, not training monitors or the long XL fit.
+    if {r["model"] for r in load(E5, "forecasts")} != {"xl-1.6m", "xxl-1.6m"}:
+        raise ValueError("Unexpected E5 endpoints")
+    panels, summary = [], []
+    for label, cohort, root, model in MODELS:
+        profiles = [
+            r for r in load(root, "profiles") if r["site"] == "separatrix" and r["metric"] in FIELDS
+        ]
+        keys, ids = pairs(profiles)
+        traces = list(load(root, "traces"))
+        truth = blocks(traces, ids, "truth")
+        reference = factors(profiles, ids, "B")
+        if not panels:
+            roster, trace_ref, profile_ref = (keys, ids), truth, reference
+        else:
+            if (keys, ids) != roster:
+                raise ValueError("Changed validation pairs")
+            np.testing.assert_array_equal(truth, trace_ref)
+            np.testing.assert_array_equal(reference, profile_ref)
+        denominator = truth.mean(axis=-1)
+        if np.any(denominator <= 0):
+            raise ValueError("Nonpositive trace reference")
+        panels.append(blocks(traces, ids, model).mean(axis=-1) / denominator)
+        summary.extend(summarize(label, cohort, reference, factors(profiles, ids, model)))
+    return np.stack(panels), summary
 
 
 def plot(data):
@@ -53,54 +141,59 @@ def plot(data):
     from matplotlib.lines import Line2D
 
     ink, soft = "#172f47", "#52677a"
-    fig, grid = plt.subplots(1, 3, figsize=(14.5, 5.9), sharey=True)
-    fig.subplots_adjust(left=0.065, right=0.983, bottom=0.215, top=0.72, wspace=0.1)
+    fig, grid = plt.subplots(3, 3, figsize=(14.5, 10.1), sharey=True, sharex=True)
+    fig.subplots_adjust(left=0.16, right=0.982, bottom=0.112, top=0.805, wspace=0.07, hspace=0.15)
     fig.text(
-        0.026,
-        0.923,
-        "Positive triangularity: weaker edge fluctuations precede the loss of transport",
+        0.024,
+        0.943,
+        "Positive triangularity: both 1.6M fits sustain transport, but overshoot",
         size=19,
         color=ink,
         weight="bold",
     )
     fig.text(
-        0.026,
-        0.858,
-        "Startup-trained XL from frame zero   /   forecast as a percentage of the same Gkeyll run   /   100% = agreement",
+        0.024,
+        0.904,
+        "From frame zero   /   percentage of the same Gkeyll run   /   dashed line = agreement   /   16 validation simulations",
         size=11,
         color=soft,
     )
     handles = [Line2D([], [], color=color, marker="o", lw=2.3, label=label) for label, color in SIGN]
-    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.019, 0.796), ncol=2, frameon=False)
+    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.017, 0.864), ncol=2, frameon=False)
     fig.text(
         0.27,
-        0.786,
+        0.858,
         "Lines: medians   ·   Each thin segment pairs runs at fixed κ, |δ| and heating power",
         color=soft,
         size=10,
     )
-    for ax, block, (_, _, title) in zip(grid, 100 * data, PANELS, strict=True):
-        ax.set_title(title, fontsize=11, weight="bold", color=ink, pad=11)
-        ax.spines[:].set_visible(False)
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", color="#e4eaef")
-        ax.axhline(100, ls="--", color="#657e90", lw=1.1)
-        ax.axhline(0, color="#9eb4c2", lw=0.8)
-        ax.tick_params(length=0, pad=7, colors=soft)
-        ax.set_yticks(range(0, 201, 50), [f"{v}%" for v in range(0, 201, 50)])
-        ax.set_xticks(range(5), ["200", "400", "600", "800", "1000"])
-        ax.set_xlim(-0.4, 4.4)
-        ax.set_ylim(min(-10, data.min() * 100 - 5), max(210, data.max() * 100 + 5))
-        for t in range(5):
-            ax.plot([t - 0.12, t + 0.12], block[:, :, t].T, color="#afbdc7", lw=0.95, alpha=0.7)
-        for i, (_, color) in enumerate(SIGN):
-            x = np.arange(5) + (0.12 if i else -0.12)
-            ax.plot(x, block[:, i].T, ".", ms=5, alpha=0.65, color=color)
-            ax.plot(x, np.median(block[:, i], axis=0), "o-", ms=6, lw=2.5, color=color)
-    fig.text(0.52, 0.092, "Simulation age at end of block (µs)", ha="center", color=ink, size=11)
+    for row, (axes, model, series) in enumerate(zip(grid, MODELS, 100 * data, strict=True)):
+        y = axes[0].get_position().y0 + axes[0].get_position().height / 2
+        fig.text(0.024, y + 0.012, model[0], size=12, weight="bold", color=ink)
+        fig.text(0.024, y - 0.013, model[1], size=10, color=soft)
+        for ax, block, (_, _, title) in zip(axes, series, PANELS, strict=True):
+            if row == 0:
+                ax.set_title(title, fontsize=11, weight="bold", color=ink, pad=10)
+            ax.spines[:].set_visible(False)
+            ax.set_axisbelow(True)
+            ax.grid(axis="y", color="#e4eaef")
+            ax.axhline(100, ls="--", color="#657e90", lw=1.1)
+            ax.axhline(0, color="#9eb4c2", lw=0.8)
+            ax.tick_params(length=0, pad=6, colors=soft)
+            ax.set_yticks(range(0, 201, 50), [f"{v}%" for v in range(0, 201, 50)])
+            ax.set_xticks(range(5), ["200", "400", "600", "800", "1000"])
+            ax.set_xlim(-0.4, 4.4)
+            ax.set_ylim(min(-10, data.min() * 100 - 5), max(210, data.max() * 100 + 5))
+            for t in range(5):
+                ax.plot([t - 0.12, t + 0.12], block[:, :, t].T, color="#afbdc7", lw=0.95, alpha=0.7)
+            for i, (_, color) in enumerate(SIGN):
+                x = np.arange(5) + (0.12 if i else -0.12)
+                ax.plot(x, block[:, i].T, ".", ms=5, alpha=0.65, color=color)
+                ax.plot(x, np.median(block[:, i], axis=0), "o-", ms=6, lw=2.5, color=color)
+    fig.text(0.565, 0.055, "Simulation age at end of block (µs)", ha="center", color=ink, size=11)
     fig.text(
-        0.026,
-        0.028,
+        0.024,
+        0.013,
         "RMS and flux use snapshot-centered fluctuations. Ratios compare 200 µs block means. Both signs share the same times; points are offset for clarity.",
         color=soft,
         size=10,
@@ -110,8 +203,12 @@ def plot(data):
 
 
 if __name__ == "__main__":
-    data = ratios()
-    for (_, _, name), x in zip(PANELS, data, strict=True):
-        print(name, "median % (negative, positive)", np.round(100 * np.median(x, axis=0), 1))
-        print("Pairs with lower positive ratio:", (x[:, 1] < x[:, 0]).sum(axis=0))
+    data, rows = compare()
     plot(data)
+    with (HERE / "triangularity.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {k: f"{v:.9g}" if isinstance(v, np.floating) else v for k, v in row.items()}
+            )

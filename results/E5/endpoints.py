@@ -74,8 +74,8 @@ def joined(dest, name):
     return rows
 
 
-def correction(source, fields, receipts, ledger, dest):
-    """Remeasure the 48 archived E5 warm trajectories with the retrospective metric."""
+def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=joined):
+    """Remeasure archived warm trajectories with the retrospective metric."""
     from forecast import data, exports, stats
     from grid_path import CELLS, metrics, physical, reference_scale
 
@@ -88,12 +88,12 @@ def correction(source, fields, receipts, ledger, dest):
     limits = read(source / "panel/calibration.json")["grid_fraction_limit"]
     counts = {
         (r["model"], r["run"], r["field"]): int(r["invalid"])
-        for r in joined(dest, "violations")
+        for r in table(dest, "violations")
         if r["window"] == "warm"
     }
     common = reference_scale()
     rows = []
-    for model in MODELS.values():
+    for model in models.values():
         folder = source / model
         ident = read(folder / "identity.json")
         ck = read(folder / "selection.json")["terminal"]["checkpoint_sha256"]
@@ -152,7 +152,7 @@ def correction(source, fields, receipts, ledger, dest):
     write(dest / "correction.csv", rows)
 
 
-def transport(rows):
+def transport(rows, *, models=MODELS):
     """Use each prediction's own moments and velocity. Separate amplitude and alignment."""
     index = {}
     for r in rows:
@@ -169,7 +169,7 @@ def transport(rows):
         ref = panel["exb_turb"]
         if not float(ref["B"]) > 0:
             raise ValueError("Nonpositive flux target")
-        for key in ("B", *MODELS):
+        for key in ("B", *models):
             x = {
                 k: float(panel[k][key])
                 for k in ("ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Qe")
@@ -183,7 +183,7 @@ def transport(rows):
                 "delta": ref["delta"],
                 "power_MW": ref["power_MW"],
                 "window": window,
-                "model": MODELS.get(key, "Gkeyll"),
+                "model": models.get(key, "Gkeyll"),
                 "ratio": ratio,
                 "half": int(ratio >= 0.5),
                 "ne_rms": rms,
@@ -204,9 +204,9 @@ def median_bounds(errors):
     return (x[7 - missing] + x[8 - missing]) / 2, (x[7] + x[8]) / 2
 
 
-def radial(rows):
+def radial(rows, *, models=MODELS):
     """A single missing radius blocks its run and the full-panel median, not the other cases."""
-    for model, name in MODELS.items():
+    for model, name in models.items():
         for window in WINDOWS:
             for metric in sorted({r["metric"] for r in rows}):
                 part = [
@@ -236,17 +236,17 @@ def radial(rows):
                 }
 
 
-def summarize(dest):
-    cases = list(transport(joined(dest, "profiles")))
+def summarize(dest, *, models=MODELS, table=joined):
+    cases = list(transport(table(dest, "profiles"), models=models))
     write(dest / "separatrix.csv", cases)
-    profiles = list(radial(joined(dest, "profile-scores")))
+    profiles = list(radial(table(dest, "profile-scores"), models=models))
     write(dest / "radial-summary.csv", profiles)
-    power = joined(dest, "screen")
-    holes = joined(dest, "hole-errors")
-    grid = joined(dest, "violations")
+    power = table(dest, "screen")
+    holes = table(dest, "hole-errors")
+    grid = table(dest, "violations")
     penalty = load(dest, "correction")
     rows = []
-    for name in MODELS.values():
+    for name in models.values():
         (screen,) = [r for r in power if r["model"] == name]
         mse = [float(r["mse"]) for r in penalty if r["model"] == name]
         if len(mse) != 16 or len({r["run"] for r in penalty if r["model"] == name}) != 16:

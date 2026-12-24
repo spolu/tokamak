@@ -18,11 +18,11 @@ ROOT = Path(__file__).parent
 MODELS = ("xl-1.6m", "xxl-1.6m")
 
 
-def names(row, alternative="xxl"):
-    """Use E4b's paired reducer with short XL as its reference."""
+def names(row, alternative="xxl", baseline="xl"):
+    """Translate E4b's paired reducer labels to the two schedules being compared."""
 
     def label(s):
-        return s.replace("original", "xl").replace("trained", alternative)
+        return s.replace("original", baseline).replace("trained", alternative)
 
     return {label(k): label(v) if k == "model" else v for k, v in row.items()}
 
@@ -152,8 +152,16 @@ def profile_scores(rows):
             }
 
 
+def schedule(model):
+    if model == "xxl-1m":
+        import xxl_short
+
+        return xxl_short.schedule(model)
+    return e5.schedule(model)
+
+
 def short_scores(model, folder, cases):
-    full = read(folder / f"scores/{e5.schedule(model).updates:06}.json")
+    full = read(folder / f"scores/{schedule(model).updates:06}.json")
     for case, reset, four in zip(
         cases, full["validation"]["by_run"], full["four"]["by_run"], strict=True
     ):
@@ -172,18 +180,27 @@ def short_scores(model, folder, cases):
             }
 
 
-def export(source, dest, *, alternative="xxl-1.6m"):
-    if alternative not in ("xxl-1.6m", "xl-3.2m"):
-        raise ValueError("Expected the capacity or duration comparison")
-    pair = (MODELS[0], alternative)
-    tag = "xxl" if alternative == MODELS[1] else "long"
+def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
+    if alternative == "xxl-1m" and control_source is not None:
+        pair = (MODELS[1], alternative)
+        baseline, tag = "xxl", "short"
+        for name in ("calibration.json", "persistence.json", "scales.json"):
+            if read(source / "panel" / name) != read(control_source / "panel" / name):
+                raise ValueError("Unmatched train220 reference")
+    elif alternative in (MODELS[1], "xl-3.2m") and control_source is None:
+        pair = (MODELS[0], alternative)
+        baseline, tag = "xl", "xxl" if alternative == MODELS[1] else "long"
+        control_source = source
+    else:
+        raise ValueError("Unsupported schedule comparison")
+    folders = {pair[0]: control_source / pair[0], pair[1]: source / pair[1]}
     cases = exports.cohort("validation")
     limits = read(source / "panel/calibration.json")
     persistence = read(source / "panel/persistence.json")["validation"]["mse"]
     models, indices, reports = {}, {}, {}
     out = defaultdict(list)
     for model in pair:
-        folder = source / model
+        folder = folders[model]
         ident = read(folder / "identity.json")
         sel = read(folder / "selection.json")
         panel = read(folder / "physics.json")
@@ -191,7 +208,7 @@ def export(source, dest, *, alternative="xxl-1.6m"):
         if (
             ident["settings"]["run"] != model
             or ident["split"] != exports.PIN
-            or terminal["step"] != e5.schedule(model).updates
+            or terminal["step"] != schedule(model).updates
             or terminal != read(folder / f"scores/{terminal['step']:06}.json")["curve"]
             or terminal != sel["selected"]
             or sel["reason"] != "budget"
@@ -240,7 +257,7 @@ def export(source, dest, *, alternative="xxl-1.6m"):
         sid = case.sid
         arrays, cold = [], {}
         for model, view in zip(pair, ("original", "trained"), strict=True):
-            folder = source / model
+            folder = folders[model]
             ident, terminal = models[model]
             info = read(folder / "physics" / (sid + ".json"))
             with np.load(folder / "metrics" / (sid + ".npz"), allow_pickle=False) as data:
@@ -327,7 +344,7 @@ def export(source, dest, *, alternative="xxl-1.6m"):
         raise ValueError("Incomplete support")
     dest.mkdir(exist_ok=True, parents=True)
     for k, rows in out.items():
-        write(dest / (k + ".csv"), [names(row, tag) for row in rows])
+        write(dest / (k + ".csv"), [names(row, tag, baseline) for row in rows])
         print(k, len(rows))
 
 

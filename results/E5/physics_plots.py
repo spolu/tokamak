@@ -15,6 +15,8 @@ COLORS = {"B": INK, "xl": "#206cb6", "xxl": "#00856b", "prior": "#bb572b"}
 NAMES = {"B": "Gkeyll", "xl": "XL 1.6M", "xxl": "XXL 1.6M", "prior": "E4b startup XL 400k"}
 COLORS["long"] = "#c25112"
 NAMES["long"] = "XL 3.2M"
+COLORS["short"] = "#af4b1d"
+NAMES["short"] = "XXL 1M"
 WINDOWS = {"age": "Cold · 800–998 µs", "tail": "Cold · final 200 µs", "warm": "Warm · final 200 µs"}
 
 

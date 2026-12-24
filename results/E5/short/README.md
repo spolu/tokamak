@@ -10,6 +10,14 @@
 
 The short endpoint uses **46% fewer optimizer GPU-hours** than the long endpoint, with 14.6% / 19.4% / 19.8% higher errors. It takes slightly longer in wall time: 7.57 hours of updates on two H100s versus 7.02 hours on four. These are measured update times, not total leases. The different rank layouts can also affect the reduction order. This one-seed comparison does not locate an optimal training duration.
 
+## Autonomous physics · final
+
+**Keep XXL 1.6M as the reference.** All 32 new trajectories finished. Shortening the schedule improves warm separatrix flux error but worsens cold transport, temperature fluctuation power and profile coverage. Neither model qualifies under the whole-grid screen. [Full physics comparison](physics/README.md) · [Per-case transport](physics/cases.png) · [Ion temperature](physics/holes.png)
+
+The fresh fit completed all 250,000 updates. The terminal checkpoint also minimized full reset validation MSE. Full training MSE was **0.002976** over 173,963 origins, versus 0.003307 on validation (1.11×). The original 1.6M endpoint had 0.002491 / 0.002887 (1.16×). Both training and validation errors are lower at 1.6M, despite the larger gap.
+
+**Closed 25 December 2026 at 00:11 CET.** All 634 private objects verified, including 25 recovery checkpoints. The worker, watchdog, both dedicated disks, temporary IPs, security groups and watchdog credentials were independently verified absent. Estimated leases €67.56 worker + €0.53 watchdog = **€68.09**, excluding storage and tax. Monitoring lost connectivity during the run, but the verified training record has no missing updates.
+
 ## Full validation history
 
 | Targets | Reset | Four-step | +8 µs | Short vs longer schedule at same exposure, % (reset / four / +8) |

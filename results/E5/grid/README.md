@@ -14,9 +14,13 @@
 
 Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
 
-## First intermediate results
+## Intermediate results · 38 warm and 15 cold checkpoints
 
-**The binary grid screen misses a large change.** Between 400k and 1.6M targets, E5 XL’s warm correction MSE falls **58.6%** (1.315 × 10⁻⁶ to 5.440 × 10⁻⁷) while its grid pass count stays at zero. Power passes rise from 5 to 19. Over the same interval XXL’s correction falls **29.5%** (5.503 × 10⁻⁷ to 3.880 × 10⁻⁷) and power passes rise from 9 to 21, also with zero grid passes. At 400k targets only 6/16 XL and 12/16 XXL warm profiles are complete. These measurements do not establish a monotonic trend between checkpoints. The original XL’s correction drops from 1.068 × 10⁻⁵ at 100k targets to 1.981 × 10⁻⁷ at 400k. Its 100k power panel is incomplete, not 21 measured failures.
+**XXL’s grid and power checks move in opposite directions.** At 160k targets, XXL passes the whole-grid test in **13/16** runs but just **3/21** power checks. At 1.6M it passes **0/16** and **21/21**. Warm radial flux error drops from 60.9% to 14.0%. The whole-state correction is similar at those two checkpoints (3.98 vs 3.88 × 10⁻⁷). This is a retrospective comparison, not a new selection rule.
+
+The trajectories are not monotonic. At 800k, 1M and 1.2M targets, warm correction MSE in units of 10⁻⁶ is 0.486 → 2.12 → 0.339 for XL and 0.221 → 0.839 → 0.382 for XXL. Both show a spike near the [short-forecast error increase](../progress.md) at 1M. The data do not establish a common cause.
+
+**The binary grid screen misses a large change.** Between 400k and 1.6M targets, E5 XL’s warm correction MSE falls **58.6%** (1.315 × 10⁻⁶ to 5.440 × 10⁻⁷) even though both checkpoints pass zero grid tests out of 16. At 1.4M it passes two. Power passes rise from 5 to 19. Over the same interval XXL’s correction falls **29.5%** (5.503 × 10⁻⁷ to 3.880 × 10⁻⁷) and power passes rise from 9 to 21, also with zero grid passes. At 400k targets only 6/16 XL and 12/16 XXL warm profiles are complete. These measurements do not establish a monotonic trend between checkpoints. The original XL’s correction drops from 1.068 × 10⁻⁵ at 100k targets to 1.981 × 10⁻⁷ at 400k. Its 100k power panel is incomplete, not 21 measured failures.
 
 At **400k sampled targets** (100k optimizer updates), E5 XL 1.6M already sustains at least half the archived separatrix flux in **12/16** runs. The original XL 400k endpoint does so in **0/16**. Their training data, startup coverage and learning-rate schedules differ. This is not a controlled comparison of dataset size.
 

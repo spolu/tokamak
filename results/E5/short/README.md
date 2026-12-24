@@ -1,6 +1,30 @@
 # E5 follow-up · Shorter XXL training
 
-**Question:** does finishing cosine decay earlier improve autonomous physics, or merely reduce forecast skill? Compare a fresh 1M-target schedule against both the [XXL 1.6M endpoint](../endpoints/README.md) and its 1M checkpoint. Never resume the longer schedule or pick a duration by its physics score.
+**XXL 1M beats the 1M checkpoint of the longer schedule but not its endpoint.** Finishing cosine decay earlier reduces +8 µs validation error by 51.5% at matched exposure. Training XXL for 1.6M instead yields a further 16.5% reduction relative to the short endpoint. Both comparisons hold in all 16 cases for reset, four-step mean and fourth-step MSE.
+
+| Full validation · train220 units | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| Original XXL at 1M of 1.6M | 0.004193 | 0.017610 | 0.036688 | 17.53 |
+| **Fresh XXL 1M** | **0.003307** | **0.009588** | **0.017793** | **15.14** |
+| [Original XXL at 1.6M](../endpoints/README.md) | 0.002887 | 0.008028 | 0.014851 | 28.06 |
+
+The short endpoint uses **46% fewer optimizer GPU-hours** than the long endpoint, with 14.6% / 19.4% / 19.8% higher errors. It takes slightly longer in wall time: 7.57 hours of updates on two H100s versus 7.02 hours on four. These are measured update times, not total leases. The different rank layouts can also affect the reduction order. This one-seed comparison does not locate an optimal training duration.
+
+## Full validation history
+
+| Targets | Reset | Four-step | +8 µs | Short vs longer schedule at same exposure, % (reset / four / +8) |
+|---|---:|---:|---:|---:|
+| 200k | 0.009537 | 0.040034 | 0.078303 | −5.39 / −3.67 / −2.92 |
+| 400k | 0.006202 | 0.023470 | 0.045723 | −8.20 / −9.44 / −9.42 |
+| 600k | 0.004874 | 0.022968 | 0.049624 | −17.10 / −14.59 / −11.49 |
+| 800k | 0.003658 | 0.012222 | 0.024357 | −19.37 / −19.63 / −17.07 |
+| 1M | 0.003307 | 0.009588 | 0.017793 | −21.13 / −45.55 / −51.50 |
+
+Reset MSE falls at all five evaluations; +8 µs error rises 8.5% from 400k to 600k before recovering. The large final matched-exposure gap partly reflects the [original model's 1M spike](../progress.md): its +8 µs error rose 24.9% from 800k while the short model's fell 27.0%. Electron M1 contributes 83.0% of the net +8 µs gain at matched exposure. All nine field averages improve at matched exposure and all nine favor the longer model at the two endpoints.
+
+[![Matched training and validation monitors and full scores](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Reducer and plot](compare.py). The chart stops at the last matched exposure, not at the original 1.6M endpoint. Lines show fixed monitors; dots show full scores. All results are in train220 units.
 
 **Launched 24 December 2026 at 14:34:48 CET.** [Training revision](https://github.com/spolu/tokamak/commit/7e58071ce975a1f5208ef13ae6ea8c11d8582854). Both H100s passed preflight: 36.47 targets/s, 77.94 evaluation predictions/s, 12.43 seconds for a synchronized save and readback. BF16 versus FP32 gradient cosine 0.999990. Next update reproduced exactly after restore. The new fit also reproduced all three initial validation monitor scores exactly. At that rate the optimizer alone takes about 7.6 hours, excluding scores and physics. The [retrospective diagnostics](../losses/README.md) use the old 1.6M run, not this fit.
 
@@ -16,7 +40,7 @@
 
 **Both schedules show a jump on the fixed monitor from 480k to 520k.** The short schedule's reset MSE rises 3.9%, but its +8 µs error rises **61.4%** (0.03932 → 0.06346). The 1.6M schedule's +8 µs error rises **53.4%** (0.04331 → 0.06645). Electron M1 contributes 85.0% and 88.5% of the respective net increases. For the shorter schedule the mean loss over the preceding 10,000 optimizer updates falls from 0.005776 to 0.005318 and the maximum logged gradient norm falls from 0.250 to 0.128. The two fits share the same ordered draws but different learning rates. The coincidence does not identify a cause.
 
-At 520k the short schedule retains lower monitor errors than the reference by 16.7% on reset, 9.8% on the four-step mean and 4.5% at +8 µs. Full validation next at 600k. No short-schedule autonomous results yet.
+At 520k the short schedule retains lower monitor errors than the reference by 16.7% on reset, 9.8% on the four-step mean and 4.5% at +8 µs.
 
 ## 400k fixed monitors
 
@@ -54,9 +78,7 @@ Neither schedule consistently led early: the short schedule won all three valida
 | Four-step mean | 0.044006 | 0.040933 | +7.51% | 2/16 |
 | Fourth step · +8 µs | 0.085374 | 0.079274 | +7.70% | 3/16 |
 
-[![Matched training and validation monitors](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Reducer and plot](compare.py). Each monitor uses 16 fixed origins per run, with equal run weights in train220 units. Compare only at the same target count and on the same scoring support. The CSV includes initialization; the plot starts at 40k. The original 1.6M schedule uses 8,000 warmup updates versus 5,000 here. All 25 planned draw intervals match. Run `python -m results.E5.short.compare` from the repository root with Matplotlib installed to replot the public table.
+Each monitor uses 16 fixed origins per run, with equal run weights in train220 units. Compare only at the same target count and on the same scoring support. The CSV includes initialization; the plot starts at 40k. The original 1.6M schedule uses 8,000 warmup updates versus 5,000 here. All 25 planned draw intervals match. Run `python -m results.E5.short.compare` from the repository root with Matplotlib installed to replot the public table.
 
 ## Design
 

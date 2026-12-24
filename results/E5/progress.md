@@ -20,6 +20,7 @@ All 8,000 updates matched exactly. At **2.64M targets**, we verified the 660,000
 | 2.2M | 0.003484 | 0.011133 | 0.021492 | 19.83 |
 | 2.4M | 0.003294 | 0.010397 | 0.020220 | 21.63 |
 | 2.6M | 0.003144 | 0.009808 | 0.019100 | 23.43 |
+| 2.8M | 0.003121 | 0.010967 | 0.022512 | 25.22 |
 
 At **1.8M**, reset error rose 0.76% from the midpoint, four-step mean rose 9.5% and +8 µs error rose 11.8%. The +8 µs error increased in 13/16 runs. Electron M1 accounted for 89.0% of the net increase across fields. The early-stop rule did not trigger.
 
@@ -31,7 +32,9 @@ The **2.32M fixed monitor** scored 0.003538 / 0.010366 / 0.019867. Its +8 µs er
 
 At **2.4M**, the long XL beat the completed XL 1.6M on full reset error for the first time: **2.7% lower**, with wins in 15/16 runs. Four-step mean remained 6.0% higher (5/16 wins) and +8 µs error 10.8% higher (3/16 wins). XXL 1.6M still beat this checkpoint on every metric in every run. The long XL used 21.63 training GPU-hours versus 14.39 for the shorter XL and 28.06 for XXL.
 
-The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. These are monitor comparisons, not full-panel results. At **2.6M**, long XL beats the completed XL 1.6M on reset by 7.1% (16/16 runs). The four-step means are within 0.004% of each other and the fourth-step error remains 4.7% higher. The 2.64M fixed monitor is 0.003291 / 0.009324 / 0.017800. The next full check is at 2.8M.
+The **2.52M fixed monitor** scored 0.003337 / 0.009881 / 0.018979. Against the shorter XL's final monitor, the four-step and +8 µs gaps narrowed to 0.5% and 3.4%. These are monitor comparisons, not full-panel results. At **2.6M**, long XL beats the completed XL 1.6M on reset by 7.1% (16/16 runs). The four-step means are within 0.004% of each other and the fourth-step error remains 4.7% higher. The 2.64M fixed monitor is 0.003291 / 0.009324 / 0.017800.
+
+At **2.8M**, reset improved another **0.74%** in aggregate, but the four-step mean rose **11.8%** and +8 µs error rose **17.9%**. Reset improved in 15/16 cases while +8 µs worsened in 15/16. Electron M1 accounts for 92.1% of the net +8 µs increase. The long XL beats the completed XL 1.6M by 7.8% on reset, but trails by 23.4% at +8 µs. XXL 1.6M still wins on all three metrics in all 16 cases. The 2.84M fixed monitor is 0.003163 / 0.009677 / 0.019452. The next full check is at 3M.
 
 ## Full validation · 1.6M targets
 

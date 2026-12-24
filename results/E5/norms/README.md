@@ -4,6 +4,8 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
+[First MAE checkpoint, two-GPU admission checks and RMSE failure analysis](pairs.md). At 40k targets the MAE fit reduced the fixed reset MSE monitor by 18.16% and the fourth-lead monitor by 24.14%. No full validation or endpoint results yet.
+
 ## What changes
 
 Let `y` be a single standardized target field for one example, `e` its prediction error, and `N = 13,824` the spatial cell count. Compute one scalar per example and field, then average the 4 × 9 scalars equally. All loss reductions use FP32. Relative L2 divides by the spatial **target norm**, never by a local density or by the change since the preceding frame.

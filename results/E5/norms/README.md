@@ -8,7 +8,19 @@
 
 **All three · full validation at 600k targets.** MAE and relative L2 reduced +8 µs MSE by **43.45% and 43.65%** versus the matched MSE fit. Both improved all three scores in all 16 validation simulations. They differ by less than 1% on each score. RMSE training improved +8 µs MSE by 36.08%. All three fits are running; no endpoint physics yet.
 
-[Matched scores and admission checks](pairs.md) · [Aggregate CSV](forecasts.csv) · [Plot code](curves.py)
+## Training curves
+
+![Training and validation MSE with full validation checkpoints](training.png)
+
+Every line above uses the same standardized MSE. Each point samples 16 origins per simulation on the training (220 runs) or validation (16 runs) panel. The first point is at 40k targets. Diamonds show full validation only. The figures stop at the most advanced new checkpoint; the CSVs include the complete archived control.
+
+[Raw optimizer losses](objectives.png) use different units and separate axes. Light traces average 500 updates (2,000 targets); dark traces average the last 5,000 updates. Replot both figures with `python -m results.E5.norms.training`.
+
+[Training MSE](training.csv) · [Validation MSE](forecasts.csv) · [Optimizer block means](objectives.csv) · [Plot code](training.py)
+
+## Matched change vs MSE training
+
+[Matched scores and admission checks](pairs.md) · [Plot code](curves.py)
 
 ![Validation MSE change at matched target counts. Negative values favor the alternative training objective.](forecasts.png)
 

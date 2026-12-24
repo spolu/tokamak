@@ -2,9 +2,40 @@
 
 import json
 
+import numpy as np
 import pytest
-from results.E5.norms import curves
+from results.E5.norms import curves, training
 from results.E5.norms.estimate import Timing, estimate
+
+
+def test_training_and_optimizer_curves_have_matching_support():
+    monitors = curves.grid.read(curves.HERE / "training.csv")
+    validation = curves.grid.read(curves.HERE / "forecasts.csv")
+    logs = curves.grid.read(curves.HERE / "objectives.csv")
+    assert [(r["model"], r["targets"]) for r in monitors] == [
+        (r["model"], r["targets"]) for r in validation if r["scope"] == "monitor"
+    ]
+    for name in curves.STYLES:
+        steps = [int(r["step"]) for r in monitors if r["model"] == name]
+        assert steps == list(range(0, steps[-1] + 1, 10000))
+        assert [int(r["step"]) for r in logs if r["model"] == name] == list(
+            range(500, steps[-1] + 1, 500)
+        )
+    for records, key in [(monitors, "train_reset"), (logs, "mean_loss")]:
+        assert all(
+            int(r["targets"]) == 4 * int(r["step"]) and 0 < float(r[key]) < np.inf for r in records
+        )
+
+
+def test_objective_blocks_are_complete_and_smoothing_is_causal(tmp_path):
+    path = tmp_path / "000500.csv"
+    rows = ["step,examples,loss"] + [f"{i},{i * 4},{i}" for i in range(1, 501)]
+    path.write_text("\n".join(rows))
+    assert training.block_mean(path, 500) == 250.5
+    path.write_text("\n".join(rows[:-1]))
+    with pytest.raises(ValueError, match="objective block"):
+        training.block_mean(path, 500)
+    np.testing.assert_allclose(training.trailing([1, 2, 3, 10], 3), [np.nan, np.nan, 2, 5])
 
 
 def test_original_gate_and_helper_queue():

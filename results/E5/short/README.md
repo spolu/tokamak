@@ -4,6 +4,19 @@
 
 **Launched 24 December 2026 at 14:34:48 CET.** [Training revision](https://github.com/spolu/tokamak/commit/7e58071ce975a1f5208ef13ae6ea8c11d8582854). Both H100s passed preflight: 36.47 targets/s, 77.94 evaluation predictions/s, 12.43 seconds for a synchronized save and readback. BF16 versus FP32 gradient cosine 0.999990. Next update reproduced exactly after restore. The new fit also reproduced all three initial validation monitor scores exactly. At that rate the optimizer alone takes about 7.6 hours, excluding scores and physics. The [retrospective diagnostics](../losses/README.md) use the old 1.6M run, not this fit.
 
+## 400k targets · 100,000 updates · fixed monitors
+
+**The short schedule now has lower reset error in every training and validation run on the monitor.** At +8 µs it wins 13/16 validation cases. The full 400k validation is pending.
+
+| Fixed monitor at 400k | XXL 1M | XXL 1.6M at 400k | Change | Short wins |
+|---|---:|---:|---:|---:|
+| Training reset | 0.006090 | 0.006705 | −9.17% | 220/220 |
+| Validation reset | 0.006502 | 0.007191 | −9.58% | 16/16 |
+| Four-step mean | 0.023683 | 0.026805 | −11.65% | 13/16 |
+| Fourth step · +8 µs | 0.045805 | 0.051845 | −11.65% | 13/16 |
+
+The rollout advantage fluctuates. The short schedule's +8 µs error was **11.1% higher** at 320k, **22.8% lower** at 360k and **11.6% lower** at 400k. From 320k to 360k its own error fell 11.0% while the longer schedule's rose 28.2%. Compare matched supports rather than extrapolating one checkpoint.
+
 ## First full validation · 200k targets · 50,000 updates
 
 **The 1M schedule reduces reset error in all 16 cases** at matched exposure. Electron M1 supplies 68.6% of the net reset improvement. The four-step and fourth-step means also improve, with wins in 10 of 16 cases each. These are interim scores, not evidence of better autonomous physics.
@@ -14,7 +27,7 @@
 | Four-step mean | 0.040034 | 0.041558 | −3.67% | 10/16 |
 | Fourth step · +8 µs | 0.078303 | 0.080662 | −2.92% | 10/16 |
 
-Full scores cover 12,144 reset and 12,096 four-step origins. At 240k the **fixed monitor** still favors the short schedule by 3.17%, 3.05% and 1.86% respectively. The next full score is at 400k.
+Full scores cover 12,144 reset and 12,096 four-step origins. At 240k the **fixed monitor** still favors the short schedule by 3.17%, 3.05% and 1.86% respectively.
 
 ## Earlier monitors
 

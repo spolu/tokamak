@@ -2,6 +2,8 @@
 
 **24 December 2026 · Matched XXL 1.6M loss ablation.** Three independent scratch fits. Reuse the [XXL 1.6M MSE control](../physics/README.md) and its [checkpoint physics](../grid/README.md); never retrain it or substitute the separate 1M run. No physical penalty, shape labels, clipping, synthetic noise, extra channels or multistep training.
 
+**Status: preflight only. No production updates or validation forecasts.** All three training pairs passed parity and exact restart checks. Two dedicated evaluators alone could not cover the planned grid within the lease. [Measured rates and scheduling estimates](preflight.md).
+
 ## What changes
 
 Let `y` be a single standardized target field for one example, `e` its prediction error, and `N = 13,824` the spatial cell count. Compute one scalar per example and field, then average the 4 × 9 scalars equally. All loss reductions use FP32. Relative L2 divides by the spatial **target norm**, never by a local density or by the change since the preceding frame.
@@ -33,4 +35,4 @@ GPUs 6–7 share the checkpoint queue, one whole panel per task. At full budget 
 
 Also report the continuous warm correction MSE alongside those five metrics. Apply the same train220 calibration to all four fits and keep the train32 correction units. Require all 34 interior radial cells per profile and all 16 cases for a median. Preserve missing support, sign reversals and numerical stops. Half-flux recovery is not a physical pass. At the endpoints, compare shaping responses as well as absolute profiles.
 
-[Training objectives and assignments](../../../e1/xxl_norms.py) · [Evaluation](../../../e1/norm_grid.py) · [Tests](../../../e1/tests/test_xxl_norms.py). Private logical root `e5/norms-01/`. One guarded eight-H100 SXM node; no retry or extension. Require data, full-batch parity, checkpoint restore, throughput and budget checks before production. No second GPU node for evaluation.
+[Training objectives and assignments](../../../e1/xxl_norms.py) · [Evaluation](../../../e1/norm_grid.py) · [Tests](../../../e1/tests/test_xxl_norms.py) · [Matched aggregate readout](curves.py). Private logical root `e5/norms-01/`. One guarded eight-H100 SXM node; no retry or extension. Require data, full-batch parity, checkpoint restore, throughput and budget checks before production. No second GPU node for evaluation.

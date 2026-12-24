@@ -1,6 +1,22 @@
 # E5 · Physical quality during training
 
-**Evaluation plan.** Use 40 saved checkpoints each from the original XL 400k and the two completed E5 1.6M fits. No training, checkpoint selection or test data. Reuse the three measured endpoints. For each of the 117 intermediate states, run the same 16 validation simulations twice in FP32, with TF32 off, one trajectory at a time per GPU.
+**24 December · Endpoint comparison.** The two E5 models fail the strict grid test in all 16 cases, yet their violations differ in magnitude. XXL needs **28.7% less mean squared correction** than XL. Its correction MSE is near the archived solver’s, even though its nonpositive parallel electron temperatures are far more frequent. The strict test measures frequency per condition and run. The continuous score measures distance averaged over the whole state.
+
+| Endpoint | Cold flux error ↓ | Warm flux error ↓ | Cold ≥ half flux ↑ | Power ↑ | Grid ↑ | Correction MSE ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| Original XL 400k | 77.8% | 31.6% | 0/16 | 12/21 | 11/16 | 1.981 × 10⁻⁷ |
+| XL 1.6M | 43.2% | 21.4% | 15/16 | 19/21 | 0/16 | 5.440 × 10⁻⁷ |
+| XXL 1.6M | **19.4%** | **14.0%** | **16/16** | **21/21** | 0/16 | 3.880 × 10⁻⁷ |
+
+[![Five physics checks and correction MSE against optimizer updates](curves.png)](curves.png)
+
+[Measurements](curves.csv) · [Correction by field](contributions.csv) · [Gkeyll reference](reference.csv) · [Reduction and plot](curves.py)
+
+Gkeyll’s final windows score **3.943 × 10⁻⁷**. A lower number does not mean a better forecast: a smooth, inaccurate field can satisfy all the inequalities. Ion density and parallel second moment together account for **87–92%** of the squared correction across these endpoints. Those are components of the nearest joint correction, not independent causes. No model passes the original physical screen.
+
+## Checkpoint coverage
+
+Each point represents 16 cases. Lines connect measured points, not inferred intermediate scores. The header counts measured checkpoints by start type, including the three reused endpoints. The comparison targets 40 saved checkpoints each from the original XL 400k and the two completed E5 1.6M fits. No training, checkpoint selection or test data. Reuse the three measured endpoints. For each of the 117 intermediate states, run the same 16 validation simulations twice in FP32, with TF32 off, one trajectory at a time per GPU.
 
 - **Warm:** four native frames before the last 100 targets, then no observations. Measure radial turbulent particle flux error, fluctuation power, grid pass count and the continuous validity score below.
 - **Cold:** the standardized initial frame and three null slots, then uninterrupted prediction to archive end. Measure final-window radial flux error and the number of cases reaching half the Gkeyll separatrix turbulent flux. The original 400k cold control also uses null slots, as in E4b.
@@ -8,15 +24,17 @@
 
 ## Whole-state physical correction MSE
 
-For each predicted cell, compute the smallest squared change in the nine native fields needed to reach the **closed** set of admissible moments. Use common train32 field standard deviations as units. For each species require nonnegative density, nonnegative second moments, and $M_0 M_{2\\parallel} \\ge M_1^2$. Potential is unrestricted. The two species project independently; the parallel moment triplet must be corrected jointly. This is a diagnostic only: predictions feed back unchanged.
+For each predicted cell, compute the smallest squared change in the nine native fields needed to reach the **closed** set of admissible moments. Use common train32 field standard deviations as units. For each species require nonnegative density, nonnegative second moments, and $M_0 M_{2\parallel} \ge M_1^2$. Potential is unrestricted. The two species project independently; the parallel moment triplet must be corrected jointly. This is a diagnostic only: predictions feed back unchanged.
 
 $$
-L_{\\mathrm{phys}}=\\operatorname{mean}_{\\mathrm{run},t,x,y,z}
-\\left[\\min_{v\\in\\mathcal C}\\frac{1}{9}\\sum_j\\left(\\frac{u_j-v_j}{\\sigma_{j,32}}\\right)^2\\right].
+L_{\mathrm{phys}}=\operatorname{mean}_{\mathrm{run},t,x,y,z}
+\left[\min_{v\in\mathcal C}\frac{1}{9}\sum_j\left(\frac{u_j-v_j}{\sigma_{j,32}}\right)^2\right].
 $$
 
 Lower is better. Every cell contributes, including zero penalty for admissible cells. A violation twice as far outside the physical set costs four times as much. The metric does not divide by density and does not compare the prediction to future truth. A zero-temperature boundary has zero distance to the closed set but still fails the original strict positivity test. Keep that frequency-based test alongside the continuous curve. Neither metric certifies kinetic realizability, conservation or forecasting skill.
 
-Radial error is the per-run sum of absolute differences divided by the sum of absolute Gkeyll values over all 34 interior radial cells, then the median over 16 cases. Power uses seven quantities at three sites, each with a panel median absolute log power ratio against a training-only P90 tolerance. Keep historical thresholds identifiable across campaigns. The half-flux count describes transport, not physical admissibility.
+Radial error is the per-run sum of absolute differences divided by the sum of absolute Gkeyll values over all 34 interior radial cells, then the median over 16 cases. Power uses seven quantities at three sites, each with a panel median absolute log power ratio against a training-only P90 tolerance. Plot each fit’s training calibration to reproduce its endpoint. The CSV also applies the same historical train32 limits to every model: power passes then read 12, 18 and 21; grid counts are unchanged. For incomplete windows the CSV reports support separately. A stopped trajectory cannot pass, and an unavailable power test cannot pass. Incomplete panels have no median profile error or correction MSE. The half-flux count describes transport, not physical admissibility.
+
+From `e1/`, redraw with `PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E5.grid.curves`. Private reduction takes `--source GRID_DIR` containing verified reference and endpoint summaries plus per-checkpoint reports. Warm endpoints use the saved predictions; cold endpoints use the published radial profiles. The 48 warm trajectories reproduce all 288 validity counts and 63 power discrepancies. Private logical artifact root: `e5/grid-01/`.
 
 [Evaluation code](../../../e1/grid_path.py) · [Endpoint physics](../physics/README.md) · [Training and validation](../progress.md)

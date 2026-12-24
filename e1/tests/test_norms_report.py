@@ -4,8 +4,20 @@ import json
 
 import numpy as np
 import pytest
-from results.E5.norms import curves, training
+from results.E5.norms import curves, similarity, training
 from results.E5.norms.estimate import Timing, estimate
+
+
+def test_gradient_tail_comparison_uses_matched_update_indices():
+    g = np.arange(1, similarity.BLOCK + 1, dtype=float)
+    x = np.tile(g, (len(similarity.RUNS), similarity.END // similarity.BLOCK))
+    x[1] *= 3
+    x[2] = x[2, ::-1]
+    x[:, : similarity.BLOCK] = 1e8  # Discarded first block, including warmup.
+    ratios, overlap = similarity.tails(x)
+    np.testing.assert_allclose(ratios[:, 0], np.quantile(g, [0.99, 0.999]) / np.median(g))
+    np.testing.assert_allclose(ratios[:, 0], ratios[:, 1])
+    assert overlap[0, 1] == 1 and overlap[0, 2] == 0
 
 
 def test_training_and_optimizer_curves_have_matching_support():

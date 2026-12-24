@@ -10,6 +10,8 @@
 
 ## Training curves
 
+[Why do A, B and C look so similar?](similarity.md) Through 640k targets their median spread was 2.2% on validation reset but 13.3% at +8 µs. Their largest gradient spikes occur on different updates.
+
 ![Training and validation MSE with full validation checkpoints](training.png)
 
 Every line above uses the same standardized MSE. Each point samples 16 origins per simulation on the training (220 runs) or validation (16 runs) panel. The first point is at 40k targets. Diamonds show full validation only. The figures stop at the most advanced new checkpoint; the CSVs include the complete archived control.

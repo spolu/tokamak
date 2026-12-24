@@ -88,6 +88,23 @@ def test_standalone_pair(name, monkeypatch):
         norms.bind_pair(name)
 
 
+def test_output_gradient_scaling_across_fields():
+    target = torch.ones(1, 9, 2, 2, 2)
+    error = torch.ones_like(target)
+    error[:, 0] *= 10
+    pred = (target + error).requires_grad_()
+    for name in ("mse", *norms.RUNS):
+        loss = (
+            (pred - target).square().mean()
+            if name == "mse"
+            else norms.objective(name, pred, target)
+        )
+        (grad,) = torch.autograd.grad(loss, pred)
+        magnitude = grad.flatten(2).norm(dim=2)
+        ratio = magnitude[0, 0] / magnitude[0, 1]
+        assert ratio.item() == pytest.approx(10 if name == "mse" else 1)
+
+
 def test_layout_and_endpoint_reuse():
     assert [i for group in norms.DEVICES.values() for i in group] + list(norms.EVALUATORS) == list(
         range(8)

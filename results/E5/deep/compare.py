@@ -16,7 +16,7 @@ C = "relative"
 XL = "xl-relative-b8"
 # Revision, depth, width, temporal heads, batch, physical GPU ordinals.
 DESIGNS = {
-    DEEP: ("29ffece8845ea4c66edb0ee8107dace4fcbd92df", 12, 1024, 32, 8, list(range(8))),
+    DEEP: ("b06296db4bb7a89785e23057802abd12e536f8fa", 12, 1024, 32, 8, list(range(8))),
     C: ("4dd5822b899f95e6276e3657d4d28d2b3a2de154", 6, 1024, 32, 4, [0, 1]),
     XL: ("fee5d7c32bb8126bd2fb9179df7d5bc5543cac00", 6, 544, 17, 8, [4, 5, 6, 7]),
 }

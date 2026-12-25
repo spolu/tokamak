@@ -216,6 +216,17 @@ def draw_hash(draws, device, world):
     return hashlib.sha256(ordered.tobytes()).hexdigest()
 
 
+def matches_device(run_id, name, world, capability):
+    """D uses a dedicated RTX Blackwell pair. Preserve the H100 requirement elsewhere."""
+    if run_id == "weighted":
+        return (
+            world == 2
+            and capability == (12, 0)
+            and all(part in name for part in ("RTX", "6000", "Blackwell"))
+        )
+    return "H100" in name
+
+
 def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     """Called by one bounded torchrun group; only the leader writes files or publishes."""
     guard()
@@ -234,7 +245,14 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     device = torch.device("cuda", rank)
     torch.cuda.set_device(device)
     require(
-        "H100" in torch.cuda.get_device_name(device) and torch.cuda.is_bf16_supported(), "Device"
+        matches_device(
+            run_id,
+            torch.cuda.get_device_name(device),
+            world,
+            torch.cuda.get_device_capability(device),
+        )
+        and torch.cuda.is_bf16_supported(),
+        "Device",
     )
     dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
     host = Host(cache, device)

@@ -1,5 +1,7 @@
 # E5 · XL batch size at fixed optimizer updates
 
+**Fresh retry · 25 December 2026, 15:54 CET.** The [corrected runner](https://github.com/spolu/tokamak/commit/fee5d7c32bb8126bd2fb9179df7d5bc5543cac00) now requires an explicit physical batch size at every draw-hash check. Both first 10,000-step production sampler checks passed offline against the frozen train220 streams. A new eight-H100 host started under an independent watchdog and the original wall-time and spending limits. Both fits must repeat preflight and train from scratch. No score from the first attempt enters the comparison.
+
 **First attempt stopped · 25 December 2026, 14:01 CET.** Both XL fits started from scratch after the [concurrent preflight](#concurrent-preflight) passed. At B8’s first recovery the production sampler check used a default width of four instead of the configured eight. It rejected the gathered draw array before saving. The controller terminated both groups. This was an accounting bug in the checkpoint check, not a measured model failure.
 
 The B4 ledger contains 14,000 updates (56k examples) and one 10k-update checkpoint. B8 logged 10,000 updates (80k examples) with no production checkpoint. No full validation or terminal physics. We verified all 64 off-host objects, including both preflight payloads, and retired the worker and watchdog. Estimated combined leases €11.59, excluding storage and tax. We removed the default width, tested the actual first 10k-update checks for both groups and kept the failed attempt separate from the approved fresh retry.
@@ -34,6 +36,8 @@ Draw one common ordered sequence. Each B8 update combines two consecutive B4 dra
 [Configuration](../../../e1/xl_batch.py) · [Tests](../../../e1/tests/test_xl_batch.py) · [Sampler](../../../e1/forecast/startup.py) · [Runner](../../../e1/forecast/e5_run.py)
 
 ## Concurrent preflight
+
+The measurements below are from **attempt 01**.
 
 [Training revision](https://github.com/spolu/tokamak/commit/6f84866a8adbc21110670881c4c152f2cb26f5f3). One eight-H100 SXM host, two concurrent groups of four GPUs. Verified 440,000,094,157 input bytes across train220 and validation16. Each group ran eight warmup updates, then 100 timed updates, then 17,600 timed BF16 predictions on training windows. Each saved and read back a disposable checkpoint. Both reproduced the next optimizer update exactly, including all parameters. Both matched the original XL initial weights and their respective serial draw streams. No preflight updates entered training.
 

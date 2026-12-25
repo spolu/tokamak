@@ -12,7 +12,7 @@ from results.E5.progress import METRICS, reduce_record
 from results.E5.train_valid import training
 
 ROOT = Path(__file__).parent
-PIN = "6f84866a8adbc21110670881c4c152f2cb26f5f3"
+PIN = "fee5d7c32bb8126bd2fb9179df7d5bc5543cac00"
 LABELS = {4: ("B4 · 1.6M", "#1069ad"), 8: ("B8 · 3.2M", "#b64814")}
 
 

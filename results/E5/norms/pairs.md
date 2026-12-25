@@ -2,19 +2,22 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## A and C · first endpoint scores at 1,600,000 targets
+## All three · full validation at 1,600,000 targets
 
-**25 December, 08:18 CET.** All three fits finished 400,000 updates. Relative L2 beats MSE on all three full validation scores in every simulation and for every field average. Relative L2 beats MAE on reset in 10/16 cases. MAE wins both longer horizons in 11/16 cases each. Autonomous physics for A and C is pending.
+**25 December 2026.** All three fits finished 400,000 updates. Every alternative improves all nine field averages on all three metrics versus MSE. B and C win every case on every metric. A wins 16/16 on reset and four-step mean, 15/16 at +8 µs. C beats A by only 0.062% on reset but wins 11/16 cases. B has the lowest +8 µs MSE in 13/16 comparisons with A and 11/16 with C. See [autonomous results](physics/README.md) before choosing a loss.
 
 | Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
 |---|---:|---:|---:|
 | MSE control | 0.00288652 | 0.00802845 | 0.01485146 |
+| A · RMSE | 0.00246244 | 0.00622768 | 0.01140902 |
 | B · MAE | 0.00247579 | **0.00607907** | **0.01090378** |
 | C · Relative L2 | **0.00246092** | 0.00613191 | 0.01108833 |
+| A vs control | −14.69% | −22.43% | −23.18% |
+| B vs control | −14.23% | −24.28% | −26.58% |
 | C vs control | −14.74% | −23.62% | −25.34% |
 | C vs B | −0.60% | +0.87% | +1.69% |
 
-**Fixed monitor only.** The 256-origin sample provides an early comparison while A finishes full validation. RMSE has 0.99% lower reset MSE than relative L2, but 5.09% higher +8 µs error. Do not compare the rows below to the full scores above.
+**Fixed monitor only.** The smaller 256-origin sample reverses A and C on reset. RMSE has 0.99% lower reset MSE than relative L2 here, but 5.09% higher +8 µs error. Do not compare the rows below to the full scores above.
 
 | Monitor MSE ↓ | Reset | Four-step mean | +8 µs |
 |---|---:|---:|---:|

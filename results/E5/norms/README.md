@@ -1,8 +1,8 @@
 # E5 · Does the training norm change the simulator?
 
-**25 December 2026 · MAE improves warm forecasts but loses cold-start transport.** At 1.6M, MAE cuts +8 µs MSE by 26.58% in aggregate and improves all 16 cases. Warm radial flux error drops from 14.02% to 10.80%. Starting from frame zero, however, the median final separatrix flux is only **1.50% of Gkeyll**, versus 111.94% for MSE. Only 1/16 MAE runs reaches half the reference flux. Keep MSE as the cold-start reference. RMSE and relative L2 endpoint physics are pending.
+**25 December 2026 · Relative L2 passes the warm physics screen.** All 16 runs meet the physical limits and all 21 power tests pass. Cold starts are less reliable: 9/16 cases recover at least half the final Gkeyll separatrix flux. Six have weak inward flux. MSE recovers at least half in 16/16, MAE in 1/16. RMSE physics is pending.
 
-**All three finished training.** On full validation at 1.6M, relative L2 reduced reset MSE by 14.74% and +8 µs MSE by 25.34% versus the MSE control. On the smaller 256-origin monitor, RMSE leads on reset but trails relative L2 and MAE at +8 µs. [Matched comparisons](pairs.md) keep these two scoring panels separate.
+**Full validation at 1.6M is complete.** Relative L2 and RMSE are within 0.07% on reset. At +8 µs, MAE reduces MSE by 26.58%, relative L2 by 25.34% and RMSE by 23.18%. MAE has the lowest warm radial flux error so far (10.80%) but its median cold separatrix flux is only 1.50% of Gkeyll’s. Keep MSE as the cold-start reference.
 
 [Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md)
 

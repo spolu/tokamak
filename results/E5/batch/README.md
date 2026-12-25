@@ -1,6 +1,10 @@
 # E5 · XL batch size at fixed optimizer updates
 
-**Running · 25 December 2026, 13:50 CET.** Both XL fits started from scratch after the [concurrent preflight](#concurrent-preflight) passed. Can a larger physical batch paired with a higher learning rate improve forecasts and sustain transport when each model takes the same number of optimizer steps? Neither the [older batch scan](../../E1/batch-scan.md) nor a historical MSE checkpoint supplies the smaller-batch control.
+**First attempt stopped · 25 December 2026, 14:01 CET.** Both XL fits started from scratch after the [concurrent preflight](#concurrent-preflight) passed. At B8’s first recovery the production sampler check used a default width of four instead of the configured eight. It rejected the gathered draw array before saving. The controller terminated both groups. This was an accounting bug in the checkpoint check, not a measured model failure.
+
+The B4 ledger contains 14,000 updates (56k examples) and one 10k-update checkpoint. B8 logged 10,000 updates (80k examples) with no production checkpoint. No full validation or terminal physics. We verified all 64 off-host objects, including both preflight payloads, and retired the worker and watchdog. Estimated combined leases €11.59, excluding storage and tax. We removed the default width, tested the actual first 10k-update checks for both groups and kept the failed attempt separate from the approved fresh retry.
+
+**Question.** Can a larger physical batch paired with a higher learning rate improve forecasts and sustain transport when each model takes the same number of optimizer steps? Neither the [older batch scan](../../E1/batch-scan.md) nor a historical MSE checkpoint supplies the smaller-batch control.
 
 | FAFT zero-shift XL | B4 | B8 |
 |---|---:|---:|
@@ -25,7 +29,7 @@ Draw one common ordered sequence. Each B8 update combines two consecutive B4 dra
 - One eight-H100 SXM host, independent groups 0–3 and 4–7. Verify both concurrently on training data before admission: topology, same initialization, sampler, all three padded histories, full-batch FP32 vs BF16 DDP loss and gradient, memory, throughput, durable save/readback and exact next-update recovery. Reset both jobs after preflight.
 - Log every optimizer step. Save and monitor every 10k updates, fully validate every 50k updates. Compare on matched **updates** and separately at matched **target counts** through 1.6M. The latter comparison samples different stages of cosine decay. Use the same squared-error evaluation for both, not the relative training objective. Report reset, four-step mean and fourth lead over the validation16 panel, with equal run weights.
 - Keep the original three-score stopping rule, minimum full reset checkpoint and actual terminal checkpoint separate. Evaluate full training reset once and run [terminal physics](../endpoints/README.md) on the latter, not an outcome-selected replacement. Compare warm stability, power, signed transport, correction MSE, cold startup and sustained flux, radial support, shaping contrasts and the ion-temperature hole. No sealed tests or intermediate physics sweep.
-- Use one guarded attempt. Reject production if either preflight fails or the slower fit cannot finish within the lease. Verify all off-host outputs before deleting dedicated resources. Private logical root: `e5/xl-batch-01/`.
+- Guard each authorized attempt independently. Reject production if either preflight fails or the slower fit cannot finish within the lease. Verify all off-host outputs before deleting dedicated resources. Private logical roots: `e5/xl-batch-01/` (failed), `e5/xl-batch-02/` (fresh retry). No state or scores carry over.
 
 [Configuration](../../../e1/xl_batch.py) · [Tests](../../../e1/tests/test_xl_batch.py) · [Sampler](../../../e1/forecast/startup.py) · [Runner](../../../e1/forecast/e5_run.py)
 

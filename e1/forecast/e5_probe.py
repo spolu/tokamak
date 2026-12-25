@@ -214,7 +214,7 @@ def score(model, host, rank, world, guard):
     return count * world / elapsed
 
 
-def draw_hash(draws, device, world, batch_size=4):
+def draw_hash(draws, device, world, batch_size):
     local = torch.tensor(draws, device=device, dtype=torch.long)
     parts = [torch.empty_like(local) for _ in range(world)]
     dist.all_gather(parts, local)

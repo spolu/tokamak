@@ -159,6 +159,17 @@ def update(ddp, opt, batch):
     return value.item() / dist.get_world_size(), norm.item()
 
 
+def verify_draws(local, device, world, plan, rng, reference):
+    """Check the complete physical batch and the serial RNG before every recovery save."""
+    require(
+        len(local) == plan.recover_every
+        and e5_probe.draw_hash(local, device, world, plan.batch) == reference["interval"]
+        and hashlib.sha256(json.dumps(rng.bit_generator.state, sort_keys=True).encode()).hexdigest()
+        == reference["sampler"],
+        "Sampler divergence",
+    )
+
+
 def checkpoint(path, state, publish):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as f:
@@ -349,14 +360,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         if step % plan.recover_every:
             continue
         reference = draws[str(step)]
-        require(
-            e5_probe.draw_hash(local, device, world) == reference["interval"]
-            and hashlib.sha256(
-                json.dumps(rng.bit_generator.state, sort_keys=True).encode()
-            ).hexdigest()
-            == reference["sampler"],
-            "Sampler divergence",
-        )
+        verify_draws(local, device, world, plan, rng, reference)
         local = []
         states = [None] * world
         dist.all_gather_object(states, (torch.get_rng_state(), torch.cuda.get_rng_state(device)))

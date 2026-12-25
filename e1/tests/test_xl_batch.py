@@ -71,6 +71,31 @@ def test_b8_combines_consecutive_b4_draws_and_preserves_every_rng_boundary(monke
 
 
 @pytest.mark.parametrize("run", pair.RUNS)
+def test_first_production_checkpoint_at_10000_steps(run, monkeypatch):
+    sizes = [530 + i for i in range(220)]
+    plan = replace(pair.schedule(run), updates=10_000, select_at=(10_000,))
+    reference = e5_inputs.serial(sizes, plan)["10000"]
+    rng = np.random.default_rng(plan.seed)
+    batches = np.array([startup.draw_batch(rng, sizes, plan.batch) for _ in range(10_000)])
+    ranks = [torch.tensor(batches[:, :, pair.rank_slice(run, i)]) for i in range(4)]
+
+    def gather(out, local):
+        torch.testing.assert_close(local, ranks[0])
+        out[:] = ranks
+
+    monkeypatch.setattr(e5_probe.dist, "all_gather", gather)
+    local = ranks[0].tolist()
+    e5_run.verify_draws(local, "cpu", 4, plan, rng, reference)
+    with pytest.raises(ValueError, match="Global draw shape"):
+        e5_run.verify_draws(local, "cpu", 4, replace(plan, batch=12 - plan.batch), rng, reference)
+    with pytest.raises(ValueError, match="Sampler divergence"):
+        e5_run.verify_draws(local[:-1], "cpu", 4, plan, rng, reference)
+    ranks[-1][-1, 1, -1] += 1
+    with pytest.raises(ValueError, match="Sampler divergence"):
+        e5_run.verify_draws(local, "cpu", 4, plan, rng, reference)
+
+
+@pytest.mark.parametrize("run", pair.RUNS)
 def test_relative_l2_gradients_average_once_across_four_ranks(run, monkeypatch):
     for module in (e5_probe, e5_run):
         monkeypatch.setattr(module, "e5", e5)

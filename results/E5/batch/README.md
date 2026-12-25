@@ -1,6 +1,19 @@
 # E5 · XL batch size at fixed optimizer updates
 
-**First comparison · 25 December, 16:26 CET.** At 10k updates B8 has lower error on all three metrics. At 80k examples B4 has lower error on all three. B8 took 648 seconds of optimizer time to process 80k examples, versus 861 seconds for B4. This is the first **fixed-window monitor** comparison: 16 windows in each of 16 validation simulations. No full validation or autonomous physics yet.
+**First full validation · 25 December, 17:18 CET.** After 50,000 updates (12.5% of the planned budget), B8 has lower error on all three measures. It processed twice as many examples and used 51% more optimizer time. These scores do not compare equal exposure or establish sustained transport.
+
+| At 50k updates | Targets | Training min | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| B4 | 200k | 35.9 | 0.008090 | 0.033047 | 0.066948 |
+| B8 | 400k | 54.3 | 0.006239 | 0.022465 | 0.043228 |
+| B8 change | | | −22.88% | −32.02% | −35.43% |
+| B8 wins | | | 16/16 | 15/16 | 14/16 |
+
+**Equal exposure:** at 320k targets the fixed-window monitor shows B8 reset MSE 6.51% higher, but +8 µs MSE 9.44% lower. B8 wins only 6/16 cases at that lead. The first matched full validation at 400k targets awaits B4 at 100k updates.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+**First comparison · 25 December, 16:26 CET.** At 10k updates B8 has lower error on all three metrics. At 80k examples B4 has lower error on all three. B8 took 648 seconds of optimizer time to process 80k examples, versus 861 seconds for B4. This is the first **fixed-window monitor** comparison: 16 windows in each of 16 validation simulations. Neither full validation nor autonomous physics was available at that point.
 
 | Schedule | Updates | Examples | Reset MSE | Four-step MSE | +8 µs MSE |
 |---|---:|---:|---:|---:|---:|

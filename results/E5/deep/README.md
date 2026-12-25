@@ -1,5 +1,16 @@
 # E5 · Double the depth of XXL
 
+**25 December 2026, 17:18 CET · First trained monitor.** At 10k updates, deep XXL has 11.0% lower reset MSE than XL B8 in aggregate, but 9.8% higher +8 µs MSE. Both saw the same 80k targets. Deep XXL wins 15/16 reset comparisons and only 4/16 at +8 µs. This is a fixed 256-origin monitor, not full validation or autonomous physics.
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 10k | 80k | 0.015391 | 0.053122 | 0.097292 |
+| XL B8 | 10k | 80k | 0.017297 | 0.050670 | 0.088573 |
+| XXL C B4 · same updates | 10k | 40k | 0.020926 | 0.054952 | 0.090798 |
+| XXL C B4 · same exposure | 20k | 80k | 0.012585 | 0.040471 | 0.072866 |
+
+Against six-block XXL C, deep XXL improves reset MSE by 26.5% at equal updates, but at equal exposure C has taken twice as many updates and wins all three metrics in every case. The first 10k recovery boundary passed the global draw and RNG checks. The archived training curves include C’s full history; only compare rows at the same measurement scope. [Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py)
+
 **25 December 2026, 16:48 CET · [Production started](launch.md).** The third preflight passed numerical, recovery, storage and timing checks. This is the first production fit. It uses the same strict replay requirements, permits cuDNN attention under deterministic PyTorch, skips prefilling allocations that are fully overwritten and verifies immutable checkpoint ranges concurrently. The gradient and weight checks matched exactly after restore. Private logical root: `e5/deep-03/`.
 
 **[Second attempt](preflight.md#second-attempt) · exact replay passed, insufficient time.** This isolated attempt used the same model, initialization, ordered draws, optimizer schedule and exact-restart gate. The [restart checks at that revision](https://github.com/spolu/tokamak/blob/29ffece8845ea4c66edb0ee8107dace4fcbd92df/e1/forecast/e5_repeat.py) required deterministic PyTorch operations, the cuBLAS workspace setting `:4096:8`, ring collectives with the Simple protocol, and no NVLS, CollNet or cuDNN attention. Probe and fit use the same numerical policy. During the two untimed replay steps only, compare each rank's prediction, local and reduced gradients, optimizer and model states before and after the step. No production gradient hooks. The production interval check now requires an explicit physical batch size; otherwise it would have incorrectly checked B8 as B4. This is separate from the first preflight failure. The [regression test](../../../e1/tests/test_e5_repeat.py) covers B4 and both B8 layouts. Private logical root: `e5/deep-02/`.

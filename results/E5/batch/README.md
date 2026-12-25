@@ -1,5 +1,7 @@
 # E5 · XL batch size at fixed optimizer updates
 
+**B8 at 2.8M · 25 December, 23:35 CET.** This is the first full B8 validation that beats the B4 endpoint on all three forecast measures. B8 used 29.5% more optimizer time on the same number of GPUs. It reduced reset MSE by 9.1%, four-step MSE by 16.2% and +8 µs MSE by 19.6%, winning 16, 16 and 15 of the 16 paired comparisons. All nine field averages improved on each measure. Electron M1 accounted for 85.2% of the net +8 µs improvement. This is not a terminal score or evidence of better autonomous transport.
+
 **B4 complete · 25 December, 22:30 CET.** The 400k-update checkpoint minimized full reset validation MSE and supplied all 32 terminal trajectories. We checked all 958 B4 object versions and sizes against the worker ledger, verified every score, all 40 checkpoint links and the per-run physics reports, and reproduced the warm screen. B8 is still training. No B8 terminal physics yet.
 
 ### B4 improves warm forecasts but loses cold transport
@@ -22,7 +24,10 @@ For `00255`, nonpositive ion density blocks the ion-temperature hole statistic i
 |---|---:|---:|---:|---:|---:|---:|
 | B4 · terminal | 400k | 1.6M | 294.37 | 0.002970 | 0.008413 | 0.016090 |
 | B8 · matched exposure | 200k | 1.6M | 217.84 | 0.003516 | 0.010973 | 0.021253 |
-| B8 · latest full | 300k | 2.4M | 326.97 | 0.002881 | 0.008587 | 0.016838 |
+| B8 | 300k | 2.4M | 326.97 | 0.002881 | 0.008587 | 0.016838 |
+| B8 · latest full | 350k | 2.8M | 381.37 | 0.002700 | 0.007051 | 0.012933 |
+
+At equal **350k updates**, B8 beat B4 by 12.21%, 12.12% and 10.73% on reset, four-step mean and fourth lead respectively, with 16, 15 and 14 wins. B8 had twice the training examples and 48.3% more optimizer time.
 
 At 1.6M targets, B4 won all three metrics in all 16 cases. B8 had half as many updates and was midway through cosine decay. At 2.4M, B8 beat terminal B4 on reset by 3.0% (15/16 wins) but trailed by 2.1% on the four-step mean and 4.7% at +8 µs (8/16 and 6/16 wins). At equal 300k updates, B8 won all three in all 16 cases.
 

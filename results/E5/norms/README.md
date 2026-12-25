@@ -1,16 +1,20 @@
 # E5 · Does the training norm change the simulator?
 
+**25 December 2026 · MAE improves warm forecasts but loses cold-start transport.** At 1.6M, MAE cuts +8 µs MSE by 26.58% in aggregate and improves all 16 cases. Warm radial flux error drops from 14.02% to 10.80%. Starting from frame zero, however, the median final separatrix flux is only **1.50% of Gkeyll**, versus 111.94% for MSE. Only 1/16 MAE runs reaches half the reference flux. Keep MSE as the cold-start reference. RMSE and relative L2 endpoint physics are pending.
+
+[Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md)
+
 **24 December 2026 · Matched XXL 1.6M loss ablation.** Three independent scratch fits. Reuse the [XXL 1.6M MSE control](../physics/README.md) and its [checkpoint physics](../grid/README.md); never retrain it or substitute the separate 1M run. No physical penalty, shape labels, clipping, synthetic noise, extra channels or multistep training.
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-**At 1.4M targets, all three alternatives beat the 1.6M MSE endpoint** on reset, four-step mean and +8 µs validation MSE. The three reset scores differ by only 0.36%. RMSE now leads on both rollout metrics, reversing MAE’s lead at 1.2M. At +8 µs RMSE reduces error by 20.66% versus the MSE endpoint and wins all 16 cases. Autonomous physics is still untested.
+**At 1.4M targets, all three alternatives beat the 1.6M MSE endpoint** on reset, four-step mean and +8 µs validation MSE. The three reset scores differ by only 0.36%. RMSE led on both rollout metrics, reversing MAE’s lead at 1.2M. At +8 µs RMSE reduced error by 20.66% versus the MSE endpoint and won all 16 cases.
 
 **All three · full validation at 1M targets.** Every alternative beat the MSE control on all three metrics in all 16 cases. C led on reset, A and B were within 0.01% on the four-step mean, and B led at +8 µs. The large gains at this checkpoint partly reflect a regression in the control.
 
-**All three · full validation at 800k targets.** Reset MSE is nearly identical across A/B/C: **20.27–20.45% below the MSE control**. A has the lowest mean +8 µs error (−22.59% vs control), but B beats A in 11/16 cases. A’s large advantage on one case reverses their ranking by the mean. No endpoint physics yet.
+**All three · full validation at 800k targets.** Reset MSE is nearly identical across A/B/C: **20.27–20.45% below the MSE control**. A has the lowest mean +8 µs error (−22.59% vs control), but B beats A in 11/16 cases. A’s large advantage on one case reverses their ranking by the mean.
 
-**All three · full validation at 600k targets.** MAE and relative L2 reduced +8 µs MSE by **43.45% and 43.65%** versus the matched MSE fit. Both improved all three scores in all 16 validation simulations. They differ by less than 1% on each score. RMSE training improved +8 µs MSE by 36.08%. All three fits are running; no endpoint physics yet.
+**All three · full validation at 600k targets.** MAE and relative L2 reduced +8 µs MSE by **43.45% and 43.65%** versus the matched MSE fit. Both improved all three scores in all 16 validation simulations. They differ by less than 1% on each score. RMSE training improved +8 µs MSE by 36.08%.
 
 ## Training curves
 

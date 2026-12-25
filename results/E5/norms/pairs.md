@@ -2,6 +2,19 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## B · terminal validation at 1,600,000 targets
+
+**25 December 2026.** MAE completed all 400,000 updates. Its actual terminal checkpoint also minimized full reset validation MSE. It beats the archived MSE endpoint on every forecast metric in all 16 simulations and on all nine field averages. This did **not** translate to [cold-start transport](physics/README.md).
+
+| Full standardized MSE ↓ | MSE training | MAE training | Change |
+|---|---:|---:|---:|
+| Training reset · 173,963 origins | 0.00249136 | 0.00214993 | −13.70% |
+| Validation reset · 12,144 origins | 0.00288652 | 0.00247579 | −14.23% |
+| Four-step mean · 12,096 origins | 0.00802845 | 0.00607907 | −24.28% |
+| +8 µs · 12,096 origins | 0.01485146 | 0.01090378 | −26.58% |
+
+Validation/training reset ratios: 1.159 (MSE), 1.152 (MAE). Electron M1 accounts for 53.7%, 69.4% and 72.6% of the three validation improvements. MAE used 24.17 optimizer GPU-hours (12.08 h × two H100s), versus 28.06 (7.02 h × four) for MSE. The layouts differ, so neither compute cost nor floating-point reduction order isolates the choice of loss. These times exclude evaluation, I/O and provisioning.
+
 ## All three · full validation at 1,400,000 targets
 
 **25 December, 06:45 CET.** All three alternatives beat the final MSE model on each score with 12.5% fewer training targets. RMSE and relative L2 do so in all 16 cases. The three reset means span just 0.36%, yet RMSE has 10.35% lower +8 µs error than MAE. MAE led this metric at 1.2M.
@@ -109,7 +122,7 @@ The [separate 1M MSE fit](../short/README.md) had finished its shorter cosine sc
 
 ## Fixed monitors · 00:22 CET, 25 December
 
-The latest checkpoint shared by all three fits is **680k targets**. C had the lowest reset MSE, while B led on both longer horizons. The ordering changed again by 720k: C’s fourth-lead error was 0.02607 versus B’s 0.03315. A had not reached that checkpoint. These are fixed monitors, not full validation or autonomous rollouts.
+At this update, all three fits shared the **680k-target** checkpoint. C had the lowest reset MSE, while B led on both longer horizons. The ordering changed again by 720k: C’s fourth-lead error was 0.02607 versus B’s 0.03315. A had not reached that checkpoint. These are fixed monitors, not full validation or autonomous rollouts.
 
 | Training loss at 680k | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ |
 |---|---:|---:|---:|
@@ -128,7 +141,7 @@ The latest checkpoint shared by all three fits is **680k targets**. C had the lo
 | Four-step mean | 0.01520675 | 0.01173702 | −22.82% | 15/16 |
 | Fourth lead · +8 µs | 0.02937131 | 0.02313308 | −21.24% | 15/16 |
 
-B’s +8 µs MSE **fell 27.0%** from 600k to 800k. Its advantage narrowed because the control improved even faster (47.6%). All nine field averages improved against the control on all three metrics at 800k. Case `00255` was the only exception at the run level: four-step mean rose 25.6% and +8 µs MSE rose 46.4% versus the control. No endpoint physics yet.
+B’s +8 µs MSE **fell 27.0%** from 600k to 800k. Its advantage narrowed because the control improved even faster (47.6%). All nine field averages improved against the control on all three metrics at 800k. Case `00255` was the only exception at the run level: four-step mean rose 25.6% and +8 µs MSE rose 46.4% versus the control.
 
 ## All three fits · full validation through 600,000 targets
 

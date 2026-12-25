@@ -97,8 +97,93 @@ def export(sources, dest):
         endpoints.write(dest / f"{table}.csv", records)
 
 
+def plot(dest):
+    """Signed separatrix flux as a percentage of the same case's final Gkeyll window."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+
+    records = endpoints.load(dest, "separatrix")
+    names = {CONTROL: "MSE", "rmse": "RMSE", "mae": "MAE", "relative": "Rel. L2"}
+    ids = sorted({r["run"] for r in records})
+    models = [k for k in names if any(r["model"] == k for r in records)]
+    colors = LinearSegmentedColormap.from_list("flux", ["#155583", "#f6f7f9", "#a54612"])
+    norm = Normalize(0, 200, clip=True)
+    ink = "#172f47"
+    fig, axes = plt.subplots(1, 2, figsize=(5 + 2.25 * len(models), 8.6))
+    fig.subplots_adjust(left=0.105, right=0.975, top=0.807, bottom=0.146, wspace=0.24)
+    fig.text(
+        0.035,
+        0.949,
+        "XXL 1.6M · Turbulent particle flux at the separatrix",
+        size=16,
+        color=ink,
+        weight="bold",
+    )
+    fig.text(
+        0.035,
+        0.912,
+        "Final 100 predictions · % of Gkeyll in the same window · 100% matches the reference",
+        color=ink,
+        size=10,
+    )
+    for ax, (window, title) in zip(
+        axes, (("tail", "Cold · from frame zero"), ("warm", "Warm · from four frames")), strict=True
+    ):
+        rows = [r for r in records if r["window"] == window and r["model"] in models]
+        lookup = {(r["run"], r["model"]): float(r["ratio"]) for r in rows}
+        if len(lookup) != len(rows) or len(lookup) != 16 * len(models) or len(ids) != 16:
+            raise ValueError("Unmatched separatrix support")
+        values = 100 * np.array([[lookup[sid, m] for m in models] for sid in ids])
+        if not np.isfinite(values).all():
+            raise ValueError("Missing separatrix flux")
+        values = np.vstack((values, np.median(values, axis=0)))
+        ax.imshow(values, aspect="auto", cmap=colors, norm=norm, interpolation="nearest")
+        ax.set_title(title, fontsize=12, weight="bold", color=ink, pad=31)
+        ax.set_xticks(range(len(models)), [names[m] for m in models])
+        ax.xaxis.tick_top()
+        ax.set_yticks(range(17), ids + ["Median"])
+        ax.tick_params(length=0, pad=6, labelsize=10, colors=ink)
+        ax.get_yticklabels()[-1].set_weight("bold")
+        ax.set_frame_on(False)
+        ax.hlines(15.5, -0.5, len(models) - 0.5, color="white", lw=3)
+        for (i, j), x in np.ndenumerate(values):
+            ax.text(
+                j,
+                i,
+                f"{x:.1f}%",
+                ha="center",
+                va="center",
+                fontsize=10,
+                weight="bold" if i == 16 else "normal",
+                color=ink if 43 <= x <= 158 else "white",
+            )
+    cax = fig.add_axes((0.31, 0.093, 0.4, 0.015))
+    bar = fig.colorbar(axes[0].images[0], cax=cax, orientation="horizontal", extend="both")
+    bar.set_ticks([0, 50, 100, 150, 200], labels=["0%", "50%", "100%", "150%", "200%"])
+    bar.outline.set_visible(False)
+    cax.tick_params(length=0, labelsize=9, colors=ink)
+    fig.text(
+        0.5,
+        0.027,
+        "Negative values indicate inward flux. Colors saturate outside 0–200%; labels show the signed ratios.",
+        ha="center",
+        color=ink,
+        size=9,
+    )
+    fig.savefig(dest / "flux.png", dpi=175, facecolor="white")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, nargs="+", required=True)
+    parser.add_argument("--sources", type=Path, nargs="+")
     parser.add_argument("--dest", type=Path, required=True)
-    export(**vars(parser.parse_args()))
+    parser.add_argument("--plot", action="store_true", help="Plot the verified separatrix table")
+    args = parser.parse_args()
+    if args.sources:
+        export(args.sources, args.dest)
+    elif not args.plot:
+        parser.error("Provide --sources or --plot")
+    if args.plot:
+        plot(args.dest)

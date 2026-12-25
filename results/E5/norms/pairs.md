@@ -2,6 +2,25 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## All three fits · full validation at 800,000 targets
+
+**25 December, 01:24 CET.** Halfway through training, all three alternatives reduced reset MSE in all 16 simulations. Each improved all nine field averages on all three metrics. The relative spread between the lowest and highest reset scores is only 0.23%. The comparison uses the same 12,144 reset and 12,096 four-step origins across all four fits.
+
+| Training loss | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ | Wins vs control · reset / mean / +8 |
+|---|---:|---:|---:|---:|
+| MSE control | 0.00453639 | 0.01520675 | 0.02937131 | — |
+| A · RMSE | 0.00361689 | **0.01159441** | **0.02273586** | 16 / 16 / 16 |
+| B · MAE | 0.00361417 | 0.01173702 | 0.02313308 | 16 / 15 / 15 |
+| C · Relative L2 | **0.00360863** | 0.01196120 | 0.02393104 | 16 / 16 / 14 |
+
+| Change vs MSE training | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| A · RMSE | −20.27% | −23.75% | −22.59% |
+| B · MAE | −20.33% | −22.82% | −21.24% |
+| C · Relative L2 | −20.45% | −21.34% | −18.52% |
+
+**The mean and case wins tell different stories.** At +8 µs, A averaged 1.72% less error than B, yet B won 11 of their 16 paired comparisons. On `00255`, A scored 0.02651 and B scored 0.04779. That single difference exceeds A’s net advantage summed across all 16 cases. The four-step mean has the same reversal. We retain all cases; the small differences do not establish a winner.
+
 ## Fixed monitors · 00:22 CET, 25 December
 
 The latest checkpoint shared by all three fits is **680k targets**. C had the lowest reset MSE, while B led on both longer horizons. The ordering changed again by 720k: C’s fourth-lead error was 0.02607 versus B’s 0.03315. A had not reached that checkpoint. These are fixed monitors, not full validation or autonomous rollouts.
@@ -15,7 +34,7 @@ The latest checkpoint shared by all three fits is **680k targets**. C had the lo
 
 ## B · full validation at 800,000 targets
 
-**25 December, 00:02 CET.** Halfway through training, B still beats the original MSE fit on all three aggregate MSE scores. Both models used 12,144 reset and 12,096 four-step origins. A and C have not yet reached this checkpoint.
+**25 December, 00:02 CET.** B was the first fit to reach halfway. It beat the original MSE fit on all three aggregate scores.
 
 | Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
 |---|---:|---:|---:|---:|

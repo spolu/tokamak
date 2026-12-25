@@ -1,5 +1,22 @@
 # E5 · Double the depth of XXL
 
+**25 December 2026, 19:23 CET · First full validation at 400k targets.** Deep XXL beats XL B8 on reset, four-step mean and +8 µs MSE by **20.0%, 13.1% and 9.2%**. The two fits saw the same examples in the same order and took the same number of updates. Deep XXL won 16, 15 and 13 of the 16 paired cases. Electron M1 accounts for 86.3% of the net +8 µs improvement.
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 50k | 400k | **0.004994** | 0.019514 | 0.039263 |
+| XL B8 | 50k | 400k | 0.006239 | 0.022465 | 0.043228 |
+| XXL C B4 · same updates | 50k | 200k | 0.007159 | 0.028413 | 0.057633 |
+| XXL C B4 · same exposure | 100k | 400k | 0.005161 | **0.019014** | **0.037828** |
+
+**Against six-block XXL C, the comparison depends on what we hold fixed.** At 50k updates, deep XXL lowers all three errors by 30–32%, but has seen twice as many targets. At 400k targets, deep XXL lowers reset error by 3.2% and wins 13/16 runs. Its four-step and +8 µs errors are 2.6% and 3.8% higher, with only 3/16 and 2/16 wins. All nine field averages favor C at +8 µs.
+
+At 400k targets, optimizer work took 17.34 GPU-hours for deep XXL, 3.62 for XL B8 and 6.02 for C. These figures multiply recorded training time by the participating ranks; they exclude evaluation, storage and setup. The comparison does not isolate depth. This is the first of eight scheduled full evaluations (12,144 reset and 12,096 four-step origins across 16 runs), not an autonomous physics result.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps C’s complete history.
+
 **25 December 2026, 18:20 CET · 240k-target monitor.** Deep XXL improved reset MSE over XL B8 in all 16 cases (12.7% lower on average), but its +8 µs MSE was 8.6% higher. The +8 µs ranking reversed twice: deep XXL trailed at 80k, led at 160k and trailed at 240k. Its own +8 µs MSE barely changed between the last two monitors (0.059805 → 0.060157).
 
 | Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -9,9 +26,7 @@
 | XXL C B4 · same updates | 30k | 120k | 0.010524 | 0.038347 | 0.072834 |
 | XXL C B4 · same exposure | 60k | 240k | 0.006860 | 0.023713 | 0.046481 |
 
-At the same update count, deep XXL beats six-block XXL C by 32.1% on reset and 17.4% at +8 µs. At the same number of targets it trails by 4.1% and 29.4%, respectively. These are fixed-window scores, not full validation or autonomous physics. The plot cuts both axes at deep XXL’s latest monitor. The only full-validation points shown so far belong to C.
-
-[![Matched updates and exposure](progress.png)](progress.png)
+At the same update count, deep XXL beats six-block XXL C by 32.1% on reset and 17.4% at +8 µs. At the same number of targets it trails by 4.1% and 29.4%, respectively. These are fixed-window scores, not full validation or autonomous physics.
 
 **25 December 2026, 17:18 CET · First trained monitor.** At 10k updates, deep XXL has 11.0% lower reset MSE than XL B8 in aggregate, but 9.8% higher +8 µs MSE. Both saw the same 80k targets. Deep XXL wins 15/16 reset comparisons and only 4/16 at +8 µs. This is a fixed 256-origin monitor, not full validation or autonomous physics.
 
@@ -22,7 +37,7 @@ At the same update count, deep XXL beats six-block XXL C by 32.1% on reset and 1
 | XXL C B4 · same updates | 10k | 40k | 0.020926 | 0.054952 | 0.090798 |
 | XXL C B4 · same exposure | 20k | 80k | 0.012585 | 0.040471 | 0.072866 |
 
-Against six-block XXL C, deep XXL improves reset MSE by 26.5% at equal updates, but at equal exposure C has taken twice as many updates and wins all three metrics in every case. The first 10k recovery boundary passed the global draw and RNG checks. The archived training curves include C’s full history; only compare rows at the same measurement scope. [Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py)
+Against six-block XXL C, deep XXL improves reset MSE by 26.5% at equal updates, but at equal exposure C has taken twice as many updates and wins all three metrics in every case. The first 10k recovery boundary passed the global draw and RNG checks.
 
 **25 December 2026, 16:48 CET · [Production started](launch.md).** The third preflight passed numerical, recovery, storage and timing checks. This is the first production fit. It uses the same strict replay requirements, permits cuDNN attention under deterministic PyTorch, skips prefilling allocations that are fully overwritten and verifies immutable checkpoint ranges concurrently. The gradient and weight checks matched exactly after restore. Private logical root: `e5/deep-03/`.
 

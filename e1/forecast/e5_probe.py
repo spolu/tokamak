@@ -57,11 +57,15 @@ def pack(root, dest, guard):
     )
 
 
-def partition(batch, world, rank):
+def partition(batch, world, rank, batch_size=4):
     """Isolated probes also use widths of 1, 2 and 4 GPUs, independent of production layout."""
     require(world in (1, 2, 4) and 0 <= rank < world, "Rank scope")
-    require(len(batch) == 2 and all(len(a) == 4 for a in batch), "Expected global batch four")
-    sl = slice(rank * (4 // world), (rank + 1) * (4 // world))
+    require(
+        batch_size in (4, 8) and len(batch) == 2 and all(len(a) == batch_size for a in batch),
+        "Wrong global batch",
+    )
+    local = batch_size // world
+    sl = slice(rank * local, (rank + 1) * local)
     return batch[0][sl], batch[1][sl]
 
 
@@ -148,16 +152,19 @@ def gradient(model, batch, bf16):
     return loss.detach().float(), torch.cat([p.grad.flatten() for p in model.parameters()])
 
 
-def parity(model, host, rank, world, device):
-    # Deliberately test all padded contexts and one ordinary context in a single update.
+def parity(model, host, rank, world, device, batch_size=4):
+    # Compare one complete FP32 batch, including all three padded contexts, to BF16 DDP.
     draw = ([0, 7, 17, 31], [1, 2, 3, 92])
+    if batch_size == 8:
+        draw[0].extend([1, 8, 18, 30])
+        draw[1].extend([4, 32, 63, 91])
     if rank == 0:
         ref, grad = gradient(model, host.batch(*draw), False)
         model.zero_grad(set_to_none=True)
     ddp = DistributedDataParallel(
         model, device_ids=[device.index], broadcast_buffers=False, gradient_as_bucket_view=True
     )
-    loss, flat = gradient(ddp, host.batch(*partition(draw, world, rank)), True)
+    loss, flat = gradient(ddp, host.batch(*partition(draw, world, rank, batch_size)), True)
     dist.all_reduce(loss)
     loss /= world
     stats = torch.zeros(4, dtype=torch.float64, device=device)
@@ -207,12 +214,12 @@ def score(model, host, rank, world, guard):
     return count * world / elapsed
 
 
-def draw_hash(draws, device, world):
+def draw_hash(draws, device, world, batch_size=4):
     local = torch.tensor(draws, device=device, dtype=torch.long)
     parts = [torch.empty_like(local) for _ in range(world)]
     dist.all_gather(parts, local)
     ordered = torch.cat(parts, dim=-1).cpu().numpy().astype("<i8")
-    require(ordered.shape == (len(draws), 2, 4), "Global draw shape")
+    require(ordered.shape == (len(draws), 2, batch_size), "Global draw shape")
     return hashlib.sha256(ordered.tobytes()).hexdigest()
 
 
@@ -246,7 +253,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         initial = hashlib.sha256()
         for p in model.parameters():
             initial.update(p.detach().cpu().numpy().tobytes())
-    ddp, check = parity(model, host, rank, world, device)
+    ddp, check = parity(model, host, rank, world, device, plan.batch)
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
     rng = np.random.default_rng(plan.seed)
@@ -254,7 +261,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
 
     def step():
         guard()
-        part = partition(startup.draw(rng, host.sizes), world, rank)
+        batch = startup.draw_batch(rng, host.sizes, plan.batch)
+        part = partition(batch, world, rank, plan.batch)
         draws.append(part)
         lr = opt.param_groups[0]["lr"]
         loss, norm = update(ddp, opt, host.batch(*part), bf16=True)
@@ -275,23 +283,26 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     for _ in range(steps):
         _, _, loss, norm = step()
     elapsed = slowest(begin, device)
-    fingerprint = draw_hash(draws, device, world)
+    fingerprint = draw_hash(draws, device, world, plan.batch)
     stats = {
         "run": run_id,
         "size": size,
         "ranks": world,
-        "local_batch": 4 // world,
+        "local_batch": plan.batch // world,
         "concurrent": concurrent,
         "steps": steps,
         "warmup": WARMUP,
         "started": started,
         "seconds": elapsed,
-        "targets_s": steps * 4 / elapsed,
+        "targets_s": steps * plan.batch / elapsed,
         "draw_sha256": fingerprint,
         "parity": check,
         "final_batch_mse": loss,
         "gradient_norm": norm,
     }
+    if hasattr(e5, "OBJECTIVE"):
+        stats["objective"] = e5.OBJECTIVE
+        stats["final_batch_loss"] = stats.pop("final_batch_mse")
     if concurrent:
         if rank == 0:
             wait("score")

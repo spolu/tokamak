@@ -1,0 +1,30 @@
+# E5 · XL batch size at fixed optimizer updates
+
+**Plan · 25 December 2026.** Can a larger physical batch paired with a higher learning rate improve forecasts and sustain transport when each model takes the same number of optimizer steps? Compare two new fits. Neither the [older batch scan](../../E1/batch-scan.md) nor a historical MSE checkpoint supplies the smaller-batch control.
+
+| FAFT zero-shift XL | B4 | B8 |
+|---|---:|---:|
+| Physical targets per update | 4 | 8 |
+| H100 SXMs / targets per rank | 4 / 1 | 4 / 2 |
+| Total targets | 1,600,000 | 3,200,000 |
+| Nominal passes | 8.85 | 17.70 |
+| AdamW updates / warmup | 400k / 8k | 400k / 8k |
+| Peak LR | 0.00030000 | 0.00042426 |
+| Final LR | 0.00003000 | 0.00004243 |
+| Distinct targets in planned stream | 180,737 | 180,783 |
+| Draws of frames 1 / 2 / 3 | 2,013 / 2,000 / 1,995 | 4,058 / 3,961 / 3,983 |
+
+## Controls
+
+Use six blocks, width 544, 28,049,704 parameters, four input frames, one-step prediction, seed 17 and the original [train220 normalization and startup policy](../PLAN.md). Train from scratch on the same nine standardized fields. Use [objective C](../norms/README.md) for both: for every example and field, divide the spatial L2 norm of the error by the target L2 norm plus 10⁻⁶, then average the ratios equally in FP32. Both fits use BF16 autocast, FP32 parameters and AdamW with weight decay 0.01. No extra physics supervision, clipping, masking or gradient accumulation.
+
+Draw one common ordered sequence. Each B8 update combines two consecutive B4 draws into one physical batch before splitting it across four ranks. Each rank computes its local mean; DDP averages gradients once. Check every recovery interval against a serial replay. Scale the entire B8 LR curve by √2, with no change to the optimizer moments or scheduler clock. The resulting comparison changes exposure, LR and batch together. It cannot identify a batch-only effect.
+
+## Evaluation and execution
+
+- One eight-H100 SXM host, independent groups 0–3 and 4–7. Verify both concurrently on training data before admission: topology, same initialization, sampler, all three padded histories, full-batch FP32 vs BF16 DDP loss and gradient, memory, throughput, durable save/readback and exact next-update recovery. Reset both jobs after preflight.
+- Log every optimizer step. Save and monitor every 10k updates, fully validate every 50k updates. Compare on matched **updates** and separately at matched **target counts** through 1.6M. The latter comparison samples different stages of cosine decay. Use the same squared-error evaluation for both, not the relative training objective. Report reset, four-step mean and fourth lead over the validation16 panel, with equal run weights.
+- Keep the original three-score stopping rule, minimum full reset checkpoint and actual terminal checkpoint separate. Evaluate full training reset once and run [terminal physics](../endpoints/README.md) on the latter, not an outcome-selected replacement. Compare warm stability, power, signed transport, correction MSE, cold startup and sustained flux, radial support, shaping contrasts and the ion-temperature hole. No sealed tests or intermediate physics sweep.
+- Use one guarded attempt. Reject production if either preflight fails or the slower fit cannot finish within the lease. Verify all off-host outputs before deleting dedicated resources. Private logical root: `e5/xl-batch-01/`.
+
+[Configuration](../../../e1/xl_batch.py) · [Tests](../../../e1/tests/test_xl_batch.py) · [Sampler](../../../e1/forecast/startup.py) · [Runner](../../../e1/forecast/e5_run.py)

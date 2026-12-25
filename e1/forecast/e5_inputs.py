@@ -23,16 +23,17 @@ def serial(sizes, plan):
     """Fingerprint each complete recovery interval, including each rank's ordered slice."""
     require(len(sizes) == e5_panel.TRAIN and min(sizes) >= 48, "Wrong train220 lengths")
     require(
-        plan.batch == 4 and plan.horizon == 1 and not plan.updates % plan.recover_every, "Schedule"
+        plan.batch in (4, 8) and plan.horizon == 1 and not plan.updates % plan.recover_every,
+        "Schedule",
     )
     rng = np.random.default_rng(plan.seed)
     seen = [np.zeros(n, dtype=np.int64) for n in sizes]
     checkpoints = {}
     stream = hashlib.sha256()
     for end in range(plan.recover_every, plan.updates + 1, plan.recover_every):
-        draws = np.empty((plan.recover_every, 2, 4), dtype="<i8")
+        draws = np.empty((plan.recover_every, 2, plan.batch), dtype="<i8")
         for i in range(len(draws)):
-            ids, targets = startup.draw(rng, sizes)
+            ids, targets = startup.draw_batch(rng, sizes, plan.batch)
             draws[i] = ids, targets
             for j, t in zip(ids, targets, strict=True):
                 seen[j][t] += 1

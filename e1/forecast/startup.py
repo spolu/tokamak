@@ -48,6 +48,18 @@ def draw(rng, sizes):
     return ids.tolist(), targets
 
 
+def draw_batch(rng, sizes, batch):
+    """Keep the original ordered stream. B8 concatenates two draws before one update."""
+    if batch not in (4, 8):
+        raise ValueError("Expected physical batch four or eight")
+    ids, targets = draw(rng, sizes)
+    if batch == 8:
+        more_ids, more_targets = draw(rng, sizes)
+        ids.extend(more_ids)
+        targets.extend(more_targets)
+    return ids, targets
+
+
 def census(sizes, plan):
     """Replay the sampler alone; no model, validation observations or optimizer state."""
     if plan.batch != BATCH or plan.horizon != 1:

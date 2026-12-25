@@ -169,7 +169,7 @@ def checkpoint(path, state, publish):
     return exports.digest(path)
 
 
-def train(run, dest, revision, publish, guard, *, work=Path(".")):
+def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=False):
     from freerun import e5_replay
 
     guard()
@@ -192,6 +192,14 @@ def train(run, dest, revision, publish, guard, *, work=Path(".")):
     size = e5.RUNS[run][0]
     pins = json.loads((work / "pin.json").read_bytes())
     draws = json.loads((work / "draws.json").read_bytes())
+    if draws_by_run:
+        require(set(draws) == set(e5.RUNS), "Wrong sampler panel")
+        draws = draws[run]
+    require(
+        set(draws)
+        >= {str(i) for i in range(plan.recover_every, plan.updates + 1, plan.recover_every)},
+        "Missing sampler intervals",
+    )
     scales = e5_inputs.restore_scales(json.loads((cache / "scales.json").read_bytes()))
     train_cases, valid_cases = e5_panel.training(), exports.cohort("validation")
     valid_markers = tuple(pins["runs"][c.prefix]["sha256"] for c in valid_cases)
@@ -236,6 +244,8 @@ def train(run, dest, revision, publish, guard, *, work=Path(".")):
             )
         },
     }
+    if hasattr(e5, "OBJECTIVE"):
+        settings["objective"] = e5.OBJECTIVE
     identity = training.contract(model, scales, revision=revision, settings=settings)
     ddp = DistributedDataParallel(
         model, device_ids=[rank], broadcast_buffers=False, gradient_as_bucket_view=True
@@ -265,7 +275,7 @@ def train(run, dest, revision, publish, guard, *, work=Path(".")):
         row = {
             "scope": "full" if full else "monitor",
             "step": step,
-            "examples": step * 4,
+            "examples": step * plan.batch,
             "training_s": elapsed,
             "elapsed_s": time.monotonic() - start,
             "train_loss": None if full else left["mse"],
@@ -304,14 +314,20 @@ def train(run, dest, revision, publish, guard, *, work=Path(".")):
         guard()
         if not fragment:
             begin = e5_probe.aligned_clock()
-        ids, t = startup.draw(rng, train_host.sizes)
+        ids, t = startup.draw_batch(rng, train_host.sizes, plan.batch)
         part = (ids[sl], t[sl])
         local.append(part)
         lr = opt.param_groups[0]["lr"]
         loss, norm = update(ddp, opt, train_host.batch(*part))
         scheduler.step()
         fragment.append(
-            {"step": step, "examples": step * 4, "loss": loss, "grad_norm": norm, "lr": lr}
+            {
+                "step": step,
+                "examples": step * plan.batch,
+                "loss": loss,
+                "grad_norm": norm,
+                "lr": lr,
+            }
         )
         if step % plan.log_every:
             continue
@@ -326,7 +342,7 @@ def train(run, dest, revision, publish, guard, *, work=Path(".")):
                 "loss",
                 np.mean([r["loss"] for r in fragment]),
                 "targets/s",
-                4 * len(fragment) / seconds,
+                plan.batch * len(fragment) / seconds,
                 flush=True,
             )
         fragment = []

@@ -28,3 +28,16 @@ Draw one common ordered sequence. Each B8 update combines two consecutive B4 dra
 - Use one guarded attempt. Reject production if either preflight fails or the slower fit cannot finish within the lease. Verify all off-host outputs before deleting dedicated resources. Private logical root: `e5/xl-batch-01/`.
 
 [Configuration](../../../e1/xl_batch.py) · [Tests](../../../e1/tests/test_xl_batch.py) · [Sampler](../../../e1/forecast/startup.py) · [Runner](../../../e1/forecast/e5_run.py)
+
+## Reproduction
+
+[Forecast reducer](compare.py) · [Terminal reducer](endpoint.py) · [Pairing tests](../../../e1/tests/test_xl_batch_compare.py)
+
+From `e1/`, use the locked environment with `PYTHONPATH=..` and Matplotlib 3.11.2. The private evidence directory contains both run folders and the shared panel. The ledger, released validation receipts and warm predictions must match that publication. Use a fresh destination. Once public tables exist, omit `--source` to redraw the figures from those tables alone.
+
+```sh
+python -m results.E5.batch.compare --source "$EVIDENCE" --dest "$OUT"
+python -m results.E5.batch.endpoint --source "$EVIDENCE" "$FIELDS" "$RECEIPTS" "$LEDGER" --dest "$OUT/physics"
+```
+
+In `matched.csv`, `change` is B8/B4 − 1 using the two equal-run means. Wins count simulations in which B8 has strictly lower error. The `updates` comparison pairs equal steps. The `targets` comparison pairs each B8 measurement with B4 at twice as many updates, using the same ordered training prefix. Never pair a fixed-window monitor with a full score.

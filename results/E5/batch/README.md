@@ -1,5 +1,39 @@
 # E5 · XL batch size at fixed optimizer updates
 
+**B4 complete · 25 December, 22:30 CET.** The 400k-update checkpoint minimized full reset validation MSE and supplied all 32 terminal trajectories. We checked all 958 B4 object versions and sizes against the worker ledger, verified every score, all 40 checkpoint links and the per-run physics reports, and reproduced the warm screen. B8 is still training. No B8 terminal physics yet.
+
+### B4 improves warm forecasts but loses cold transport
+
+Against the original [XL 1.6M MSE fit](../endpoints/README.md), relative L2 reduced full reset, four-step and +8 µs MSE by 12.3%, 14.2% and 11.8%. Warm radial flux error fell from 21.4% to 14.6%, and whole-grid passes rose from 0 to 7. Both use batch four and seed 17; the original had two ranks rather than four. The new fit still fails the warm eligibility screen.
+
+| B4 relative L2 | Grid passes | ≥ half flux | Inward | Median flux ratio | Complete profiles | Radial flux error |
+|---|---:|---:|---:|---:|---:|---:|
+| Cold · 800–998 µs | 8/16 | 15/16 | 1/16 | 1.125 | 15/16 | 32.3–36.1% bounds |
+| Cold · final | 7/16 | 9/16 | 7/16 | 0.864 | 15/16 | 38.2–49.5% bounds |
+| Warm · final | 7/16 | 16/16 | 0/16 | 0.925 | 16/16 | 14.6% |
+
+All 16 separatrix turbulent particle fluxes were measurable in every window. The cold final median hides seven nearly extinguished, slightly inward forecasts: six between −0.68% and −0.16% of the positive reference, plus `00255` at −4.65%. The original MSE fit had zero reversals and reached half flux in 15/16. No B4 relative L2 run passed the grid limits over its entire cold trajectory. All 21 warm power checks passed.
+
+For `00255`, nonpositive ion density blocks the ion-temperature hole statistic in both cold windows. Its radial flux profile also lacks cells 1–10 and 34. The bounds above cover all nonnegative completions of the missing profile error; no 15-run median was substituted. All 12,640 cold and 1,600 warm predictions completed without a numerical stop.
+
+### Full validation
+
+| Fit | Updates | Targets | Optimizer min | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|---:|
+| B4 · terminal | 400k | 1.6M | 294.37 | 0.002970 | 0.008413 | 0.016090 |
+| B8 · matched exposure | 200k | 1.6M | 217.84 | 0.003516 | 0.010973 | 0.021253 |
+| B8 · latest full | 300k | 2.4M | 326.97 | 0.002881 | 0.008587 | 0.016838 |
+
+At 1.6M targets, B4 won all three metrics in all 16 cases. B8 had half as many updates and was midway through cosine decay. At 2.4M, B8 beat terminal B4 on reset by 3.0% (15/16 wins) but trailed by 2.1% on the four-step mean and 4.7% at +8 µs (8/16 and 6/16 wins). At equal 300k updates, B8 won all three in all 16 cases.
+
+B4 full training reset MSE was 0.002746 (validation/train 1.081×). In its last 50k updates, reset improved 3.4% while +8 µs error rose 11.1%. Electron M1 accounted for 98.6% of that net increase. We did not replace the endpoint with a better rollout checkpoint.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Measurements](progress.csv) · [Paired comparisons](matched.csv)
+
+## Earlier checkpoints
+
 **Full validation · 25 December, 21:27 CET.** At 250k updates, B8 beat B4 on all three metrics in all 16 cases. But B8 took 49% more optimizer time. In the latest available full scores, B4 at 350k updates beat B8 at 250k on every metric in every case, despite taking 15 fewer optimizer minutes. B4 is also further through its learning-rate decay. Neither fit has reached its terminal checkpoint.
 
 | Full validation | Updates | Targets | Optimizer min | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -15,12 +49,6 @@
 | Monitor · about 272 optimizer minutes each | +6.06% | +19.87% | +25.71% | 0 / 0 / 1 |
 
 The last row uses the same fixed windows, not full validation. B4 at 370k updates took 272.10 minutes vs 272.34 minutes for B8 at 250k. At equal updates, electron M1 accounts for 82.1% of B8’s net +8 µs gain. Against B4 at 350k it accounts for 77.1% of the net +8 µs penalty. The latest shared full exposure is still 1.2M targets.
-
-[![Matched updates and exposure](progress.png)](progress.png)
-
-[Measurements](progress.csv) · [Paired comparisons](matched.csv)
-
-## Earlier checkpoints
 
 **Full validation · 25 December, 20:25 CET.** At nearly the same optimizer time on four H100s each, B4 now has lower reset MSE in all 16 cases. B8 has a slightly lower four-step mean and 4.47% lower +8 µs MSE, but wins only 8/16 cases at that lead. No clear winner at similar compute. Neither endpoint has been evaluated yet.
 

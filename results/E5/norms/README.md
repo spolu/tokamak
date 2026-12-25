@@ -2,6 +2,8 @@
 
 **25 December 2026 · MAE improves warm forecasts but loses cold-start transport.** At 1.6M, MAE cuts +8 µs MSE by 26.58% in aggregate and improves all 16 cases. Warm radial flux error drops from 14.02% to 10.80%. Starting from frame zero, however, the median final separatrix flux is only **1.50% of Gkeyll**, versus 111.94% for MSE. Only 1/16 MAE runs reaches half the reference flux. Keep MSE as the cold-start reference. RMSE and relative L2 endpoint physics are pending.
 
+**All three finished training.** On full validation at 1.6M, relative L2 reduced reset MSE by 14.74% and +8 µs MSE by 25.34% versus the MSE control. On the smaller 256-origin monitor, RMSE leads on reset but trails relative L2 and MAE at +8 µs. [Matched comparisons](pairs.md) keep these two scoring panels separate.
+
 [Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md)
 
 **24 December 2026 · Matched XXL 1.6M loss ablation.** Three independent scratch fits. Reuse the [XXL 1.6M MSE control](../physics/README.md) and its [checkpoint physics](../grid/README.md); never retrain it or substitute the separate 1M run. No physical penalty, shape labels, clipping, synthetic noise, extra channels or multistep training.

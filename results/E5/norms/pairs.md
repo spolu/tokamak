@@ -2,6 +2,29 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## A and C · first endpoint scores at 1,600,000 targets
+
+**25 December, 08:18 CET.** All three fits finished 400,000 updates. Relative L2 beats MSE on all three full validation scores in every simulation and for every field average. Relative L2 beats MAE on reset in 10/16 cases. MAE wins both longer horizons in 11/16 cases each. Autonomous physics for A and C is pending.
+
+| Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| MSE control | 0.00288652 | 0.00802845 | 0.01485146 |
+| B · MAE | 0.00247579 | **0.00607907** | **0.01090378** |
+| C · Relative L2 | **0.00246092** | 0.00613191 | 0.01108833 |
+| C vs control | −14.74% | −23.62% | −25.34% |
+| C vs B | −0.60% | +0.87% | +1.69% |
+
+**Fixed monitor only.** The 256-origin sample provides an early comparison while A finishes full validation. RMSE has 0.99% lower reset MSE than relative L2, but 5.09% higher +8 µs error. Do not compare the rows below to the full scores above.
+
+| Monitor MSE ↓ | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| MSE control | 0.00299487 | 0.00784684 | 0.01448657 |
+| A · RMSE | **0.00257568** | 0.00624325 | 0.01167160 |
+| B · MAE | 0.00261207 | **0.00599112** | **0.01079180** |
+| C · Relative L2 | 0.00260134 | 0.00608271 | 0.01110647 |
+| A vs control | −14.00% | −20.44% | −19.43% |
+| C vs control | −13.14% | −22.48% | −23.33% |
+
 ## B · terminal validation at 1,600,000 targets
 
 **25 December 2026.** MAE completed all 400,000 updates. Its actual terminal checkpoint also minimized full reset validation MSE. It beats the archived MSE endpoint on every forecast metric in all 16 simulations and on all nine field averages. This did **not** translate to [cold-start transport](physics/README.md).

@@ -58,8 +58,8 @@ def pack(root, dest, guard):
 
 
 def partition(batch, world, rank, batch_size=4):
-    """Isolated probes also use widths of 1, 2 and 4 GPUs, independent of production layout."""
-    require(world in (1, 2, 4) and 0 <= rank < world, "Rank scope")
+    """Take contiguous equal-sized shards, never an empty local batch."""
+    require(world in (1, 2, 4, 8) and world <= batch_size and 0 <= rank < world, "Rank scope")
     require(
         batch_size in (4, 8) and len(batch) == 2 and all(len(a) == batch_size for a in batch),
         "Wrong global batch",
@@ -152,13 +152,40 @@ def gradient(model, batch, bf16):
     return loss.detach().float(), torch.cat([p.grad.flatten() for p in model.parameters()])
 
 
+def reference_pair(model, host, draw, rank, device):
+    """FP32 B8 check only: four independent pairs, then one explicit average at rank zero.
+
+    This bypasses both DDP and the production partition function. Never step an optimizer
+    or hold the entire 12-block B8 backward graph on one device.
+    """
+    require(0 <= rank < 8 and len(draw[0]) == len(draw[1]) == 8, "Expected eight ranks")
+    if rank < 4:
+        ids, targets = (v[rank::4] for v in draw)
+        ref, grad = gradient(model, host.batch(ids, targets), False)
+        model.zero_grad(set_to_none=True)
+    else:
+        ref = torch.zeros((), device=device, dtype=torch.float32)
+        grad = torch.zeros(
+            sum(p.numel() for p in model.parameters()), device=device, dtype=torch.float32
+        )
+    dist.reduce(ref, dst=0)
+    dist.reduce(grad, dst=0)
+    if rank == 0:
+        ref.div_(4)
+        grad.div_(4)
+        return ref, grad
+    return None, None
+
+
 def parity(model, host, rank, world, device, batch_size=4):
-    # Compare one complete FP32 batch, including all three padded contexts, to BF16 DDP.
+    # Compare the complete FP32 batch, including all three padded contexts, to BF16 DDP.
     draw = ([0, 7, 17, 31], [1, 2, 3, 92])
     if batch_size == 8:
         draw[0].extend([1, 8, 18, 30])
         draw[1].extend([4, 32, 63, 91])
-    if rank == 0:
+    if world == 8:
+        ref, grad = reference_pair(model, host, draw, rank, device)
+    elif rank == 0:
         ref, grad = gradient(model, host.batch(*draw), False)
         model.zero_grad(set_to_none=True)
     ddp = DistributedDataParallel(
@@ -202,16 +229,20 @@ def score(model, host, rank, world, guard):
                         count += len(ids)
                         if j + 1 < h:
                             hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
+    # 220 runs do not divide evenly across eight ranks. Time the slowest rank and
+    # use the actual global count, not the leader's share times world size.
+    frames = torch.tensor(count, device=host.device, dtype=torch.long)
     dist.all_reduce(total)
+    dist.all_reduce(frames)
     elapsed = slowest(begin, host.device)
     require(
         len(host.sizes) in (32, 220)
-        and len(host.sizes) % world == 0
+        and count == len(range(rank, len(host.sizes), world)) * 16 * 5
         and torch.isfinite(total).item()
-        and count * world == len(host.sizes) * 16 * 5,
+        and frames.item() == len(host.sizes) * 16 * 5,
         "Bad forward benchmark",
     )
-    return count * world / elapsed
+    return frames.item() / elapsed
 
 
 def draw_hash(draws, device, world, batch_size=4):
@@ -232,12 +263,13 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     torch.backends.cudnn.allow_tf32 = False
 
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
-    require(world in (1, 2, 4) and world == torch.cuda.device_count(), "GPU count")
+    require(world in (1, 2, 4, 8) and world == torch.cuda.device_count(), "GPU count")
     require(0 <= rank < world and int(os.environ["RANK"]) == rank, "Expected one node")
     size, _ = e5.RUNS[run_id]
     if concurrent:
         require(len(e5.DEVICES[run_id]) == world, "Assignment mismatch")
     plan = e5.schedule(run_id)
+    require(plan.batch >= world and not plan.batch % world, "Incompatible DDP layout")
     device = torch.device("cuda", rank)
     torch.cuda.set_device(device)
     require(
@@ -254,6 +286,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         for p in model.parameters():
             initial.update(p.detach().cpu().numpy().tobytes())
     ddp, check = parity(model, host, rank, world, device, plan.batch)
+    parity_peak = torch.cuda.max_memory_allocated(device)
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
     rng = np.random.default_rng(plan.seed)
@@ -359,7 +392,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         dist.all_reduce(exact, op=dist.ReduceOp.MIN)
         stats["resume_max_abs"] = diff.item()
         stats["resume_exact"] = bool(exact.item() and diff.item() == 0)
-    peak = torch.tensor(torch.cuda.max_memory_allocated(device), device=device)
+    peak = torch.tensor(max(parity_peak, torch.cuda.max_memory_allocated(device)), device=device)
     dist.all_reduce(peak, op=dist.ReduceOp.MAX)
     stats["peak_bytes"] = peak.item()
     stats["device_bytes"] = torch.cuda.get_device_properties(device).total_memory

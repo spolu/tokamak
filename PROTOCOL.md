@@ -413,6 +413,10 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 
 [Two XL fits](results/E5/batch/README.md) with the same six blocks, four input frames, startup rules, seed 17 and relative L2 objective C. Compare physical B4 at 1.6M targets with B8 at 3.2M. Each gets 400,000 AdamW updates; multiply B8's learning-rate schedule by √2. Form each B8 batch from two consecutive B4 draws before a single optimizer step. Use four H100 SXMs per fit on one eight-GPU host. Evaluate both with the original MSE metrics and terminal cold and warm physics. This changes batch, exposure and LR together, not depth.
 
+### E5 follow-up · 12-block XXL
+
+[Deep XXL](results/E5/deep/README.md) keeps the XXL width of 1,024 and doubles depth to twelve blocks. One 191,632,456-parameter FAFT zero-shift fit uses relative L2, eight physical examples over eight H100 SXMs, 3.2M sampled targets and 400k AdamW updates. Use the same √2-scaled learning rate and sampler as XL B8. Evaluate unchanged short forecasts plus terminal warm and cold physics. No architecture-only inference from comparisons that also change batch, exposure, LR or width.
+
 ## 5. Test generalization
 
 ### E6 · New Shapes

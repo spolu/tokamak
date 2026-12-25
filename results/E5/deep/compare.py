@@ -197,9 +197,11 @@ def export(folders, dest):
 def plot(dest):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
-    from matplotlib.ticker import FuncFormatter
+    from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullFormatter
 
     data = read(dest / "progress.csv")
+    # The reference is complete. Do not compress an early deep run against 400k steps.
+    through = {k: max(int(r[k]) for r in data if r["model"] == DEEP) for k in ("step", "targets")}
     fig, axes = plt.subplots(2, 3, figsize=(13.6, 7), sharey="col", sharex="row")
     fig.subplots_adjust(left=0.07, right=0.98, bottom=0.1, top=0.8, wspace=0.2, hspace=0.34)
     legend = []
@@ -211,11 +213,11 @@ def plot(dest):
         for axis, group in zip(("step", "targets"), axes, strict=True):
             for ax, metric in zip(group, METRICS, strict=True):
                 for scope in ("monitor", "full"):
-                    subset = [r for r in rows if r["scope"] == scope]
+                    subset = [r for r in rows if r["scope"] == scope and int(r[axis]) <= through[axis]]
                     x = [int(r[axis]) / 1000 for r in subset]
                     y = [float(r[metric]) for r in subset]
                     if scope == "monitor":
-                        ax.plot(x, y, color=color, lw=1.8, marker="." if len(x) < 10 else None)
+                        ax.plot(x, y, color=color, lw=1.8, marker="x" if len(x) == 1 else None)
                     else:
                         ax.scatter(
                             x, y, color=color, edgecolors="white", s=48, linewidths=0.8, zorder=4
@@ -226,8 +228,13 @@ def plot(dest):
             if i == 0:
                 ax.set_title(title, loc="left", weight="bold", color="#1a3348")
             ax.set_xlabel("AdamW updates (k)" if i == 0 else "Training targets (k)")
+            ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True, steps=[1, 2, 4, 5, 10]))
+            if not i and through["step"] <= 60_000:
+                ax.set_xticks(range(10, through["step"] // 1000 + 1, 10))
             ax.set_yscale("log")
+            ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 1.5, 2, 3, 4, 6, 8)))
             ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+            ax.yaxis.set_minor_formatter(NullFormatter())
             ax.grid(axis="y", which="both", color="#e0e6ea", lw=0.7)
             ax.spines[:].set_visible(False)
             ax.tick_params(which="both", length=0, pad=5, colors="#456076")
@@ -235,7 +242,7 @@ def plot(dest):
     fig.text(
         0.055,
         0.942,
-        "Relative L2 training  /  depth and batch",
+        f"Relative L2 training  /  through {through['step'] // 1000}k deep XXL updates",
         fontsize=18,
         weight="bold",
         color="#18334c",

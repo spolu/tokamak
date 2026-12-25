@@ -1,5 +1,18 @@
 # E5 · Double the depth of XXL
 
+**25 December 2026, 18:20 CET · 240k-target monitor.** Deep XXL improved reset MSE over XL B8 in all 16 cases (12.7% lower on average), but its +8 µs MSE was 8.6% higher. The +8 µs ranking reversed twice: deep XXL trailed at 80k, led at 160k and trailed at 240k. Its own +8 µs MSE barely changed between the last two monitors (0.059805 → 0.060157).
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 30k | 240k | 0.007141 | 0.030129 | 0.060157 |
+| XL B8 | 30k | 240k | 0.008178 | 0.029058 | 0.055408 |
+| XXL C B4 · same updates | 30k | 120k | 0.010524 | 0.038347 | 0.072834 |
+| XXL C B4 · same exposure | 60k | 240k | 0.006860 | 0.023713 | 0.046481 |
+
+At the same update count, deep XXL beats six-block XXL C by 32.1% on reset and 17.4% at +8 µs. At the same number of targets it trails by 4.1% and 29.4%, respectively. These are fixed-window scores, not full validation or autonomous physics. The plot cuts both axes at deep XXL’s latest monitor. The only full-validation points shown so far belong to C.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
 **25 December 2026, 17:18 CET · First trained monitor.** At 10k updates, deep XXL has 11.0% lower reset MSE than XL B8 in aggregate, but 9.8% higher +8 µs MSE. Both saw the same 80k targets. Deep XXL wins 15/16 reset comparisons and only 4/16 at +8 µs. This is a fixed 256-origin monitor, not full validation or autonomous physics.
 
 | Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -15,7 +28,7 @@ Against six-block XXL C, deep XXL improves reset MSE by 26.5% at equal updates, 
 
 **[Second attempt](preflight.md#second-attempt) · exact replay passed, insufficient time.** This isolated attempt used the same model, initialization, ordered draws, optimizer schedule and exact-restart gate. The [restart checks at that revision](https://github.com/spolu/tokamak/blob/29ffece8845ea4c66edb0ee8107dace4fcbd92df/e1/forecast/e5_repeat.py) required deterministic PyTorch operations, the cuBLAS workspace setting `:4096:8`, ring collectives with the Simple protocol, and no NVLS, CollNet or cuDNN attention. Probe and fit use the same numerical policy. During the two untimed replay steps only, compare each rank's prediction, local and reduced gradients, optimizer and model states before and after the step. No production gradient hooks. The production interval check now requires an explicit physical batch size; otherwise it would have incorrectly checked B8 as B4. This is separate from the first preflight failure. The [regression test](../../../e1/tests/test_e5_repeat.py) covers B4 and both B8 layouts. Private logical root: `e5/deep-02/`.
 
-**First attempt · [Preflight stopped](preflight.md). No production updates.** The next optimizer step after checkpoint restore differed by up to 1.49 × 10⁻⁸ in the weights. This fails the exact restart gate. Both hosts were released. No forecast or physics result for this model.
+**First attempt · [Preflight stopped](preflight.md). No production updates.** The next optimizer step after checkpoint restore differed by up to 1.49 × 10⁻⁸ in the weights. This fails the exact restart gate. Both hosts were released. That attempt produced no forecast or physics results.
 
 **Planned comparison.** One new scratch fit: 12 blocks at width 1,024, compared with six in the [original XXL](../PLAN.md). Same nine-field FAFT zero-shift architecture within each block, 32 temporal heads and 512 spatial channels. **191,632,456 parameters** vs 95,958,088. No change to native grid, history or prediction horizon.
 

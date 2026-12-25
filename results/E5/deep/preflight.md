@@ -38,3 +38,20 @@ hours = (3_200_000 / 65.16207355 + 1.2 * 854_987 / 153.3163168 + 40 * 54.3273356
 ## Verification and release
 
 The private archive contains eight objects totaling 2,300,303,499 bytes, including the disposable probe checkpoint. The guest verified its write before testing recovery. A separate conditional readback of all checkpoint bytes matched the original SHA-256 and object version. No production artifacts exist. The worker and independent watchdog retired by 14:05:54 CET. A separate inventory check confirmed both hosts, dedicated volumes, temporary addresses, security groups and watchdog credentials absent. Estimated leases: **€7.53** (€7.51 worker, €0.02 watchdog), excluding persistent storage and tax. The other experiments used separate resources.
+
+## Second attempt
+
+**25 December · exact restart passed on all eight ranks.** The [deterministic retry](https://github.com/spolu/tokamak/commit/29ffece8845ea4c66edb0ee8107dace4fcbd92df) also reproduced the original deep initialization and all 108 ordered draws. No rank had a different prediction, local gradient, reduced gradient, weight tensor or AdamW state. Both pre- and post-update state checks matched. The maximum absolute parameter difference was **zero**. Several numerical settings changed together, so this does not identify which accounted for the first discrepancy.
+
+| Training-only probe | First | Second |
+|---|---:|---:|
+| Targets/s | 65.16 | 45.15 |
+| Predictions/s | 153.32 | 150.25 |
+| Checkpoint and verification (s) | 54.33 | 124.36 |
+| Gradient cosine | 0.999981 | 0.999981 |
+| Exact replay | No | Yes |
+| Projected time from admission | 17.35 h | 24.21 h |
+
+The second attempt had only 20.60 h left. The estimate included 19.69 h of training, 1.90 h of scoring, 1.38 h of checkpointing and 1.25 h of allowances. The timing gate blocked production before the first update. Saving even the entire checkpoint overhead would not have made the run fit.
+
+The eight private objects totaled 2,300,304,275 bytes. An independent conditional read verified the full 2,300,078,715-byte checkpoint. Worker and guardian retired by 16:26:15 CET. We independently rechecked both hosts, volumes, temporary addresses, groups and watchdog credentials. Estimated leases €8.15 for this attempt, **€15.68 combined** before persistent storage and tax.

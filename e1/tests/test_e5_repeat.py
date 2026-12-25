@@ -96,5 +96,7 @@ def test_strict_resume_policy_requires_explicit_launcher_configuration(monkeypat
         e5_repeat.configure()
     assert xxl_deep.DETERMINISTIC
     assert e5_repeat.policy()["strict_algorithms"]
+    assert e5_repeat.policy()["cudnn_sdp"]
+    assert not e5_repeat.policy()["fill_uninitialized_memory"]
     assert e5_repeat.digest(torch.zeros(3).bfloat16()) != e5_repeat.digest(torch.zeros(3))
     assert e5_repeat.digest(torch.tensor(1.0)) != e5_repeat.digest(torch.tensor([1.0]))

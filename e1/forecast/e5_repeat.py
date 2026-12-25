@@ -26,7 +26,12 @@ CHECKS = (
 
 
 def policy():
-    return {**ENV, "strict_algorithms": True, "cudnn_sdp": False}
+    return {
+        **ENV,
+        "strict_algorithms": True,
+        "cudnn_sdp": True,
+        "fill_uninitialized_memory": False,
+    }
 
 
 def configure():
@@ -36,8 +41,16 @@ def configure():
     torch.use_deterministic_algorithms(True, warn_only=False)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
-    torch.backends.cuda.enable_cudnn_sdp(False)
-    if not torch.are_deterministic_algorithms_enabled() or torch.backends.cuda.cudnn_sdp_enabled():
+    # Permit the native Hopper attention backend under strict determinism. The
+    # sampler, parameter initializers and collectives fully overwrite empty buffers.
+    torch.backends.cuda.enable_cudnn_sdp(True)
+    torch.utils.deterministic.fill_uninitialized_memory = False
+    if (
+        not torch.are_deterministic_algorithms_enabled()
+        or torch.is_deterministic_algorithms_warn_only_enabled()
+        or not torch.backends.cuda.cudnn_sdp_enabled()
+        or torch.utils.deterministic.fill_uninitialized_memory
+    ):
         raise RuntimeError("Deterministic algorithms unavailable")
 
 

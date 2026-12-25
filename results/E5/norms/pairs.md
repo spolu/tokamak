@@ -28,6 +28,19 @@
 | A vs control | −14.00% | −20.44% | −19.43% |
 | C vs control | −13.14% | −22.48% | −23.33% |
 
+## Terminal training and validation gap
+
+All three terminal checkpoints minimized their own full reset validation MSE. Training covers 173,963 origins and validation covers 12,144. The ratio is validation divided by training MSE. GPU-hours count optimizer time only.
+
+| Fit | Training reset | Validation reset | Ratio | GPU-hours |
+|---|---:|---:|---:|---:|
+| MSE control | 0.00249136 | 0.00288652 | 1.159 | 28.06 |
+| A · RMSE | 0.00212253 | 0.00246244 | 1.160 | 24.16 |
+| B · MAE | 0.00214993 | 0.00247579 | 1.152 | 24.17 |
+| C · Relative L2 | 0.00212755 | 0.00246092 | 1.157 | 24.09 |
+
+All three alternatives reduce both errors. The small differences in these ratios do not predict the large differences in warm physical stability or cold transport. The alternatives used two GPUs each, the control four; wall time and reduction order differ.
+
 ## B · terminal validation at 1,600,000 targets
 
 **25 December 2026.** MAE completed all 400,000 updates. Its actual terminal checkpoint also minimized full reset validation MSE. It beats the archived MSE endpoint on every forecast metric in all 16 simulations and on all nine field averages. This did **not** translate to [cold-start transport](physics/README.md).

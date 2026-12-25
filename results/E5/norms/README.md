@@ -1,10 +1,25 @@
 # E5 · Does the training norm change the simulator?
 
-**25 December 2026 · Relative L2 passes the warm physics screen.** All 16 runs meet the physical limits and all 21 power tests pass. Cold starts are less reliable: 9/16 cases recover at least half the final Gkeyll separatrix flux. Six have weak inward flux. MSE recovers at least half in 16/16, MAE in 1/16. RMSE physics is pending.
+**Closed 25 December 2026. Relative L2 is the only fit to pass the warm physics screen. Keep MSE as the cold-start transport reference.** No model passes the whole-grid limits over the entire cold trajectory in all 16 cases. These are single-seed validation results, not sealed tests.
 
-**Full validation at 1.6M is complete.** Relative L2 and RMSE are within 0.07% on reset. At +8 µs, MAE reduces MSE by 26.58%, relative L2 by 25.34% and RMSE by 23.18%. MAE has the lowest warm radial flux error so far (10.80%) but its median cold separatrix flux is only 1.50% of Gkeyll’s. Keep MSE as the cold-start reference.
+| XXL 1.6M | +8 µs MSE ↓ | Warm stable | Warm power | Cold ≥ half flux | Cold inward |
+|---|---:|---:|---:|---:|---:|
+| MSE control | 0.014851 | 0/16 | 21/21 | **16/16** | **0/16** |
+| A · RMSE | 0.011409 | 0/16 | 20/21 | 7/16 | 9/16 |
+| B · MAE | **0.010904** | 5/16 | 21/21 | 1/16 | 1/16 |
+| C · Relative L2 | 0.011088 | **16/16** | 21/21 | 9/16 | 6/16 |
+
+Relative L2 and RMSE differ by 0.062% on reset, yet pass 16 and zero warm stability checks respectively. MAE has the lowest four-step and +8 µs errors and the lowest warm radial flux error (10.80%). From frame zero its median final separatrix flux is only 1.50% of Gkeyll’s. The cold columns compare signed turbulent particle flux at the separatrix over the final 100 frames.
 
 [Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md)
+
+## Closeout
+
+All three fits completed 400,000 updates. In each, the actual terminal checkpoint also minimized full reset validation MSE. All 96 new trajectories completed without numerical stops. Verified the three publication ledgers: 2,901 private objects, 163,127,313,196 bytes, including 120 recovery checkpoints. No new evaluation leases or intermediate physics grid.
+
+Estimated worker and watchdog leases: **€321.70** before tax and persistent storage, including both rejected preflights. RMSE €104.18, MAE €104.30, relative L2 €104.00, earlier attempts €9.23 combined. Total uses unrounded amounts. The three-node campaign took 16 h 39 min including cleanup. Each fit stayed within 24 h, including both attempts for RMSE. Independent checks confirmed all five worker/watchdog pairs, dedicated disks, temporary IPs and groups absent and watchdog access revoked by 09:10:37 CET.
+
+## Experiment design and interim results
 
 **24 December 2026 · Matched XXL 1.6M loss ablation.** Three independent scratch fits. Reuse the [XXL 1.6M MSE control](../physics/README.md) and its [checkpoint physics](../grid/README.md); never retrain it or substitute the separate 1M run. No physical penalty, shape labels, clipping, synthetic noise, extra channels or multistep training.
 

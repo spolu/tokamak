@@ -1,4 +1,5 @@
 model,stable,power_pass,power_resolved,eligible,reasons,score
 xxl-1.6m,0,21,21,False,stability,
+rmse,0,20,21,False,stability,
 mae,5,21,21,False,stability,
 relative,16,21,21,True,,0.278755901

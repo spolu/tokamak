@@ -1,18 +1,21 @@
 # XXL 1.6M · Does lower forecast error improve transport?
 
-**Relative L2 passes the warm screen: 16/16 stable, 21/21 power checks.** It also reduces [fourth-step forecast MSE](../pairs.md) by 25.34%. But six cold runs lose outward transport. MAE gives the lowest warm radial flux error yet loses cold transport in 15/16 runs. Keep the MSE reference for cold starts. RMSE physics is pending.
+**Only relative L2 passes the warm screen: 16/16 stable, 21/21 power checks. Keep MSE as the cold-start transport reference.** All three alternative losses reduce [fourth-step forecast MSE](../pairs.md) by 23–27%. None matches MSE’s cold transport. Across the four models, no run passes the whole-grid check over its entire cold trajectory. The final-window checks below are less demanding.
 
-**25 December 2026 · two completed alternatives.** Same validation runs, seed, initialization, target order, batch four and train220 calibration. Actual terminal checkpoints, FP32 forecasts. Warm: four observations followed by 100 predictions without resets. Cold: only frame zero observed, then continuous predictions. Both scores use the same final 100 frames per run. Each alternative finished all 32 trajectories without a numerical stop (12,640 cold and 1,600 warm predictions per model). Completion does not imply physical validity.
+**25 December 2026 · all three alternatives complete.** Same validation runs, seed, initialization, target order, batch four and train220 calibration. Actual terminal checkpoints, FP32 forecasts. Warm: four observations followed by 100 predictions without resets. Cold: only frame zero observed, then continuous predictions. Both scores use the same final 100 frames per run. Each alternative finished all 32 trajectories without a numerical stop (12,640 cold and 1,600 warm predictions per model). Completion does not imply physical validity.
 
-| Terminal metric | MSE | MAE | Relative L2 |
-|---|---:|---:|---:|
-| Cold · median radial turbulent flux error ↓ | 19.39% | undefined (2/16 complete) | undefined (15/16 complete) |
-| Warm · median radial turbulent flux error ↓ | 14.02% | **10.80%** | 13.94% |
-| Cold · at least half the archived separatrix flux | **16/16** | 1/16 | 9/16 |
-| Cold · final-window whole-grid passes | 0/16 | 0/16 | **13/16** |
-| Warm · fluctuation power within tolerance | 21/21 | 21/21 | 21/21 |
-| Warm · whole-grid passes | 0/16 | 5/16 | **16/16** |
-| Warm · correction MSE ↓ | 3.880 × 10⁻⁷ | 3.823 × 10⁻⁷ | **3.208 × 10⁻⁷** |
+| Terminal metric | MSE | RMSE | MAE | Relative L2 |
+|---|---:|---:|---:|---:|
+| Cold · median radial turbulent flux error ↓ | 19.39% | undefined | undefined | undefined |
+| Cold · complete radial profiles | 16/16 | 5/16 | 2/16 | 15/16 |
+| Warm · median radial turbulent flux error ↓ | 14.02% | 16.14% | **10.80%** | 13.94% |
+| Cold · at least half the archived separatrix flux | **16/16** | 7/16 | 1/16 | 9/16 |
+| Cold · inward separatrix flux | 0/16 | 9/16 | 1/16 | 6/16 |
+| Cold · median signed flux / Gkeyll | 111.94% | −0.66% | 1.50% | 82.59% |
+| Cold · final-window whole-grid passes | 0/16 | 0/16 | 0/16 | **13/16** |
+| Warm · fluctuation power within tolerance | 21/21 | 20/21 | 21/21 | 21/21 |
+| Warm · whole-grid passes | 0/16 | 0/16 | 5/16 | **16/16** |
+| Warm · correction MSE ↓ | 3.880 × 10⁻⁷ | 3.657 × 10⁻⁷ | 3.823 × 10⁻⁷ | **3.208 × 10⁻⁷** |
 
 [Summary](summary.csv) · [Per-case separatrix values](separatrix.csv) · [Radial errors](radial-summary.csv) · [Power](power.csv) · [Screen](screen.csv) · [Correction](correction.csv) · [Violations](violations.csv)
 
@@ -26,6 +29,12 @@ Warm radial flux error is nearly unchanged from MSE (eight paired wins). Correct
 - At κ = 1.2 and |δ| = 0.15, **both signs of δ at 0.1, 0.5 and 1 MW** end between −0.62% and −0.31% of Gkeyll. Density–velocity correlation is negative in all six. At 5 MW, the two runs instead reach 198% and 203%. No such reversal occurs at κ = 1.8 and |δ| = 0.6. This split cannot isolate elongation from |δ|.
 - The six reversals all pass the final-window grid check. Over the entire cold trajectory, no case passes the grid check. Physical limits alone do not measure transport accuracy.
 - Three missing radii in `00255` block the cold radial median. For any nonnegative completion its possible range is **77.50–86.86%**, well above MSE’s 19.39%. These are order-statistic bounds, not an estimate. All 16 separatrix sites are measurable.
+
+## RMSE · nine cold reversals
+
+RMSE and relative L2 differ by only 0.062% on reset MSE. Yet RMSE exceeds the warm electron parallel-temperature violation limit in every case. It also misses the ion temperature fluctuation-power check in the scrape-off layer (median power ratio 1.529). The warm median radial flux error is 16.14%, versus 14.02% for MSE. RMSE improves 11/16 individual cases, so the median error and paired win count favor different fits.
+
+At 800–998 µs, ten cold cases reach half the reference flux. Seven do so at the end. The other nine have weak inward flux (−1.91% to −0.62% of Gkeyll) and negative density–velocity correlation. They include all six relative L2 reversals plus the three lower-power runs at κ = 1.8, δ = −0.6. All four 5 MW cases keep outward flux. Thirty-seven missing radii leave only five complete final profiles, insufficient to determine the median radial error.
 
 ## MAE · cold transport
 
@@ -52,11 +61,13 @@ Warm nonpositive electron parallel temperatures at positive density fall from 1.
 
 Compare positive minus negative triangularity at fixed elongation, |δ|, input power and site. Eight pairs at three midplane sites give 24 correlated contrasts. Warm flux signs match Gkeyll in 17/24 with MAE vs 16/24 with MSE. Both match 3/4 resolved signs. Cold final: 11/21 each on shared support, with only two resolved contrasts (MAE 1/2, MSE 2/2). Three comparisons lack support. No evidence here of a reliable shaping advantage. These local measurements do not measure global confinement.
 
-Relative L2 matches 18/24 warm flux signs versus MSE’s 16/24 and 16/24 cold versus 14/24. It matches all four resolved contrasts in each window. These small counts do not outweigh the cold transport failures.
+RMSE matches 13/24 warm flux signs and 7/24 cold (4/4 and 1/4 resolved). Relative L2 matches 18/24 warm flux signs versus MSE’s 16/24 and 16/24 cold versus 14/24. It matches all four resolved contrasts in each window. These small counts do not outweigh the cold transport failures.
 
 [Shaping scores](shaping.csv) use the [frozen resolution rule](../../../E4b/compare.py): matching reference-window signs, sufficient samples and an absolute final contrast exceeding twice its block standard error. Each row keeps the MSE comparator on the same support as its alternative.
 
 ## Verification
+
+A completed 400,000 updates and reached its best full reset MSE at the terminal checkpoint. Verified 967 objects (54,375,829,926 bytes), all 40 recovery links and warm field digests. Cross-checked the summaries against saved case diagnostics. Worker, watchdog and dedicated resources independently verified absent; access revoked by 09:10:37 CET. Estimated A lease cost €104.18 for the completed fit with watchdog, before storage and tax. [Campaign totals](../README.md#closeout) include the failed preflight.
 
 B completed all 400,000 updates. The terminal checkpoint also minimized full reset MSE. Verified the publication ledger for all 967 private objects (54,375,814,680 bytes), including 40 recovery links, and checked the warm fields and case diagnostics against their digests. Recomputed flux ratios, profile support, grid passes and sign counts from the saved diagnostics. The independent retirement checks confirmed both hosts, their disks, IPs and groups absent and watchdog access revoked by 07:44:33 CET. Estimated B lease cost €104.30 including its watchdog, excluding persistent storage and tax.
 

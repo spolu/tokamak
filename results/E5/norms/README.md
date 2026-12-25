@@ -4,7 +4,7 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-**MAE at 1.4M beats the original 1.6M MSE endpoint** by 10.82% on reset, 13.67% on four-step mean and 11.50% at +8 µs. All nine field averages improve on every metric. With all losses matched at 1.2M, RMSE and relative L2 are within 0.2% on each score. MAE leads both on the two rollout metrics. These are validation forecasts, not autonomous physics or measured speedups.
+**At 1.4M targets, all three alternatives beat the 1.6M MSE endpoint** on reset, four-step mean and +8 µs validation MSE. The three reset scores differ by only 0.36%. RMSE now leads on both rollout metrics, reversing MAE’s lead at 1.2M. At +8 µs RMSE reduces error by 20.66% versus the MSE endpoint and wins all 16 cases. Autonomous physics is still untested.
 
 **All three · full validation at 1M targets.** Every alternative beat the MSE control on all three metrics in all 16 cases. C led on reset, A and B were within 0.01% on the four-step mean, and B led at +8 µs. The large gains at this checkpoint partly reflect a regression in the control.
 

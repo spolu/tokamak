@@ -2,7 +2,21 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## B · full validation at 1,400,000 targets
+## All three · full validation at 1,400,000 targets
+
+**25 December, 06:45 CET.** All three alternatives beat the final MSE model on each score with 12.5% fewer training targets. RMSE and relative L2 do so in all 16 cases. The three reset means span just 0.36%, yet RMSE has 10.35% lower +8 µs error than MAE. MAE led this metric at 1.2M.
+
+| Full validation MSE ↓ | Reset | Four-step mean | +8 µs | +8 µs vs matched MSE | +8 µs vs final MSE |
+|---|---:|---:|---:|---:|---:|
+| MSE control · 1.4M | 0.00303233 | 0.00873109 | 0.01633938 | — | — |
+| A · RMSE | 0.00256766 | **0.00648606** | **0.01178290** | −27.89% | −20.66% |
+| B · MAE | 0.00257410 | 0.00693064 | 0.01314312 | −19.56% | −11.50% |
+| C · Relative L2 | **0.00256486** | 0.00670813 | 0.01243001 | −23.93% | −16.30% |
+| MSE endpoint · 1.6M | 0.00288652 | 0.00802845 | 0.01485146 | — | — |
+
+At +8 µs, A beat B in 11/16 simulations and C in 11/16. Electron M1 accounts for 96.4% of A’s net gain over B and 91.7% of its gain over C. Case `00255` alone accounts for 40.0% of the gain over B. The table keeps every case. These short forecasts do not establish which model sustains turbulence.
+
+### B · first fit to reach 1.4M
 
 **25 December, 05:37 CET.** MAE beats the original MSE endpoint on all three scores with 12.5% fewer sampled examples. It improves all nine field averages on each metric against both MSE checkpoints. The first comparison matches the point on the schedule. The second asks whether the alternative already beats the final reference. Neither measures training time or autonomous physical fidelity.
 

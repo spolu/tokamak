@@ -1,5 +1,7 @@
 # E5 · Does the training norm change the simulator?
 
+**Follow-up · [D: inverse-target-weighted quadratic error](weighted/README.md).** The comparison below is the original A/B/C sweep against MSE. D uses the same schedule on a different GPU architecture and is reported separately.
+
 **Closed 25 December 2026. Relative L2 is the only fit to pass the warm physics screen. Keep MSE as the cold-start transport reference.** No model passes the whole-grid limits over the entire cold trajectory in all 16 cases. These are single-seed validation results, not sealed tests.
 
 | XXL 1.6M | +8 µs MSE ↓ | Warm stable | Warm power | Cold ≥ half flux | Cold inward |

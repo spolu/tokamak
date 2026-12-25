@@ -1,6 +1,8 @@
 # E5 · D: target-weighted quadratic error
 
-**25 December 2026 · plan before training.** One new FAFT XXL scratch fit. Does inverse target weighting preserve the warm physical gains of relative L2 while a quadratic residual preserves cold transport? The [first three fits](../physics/README.md) separate forecast skill, admissibility and transport. D is not a blend and adds no physics penalty.
+**25 December 2026 · worker launch.** The RTX pair started staging 220 training and 16 validation simulations at 13:40 CET. [Training objective](https://github.com/spolu/tokamak/commit/9d0643f4c4479ac8d3a5ca5a1bf40c05cb39cd8b) · [Device check](https://github.com/spolu/tokamak/commit/222c96ad1067a9765e1ed4814cbd7a14abf0295e). An H100-only preflight check was caught and corrected before GPU allocation. Production requires fresh on-node parity, restart and throughput checks. GPU compute €5.76/h per pair, excluding other resources, storage and tax.
+
+**Plan before training.** One new FAFT XXL scratch fit. Does inverse target weighting preserve the warm physical gains of relative L2 while a quadratic residual preserves cold transport? The [first three fits](../physics/README.md) separate forecast skill, admissibility and transport. D is not a blend and adds no physics penalty.
 
 For one standardized field of one example, let `N = 13,824`, `r² = mean((prediction − target)²)` and `s = (‖target‖₂ + 10⁻⁶) / √N`. The stabilizer is in norm units, exactly as for C. Use the same target standardization, not a local density, a frame increment or a predicted state.
 

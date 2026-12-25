@@ -20,6 +20,35 @@ def test_gradient_tail_comparison_uses_matched_update_indices():
     assert overlap[0, 1] == 1 and overlap[0, 2] == 0
 
 
+def test_replay_uses_actual_norm_terminal_not_reset_selection(tmp_path):
+    from results.E5.physics import verify_terminal
+
+    scores = tmp_path / "scores"
+    scores.mkdir()
+    rows = []
+    for i, loss in enumerate([1.0, 1.02, 1.03, 1.04], 1):
+        curve = {"scope": "full", "step": 50000 * i, "valid_loss": loss}
+        rows.append(curve)
+        (scores / f"{curve['step']:06}.json").write_text(json.dumps({"curve": curve}))
+    sel = {"terminal": rows[-1], "selected": rows[0], "reason": "early_stop"}
+    verify_terminal("mae", tmp_path, sel)
+    with pytest.raises(ValueError, match="Wrong norm selection"):
+        verify_terminal("mae", tmp_path, {**sel, "terminal": rows[-2]})
+    with pytest.raises(ValueError, match="Wrong norm selection"):
+        verify_terminal("relative", tmp_path, {**sel, "selected": rows[-1]})
+    with pytest.raises(ValueError, match="Changed historical"):
+        verify_terminal("xxl-1.6m", tmp_path, sel)
+    for i in range(5, 9):
+        row = {"scope": "full", "step": 50000 * i, "valid_loss": 0.9}
+        (scores / f"{row['step']:06}.json").write_text(json.dumps({"curve": row}))
+    with pytest.raises(ValueError, match="Wrong norm selection"):
+        verify_terminal(
+            "rmse",
+            tmp_path,
+            {"terminal": row, "selected": {**row, "step": 250000}, "reason": "budget"},
+        )
+
+
 def test_training_and_optimizer_curves_have_matching_support():
     monitors = curves.grid.read(curves.HERE / "training.csv")
     validation = curves.grid.read(curves.HERE / "forecasts.csv")

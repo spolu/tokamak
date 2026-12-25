@@ -2,7 +2,21 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## B · full validation at 1,200,000 targets
+## B and C · full validation at 1,200,000 targets
+
+**25 December, 04:34 CET.** C (relative L2) reached 1.2M. It beat B (MAE) on reset in 11/16 simulations. B beat C on four-step mean in 12/16 simulations and on the fourth lead in 11/16. All nine field averages improved against the matched MSE checkpoint for both alternatives on all three metrics. A has not reached 1.2M yet.
+
+| Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| MSE control · 1.2M | 0.00333498 | 0.01033228 | 0.01996057 |
+| B · MAE | 0.00281279 | **0.00785719** | **0.01485061** |
+| C · Relative L2 | **0.00278380** | 0.00793264 | 0.01517820 |
+| C vs control at 1.2M | −16.53% | −23.22% | −23.96% |
+| C vs B at 1.2M | −1.03% | +0.96% | +2.21% |
+
+Against the **final 1.6M MSE model**, C has 3.56% lower reset and 1.19% lower four-step MSE. Its fourth-lead error is 2.20% higher despite winning 11/16 paired comparisons. The aggregate and case wins answer different questions.
+
+### B · first fit to reach 1.2M
 
 **25 December, 03:28 CET.** MAE training reached the original MSE endpoint’s short-forecast quality with **25% fewer targets** (300,000 vs 400,000 updates). Reset and four-step means were slightly lower; +8 µs differed by just 0.006%. This is a comparison of sampled targets, not elapsed time. The fits used different GPU layouts. The MAE run continues on the full schedule.
 

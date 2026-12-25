@@ -5,9 +5,10 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from forecast import e5, exports
+from forecast import e5, exports, fit
 from freerun import e5_replay, hole
 from freerun import startup_metrics as sm
+from xxl_norms import RUNS as NORMS
 
 from e0 import floor, reference
 from results.E3 import fidelity
@@ -153,6 +154,8 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model in NORMS:
+        return e5.schedule("xxl-1.6m")
     if model == "xxl-1m":
         import xxl_short
 
@@ -160,8 +163,36 @@ def schedule(model):
     return e5.schedule(model)
 
 
-def short_scores(model, folder, cases):
-    full = read(folder / f"scores/{schedule(model).updates:06}.json")
+def verify_terminal(model, folder, selection):
+    """Use the checkpoint actually replayed, even if an earlier norm checkpoint won reset."""
+    plan = schedule(model)
+    t = selection["terminal"]["step"]
+    if t not in plan.select_at:
+        raise ValueError("Invalid terminal step")
+    if model not in NORMS:
+        if (
+            t != plan.updates
+            or selection["reason"] != "budget"
+            or selection["selected"] != selection["terminal"]
+        ):
+            raise ValueError("Changed historical selection")
+    else:
+        rows = [read(folder / f"scores/{s:06}.json")["curve"] for s in plan.select_at if s <= t]
+        if (
+            [r["step"] for r in rows] != [s for s in plan.select_at if s <= t]
+            or any(r["scope"] != "full" for r in rows)
+            or selection["selected"] != fit.select(rows)
+            or selection["reason"] != ("budget" if t == plan.updates else "early_stop")
+            or (t < plan.updates and not e5.STOP.triggered(rows))
+            or any(e5.STOP.triggered(rows[:j]) for j in range(1, len(rows)))
+        ):
+            raise ValueError("Wrong norm selection or stopping point")
+    if read(folder / f"scores/{t:06}.json")["curve"] != selection["terminal"]:
+        raise ValueError("Mismatched terminal score")
+
+
+def short_scores(model, folder, cases, step):
+    full = read(folder / f"scores/{step:06}.json")
     for case, reset, four in zip(
         cases, full["validation"]["by_run"], full["four"]["by_run"], strict=True
     ):
@@ -181,9 +212,9 @@ def short_scores(model, folder, cases):
 
 
 def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
-    if alternative == "xxl-1m" and control_source is not None:
+    if (alternative == "xxl-1m" or alternative in NORMS) and control_source is not None:
         pair = (MODELS[1], alternative)
-        baseline, tag = "xxl", "short"
+        baseline, tag = "xxl", "short" if alternative == "xxl-1m" else alternative
         for name in ("calibration.json", "persistence.json", "scales.json"):
             if read(source / "panel" / name) != read(control_source / "panel" / name):
                 raise ValueError("Unmatched train220 reference")
@@ -205,13 +236,10 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
         sel = read(folder / "selection.json")
         panel = read(folder / "physics.json")
         terminal = sel["terminal"]
+        verify_terminal(model, folder, sel)
         if (
             ident["settings"]["run"] != model
             or ident["split"] != exports.PIN
-            or terminal["step"] != schedule(model).updates
-            or terminal != read(folder / f"scores/{terminal['step']:06}.json")["curve"]
-            or terminal != sel["selected"]
-            or sel["reason"] != "budget"
             or [r["sid"] for r in panel["reports"]] != [c.sid for c in cases]
         ):
             raise ValueError("Wrong endpoint or roster")
@@ -220,7 +248,7 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
             != panel
         ):
             raise ValueError("Terminal summary mismatch")
-        out["forecasts"].extend(short_scores(model, folder, cases))
+        out["forecasts"].extend(short_scores(model, folder, cases, terminal["step"]))
         models[model] = (ident, terminal)
         indices[model] = panel
         reports[model] = {}

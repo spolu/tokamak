@@ -295,6 +295,37 @@ def summarize(dest, *, models=MODELS, table=joined):
     write(dest / "summary.csv", rows)
 
 
+def xxl_pair(source, reference, fields, receipts, ledger, dest, *, alternative):
+    """Compare one terminal XXL replay with the frozen 1.6M MSE reference."""
+    from results.E5 import physics
+
+    if alternative not in physics.NORMS and alternative != "xxl-1m":
+        raise ValueError("Unknown XXL alternative")
+    tag = "short" if alternative == "xxl-1m" else alternative
+    pair = {"xxl": "xxl-1.6m", tag: alternative}
+    physics.export(source, dest, alternative=alternative, control_source=reference)
+    correction(
+        source,
+        fields,
+        receipts,
+        ledger,
+        dest,
+        models={tag: alternative},
+        table=load,
+    )
+    old = [r for r in load(DEST, "correction") if r["model"] == pair["xxl"]]
+    new = load(dest, "correction")
+    if len(new) != 16 or [r["run"] for r in old] != [r["run"] for r in new]:
+        raise ValueError("Unmatched archived correction scores")
+    write(dest / "correction.csv", old + new)
+    summarize(dest, models=pair, table=load)
+    # The alternative fit cannot change any score for the old reference.
+    control = [r for r in load(DEST, "summary") if r["model"] == pair["xxl"]]
+    result = [r for r in load(dest, "summary") if r["model"] == pair["xxl"]]
+    if len(control) != 3 or result != control:
+        raise ValueError("Changed original XXL summary")
+
+
 def export(source, fields, receipts, ledger, dest):
     from results.E5 import physics
 

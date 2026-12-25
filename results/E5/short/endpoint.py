@@ -4,36 +4,14 @@ import argparse
 from pathlib import Path
 
 from results.E5 import endpoints
-from results.E5.grid.curves import read, write
+from results.E5.grid.curves import read
 
 ROOT = Path(__file__).parent / "physics"
 PAIR = {"xxl": "xxl-1.6m", "short": "xxl-1m"}
 
 
 def export(source, reference, fields, receipts, ledger, dest):
-    from results.E5 import physics
-
-    physics.export(source, dest, alternative=PAIR["short"], control_source=reference)
-    endpoints.correction(
-        source,
-        fields,
-        receipts,
-        ledger,
-        dest,
-        models={"short": PAIR["short"]},
-        table=endpoints.load,
-    )
-    old = [r for r in endpoints.load(endpoints.DEST, "correction") if r["model"] == PAIR["xxl"]]
-    new = endpoints.load(dest, "correction")
-    if len(new) != 16 or [r["run"] for r in old] != [r["run"] for r in new]:
-        raise ValueError("Unmatched archived correction scores")
-    write(dest / "correction.csv", old + new)
-    endpoints.summarize(dest, models=PAIR, table=endpoints.load)
-    # The short fit cannot change any score for the old reference.
-    control = [r for r in endpoints.load(endpoints.DEST, "summary") if r["model"] == PAIR["xxl"]]
-    result = [r for r in endpoints.load(dest, "summary") if r["model"] == PAIR["xxl"]]
-    if len(control) != 3 or result != control:
-        raise ValueError("Changed original XXL summary")
+    endpoints.xxl_pair(source, reference, fields, receipts, ledger, dest, alternative=PAIR["short"])
 
 
 def plot(dest):

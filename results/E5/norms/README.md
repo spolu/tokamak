@@ -13,7 +13,7 @@
 
 Relative L2 and RMSE differ by 0.062% on reset, yet pass 16 and zero warm stability checks respectively. MAE has the lowest four-step and +8 µs errors and the lowest warm radial flux error (10.80%). From frame zero its median final separatrix flux is only 1.50% of Gkeyll’s. The cold columns compare signed turbulent particle flux at the separatrix over the final 100 frames.
 
-[Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md)
+[Terminal physics](physics/README.md) · [Per-case flux](physics/flux.png) · [Forecast scores](pairs.md) · [Equal-age traces and gradient weighting](diagnosis/README.md)
 
 ## Closeout
 

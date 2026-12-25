@@ -16,9 +16,9 @@ C = "relative"
 XL = "xl-relative-b8"
 # Revision, depth, width, temporal heads, batch, physical GPU ordinals.
 DESIGNS = {
-    DEEP: ("4de22291888c6d22372b3bbfe74c497c458bd518", 12, 1024, 32, 8, list(range(8))),
+    DEEP: ("29ffece8845ea4c66edb0ee8107dace4fcbd92df", 12, 1024, 32, 8, list(range(8))),
     C: ("4dd5822b899f95e6276e3657d4d28d2b3a2de154", 6, 1024, 32, 4, [0, 1]),
-    XL: ("6f84866a8adbc21110670881c4c152f2cb26f5f3", 6, 544, 17, 8, [4, 5, 6, 7]),
+    XL: ("fee5d7c32bb8126bd2fb9179df7d5bc5543cac00", 6, 544, 17, 8, [4, 5, 6, 7]),
 }
 STYLES = {
     DEEP: ("XXL · 12 blocks · B8", "#0b736b"),
@@ -28,7 +28,8 @@ STYLES = {
 
 
 def controls(folders, ids):
-    """Reject any change besides the declared model, layout, schedule and draw grouping."""
+    """Check model, layout, schedule, draw grouping and the deep fit's numerical policy."""
+    from forecast import e5_repeat
     from forecast.exports import digest
 
     common = None
@@ -56,6 +57,7 @@ def controls(folders, ids):
             or cfg.pop("batch") != batch
             or cfg.pop("peak_lr") != 3e-4 * (batch / 4) ** 0.5
             or (name != C and cfg.pop("objective") != "relative")
+            or (name == DEEP and cfg.pop("deterministic") != e5_repeat.policy())
             or not re.fullmatch("[0-9a-f]{64}", cfg.pop("initial_sha256"))
             or cfg["proofs"].pop("draws.json") != digest(draws)
         ):

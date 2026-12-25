@@ -20,6 +20,7 @@ DEVICES = {RUN: tuple(range(8))}
 PARAMETERS = {SIZE: 191_632_456}
 STOP = reference.STOP
 OBJECTIVE = "relative"
+DETERMINISTIC = True
 
 
 def schedule(run):

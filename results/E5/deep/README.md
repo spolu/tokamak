@@ -1,6 +1,8 @@
 # E5 · Double the depth of XXL
 
-**25 December 2026 · [Preflight stopped](preflight.md). No production updates.** The next optimizer step after checkpoint restore differed by up to 1.49 × 10⁻⁸ in the weights. This fails the exact restart gate. Both hosts were released. No forecast or physics result for this model.
+**25 December 2026 · Authorized restart.** One new, isolated attempt uses the same model, initialization, ordered draws, optimizer schedule and exact-restart gate. The [updated checks](../../../e1/forecast/e5_repeat.py) require deterministic PyTorch operations, the cuBLAS workspace setting `:4096:8`, ring collectives with the Simple protocol, and no NVLS, CollNet or cuDNN attention. Probe and fit use the same numerical policy. During the two untimed replay steps only, compare each rank's prediction, local and reduced gradients, optimizer and model states before and after the step. No production gradient hooks. The production interval check now requires an explicit physical batch size; otherwise it would have incorrectly checked B8 as B4. This is separate from the first preflight failure. The [regression test](../../../e1/tests/test_e5_repeat.py) covers B4 and both B8 layouts. Private logical root: `e5/deep-02/`.
+
+**First attempt · [Preflight stopped](preflight.md). No production updates.** The next optimizer step after checkpoint restore differed by up to 1.49 × 10⁻⁸ in the weights. This fails the exact restart gate. Both hosts were released. No forecast or physics result for this model.
 
 **Planned comparison.** One new scratch fit: 12 blocks at width 1,024, compared with six in the [original XXL](../PLAN.md). Same nine-field FAFT zero-shift architecture within each block, 32 temporal heads and 512 spatial channels. **191,632,456 parameters** vs 95,958,088. No change to native grid, history or prediction horizon.
 
@@ -19,7 +21,7 @@ Use E5 train220 and validation16. Training-only normalization, seed 17, four inp
 - One ordered stream; combine two consecutive four-target draws before each optimizer step. Split across one independent eight-H100 SXM host, one target per rank. DDP averages gradients once. Compare every 10k-update interval with an independent serial replay and the XL B8 stream.
 - BF16 autocast, FP32 parameters and objective. AdamW decay 0.01; 8,000 linear warmup updates to 0.0003 × √2, cosine to 10% of peak. Budget 3.2M targets, 17.70 nominal passes. Log all updates. Save recovery plus fixed monitors every 10k updates, full validation every 50k.
 - Verify the original six-block CPU initialization in the locked worker environment before pinning the new 12-block CPU digest. Check all three null histories, loss and gradient parity, memory, timing, checkpoint readback and exact next-update recovery before production. For the FP32 check only, split eight examples into four disjoint pairs, compute their independent gradients without DDP and average explicitly. Compare against BF16 DDP over the same examples. Discard all probe updates.
-- One guarded attempt. No production if the measured preflight fails the timing or numerical gates. Keep private checkpoints and predictions under `e5/deep-01/`. Verify off-host results before deleting dedicated resources. No shared GPU, controller or scratch disk.
+- One guarded attempt. No production if the measured preflight fails the timing or numerical gates. The first attempt's private checkpoint remains under `e5/deep-01/`; never overwrite it. Verify off-host results before deleting dedicated resources. No shared GPU, controller or scratch disk.
 
 ## Evaluation
 

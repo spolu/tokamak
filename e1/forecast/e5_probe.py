@@ -245,7 +245,7 @@ def score(model, host, rank, world, guard):
     return frames.item() / elapsed
 
 
-def draw_hash(draws, device, world, batch_size=4):
+def draw_hash(draws, device, world, batch_size):
     local = torch.tensor(draws, device=device, dtype=torch.long)
     parts = [torch.empty_like(local) for _ in range(world)]
     dist.all_gather(parts, local)
@@ -257,6 +257,11 @@ def draw_hash(draws, device, world, batch_size=4):
 def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     """Called by one bounded torchrun group; only the leader writes files or publishes."""
     guard()
+    trace_resume = getattr(e5, "DETERMINISTIC", False)
+    if trace_resume:
+        from . import e5_repeat
+
+        e5_repeat.configure()
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision("highest")
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -368,7 +373,11 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
             stats["checkpoint_bytes"] = checkpoint.stat().st_size
             stats["checkpoint_sha256"] = digest(checkpoint)
         dist.barrier()
-        previous = step()
+        if trace_resume:
+            stats["deterministic"] = e5_repeat.policy()
+            previous, original = e5_repeat.trace(step, model, opt)
+        else:
+            previous = step()
         params = [p.detach().clone() for p in model.parameters()]
         obj = torch.load(checkpoint, weights_only=True, map_location="cpu")
         require(
@@ -382,7 +391,13 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         cpu, gpu = obj["states"][rank]
         torch.set_rng_state(cpu)
         torch.cuda.set_rng_state(gpu, device)
-        resumed = step()
+        if trace_resume:
+            resumed, replay = e5_repeat.trace(step, model, opt)
+            stats["restart_checks"] = e5_repeat.compare(original, replay, world)
+            if rank == 0:
+                print("restart_checks", json.dumps(stats["restart_checks"]), flush=True)
+        else:
+            resumed = step()
         diff = torch.stack(
             [(p.detach() - x).abs().max() for p, x in zip(model.parameters(), params, strict=True)]
         ).max()

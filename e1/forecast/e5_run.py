@@ -169,10 +169,25 @@ def checkpoint(path, state, publish):
     return exports.digest(path)
 
 
+def check_interval(local, rng, device, world, plan, reference):
+    """Match both the reassembled physical batches and the independent serial RNG clock."""
+    require(
+        len(local) == plan.recover_every
+        and e5_probe.draw_hash(local, device, world, plan.batch) == reference["interval"]
+        and hashlib.sha256(json.dumps(rng.bit_generator.state, sort_keys=True).encode()).hexdigest()
+        == reference["sampler"],
+        "Sampler divergence",
+    )
+
+
 def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=False):
     from freerun import e5_replay
 
     guard()
+    if getattr(e5, "DETERMINISTIC", False):
+        from . import e5_repeat
+
+        e5_repeat.configure()
     root, cache = work / "inputs", work / "cache"
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
     require(
@@ -246,6 +261,8 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     }
     if hasattr(e5, "OBJECTIVE"):
         settings["objective"] = e5.OBJECTIVE
+    if getattr(e5, "DETERMINISTIC", False):
+        settings["deterministic"] = e5_repeat.policy()
     identity = training.contract(model, scales, revision=revision, settings=settings)
     ddp = DistributedDataParallel(
         model, device_ids=[rank], broadcast_buffers=False, gradient_as_bucket_view=True
@@ -349,14 +366,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         if step % plan.recover_every:
             continue
         reference = draws[str(step)]
-        require(
-            e5_probe.draw_hash(local, device, world) == reference["interval"]
-            and hashlib.sha256(
-                json.dumps(rng.bit_generator.state, sort_keys=True).encode()
-            ).hexdigest()
-            == reference["sampler"],
-            "Sampler divergence",
-        )
+        check_interval(local, rng, device, world, plan, reference)
         local = []
         states = [None] * world
         dist.all_gather_object(states, (torch.get_rng_state(), torch.cuda.get_rng_state(device)))

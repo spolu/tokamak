@@ -4,8 +4,41 @@ import json
 
 import numpy as np
 import pytest
+
 from results.E5.norms import curves, similarity, training
 from results.E5.norms.estimate import Timing, estimate
+
+
+def test_terminal_tables_reproduce_archived_pair_and_missing_support(tmp_path):
+    from results.E5.norms import terminal
+
+    pair = terminal.endpoints.ROOT / "short/physics"
+    tables = {k: terminal.paired(pair, k, "xxl-1m") for k in terminal.TABLES}
+    assert len(tables["power"]) == 21
+    assert len(tables["correction"]) == 16
+    (tail,) = [r for r in tables["summary"] if r["window"] == "tail"]
+    assert tail["radial_support"] == "4" and not tail["flux_relative_l1"]
+    rows = list(terminal.shaping(pair, "short"))
+    assert len(rows) == 45
+    (flux,) = [r for r in rows if (r["window"], r["metric"]) == ("warm", "exb_turb")]
+    assert (flux["support"], flux["sign"], flux["control_sign"]) == (24, 15, 16)
+    with pytest.raises(ValueError, match="Unknown or duplicate norm"):
+        terminal.export([pair], tmp_path / "not-a-norm")
+
+
+def test_terminal_join_rejects_duplicate_case_and_changed_control(tmp_path):
+    from results.E5.norms import terminal
+
+    ref = terminal.reference("correction")
+    alt = [r | {"model": "mae"} for r in ref]
+    path = tmp_path / "correction.csv"
+    terminal.endpoints.write(path, ref + alt[:-1] + [alt[0]])
+    with pytest.raises(ValueError, match="Unmatched support"):
+        terminal.paired(tmp_path, "correction", "mae")
+    ref[0]["mse"] = "0"
+    terminal.endpoints.write(path, ref + alt)
+    with pytest.raises(ValueError, match="Changed control"):
+        terminal.paired(tmp_path, "correction", "mae")
 
 
 def test_gradient_tail_comparison_uses_matched_update_indices():
@@ -93,8 +126,7 @@ def test_original_gate_and_helper_queue():
     train, panel = fixed["training_h"], fixed["panel_h"]
     assert train + (120 * panel - 2 * train) / 8 + 2 <= shared["queue_with_allowance_h"] < 22
     assert shared["training_h"] == pytest.approx(
-        (1_600_000 / 36 + 1.2 * (41 * 4800 + 8 * (12144 + 4 * 12096) + 173963) / 78 + 40 * 14)
-        / 3600
+        (1_600_000 / 36 + 1.2 * (41 * 4800 + 8 * (12144 + 4 * 12096) + 173963) / 78 + 40 * 14) / 3600
     )
     with pytest.raises(ValueError):
         estimate(groups, [float("nan"), 8.95])

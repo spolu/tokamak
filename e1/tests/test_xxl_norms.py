@@ -13,7 +13,7 @@ from forecast import e5, e5_probe, e5_run, exports, model, training
 from forecast.data import GRID
 
 
-@pytest.mark.parametrize("name", norms.RUNS)
+@pytest.mark.parametrize("name", norms.PAIR_RUNS)
 def test_objective_and_two_rank_reduction(name):
     rng = np.random.default_rng(42)
     x, y = [rng.normal(size=(4, 9, 3, 5, 2)).astype("f4") for _ in range(2)]
@@ -29,6 +29,8 @@ def test_objective_and_two_rank_reduction(name):
                 "rmse": np.sqrt(np.mean(d**2) + 1e-12),
                 "mae": np.mean(abs(d)),
                 "relative": np.linalg.norm(d) / (np.linalg.norm(b.astype(float)) + 1e-6),
+                "weighted": np.mean(d**2)
+                / (np.sqrt(np.mean(b.astype(float) ** 2)) + 1e-6 / np.sqrt(d.size)),
             }[name]
         )
     full = norms.objective(name, xn, yn)
@@ -66,7 +68,7 @@ def test_probe_and_optimizer_use_same_objective(name, monkeypatch):
     assert set(e5_run.artifacts(name)) == set(norms.fit_artifacts(name))
 
 
-@pytest.mark.parametrize("name", norms.RUNS)
+@pytest.mark.parametrize("name", norms.PAIR_RUNS)
 def test_standalone_pair(name, monkeypatch):
     for module in (e5_probe, e5_run, training):
         monkeypatch.setattr(module, "rollout_loss", model.rollout_loss)
@@ -86,6 +88,28 @@ def test_standalone_pair(name, monkeypatch):
     assert len(expected) == 958
     with pytest.raises(ValueError):
         norms.bind_pair(name)
+
+
+def test_weighted_is_quadratic_with_one_inverse_target_factor():
+    y = torch.ones(2, 9, *GRID)
+    y[0, 0] *= 4
+    y[1, 0] = 0
+    e = torch.ones_like(y)
+    e[:, 1] *= 10
+    x = (y + e).requires_grad_()
+    loss = norms.objective("weighted", x, y)
+    (g,) = torch.autograd.grad(loss, x)
+    assert torch.isfinite(g).all() and g.dtype == torch.float32
+    assert float(g[0, 0, 0, 0, 0] / g[0, 2, 0, 0, 0]) == pytest.approx(0.25)
+    assert float(g[0, 1, 0, 0, 0] / g[0, 2, 0, 0, 0]) == pytest.approx(10)
+    assert float(g[1, 0, 0, 0, 0]) == pytest.approx(2 / (18 * np.sqrt(np.prod(GRID)) * norms.EPS))
+    torch.testing.assert_close(
+        loss.detach(), norms.objective("weighted", x.bfloat16(), y.bfloat16())
+    )
+    assert norms.objective("weighted", y, y).item() == 0
+    assert "weighted" not in norms.RUNS and "weighted" not in norms.DEVICES
+    with pytest.raises(ValueError):
+        norms.bind("weighted")
 
 
 def test_output_gradient_scaling_across_fields():

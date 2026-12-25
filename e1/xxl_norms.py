@@ -9,6 +9,8 @@ import torch
 from forecast import e5 as reference
 
 RUNS = {name: ("xxl", 1_600_000) for name in ("rmse", "mae", "relative")}
+# The original multi-pair grid stays frozen. D can run only as a standalone pair.
+PAIR_RUNS = {**RUNS, "weighted": ("xxl", 1_600_000)}
 DEVICES = {"rmse": (0, 1), "mae": (2, 3), "relative": (4, 5)}
 EVALUATORS = (6, 7)
 PARAMETERS = reference.PARAMETERS
@@ -17,13 +19,13 @@ EPS = 1e-6
 
 
 def schedule(run):
-    if run not in RUNS:
+    if run not in PAIR_RUNS:
         raise ValueError("Unknown loss")
     return reference.schedule("xxl-1.6m")
 
 
 def rank_slice(run, rank):
-    if run not in RUNS or type(rank) is not int or rank not in (0, 1):
+    if run not in PAIR_RUNS or type(rank) is not int or rank not in (0, 1):
         raise ValueError("Expected one of two training ranks")
     return slice(2 * rank, 2 * rank + 2)
 
@@ -49,6 +51,11 @@ def objective(name, prediction, target):
         num = torch.linalg.vector_norm(error, dim=spatial)
         den = torch.linalg.vector_norm(y, dim=spatial)
         return (num / (den + EPS)).mean()
+    if name == "weighted":
+        # Same stabilized target RMS as C; square the residual, not the weight.
+        cells = y.shape[2] * y.shape[3] * y.shape[4]
+        scale = (torch.linalg.vector_norm(y, dim=spatial) + EPS) / cells**0.5
+        return (error.square().mean(dim=spatial) / scale).mean()
     raise ValueError("Unknown loss")
 
 
@@ -63,30 +70,34 @@ def one_step(name, model, history, geometry, controls, targets, *, recompute=Fal
     return objective(name, model(history, geometry, controls), targets[:, 0])
 
 
-def bind(run):
+def _bind(run, config):
     """One group per interpreter. Keep evaluation and the archived E5 sources untouched."""
     from forecast import e5_probe, e5_run, model, training
 
-    if run not in RUNS or any(module.e5 is not reference for module in (e5_probe, e5_run)):
+    if run not in config.RUNS or any(module.e5 is not reference for module in (e5_probe, e5_run)):
         raise ValueError("Unexpected run or already bound")
     # The probe uses both its own parity call and training.update. Production uses
     # e5_run.update. All three must differentiate the same local batch mean.
     callers = (e5_probe, training, e5_run)
     if any(module.rollout_loss is not model.rollout_loss for module in callers):
         raise ValueError("Unexpected training objective")
-    e5_probe.e5 = e5_run.e5 = sys.modules[__name__]
+    e5_probe.e5 = e5_run.e5 = config
     loss = partial(one_step, run)
     for module in callers:
         module.rollout_loss = loss
 
 
+def bind(run):
+    _bind(run, sys.modules[__name__])
+
+
 def pair(run):
     """Single-node layout. A worker sees only its own objective and two local GPUs."""
-    if run not in RUNS:
+    if run not in PAIR_RUNS:
         raise ValueError("Unknown loss")
     return SimpleNamespace(
         RUN=run,
-        RUNS={run: RUNS[run]},
+        RUNS={run: PAIR_RUNS[run]},
         DEVICES={run: (0, 1)},
         PARAMETERS=PARAMETERS,
         STOP=STOP,
@@ -98,11 +109,8 @@ def pair(run):
 
 def bind_pair(run):
     """Use exactly the same probe and optimizer loss as the original eight-GPU preflight."""
-    from forecast import e5_probe, e5_run
-
     config = pair(run)
-    bind(run)
-    e5_probe.e5 = e5_run.e5 = config
+    _bind(run, config)
     return config
 
 

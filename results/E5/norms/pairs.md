@@ -2,9 +2,34 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## B · full validation at 1,000,000 targets
+## B · full validation at 1,200,000 targets
 
-**25 December, 02:26 CET.** At 250,000 updates of the 400,000-update schedule, B beat the matched MSE checkpoint on all three metrics in all 16 cases. All nine field averages improved on each metric. Electron M1 accounted for 80.2% of the +8 µs improvement. A and C have not yet reached this full score.
+**25 December, 03:28 CET.** MAE training reached the original MSE endpoint’s short-forecast quality with **25% fewer targets** (300,000 vs 400,000 updates). Reset and four-step means were slightly lower; +8 µs differed by just 0.006%. This is a comparison of sampled targets, not elapsed time. The fits used different GPU layouts. The MAE run continues on the full schedule.
+
+| Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| MSE control · 1.2M | 0.00333498 | 0.01033228 | 0.01996057 |
+| MSE control · 1.6M endpoint | 0.00288652 | 0.00802845 | 0.01485146 |
+| B · MAE at 1.2M | 0.00281279 | 0.00785719 | 0.01485061 |
+| B vs control at 1.2M | −15.66% | −23.95% | −25.60% |
+| B vs control at 1.6M | −2.55% | −2.13% | −0.006% |
+
+Against the equal-exposure checkpoint, B won 16/16 cases and all nine field averages on every metric. Against the 1.6M endpoint it won 13/16, 10/16 and 10/16 respectively. All comparisons use the same 12,144 reset and 12,096 four-step origins. A and C have not reached 1.2M yet. No autonomous rollouts have been scored.
+
+## All three fits · full validation at 1,000,000 targets
+
+| Training loss | Reset MSE ↓ | Four-step MSE ↓ | +8 µs MSE ↓ | Change vs control · reset / mean / +8 |
+|---|---:|---:|---:|---:|
+| MSE control | 0.00419341 | 0.01760950 | 0.03668774 | — |
+| A · RMSE | 0.00316710 | **0.01024214** | 0.02025535 | −24.47 / −41.84 / −44.79% |
+| B · MAE | 0.00318658 | 0.01024308 | **0.01999554** | −24.01 / −41.83 / −45.50% |
+| C · Relative L2 | **0.00312455** | 0.01031225 | 0.02086414 | −25.49 / −41.44 / −43.13% |
+
+All three alternatives beat the matched control on each metric in all 16 cases. C cut reset MSE by 1.95% versus B, winning 13/16 cases. A and B were effectively tied on four-step mean (0.009% apart); B had 1.28% lower +8 µs error than A, winning 11/16 cases. The leading objective varies by checkpoint and horizon.
+
+### B · first fit to reach 1M
+
+**25 December, 02:26 CET.** At 250,000 updates of the 400,000-update schedule, B improved all nine field averages on each metric. Electron M1 accounted for 80.2% of the +8 µs improvement.
 
 | Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
 |---|---:|---:|---:|---:|

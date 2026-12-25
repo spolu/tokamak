@@ -4,7 +4,9 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-**B · full validation at 1M targets.** MAE training reduced reset MSE by **24.01%**, four-step mean by **41.83%** and +8 µs MSE by **45.50%** versus the 1M checkpoint of the same 1.6M schedule. The control’s fourth-lead error rose while B’s fell. B did not beat the separate short-schedule MSE endpoint at +8 µs.
+**B at 1.2M matches the MSE endpoint at 1.6M on short forecasts.** With 25% fewer sampled targets, MAE training reduced reset MSE by 2.55% and four-step mean by 2.13%; +8 µs was effectively tied. At equal 1.2M exposure B improved all three scores in all 16 cases. These are validation forecasts, not autonomous physics or measured speedups.
+
+**All three · full validation at 1M targets.** Every alternative beat the MSE control on all three metrics in all 16 cases. C led on reset, A and B were within 0.01% on the four-step mean, and B led at +8 µs. The large gains at this checkpoint partly reflect a regression in the control.
 
 **All three · full validation at 800k targets.** Reset MSE is nearly identical across A/B/C: **20.27–20.45% below the MSE control**. A has the lowest mean +8 µs error (−22.59% vs control), but B beats A in 11/16 cases. A’s large advantage on one case reverses their ranking by the mean. No endpoint physics yet.
 

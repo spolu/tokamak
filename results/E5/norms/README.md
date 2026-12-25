@@ -4,7 +4,7 @@
 
 **Revised deployment · 24 December.** Run each fit on its own two-H100 SXM node. Start available pairs in parallel and sequence the rest in A/B/C order. Keep the validation schedule and terminal physics. Drop the intermediate autonomous checkpoint grid. The [first eight-GPU preflight](preflight.md) passed parity and restart checks but rejected the live-grid schedule before any production update.
 
-**B and C at 1.2M · full validation.** Relative L2 had 1.03% lower reset MSE than MAE. MAE had lower four-step and +8 µs MSE, winning 12 and 11 of the 16 cases respectively. With 25% fewer sampled targets than the 1.6M MSE endpoint, both alternatives improved the reset and four-step means. At +8 µs, MAE tied the original endpoint and relative L2 was 2.20% worse. These are validation forecasts, not autonomous physics or measured speedups.
+**MAE at 1.4M beats the original 1.6M MSE endpoint** by 10.82% on reset, 13.67% on four-step mean and 11.50% at +8 µs. All nine field averages improve on every metric. With all losses matched at 1.2M, RMSE and relative L2 are within 0.2% on each score. MAE leads both on the two rollout metrics. These are validation forecasts, not autonomous physics or measured speedups.
 
 **All three · full validation at 1M targets.** Every alternative beat the MSE control on all three metrics in all 16 cases. C led on reset, A and B were within 0.01% on the four-step mean, and B led at +8 µs. The large gains at this checkpoint partly reflect a regression in the control.
 

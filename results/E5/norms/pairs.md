@@ -2,15 +2,34 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
-## B and C · full validation at 1,200,000 targets
+## B · full validation at 1,400,000 targets
 
-**25 December, 04:34 CET.** C (relative L2) reached 1.2M. It beat B (MAE) on reset in 11/16 simulations. B beat C on four-step mean in 12/16 simulations and on the fourth lead in 11/16. All nine field averages improved against the matched MSE checkpoint for both alternatives on all three metrics. A has not reached 1.2M yet.
+**25 December, 05:37 CET.** MAE beats the original MSE endpoint on all three scores with 12.5% fewer sampled examples. It improves all nine field averages on each metric against both MSE checkpoints. The first comparison matches the point on the schedule. The second asks whether the alternative already beats the final reference. Neither measures training time or autonomous physical fidelity.
+
+| Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
+|---|---:|---:|---:|
+| B · MAE · 1.4M | **0.00257410** | **0.00693064** | **0.01314312** |
+| MSE control · 1.4M | 0.00303233 | 0.00873109 | 0.01633938 |
+| B vs matched control | −15.11% | −20.62% | −19.56% |
+| B wins vs matched control | 16/16 | 15/16 | 15/16 |
+| MSE endpoint · 1.6M | 0.00288652 | 0.00802845 | 0.01485146 |
+| B vs endpoint | −10.82% | −13.67% | −11.50% |
+| B wins vs endpoint | 16/16 | 15/16 | 14/16 |
+
+## All three · full validation at 1,200,000 targets
+
+A (RMSE) reduced mean reset, four-step and +8 µs MSE by 16.47%, 23.22% and 24.10% versus the matched control. It won all 16 cases on each metric. A and C were within 0.2% on every score. B beat A on four-step mean in 11/16 simulations and at +8 µs in 9/16. The largest gap between any two alternative means was 2.21%, versus at least 15.66% improvement over the control. No single objective won across horizons.
+
+C (relative L2) beat B (MAE) on reset in 11/16 simulations. B beat C on four-step mean in 12/16 and on the fourth lead in 11/16. All three alternatives improved all nine field averages on each metric against the matched MSE checkpoint.
 
 | Full validation MSE ↓ | Reset | Four-step mean | +8 µs |
 |---|---:|---:|---:|
 | MSE control · 1.2M | 0.00333498 | 0.01033228 | 0.01996057 |
+| A · RMSE | 0.00278565 | 0.00793326 | 0.01514938 |
 | B · MAE | 0.00281279 | **0.00785719** | **0.01485061** |
 | C · Relative L2 | **0.00278380** | 0.00793264 | 0.01517820 |
+| A vs control at 1.2M | −16.47% | −23.22% | −24.10% |
+| B vs control at 1.2M | −15.66% | −23.95% | −25.60% |
 | C vs control at 1.2M | −16.53% | −23.22% | −23.96% |
 | C vs B at 1.2M | −1.03% | +0.96% | +2.21% |
 
@@ -28,7 +47,7 @@ Against the **final 1.6M MSE model**, C has 3.56% lower reset and 1.19% lower fo
 | B vs control at 1.2M | −15.66% | −23.95% | −25.60% |
 | B vs control at 1.6M | −2.55% | −2.13% | −0.006% |
 
-Against the equal-exposure checkpoint, B won 16/16 cases and all nine field averages on every metric. Against the 1.6M endpoint it won 13/16, 10/16 and 10/16 respectively. All comparisons use the same 12,144 reset and 12,096 four-step origins. A and C have not reached 1.2M yet. No autonomous rollouts have been scored.
+Against the equal-exposure checkpoint, B won 16/16 cases and all nine field averages on every metric. Against the 1.6M endpoint it won 13/16, 10/16 and 10/16 respectively. All comparisons use the same 12,144 reset and 12,096 four-step origins.
 
 ## All three fits · full validation at 1,000,000 targets
 

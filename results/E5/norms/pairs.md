@@ -2,6 +2,20 @@
 
 **24 December 2026.** [Training revision](https://github.com/spolu/tokamak/commit/4dd5822b899f95e6276e3657d4d28d2b3a2de154). The [revised plan](README.md) keeps the 40k-target monitor, 200k-target full validation and terminal rollouts. No separate live physics grid.
 
+## B · full validation at 1,000,000 targets
+
+**25 December, 02:26 CET.** At 250,000 updates of the 400,000-update schedule, B beat the matched MSE checkpoint on all three metrics in all 16 cases. All nine field averages improved on each metric. Electron M1 accounted for 80.2% of the +8 µs improvement. A and C have not yet reached this full score.
+
+| Full validation MSE ↓ | MSE training | MAE training | Change | MAE wins |
+|---|---:|---:|---:|---:|
+| Reset · +2 µs | 0.00419341 | 0.00318658 | −24.01% | 16/16 |
+| Four-step mean | 0.01760950 | 0.01024308 | −41.83% | 16/16 |
+| Fourth lead · +8 µs | 0.03668774 | 0.01999554 | −45.50% | 16/16 |
+
+The large +8 µs margin partly reflects a weaker control checkpoint. Between 800k and 1M, B’s fourth-lead error fell 13.6% while the control’s rose 24.9%. At the next two fixed monitors the margin narrowed again. These comparisons concern short forecasts, not autonomous transport.
+
+The [separate 1M MSE fit](../short/README.md) had finished its shorter cosine schedule. B had 3.65% lower reset error but 6.83% higher four-step mean and 12.38% higher fourth-lead error than that endpoint. That comparison changes both training norm and schedule; the table above holds schedule fixed.
+
 ## All three fits · full validation at 800,000 targets
 
 **25 December, 01:24 CET.** Halfway through training, all three alternatives reduced reset MSE in all 16 simulations. Each improved all nine field averages on all three metrics. The relative spread between the lowest and highest reset scores is only 0.23%. The comparison uses the same 12,144 reset and 12,096 four-step origins across all four fits.

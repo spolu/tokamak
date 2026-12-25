@@ -7,6 +7,8 @@ from types import SimpleNamespace
 import torch
 
 from forecast import e5 as reference
+from forecast import relative
+from forecast.startup import DEFAULT_OBJECTIVE
 
 RUNS = {name: ("xxl", 1_600_000) for name in ("rmse", "mae", "relative")}
 # The original multi-pair grid stays frozen. D can run only as a standalone pair.
@@ -15,7 +17,7 @@ DEVICES = {"rmse": (0, 1), "mae": (2, 3), "relative": (4, 5)}
 EVALUATORS = (6, 7)
 PARAMETERS = reference.PARAMETERS
 STOP = reference.STOP
-EPS = 1e-6
+EPS = relative.EPS
 
 
 def schedule(run):
@@ -38,6 +40,8 @@ def build(size):
 
 def objective(name, prediction, target):
     """Standardized FP32, spatial reduction first and equal example/channel weights."""
+    if name == relative.NAME:
+        return relative.relative_l2(prediction, target)
     if prediction.shape != target.shape or target.ndim != 5 or target.shape[1] != 9:
         raise ValueError("Expected matching [batch,9,x,y,z] fields")
     y = target.float()
@@ -47,10 +51,6 @@ def objective(name, prediction, target):
     spatial = (-3, -2, -1)
     if name == "rmse":
         return (error.square().mean(dim=spatial) + EPS**2).sqrt().mean()
-    if name == "relative":
-        num = torch.linalg.vector_norm(error, dim=spatial)
-        den = torch.linalg.vector_norm(y, dim=spatial)
-        return (num / (den + EPS)).mean()
     if name == "weighted":
         # Same stabilized target RMS as C; square the residual, not the weight.
         cells = y.shape[2] * y.shape[3] * y.shape[4]
@@ -60,14 +60,15 @@ def objective(name, prediction, target):
 
 
 def one_step(name, model, history, geometry, controls, targets, *, recompute=False):
-    if (
-        recompute
-        or history.ndim != 6
-        or history.shape[1] != 4
-        or targets.shape != history[:, :1].shape
-    ):
-        raise ValueError("Expected four real/padded slots and one target without recomputation")
-    return objective(name, model(history, geometry, controls), targets[:, 0])
+    return relative.one_step(
+        model,
+        history,
+        geometry,
+        controls,
+        targets,
+        recompute=recompute,
+        criterion=partial(objective, name),
+    )
 
 
 def _bind(run, config):
@@ -91,7 +92,7 @@ def bind(run):
     _bind(run, sys.modules[__name__])
 
 
-def pair(run):
+def pair(run=DEFAULT_OBJECTIVE):
     """Single-node layout. A worker sees only its own objective and two local GPUs."""
     if run not in PAIR_RUNS:
         raise ValueError("Unknown loss")
@@ -107,8 +108,8 @@ def pair(run):
     )
 
 
-def bind_pair(run):
-    """Use exactly the same probe and optimizer loss as the original eight-GPU preflight."""
+def bind_pair(run=DEFAULT_OBJECTIVE):
+    """Use the same objective for preflight and training. Default to the selected fit C."""
     config = pair(run)
     _bind(run, config)
     return config

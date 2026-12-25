@@ -30,9 +30,9 @@ Use the native units. The positive mass factors cancel under per-field standardi
 
 ## Shared training objective
 
-**Axial-T, Local-T, FNO-T, AFNO-T and FAFT zero-shift minimize the same mean squared error on the nine standardized `moment9` fields.** Keep the causal temporal transformer design and training schedule fixed. Train each model independently so only the spatial mixer varies in E1–E2.
+**[E5 decision · 25 December 2026](results/E5/norms/decision.md): use per-field relative L2 for new FAFT scale-up fits.** For each example and each of the nine standardized `moment9` fields, compute `‖prediction − target‖₂ / (‖target‖₂ + 1e−6)` over all spatial cells in FP32. Average the 4 × 9 ratios equally. The denominator uses the standardized target field, not its change from the previous frame. Use [the same implementation as fit C](e1/forecast/relative.py) for preflight and optimization.
 
-For each forecast origin, the loss is:
+**Keep standardized MSE for evaluation.** Monitor training and validation on matched origins. Use full validation reset MSE for checkpoint selection and early stopping. Do not compare raw optimizer losses across objectives. The historical E1–E2 mixer comparisons and original E5 size and duration fits optimized this same MSE. For each forecast origin:
 
 $$\\mathcal{L}\_{H}(\\theta) = \\frac{1}{9HN}\\sum\_{h=1}^{H}\\sum\_{c=1}^{9}\\sum\_{i=1}^{N}\\left(\\frac{\\hat{x}\_{t+h,c,i}(\\theta)-x\_{t+h,c,i}}{\\sigma\_{c}}\\right)^2$$
 
@@ -341,7 +341,7 @@ Run all 48 trajectories freely to 1 ms, then to 2 ms where the archive permits. 
 | Control | `moment9` plus fixed geometry and controls | Nine fields |
 | B · Higher moments | Same plus electron and ion `M3par` and `M3perp` at **each** frame | All 13 fields, including all four M3 channels |
 
-For B replace 9 by 13 in both the channel sum and normalization of the shared H=1 objective. Fit the four extra scales on train32 only. Select by full validation reset MSE on the **original nine fields**, and compare actual endpoints separately. Report auxiliary M3 errors separately. Never supply future moments, distributions, fluxes or solver corrections. This tests the joint effect of extra inputs, targets and feedback, not initialization alone.
+For B replace 9 by 13 in both the channel sum and normalization of the historical H=1 MSE objective. Fit the four extra scales on train32 only. Select by full validation reset MSE on the **original nine fields**, and compare actual endpoints separately. Report auxiliary M3 errors separately. Never supply future moments, distributions, fluxes or solver corrections. This tests the joint effect of extra inputs, targets and feedback, not initialization alone.
 
 **E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). Four frames remain fixed. **E4-C parked.** No distribution inputs or additional runs. If resumed, compare a reduced electron/ion velocity snapshot at initialization on simultaneous 3D/5D origins with matched controls. A null result would apply to cell averages, not all 48 native DG coefficients.
 
@@ -408,6 +408,10 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 ### E5 follow-up · Shorter XXL schedule
 
 [One new fit](results/E5/short/README.md) at 1M sampled targets (250k updates, 5k warmup) on two H100 SXMs. Keep batch four, seed 17, native one-step MSE and the train220 controls. Compare with XXL 1.6M at matched exposure and at termination. This is separate from the original three-fit comparison. Diagnose candidate losses retrospectively on the original XXL 1.6M run; do not introduce them in the shorter fit.
+
+### E5 follow-up · Training loss
+
+**[Closed](results/E5/norms/README.md).** Scale with relative L2. At XXL 1.6M it reduced +8 µs MSE by 25.3% and passed the warm screen (16/16 stable, 21/21 power checks). Keep the archived MSE fit as the cold transport benchmark: it recovered at least half the final separatrix flux in 16/16 cases versus 9/16 for relative L2. Neither beat a zero triangularity effect on median contrast error. Keep cold transport, shaping and physical checks unchanged. Revisit the loss only if scale-up falls short. E7 still requires independent pre-registration.
 
 ## 5. Test generalization
 

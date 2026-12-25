@@ -9,7 +9,7 @@ import torch
 
 import norm_grid
 import xxl_norms as norms
-from forecast import e5, e5_probe, e5_run, exports, model, training
+from forecast import e5, e5_probe, e5_run, exports, model, relative, training
 from forecast.data import GRID
 
 
@@ -68,14 +68,19 @@ def test_probe_and_optimizer_use_same_objective(name, monkeypatch):
     assert set(e5_run.artifacts(name)) == set(norms.fit_artifacts(name))
 
 
-@pytest.mark.parametrize("name", norms.PAIR_RUNS)
+@pytest.mark.parametrize("name", [*norms.PAIR_RUNS, None])
 def test_standalone_pair(name, monkeypatch):
     for module in (e5_probe, e5_run, training):
         monkeypatch.setattr(module, "rollout_loss", model.rollout_loss)
     for module in (e5_probe, e5_run):
         monkeypatch.setattr(module, "e5", e5)
-    expected = list(norms.fit_artifacts(name))
-    config = norms.bind_pair(name)
+    expected = list(norms.fit_artifacts(name or "relative"))
+    if name is None:
+        assert norms.pair().RUN == "relative"
+        config = norms.bind_pair()
+        name = "relative"
+    else:
+        config = norms.bind_pair(name)
     assert e5_run.e5 is e5_probe.e5 is config
     assert config.RUNS == {name: ("xxl", 1_600_000)}
     assert config.DEVICES == {name: (0, 1)}
@@ -88,6 +93,19 @@ def test_standalone_pair(name, monkeypatch):
     assert len(expected) == 958
     with pytest.raises(ValueError):
         norms.bind_pair(name)
+
+
+def test_relative_l2_stabilizes_each_target_norm_in_fp32():
+    y = torch.zeros(2, 9, 1, 1, 4, dtype=torch.bfloat16)
+    y[1] = 5e-7
+    x = torch.ones_like(y)
+    loss = relative.relative_l2(x, y)
+    # Four equal cells: norm is twice the amplitude. Add epsilon after the norm.
+    a = y[1, 0, 0, 0, 0].item()
+    assert loss.dtype == torch.float32
+    assert loss.item() == pytest.approx((2 / 1e-6 + 2 * (1 - a) / (2 * a + 1e-6)) / 2)
+    with pytest.raises(ValueError):
+        relative.relative_l2(x[:, :1], y)
 
 
 def test_weighted_is_quadratic_with_one_inverse_target_factor():

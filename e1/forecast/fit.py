@@ -12,8 +12,8 @@ import torch
 from .exports import digest
 from .model import AxialT
 from .panels import SCALE_PIN, prepare
-from .startup import StartupTraining, census
-from .training import contract, save, update
+from .startup import StartupTraining, census, optimizer_step
+from .training import contract, save
 
 
 @dataclass(frozen=True)
@@ -153,7 +153,11 @@ def train(
         "scales": SCALE_PIN,
         "validation_markers": [r.marker_sha256 for r in valid_panel.runs],
     }
+    update = optimizer_step(train_panel)
     if isinstance(train_panel, StartupTraining):
+        # Frozen E4b MSE checkpoints predate the objective key.
+        if train_panel.objective != "mse":
+            settings["objective"] = train_panel.objective
         # Replay the planned draws with a private RNG, not the optimizer's RNG.
         baselines = baselines | {"startup": census(train_panel.sizes, plan)}
         settings["startup"] = train_panel.policy

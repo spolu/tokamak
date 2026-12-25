@@ -1,6 +1,8 @@
-# E5 · Relative L2 or MSE?
+# E5 · Scale with relative L2
 
-**For a new shape without a turbulent history, keep MSE as the development baseline. For warm continuation, use relative L2.** Neither is validated for ranking shapes. Relative L2 is the only completed fit to satisfy the frozen warm screen. Its main unresolved problem is sustaining transport over long cold runs. Neither fit qualifies for end-to-end acceleration: both fail the whole-trajectory cold grid check in every case.
+**Decision · 25 December 2026. Close the loss study. Train new scale-up fits with per-field relative L2 (C).** It cut reset MSE by 14.7% and +8 µs MSE by 25.3% versus the matched XXL MSE fit. Only C passed the warm physical screen. Keep [standardized MSE](../../../PROTOCOL.md#shared-training-objective) for forecast comparisons, early stopping and checkpoint selection.
+
+**Keep the MSE-trained XXL 1.6M as the cold transport benchmark.** Relative L2 lost sustained transport in six cases. Neither model has demonstrated reliable shape ranking. Both failed the whole-trajectory cold grid check in every case.
 
 ## Why relative L2
 
@@ -50,10 +52,14 @@ The cost of switching to relative L2 depends strongly on duration. Median absolu
 
 In the final window, MSE and relative L2 each get 2/4 signs right at κ = 1.2; at κ = 1.8 they get 2/4 and 3/4 respectively. Only one of the eight reference contrasts meets the [resolution rule](../../E4b/compare.py); both get its direction right. Neither beats predicting no change on median error. Relative L2’s six reversals affect both members of three pairs. Subtracting two nearly zero fluxes can give a small contrast error for the wrong reason. These are local midplane measurements, not integrated confinement.
 
-**Next decision test, not a launch:** compare the two losses at the same late training checkpoints, with the same warm and cold windows. Report how often each passes the warm screen while retaining outward transport, not just its best checkpoint. The [MSE checkpoint history](../grid/README.md) ranges from 5/16 half-flux recoveries at 1.44M to 16/16 at 1.6M. One seed and two endpoint measurements cannot establish a robust loss ranking. Do not select by looking at sealed tests.
+## When to revisit
+
+**Only if scale-up falls short.** Check forecast skill, warm physical validity, sustained cold transport and the paired shape response. Compare cold predictions with Gkeyll at both common age and archive end. A better reset score does not offset lost transport. No further loss sweep or checkpoint replay is planned.
+
+One seed and two endpoints cannot establish a robust loss ranking. The [MSE checkpoint history](../grid/README.md) ranges from 5/16 half-flux recoveries at 1.44M to 16/16 at 1.6M. Keep the tests sealed.
 
 ## Basis
 
 [Forecast comparison](pairs.md) · [Warm screen](physics/screen.csv) · [Radial diagnostics](physics/radial-summary.csv) · [Separatrix cases](physics/separatrix.csv) · [Definitions and missing support](physics/README.md)
 
-For each diagnostic compare the two warm medians only with 16 complete profiles per fit. For the cold separatrix use the median of the 16 casewise absolute errors `abs(predicted/Gkeyll − 1)`, not the absolute error of the median ratio. For paired wins compare `abs(predicted − Gkeyll)` on the same case and window. The two fits used the same initial weights, controls, sampler, batch and schedule, but different GPU rank layouts. This is a validation recommendation, not a change to the frozen protocol.
+For each diagnostic compare the two warm medians only with 16 complete profiles per fit. For the cold separatrix use the median of the 16 casewise absolute errors `abs(predicted/Gkeyll − 1)`, not the absolute error of the median ratio. For paired wins compare `abs(predicted − Gkeyll)` on the same case and window. The two fits used the same initial weights, controls, sampler, batch and schedule, but different GPU rank layouts. These are validation results. The training decision applies prospectively and changes no evaluation threshold.

@@ -9,7 +9,7 @@ import torch
 from .fit import Schedule, train
 from .model import AxialT
 from .panels import prepare
-from .training import update
+from .startup import optimizer_step
 
 
 def schedule(horizon):
@@ -46,6 +46,7 @@ def capacity_check(training, plan, guard, *, factory=AxialT):
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.monotonic()
+    update = optimizer_step(training)
     losses = []
     for _ in range(2):
         guard()

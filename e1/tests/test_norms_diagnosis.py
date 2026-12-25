@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 import torch
+from results.E5.norms.diagnosis import analyze
+
 import xxl_norms
 from freerun import startup_metrics as sm
-
-from results.E5.norms.diagnosis import analyze
 
 
 def test_output_derivatives_reproduce_each_implemented_objective():
@@ -53,7 +53,9 @@ def test_cold_trace_uses_exact_frames_and_keeps_official_scores_separate():
         "cells": sm.INTERIOR,
         "cold_trace": x,
         "truth_trace": y,
-        **{f"{t}_{m}_values": np.ones((len(sm.METRICS), 34)) for t in ("age", "tail") for m in "BC"},
+        **{
+            f"{t}_{m}_values": np.ones((len(sm.METRICS), 34)) for t in ("age", "tail") for m in "BC"
+        },
     }
     timing, windows = analyze.traces(z)
     assert timing["revision_frame"] == 500

@@ -4,7 +4,6 @@ import json
 
 import numpy as np
 import pytest
-
 from results.E5.norms import curves, similarity, training
 from results.E5.norms.estimate import Timing, estimate
 
@@ -126,7 +125,8 @@ def test_original_gate_and_helper_queue():
     train, panel = fixed["training_h"], fixed["panel_h"]
     assert train + (120 * panel - 2 * train) / 8 + 2 <= shared["queue_with_allowance_h"] < 22
     assert shared["training_h"] == pytest.approx(
-        (1_600_000 / 36 + 1.2 * (41 * 4800 + 8 * (12144 + 4 * 12096) + 173963) / 78 + 40 * 14) / 3600
+        (1_600_000 / 36 + 1.2 * (41 * 4800 + 8 * (12144 + 4 * 12096) + 173963) / 78 + 40 * 14)
+        / 3600
     )
     with pytest.raises(ValueError):
         estimate(groups, [float("nan"), 8.95])

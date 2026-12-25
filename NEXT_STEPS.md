@@ -1,14 +1,14 @@
 # Next steps · From forecasting turbulence to predicting transport
 
-**24 December 2026 · Research strategy after E5.** [Protocol and success criteria](PROTOCOL.md) · [Three-model physics report](results/E5/endpoints/README.md) · [Transport studies](results/E10/README.md)
+**25 December 2026 · Research strategy after E5.** [Protocol and success criteria](PROTOCOL.md) · [Three-model physics report](results/E5/endpoints/README.md) · [Transport studies](results/E10/README.md)
 
 **Can we predict how changing a tokamak’s geometry changes turbulent transport without running a full gyrokinetic simulation for every design?**
 
-We can generate three-dimensional edge turbulence autonomously for more than a millisecond from the initial frame. Our strongest model reproduces much of the radial structure of particle transport. We cannot yet trust it to predict the *difference* between two shapes. No E5 model passes the physical screen.
+**[Loss decision](results/E5/norms/decision.md): scale FAFT with per-field relative L2.** Close the loss study. Revisit only if scale-up falls short. Keep standardized MSE for evaluation and the MSE-trained XXL 1.6M as the cold transport benchmark.
 
-Use **FAFT XXL 1.6M** as the reference. Diagnose why some forecasts lose turbulence, test whether the triangularity effect survives integration over the magnetic surface, then use controlled Gkeyll restarts to challenge the mechanism. Defer a billion-parameter model and keep the tests sealed.
+Relative L2 passes the warm screen, but six cold runs lose outward transport. Neither fit reliably predicts the *difference* between two shapes. Test sustained transport from frame zero, not just continuation from observed turbulence. Check whether the triangularity effect survives integration over the magnetic surface, then use controlled Gkeyll restarts to challenge the mechanism.
 
-This is a proposal, not a change to the frozen protocol or authorization to launch experiments. The results below come from training and validation, not blind tests.
+The research plan below does not authorize launches. Defer a billion-parameter model and keep the tests sealed. Results come from training and validation.
 
 ## Where the project stands
 
@@ -24,6 +24,7 @@ The [MAST TokaMark work](archive/mast-tokamark/README.md) is archived. The curre
 | [E4-B · Higher moments](results/E4/README.md) | Predicting and feeding back four additional third moments raised common nine-field reset error 20.8% in the matched XL 400k test. Keep nine fields. E4-A retired; E4-C parked. |
 | [E4b · Learning from frame zero](results/E4b/README.md) | Restoring early targets and padding missing history after normalization raised final cold half-flux recovery from 0/16 to 8/16. The experiment changed both together. |
 | [E5 · Capacity vs duration](results/E5/endpoints/README.md) | All three fits and 96 endpoint trajectories finished. At similar training cost, wider XXL beat longer-trained XL on short forecasts and sustained transport. [Checkpoint sweeps](results/E5/grid/README.md) are retrospective. |
+| [E5 · Loss study](results/E5/norms/README.md) | Closed. Relative L2 cut +8 µs MSE by 25.3% and passed all 16 warm stability checks. Cold final half-flux recovery fell from 16/16 to 9/16. |
 | [E6 · New shapes and E7 · Power jump](PROTOCOL.md#5-test-generalization) | Not opened. Freeze both protocols before testing. |
 | [E8 · The 100× test](PROTOCOL.md#6-measure-the-speedup) | Pending. Report throughput, not equivalent-simulation speedup, until fidelity passes. |
 | [E9 · Locality](results/E9/README.md) | Local fluctuation amplitudes improve near-term flux forecasts. Separatrix amplitudes add information about outer turbulence. No causal nonlocal closure established. |
@@ -34,7 +35,7 @@ The [MAST TokaMark work](archive/mast-tokamark/README.md) is archived. The curre
 
 E5 uses four frames of eight native electron and ion moments plus potential, fixed geometry and prescribed controls, at 2 µs cadence. **Cold** starts from the actual initial frame and three null slots after normalization. **Warm** starts from the four observed frames before the final 100 targets. Neither receives another observation. Compare the same final 200 µs window, and separately compare cold starts at a common age of 800–998 µs.
 
-### Capacity wins this comparison
+### Capacity wins the original MSE comparison
 
 | Endpoint | XL 1.6M | XL 3.2M | XXL 1.6M |
 |---|---:|---:|---:|
@@ -153,7 +154,9 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
 **Start with the existing trajectories.** For the five long-XL reversals and matched successes, find the earliest divergence in fluctuation amplitudes, alignment, mode growth, saturation and particle and heat budgets. Compare at common ages and at archive end. Then start the *same* checkpoint from progressively later observed histories. If delay rescues transport, identify when. If warm rollouts also decay at matched duration, investigate sustained dynamics rather than startup alone.
 
-**Run controlled experiments against XXL 1.6M.** Keep data, architecture, normalization, sampler, batch and evaluation support matched unless the stated intervention changes them. Compare one change at a time, then combine only changes that help. Account for extra compute. Repeat the reference and promising variants with independent seeds before scaling.
+**Scale against the relative L2 XXL 1.6M reference.** Match normalization, sampler, batch and evaluation support. Change one factor at a time and account for extra compute. Replicate the reference and promising variants with independent seeds to separate seed sensitivity from physical variability. Report every run, missing window, drift flag and failed trajectory. Check the full power and grid screens, continuous correction, phase alignment, signed transport, heat, profile errors and response to shaping alongside forecast MSE.
+
+**Deferred unless scale-up falls short:** the following objective changes are hypotheses, not planned fits.
 
 1. **Admissibility.** Compare the existing unconstrained output, a differentiable squared correction penalty and an output parameterization satisfying, for each species,
 
@@ -167,9 +170,7 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
    Define supports, units, weights and ablations before scoring. Use training-only windows and scales. Keep future truth out of the model inputs. This tests a different hypothesis from the earlier direct multistep MSE runs.
 
-3. **Replication.** Measure seed sensitivity separately from physical variability. Report every run, missing window, drift flag and failed trajectory. Track the full power and grid screens, continuous correction, phase alignment, signed transport, heat, profile errors and response to shaping alongside forecast loss.
-
-**Decision:** advance only if the candidate preserves XXL-level forecast and transport quality under preregistered tolerances, passes the frozen warm screen across all 16 validation runs and 21 power checks, and sustains physically valid cold rollouts. If positivity improves while transport collapses, reject the change. Do not select a simulator by reset MSE alone.
+**Decision:** advance only if the candidate preserves relative L2’s forecast quality and the MSE benchmark’s cold transport quality under preregistered tolerances, passes the frozen warm screen across all 16 validation runs and 21 power checks, and sustains physically valid cold rollouts. If positivity improves while transport collapses, reject the change. Do not select a simulator by reset MSE alone.
 
 ### Phase II · Blind generalization and acceleration · following 3–6 weeks, conditional on Phase I
 

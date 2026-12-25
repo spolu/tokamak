@@ -1,8 +1,8 @@
 # E5 · Does the training norm change the simulator?
 
-**[Relative L2 vs MSE](decision.md).** Recommend relative L2 for the next simulator iteration. MSE remains the cold transport benchmark. The [weighted quadratic follow-up](weighted/README.md) stopped by request before its first production checkpoint and contributes no score.
+**[Closed 25 December 2026 · Scale with relative L2](decision.md).** Use fit C’s per-field objective for new training. Keep standardized MSE for evaluation and checkpoint selection, and the MSE-trained XXL as the cold transport benchmark. Revisit the loss only if scale-up falls short.
 
-**Closed 25 December 2026. Relative L2 is the only fit to pass the warm physics screen. Keep MSE as the cold-start transport reference.** No model passes the whole-grid limits over the entire cold trajectory in all 16 cases. These are single-seed validation results, not sealed tests.
+Only relative L2 passed the warm physics screen. It also predicted weak inward transport in six cold runs. No model passed the whole-grid limits over an entire cold trajectory. These are single-seed validation results, not sealed tests.
 
 | XXL 1.6M | +8 µs MSE ↓ | Warm stable | Warm power | Cold ≥ half flux | Cold inward |
 |---|---:|---:|---:|---:|---:|
@@ -20,6 +20,8 @@ Relative L2 and RMSE differ by 0.062% on reset, yet pass 16 and zero warm stabil
 All three fits completed 400,000 updates. In each, the actual terminal checkpoint also minimized full reset validation MSE. All 96 new trajectories completed without numerical stops. Verified the three publication ledgers: 2,901 private objects, 163,127,313,196 bytes, including 120 recovery checkpoints. No new evaluation leases or intermediate physics grid.
 
 Estimated worker and watchdog leases: **€321.70** before tax and persistent storage, including both rejected preflights. RMSE €104.18, MAE €104.30, relative L2 €104.00, earlier attempts €9.23 combined. Total uses unrounded amounts. The three-node campaign took 16 h 39 min including cleanup. Each fit stayed within 24 h, including both attempts for RMSE. Independent checks confirmed all five worker/watchdog pairs, dedicated disks, temporary IPs and groups absent and watchdog access revoked by 09:10:37 CET.
+
+The [weighted quadratic follow-up](weighted/README.md) stopped by request before its first production checkpoint. No model score. Its €2.93 brings the total to **€324.63** before tax and storage. All resources retired.
 
 ## Experiment design and interim results
 

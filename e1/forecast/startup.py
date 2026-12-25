@@ -6,9 +6,11 @@ import json
 import numpy as np
 import torch
 
-from . import panels
+from . import panels, relative, training
 from .metrics import score_run
 
+DEFAULT_OBJECTIVE = relative.NAME
+_UPDATES = {relative.NAME: relative.update, "mse": training.update}
 HISTORY = 4
 SUPPORT = 32
 BATCH = 4
@@ -77,9 +79,12 @@ def census(sizes, plan):
 
 
 class StartupTraining:
-    """Expand only the optimizer support. Bind every score to the original panel."""
+    """New fits use relative L2; all scores still come from the original MSE panel."""
 
-    def __init__(self, base):
+    def __init__(self, base, *, objective=DEFAULT_OBJECTIVE):
+        if objective not in _UPDATES:
+            raise ValueError("Unknown startup objective")
+        self.objective = objective
         if (
             base.name != base.scales.panel
             or not base.runs
@@ -126,13 +131,18 @@ class StartupTraining:
         return self.batch(*draw(rng, self.sizes))
 
 
-def prepare(root, device, guard):
+def optimizer_step(panel):
+    """Capacity probes and fits must exercise the same loss. Preserve legacy panels."""
+    return _UPDATES[panel.objective] if isinstance(panel, StartupTraining) else training.update
+
+
+def prepare(root, device, guard, *, objective=DEFAULT_OBJECTIVE):
     """Use the verified train32 loader. Only the optimizer sees the additional targets."""
     guard()
     train, valid, native = panels.prepare(
         root, device, history=HISTORY, support_history=SUPPORT, sample_group=BATCH
     )
-    training = StartupTraining(train)
+    training = StartupTraining(train, objective=objective)
     lengths(r.frame for r in valid.runs)
     baseline = {"native_8": native}
     for panel in (train, valid):

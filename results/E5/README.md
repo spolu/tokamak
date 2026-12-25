@@ -4,6 +4,8 @@
 
 At similar training cost, XXL 1.6M beats XL 3.2M on all three short forecasts and sustains at least half the archived separatrix flux in 16/16 cold final windows versus 9/16. Long XL predicts the best warm density and temperature profiles, but five cold runs reverse particle transport. None of the three passes the whole-grid screen.
 
+**[Loss study closed · 25 December](norms/decision.md).** The three fits above used MSE. Use per-field relative L2 for scale-up. Keep MSE for scoring and the original XXL 1.6M as the cold transport benchmark. Relative L2 passed the warm screen but sustained at least half the final separatrix flux in only 9/16 cold cases.
+
 ## Eight-H100 benchmark
 
 **[Production launch · 23 December](launch.md)** — Train220 passed preflight and all three fits started. The measurements below are from the earlier train32 benchmark.

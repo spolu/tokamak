@@ -14,6 +14,8 @@ uv run --locked pytest -q
 
 ## New forecast fits · train from frame 1
 
+**[Scale-up default: per-field relative L2](../results/E5/norms/decision.md).** `startup.prepare` and `StartupTraining` default to `objective="relative"`. The capacity check and optimizer use [fit C’s loss](forecast/relative.py): FP32 spatial `‖prediction − target‖₂ / (‖target‖₂ + 1e−6)` per standardized example and field, then a mean over all 36 ratios. The update logs report this objective as `batch_train_loss` in `forecast.fit` or `loss` in `forecast.e5_run`. Monitors, full scores, early stopping and checkpoint selection still use standardized MSE.
+
 Use the [shared dataset preparation](forecast/startup.py) for new four-frame, one-step fits. [Protocol](../PROTOCOL.md#dataset-preparation-for-new-fits) · [E4b evidence](../results/E4b/README.md). The launchers below reproduce historical experiments, **not** the default training support.
 
 ```python
@@ -26,10 +28,12 @@ Pass these panels unchanged to `forecast.fit.train` and the training panel to th
 
 - Preserve contiguous IDs from zero. Sample a run uniformly, then one target uniformly from frame 1 through its final frame. Fill only missing pre-zero **standardized dynamic inputs** with zeros. Keep real geometry and controls. The first three targets use padding; frames 4–31 are ordinary four-observation examples. No oversampling.
 - The optimizer has 27,094 distinct train32 targets. The existing 32-frame eligibility rule still governs scores, persistence, monitors and selection: 26,102 / 12,144 train / validation resets and 26,006 / 12,096 four-step origins. Do not change `data.HISTORY`, `origins`, the raw exports or the frozen E3 contracts.
-- `identity.json` and checkpoints record `settings.startup`; `baseline.json` records the planned sampler census and ordered draw digest for that schedule and sampler seed. Check the saved RNG state at actual checkpoints; an early stop does not consume the full plan.
+- New relative L2 fits record `settings.objective = "relative"` alongside `settings.startup` in `identity.json` and checkpoints; `baseline.json` records the planned sampler census and ordered draw digest for that schedule and sampler seed. Check the saved RNG state at actual checkpoints; an early stop does not consume the full plan.
 - For a cold rollout use [initial](nullstart/replay.py) on the standardized initial state once and feed back predictions. Report separately from four-observation warm continuations. Repeated frame zero is an E3B control only.
 
 ## E5 · Train220 production
+
+For the [XXL pair](xxl_norms.py), `xxl_norms.bind_pair()` defaults to `"relative"` and binds the same loss for the parity probe, throughput checks and distributed updates. The checkpoint identifies this fit by `settings.run = "relative"`. Binding configures one process; it does not launch a job. The original E5 configurations, short XXL and E4b launchers still reproduce MSE training.
 
 [Three-fit protocol and GPU estimates](../results/E5/PLAN.md) · [Ion-temperature dip](../results/E3/hole/ion-temperature-hole.pdf). `forecast.e5` specifies both XL schedules, the 95,958,088-parameter XXL and the [2 + 2 + 4 GPU split](../results/E5/PLAN.md#one-eight-gpu-node). Every rank makes the same ordered global draw via `startup.draw`, then slices IDs and targets with `e5.rank_slice(run, rank)` before calling `StartupTraining.batch`. Do not call `sample` independently with a smaller local batch. `freerun.hole` scores the fixed three-cell ion-temperature test on aligned, unstandardized moment9 windows and reports panel errors against input repetition and Gkeyll variability. Run it separately on warm, common-age cold and final cold windows.
 

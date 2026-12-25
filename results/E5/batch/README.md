@@ -1,6 +1,6 @@
 # E5 · XL batch size at fixed optimizer updates
 
-**Plan · 25 December 2026.** Can a larger physical batch paired with a higher learning rate improve forecasts and sustain transport when each model takes the same number of optimizer steps? Compare two new fits. Neither the [older batch scan](../../E1/batch-scan.md) nor a historical MSE checkpoint supplies the smaller-batch control.
+**Running · 25 December 2026, 13:50 CET.** Both XL fits started from scratch after the [concurrent preflight](#concurrent-preflight) passed. Can a larger physical batch paired with a higher learning rate improve forecasts and sustain transport when each model takes the same number of optimizer steps? Neither the [older batch scan](../../E1/batch-scan.md) nor a historical MSE checkpoint supplies the smaller-batch control.
 
 | FAFT zero-shift XL | B4 | B8 |
 |---|---:|---:|
@@ -28,6 +28,23 @@ Draw one common ordered sequence. Each B8 update combines two consecutive B4 dra
 - Use one guarded attempt. Reject production if either preflight fails or the slower fit cannot finish within the lease. Verify all off-host outputs before deleting dedicated resources. Private logical root: `e5/xl-batch-01/`.
 
 [Configuration](../../../e1/xl_batch.py) · [Tests](../../../e1/tests/test_xl_batch.py) · [Sampler](../../../e1/forecast/startup.py) · [Runner](../../../e1/forecast/e5_run.py)
+
+## Concurrent preflight
+
+[Training revision](https://github.com/spolu/tokamak/commit/6f84866a8adbc21110670881c4c152f2cb26f5f3). One eight-H100 SXM host, two concurrent groups of four GPUs. Verified 440,000,094,157 input bytes across train220 and validation16. Each group ran eight warmup updates, then 100 timed updates, then 17,600 timed BF16 predictions on training windows. Each saved and read back a disposable checkpoint. Both reproduced the next optimizer update exactly, including all parameters. Both matched the original XL initial weights and their respective serial draw streams. No preflight updates entered training.
+
+| Measured per four-GPU group | B4 | B8 |
+|---|---:|---:|
+| Targets/s | 88.33 | 122.91 |
+| Updates/s | 22.08 | 15.36 |
+| BF16 predictions/s | 324.64 | 324.55 |
+| Checkpoint save and readback, s | 20.52 | 17.29 |
+| Relative loss difference from full-batch FP32 | 0.00698% | 0.00407% |
+| Gradient cosine similarity | 0.999983 | 0.999985 |
+
+B8 processed **39% more examples per second**, but needs **44% longer** for the same number of AdamW steps at these rates. The optimizer-only projections are 5.03 h and 7.23 h, not end-to-end times. The admission estimate including evaluation, storage and safety allowance was 9.55 h, with 11.91 h remaining. The slower group determines the node’s lease; the other four GPUs will sit idle after their own endpoint evaluation. These timings do not establish forecast or physics quality.
+
+**Production check · 13:51 CET.** Both groups reproduced every initial training and validation monitor record of the original XL model, including each simulation’s field errors. We independently read back the first 500 logged optimizer steps per fit. Sample counts and learning rates matched the two schedules; losses and gradient norms were finite. The first 500 updates sustained 87.57 and 121.86 targets/s respectively. These are training rates, not validation results.
 
 ## Reproduction
 

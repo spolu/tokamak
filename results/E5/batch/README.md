@@ -1,5 +1,28 @@
 # E5 · XL batch size at fixed optimizer updates
 
+**Full validation · 25 December, 18:20 CET.** At equal exposure B4 leads. At equal optimizer updates B8 leads. The closest pair in optimizer time differs by only 24 seconds on four GPUs per fit: B8 has 1.7% lower reset MSE and 3.7% lower fourth-step MSE. That time comparison is descriptive, not a selection rule.
+
+| Full validation | Updates | Targets | Optimizer min | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|---:|
+| B4 | 100k | 400k | 72.39 | 0.005868 | 0.019606 | 0.037313 |
+| B8 | 50k | 400k | 54.30 | 0.006239 | 0.022465 | 0.043228 |
+| B4 | 150k | 600k | 109.27 | 0.004908 | 0.017827 | 0.035734 |
+| B8 | 100k | 800k | 108.87 | 0.004826 | 0.017434 | 0.034430 |
+
+| B8 change vs B4 | Reset | Four-step | +8 µs | B8 wins, out of 16 |
+|---|---:|---:|---:|---:|
+| Same 400k targets | +6.32% | +14.59% | +15.85% | 0 / 4 / 5 |
+| Same 100k updates | −17.76% | −11.08% | −7.73% | 16 / 14 / 14 |
+| About 109 optimizer minutes | −1.69% | −2.20% | −3.65% | 13 / 11 / 10 |
+
+At 400k examples, B8 used 25% less optimizer time. B4 had lower reset MSE in all 16 simulations and on all nine field averages. Electron M1 accounts for 90.5% of B8’s net +8 µs error increase. At 100k updates, B8 used twice the examples and 50% more optimizer time. Its +8 µs advantage narrowed from 35.4% at 50k updates to 7.7%. The near-time comparison excludes scoring and storage; elapsed times through those scores were 122.36 min for B4 and 117.69 min for B8. Both fits are still training. No autonomous physics yet.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Measurements](progress.csv) · [Paired comparisons](matched.csv)
+
+## Earlier checkpoints
+
 **First full validation · 25 December, 17:18 CET.** After 50,000 updates (12.5% of the planned budget), B8 has lower error on all three measures. It processed twice as many examples and used 51% more optimizer time. These scores do not compare equal exposure or establish sustained transport.
 
 | At 50k updates | Targets | Training min | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -9,9 +32,7 @@
 | B8 change | | | −22.88% | −32.02% | −35.43% |
 | B8 wins | | | 16/16 | 15/16 | 14/16 |
 
-**Equal exposure:** at 320k targets the fixed-window monitor shows B8 reset MSE 6.51% higher, but +8 µs MSE 9.44% lower. B8 wins only 6/16 cases at that lead. The first matched full validation at 400k targets awaits B4 at 100k updates.
-
-[![Matched updates and exposure](progress.png)](progress.png)
+**Equal exposure:** at 320k targets the fixed-window monitor shows B8 reset MSE 6.51% higher, but +8 µs MSE 9.44% lower. B8 wins only 6/16 cases at that lead. The full 400k comparison above uses all eligible windows.
 
 **First comparison · 25 December, 16:26 CET.** At 10k updates B8 has lower error on all three metrics. At 80k examples B4 has lower error on all three. B8 took 648 seconds of optimizer time to process 80k examples, versus 861 seconds for B4. This is the first **fixed-window monitor** comparison: 16 windows in each of 16 validation simulations. Neither full validation nor autonomous physics was available at that point.
 
@@ -23,7 +44,7 @@
 
 At equal updates, B8 reduced reset MSE by 22.5% and +8 µs MSE by 8.1% (16/16 and 12/16 wins). At equal exposure, B8 increased reset MSE by 26.5% and +8 µs MSE by 19.2% (0/16 and 1/16 wins). The exposure comparison uses the same training prefix but different positions on the schedule.
 
-[Measurements](progress.csv) · [Paired comparisons](matched.csv)
+## Launch and recovery
 
 **Running · 25 December 2026, 16:10 CET.** Both fresh fits passed preflight and started from seed 17. The [corrected runner](https://github.com/spolu/tokamak/commit/fee5d7c32bb8126bd2fb9179df7d5bc5543cac00) checks the configured physical batch size. We read back both 10,000-update checkpoints in full from private storage, verified the draw hashes, sampler state, scheduler and 191 optimizer clocks per fit, and confirmed both groups continued. All 14,000 B4 and 10,000 B8 update records from the failed attempt reproduced exactly. No score from that attempt enters this comparison.
 

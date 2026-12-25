@@ -1,6 +1,20 @@
 # E5 · XL batch size at fixed optimizer updates
 
-**Fresh retry · 25 December 2026, 15:54 CET.** The [corrected runner](https://github.com/spolu/tokamak/commit/fee5d7c32bb8126bd2fb9179df7d5bc5543cac00) now requires an explicit physical batch size at every draw-hash check. Both first 10,000-step production sampler checks passed offline against the frozen train220 streams. A new eight-H100 host started under an independent watchdog and the original wall-time and spending limits. Both fits must repeat preflight and train from scratch. No score from the first attempt enters the comparison.
+**First comparison · 25 December, 16:26 CET.** At 10k updates B8 has lower error on all three metrics. At 80k examples B4 has lower error on all three. B8 took 648 seconds of optimizer time to process 80k examples, versus 861 seconds for B4. This is the first **fixed-window monitor** comparison: 16 windows in each of 16 validation simulations. No full validation or autonomous physics yet.
+
+| Schedule | Updates | Examples | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| B4 | 10k | 40k | 0.022315 | 0.057768 | 0.096409 |
+| B8 | 10k | 80k | 0.017297 | 0.050670 | 0.088573 |
+| B4 | 20k | 80k | 0.013669 | 0.041811 | 0.074304 |
+
+At equal updates, B8 reduced reset MSE by 22.5% and +8 µs MSE by 8.1% (16/16 and 12/16 wins). At equal exposure, B8 increased reset MSE by 26.5% and +8 µs MSE by 19.2% (0/16 and 1/16 wins). The exposure comparison uses the same training prefix but different positions on the schedule.
+
+[Measurements](progress.csv) · [Paired comparisons](matched.csv)
+
+**Running · 25 December 2026, 16:10 CET.** Both fresh fits passed preflight and started from seed 17. The [corrected runner](https://github.com/spolu/tokamak/commit/fee5d7c32bb8126bd2fb9179df7d5bc5543cac00) checks the configured physical batch size. We read back both 10,000-update checkpoints in full from private storage, verified the draw hashes, sampler state, scheduler and 191 optimizer clocks per fit, and confirmed both groups continued. All 14,000 B4 and 10,000 B8 update records from the failed attempt reproduced exactly. No score from that attempt enters this comparison.
+
+The new preflight measured 85.80/122.63 targets per second for B4/B8. The first 10,000 production updates took 430/648 seconds of optimizer time. B8 used 51% more time per update, but processed twice as many targets. The two groups share one eight-H100 node. Preflight, training and retirement remain under the original time and cost limits.
 
 **First attempt stopped · 25 December 2026, 14:01 CET.** Both XL fits started from scratch after the [concurrent preflight](#concurrent-preflight) passed. At B8’s first recovery the production sampler check used a default width of four instead of the configured eight. It rejected the gathered draw array before saving. The controller terminated both groups. This was an accounting bug in the checkpoint check, not a measured model failure.
 

@@ -1,5 +1,27 @@
 # E5 · XL batch size at fixed optimizer updates
 
+**Full validation · 25 December, 21:27 CET.** At 250k updates, B8 beat B4 on all three metrics in all 16 cases. But B8 took 49% more optimizer time. In the latest available full scores, B4 at 350k updates beat B8 at 250k on every metric in every case, despite taking 15 fewer optimizer minutes. B4 is also further through its learning-rate decay. Neither fit has reached its terminal checkpoint.
+
+| Full validation | Updates | Targets | Optimizer min | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|---:|
+| B4 | 250k | 1M | 183.18 | 0.003659 | 0.011111 | 0.021259 |
+| B8 | 250k | 2M | 272.34 | 0.003196 | 0.009357 | 0.017719 |
+| B4 | 350k | 1.4M | 257.22 | 0.003075 | 0.008024 | 0.014487 |
+
+| B8 change vs B4 | Reset | Four-step | +8 µs | B8 wins, out of 16 |
+|---|---:|---:|---:|---:|
+| Full · 250k updates each | −12.67% | −15.79% | −16.65% | 16 / 16 / 16 |
+| Full · 250k B8 vs 350k B4 | +3.91% | +16.62% | +22.31% | 0 / 0 / 0 |
+| Monitor · about 272 optimizer minutes each | +6.06% | +19.87% | +25.71% | 0 / 0 / 1 |
+
+The last row uses the same fixed windows, not full validation. B4 at 370k updates took 272.10 minutes vs 272.34 minutes for B8 at 250k. At equal updates, electron M1 accounts for 82.1% of B8’s net +8 µs gain. Against B4 at 350k it accounts for 77.1% of the net +8 µs penalty. The latest shared full exposure is still 1.2M targets.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Measurements](progress.csv) · [Paired comparisons](matched.csv)
+
+## Earlier checkpoints
+
 **Full validation · 25 December, 20:25 CET.** At nearly the same optimizer time on four H100s each, B4 now has lower reset MSE in all 16 cases. B8 has a slightly lower four-step mean and 4.47% lower +8 µs MSE, but wins only 8/16 cases at that lead. No clear winner at similar compute. Neither endpoint has been evaluated yet.
 
 | Full validation | Updates | Targets | Optimizer min | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -16,12 +38,6 @@
 The near-time pair differs by 1.06% in optimizer time. At +8 µs, case `00253` alone accounts for 81.6% of the net B8 gain (0.023128 → 0.010134). B4’s +8 µs error rose 4.66% from 1M to 1.2M targets even as its reset error fell. These are individual checkpoints, not a trend estimate.
 
 At the same 1.2M examples B4 wins every field average on each metric. B8 uses 25.8% less optimizer time, but has taken half as many updates. At the same 200k updates, B8 uses 49.0% more optimizer time and twice the samples. B4 has won reset in every simulation at every shared full exposure so far (400k, 800k, 1.2M); B8 has done the same at every shared full update count (50k, 100k, 150k, 200k).
-
-[![Matched updates and exposure](progress.png)](progress.png)
-
-[Measurements](progress.csv) · [Paired comparisons](matched.csv)
-
-## Earlier checkpoints
 
 **Full validation · 25 December, 19:23 CET.** At 150k updates, B8 beat B4 on all three metrics in all 16 simulations. At 800k examples the comparison reversed: B4 won reset in 16/16 and both rollout measures in 15/16. Neither comparison holds training time constant. B8 used 49.5% more optimizer time for the same updates but 25.5% less for the same number of examples.
 

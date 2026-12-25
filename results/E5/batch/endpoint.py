@@ -54,6 +54,10 @@ def plot(dest):
     fig, axes = plt.subplots(1, 3, figsize=(12, 6), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.085, right=0.97, top=0.79, bottom=0.17, wspace=0.08)
     for ax, (window, title) in zip(axes, windows.items(), strict=True):
+        # Keep the 8.7× outlier visible without compressing the near-zero reversals.
+        ax.set_xscale("symlog", linthresh=1.5, linscale=1.5)
+        ax.set_xticks([0, 0.5, 1, 1.5, 3, 6, 9], ["0", "0.5", "1", "1.5", "3", "6", "9"])
+        ax.set_xlim(-0.2, 10.5)
         ax.axvspan(0, 0.5, color="#f6e8df", zorder=0)
         for x in (0, 0.5, 1):
             ax.axvline(x, color="#879aab", ls="--" if x == 0.5 else "-", lw=1)
@@ -67,9 +71,21 @@ def plot(dest):
             ):
                 raise ValueError("Missing separatrix value; inspect before plotting")
             label, color = LABELS[n]
+            y = np.arange(16) + (2 * i - 1) * 0.13
+            for j, sid in enumerate(ids):
+                if ratios[sid] > 4:
+                    ax.annotate(
+                        f"{ratios[sid]:.2f}×",
+                        (ratios[sid], y[j]),
+                        xytext=(-8, 0),
+                        textcoords="offset points",
+                        color=color,
+                        ha="right",
+                        va="center",
+                    )
             ax.scatter(
                 [ratios[sid] for sid in ids],
-                np.arange(16) + (2 * i - 1) * 0.13,
+                y,
                 label=label,
                 color=color,
                 s=28,
@@ -94,7 +110,7 @@ def plot(dest):
     fig.text(
         0.055,
         0.858,
-        "Signed turbulent particle flux / Gkeyll   ·   Negative = inward   ·   Dashed = half the reference   ·   1 = exact",
+        "Turbulent particle flux / Gkeyll   ·   Negative = inward   ·   Dashed = half the reference   ·   Log scale above 1.5",
         color="#435766",
         size=11,
     )

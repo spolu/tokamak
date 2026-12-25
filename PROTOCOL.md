@@ -413,6 +413,8 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 
 [Two XL fits](results/E5/batch/README.md) with the same six blocks, four input frames, startup rules, seed 17 and relative L2 objective C. Compare physical B4 at 1.6M targets with B8 at 3.2M. Each gets 400,000 AdamW updates; multiply B8's learning-rate schedule by √2. Form each B8 batch from two consecutive B4 draws before a single optimizer step. Use four H100 SXMs per fit on one eight-GPU host. Evaluate both with the original MSE metrics and terminal cold and warm physics. This changes batch, exposure and LR together, not depth.
 
+**Closed 26 December 2026.** [Batch comparison](results/E5/batch/README.md) · [Terminal physics](results/E5/batch/physics/README.md). B8 reduced +8 µs MSE by 18.5% at 400k updates, using 48% more optimizer time. At 1.6M examples it had 32.1% higher +8 µs MSE. B4 passed warm stability in 7/16 cases and B8 in 0/16. They reversed cold final flux in 7/16 and 8/16 cases respectively. Neither qualified. Do not interpret the joint batch, LR and exposure comparison as an isolated batch effect.
+
 ## 5. Test generalization
 
 ### E6 · New Shapes

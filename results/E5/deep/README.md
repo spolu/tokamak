@@ -1,6 +1,8 @@
 # E5 · Double the depth of XXL
 
-**Plan · 25 December 2026.** One new scratch fit: 12 blocks at width 1,024, compared with six in the [original XXL](../PLAN.md). Same nine-field FAFT zero-shift architecture within each block, 32 temporal heads and 512 spatial channels. **191,632,456 parameters** vs 95,958,088. No change to native grid, history or prediction horizon.
+**25 December 2026 · [Preflight stopped](preflight.md). No production updates.** The next optimizer step after checkpoint restore differed by up to 1.49 × 10⁻⁸ in the weights. This fails the exact restart gate. Both hosts were released. No forecast or physics result for this model.
+
+**Planned comparison.** One new scratch fit: 12 blocks at width 1,024, compared with six in the [original XXL](../PLAN.md). Same nine-field FAFT zero-shift architecture within each block, 32 temporal heads and 512 spatial channels. **191,632,456 parameters** vs 95,958,088. No change to native grid, history or prediction horizon.
 
 | Relative L2 fit | Blocks | Width | Global batch | Targets | Steps | Peak LR |
 |---|---:|---:|---:|---:|---:|---:|

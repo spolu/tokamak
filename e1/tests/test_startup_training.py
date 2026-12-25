@@ -1,5 +1,6 @@
 """The default forecast dataset includes startup without changing a single score origin."""
 
+import csv
 import hashlib
 import json
 from dataclasses import replace
@@ -9,9 +10,11 @@ import pytest
 import torch
 from test_fit import synthetic
 
-from forecast import fit, panels, startup
-from forecast.model import AxialT
+from forecast import fit, panels, relative, startup
+from forecast.model import AxialT, rollout_loss
 from forecast.stats import fit as fit_scales
+from forecast.training import update as mse_update
+from nullstart import fit as e4b
 from nullstart import replay
 
 
@@ -24,6 +27,22 @@ def runs(name):
             replace(run, frame=frame, time_s=frame * 2e-6, revision=frame >= 17, fields=fields)
         )
     return result
+
+
+def test_scale_up_update_rejects_nonfinite_and_nonstandard_batches():
+    model = AxialT(grid=(2, 2, 2), width=12, depth=1, heads=3, history=4)
+    opt = torch.optim.AdamW(model.parameters())
+    history = torch.ones(4, 4, 9, 2, 2, 2)
+    inputs = (history, torch.zeros(4, 11, 2, 2, 2), torch.ones(4, 3))
+    before = [p.detach().clone() for p in model.parameters()]
+    with pytest.raises(ValueError):
+        relative.update(model, opt, (*inputs, history[:, :2]))
+    with pytest.raises(ValueError):
+        relative.update(model, opt, (*inputs, history[:, :1]), recompute=True)
+    with pytest.raises(FloatingPointError, match="loss"):
+        relative.update(model, opt, (*inputs, torch.full_like(history[:, :1], float("nan"))))
+    assert not opt.state
+    assert all(torch.equal(p, q) for p, q in zip(before, model.parameters(), strict=True))
 
 
 def test_prepare_and_fit_include_startup_only_in_optimizer(monkeypatch, tmp_path):
@@ -51,6 +70,8 @@ def test_prepare_and_fit_include_startup_only_in_optimizer(monkeypatch, tmp_path
     assert training.policy["training_targets"] == baseline["train32"]["targets"] + 31 * len(train)
     with pytest.raises(ValueError):
         startup.StartupTraining(validation)
+    with pytest.raises(ValueError, match="objective"):
+        startup.StartupTraining(control, objective="unknown")
     with pytest.raises(ValueError):
         scoring.sample(np.random.default_rng(), 4)
 
@@ -68,6 +89,18 @@ def test_prepare_and_fit_include_startup_only_in_optimizer(monkeypatch, tmp_path
         updates=2, warmup=1, log_every=1, recover_every=2, select_at=(2,), sample_seed=29
     )
     model = AxialT(grid=(2, 2, 2), width=12, depth=1, heads=3, history=4)
+    # Check the first real optimizer batch independently of the shared loss function.
+    batch = training.sample(np.random.default_rng(plan.sample_seed), plan.batch)
+    with torch.no_grad():
+        pred = model(*batch[:3])
+        y = batch[3][:, 0].flatten(2)
+        error = pred.flatten(2) - y
+        relative = (error.norm(dim=2) / (y.norm(dim=2) + 1e-6)).mean().item()
+        mse = error.square().mean().item()
+        assert relative != pytest.approx(mse)
+        assert startup.optimizer_step(e4b.NullTraining(control)) is mse_update
+        assert startup.optimizer_step(control) is mse_update
+        assert rollout_loss(model, *batch).item() == pytest.approx(mse)
     out = tmp_path / "fit"
     result = fit.train(
         model,
@@ -83,6 +116,10 @@ def test_prepare_and_fit_include_startup_only_in_optimizer(monkeypatch, tmp_path
         bf16=False,
     )
     state = torch.load(out / result["checkpoint"], map_location="cpu", weights_only=True)
+    assert state["identity"]["settings"]["objective"] == "relative"
+    with (out / "updates.csv").open() as f:
+        assert float(next(csv.DictReader(f))["batch_train_loss"]) == pytest.approx(relative)
+    assert result["selected"]["valid_loss"] == scoring.measure(model, full=True, bf16=False)["mse"]
     policy = state["identity"]["settings"]["startup"]
     assert policy == training.policy and "experiment" not in policy
     assert policy["first_target"] == 1 and policy["padding"] == "zero_after_standardization"

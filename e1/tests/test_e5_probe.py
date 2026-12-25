@@ -5,6 +5,19 @@ from results.E5 import estimate
 from forecast import e5, e5_probe, startup
 
 
+def test_weighted_probe_requires_blackwell_pair_and_preserves_original_device_scope():
+    rtx = "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+    h100 = "NVIDIA H100 80GB HBM3"
+    assert e5_probe.matches_device("weighted", rtx, 2, (12, 0))
+    assert not e5_probe.matches_device("weighted", rtx, 1, (12, 0))
+    assert not e5_probe.matches_device("weighted", rtx, 2, (9, 0))
+    assert not e5_probe.matches_device("weighted", rtx.replace("6000", "4500"), 2, (12, 0))
+    assert not e5_probe.matches_device("weighted", h100, 2, (9, 0))
+    for run in ("rmse", "mae", "relative", *e5.RUNS):
+        assert e5_probe.matches_device(run, h100, 2, (9, 0))
+        assert not e5_probe.matches_device(run, rtx, 2, (12, 0))
+
+
 def test_train32_probe_projection_uses_concurrent_rates_and_bills_idle_siblings():
     rates = estimate.measured()
     assert rates["xl"].train == pytest.approx(60.64194)

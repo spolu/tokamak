@@ -10,8 +10,14 @@ from forecast.exports import cohort
 from forecast.fit import train
 from forecast.matched import capacity_check
 
-# Retain the E4b API for the original sampler checks and checkpoint readers.
-NullTraining = startup.StartupTraining
+
+class NullTraining(startup.StartupTraining):
+    """Preserve the E4b sampler API and its historical optimizer loss."""
+
+    def __init__(self, base):
+        super().__init__(base, objective="mse")
+
+
 draw = startup.draw
 lengths = startup.lengths
 PLAN = big.schedule(targets=big.DOUBLE_TARGETS)
@@ -37,7 +43,7 @@ def launch(root, dest, revision, publish, guard):
         raise RuntimeError("Need one BF16 H100")
     torch.set_num_threads(4)
     torch.set_float32_matmul_precision("highest")
-    fit, valid, baseline = startup.prepare(root, "cuda", guard)
+    fit, valid, baseline = startup.prepare(root, "cuda", guard, objective="mse")
     for h, counts in big.REFERENCE.counts.items():
         if tuple(sum(map(len, p.support(h))) for p in (fit, valid)) != counts:
             raise ValueError("Changed matched score support")

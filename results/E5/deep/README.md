@@ -1,5 +1,7 @@
 # E5 · Double the depth of XXL
 
+**[Does Deep XXL use heating power?](power/README.md)** [Fixed-history sweep](power/response.png) · [Startup sampling dry run](power/remix.csv). The first step underreacts from 0.1 to 1 MW and overreacts from 1 to 5 MW.
+
 **[Why does the temperature drift?](drift/README.md)** [Heating response](drift/power.png) · [Radial shape](drift/shape.png) · [Heat covariance](drift/heat.png) · [Three-page PDF](drift/thermal-drift.pdf).
 
 **[Deep XXL from frame zero · cold-start graphs](cold/README.md)** — [three examples](cold/examples.png) · [radial statistics](cold/statistics.png) · [all 16 runs](cold/runs.png) · [complete PDF](cold/cold-start.pdf).

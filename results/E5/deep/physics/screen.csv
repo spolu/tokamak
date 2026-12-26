@@ -1,0 +1,5 @@
+model,stable,power_pass,power_resolved,eligible,reasons,score
+xxl-1.6m,0,21,21,False,stability,
+relative,16,21,21,True,,0.278755901
+xl-relative-b8,0,21,21,False,stability,
+xxl-d12-relative-b8,3,21,21,False,stability,

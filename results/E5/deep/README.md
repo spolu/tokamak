@@ -1,6 +1,8 @@
 # E5 · Double the depth of XXL
 
-**26 December 2026 · Training and full forecast scoring complete.** Deep XXL cut +8 µs MSE by **33.2% versus XL B8** and **20.9% versus six-block XXL B4**. It beat both controls in all 16 validation simulations at that lead. The reset advantage was smaller: 9.0% and 3.6%, with 9 and 8 paired wins. These results cover short forecasts, not autonomous transport. Terminal physics is in progress.
+**26 December 2026 · Complete.** Deep XXL cut +8 µs MSE by **33.2% versus XL B8** and **20.9% versus six-block XXL B4**. It beat both controls in all 16 validation simulations at that lead. The reset advantage was smaller: 9.0% and 3.6%, with 9 and 8 paired wins.
+
+**[Autonomous physics](physics/README.md) · [Flux by run](physics/flux.png).** Starting from frame zero, deep XXL sustained at least half the archived separatrix flux in 15/16 final windows, versus 8/16 for XL B8, 9/16 for six-block relative L2 and 16/16 for the original XXL MSE reference. One deep trajectory reversed. Warm power passed 21/21 checks, but only 3/16 runs passed the whole-grid limits. **Deep XXL fails the physical screen.**
 
 | Relative L2 model | Targets | GPU-hours¹ | Train reset | Validation reset | Valid / train | Four-step | +8 µs |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -27,6 +29,12 @@
 Against XL B8, deep XXL lowers validation fluctuation MSE by 37.4% but raises mean MSE by 25.0%. The wider training gap does not by itself establish overfitting. From 2.8M to 3.2M targets, full validation reset, four-step and +8 µs MSE fell 5.0%, 10.7% and 12.7%.
 
 Deep XXL beats XL B8 in 127 of 128 moment field–run reset comparisons. In the κ = 1.8, δ = ±0.60 group, potential reset MSE is 28.7% higher in aggregate and worse in all eight runs. Its mean component rises 30.3% while its fluctuation component falls 39.4%. This leaves all-field reset MSE 5.4% higher in that group, versus 29.5% lower at κ = 1.2, δ = ±0.15. Both groups improve at +8 µs, by 26.9% and 37.4% respectively. The groups differ in elongation and triangularity magnitude, so the comparison cannot identify a cause.
+
+## Verification and retirement
+
+The production fit completed 400,000 updates with 40 recovery checkpoints and eight full validations. All 180,783 eligible training targets appeared, including all 660 padded targets. The terminal checkpoint also minimized full reset error. All 32 autonomous trajectories completed. We verified the publication ledger, all checkpoint links, 891 smaller evidence files and all 16 warm trajectory bodies. The private production archive `e5/deep-03/` retains 967 objects (101,458,335,049 bytes), including the preflight checkpoint. No preflight payloads were discarded.
+
+Both dedicated hosts, volumes, temporary addresses, security groups and watchdog credentials were independently verified absent. The production worker lease lasted 19.34 h (€494.16 estimated), plus €1.05 for the guardian and €15.68 for the two earlier attempts: **€510.89 estimated across all attempts**, excluding persistent storage and tax. Combined guardian time through cleanup was 20.04 h. These are lease estimates, not a billing receipt.
 
 <details>
 <summary>Training log · earlier checkpoints and monitor comparisons</summary>

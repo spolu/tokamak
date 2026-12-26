@@ -97,14 +97,15 @@ def export(sources, dest):
         endpoints.write(dest / f"{table}.csv", records)
 
 
-def plot(dest):
+def plot(dest, *, names=None, heading="XXL 1.6M · Turbulent particle flux at the separatrix"):
     """Signed separatrix flux as a percentage of the same case's final Gkeyll window."""
     import matplotlib.pyplot as plt
     import numpy as np
     from matplotlib.colors import LinearSegmentedColormap, Normalize
 
     records = endpoints.load(dest, "separatrix")
-    names = {CONTROL: "MSE", "rmse": "RMSE", "mae": "MAE", "relative": "Rel. L2"}
+    if names is None:
+        names = {CONTROL: "MSE", "rmse": "RMSE", "mae": "MAE", "relative": "Rel. L2"}
     ids = sorted({r["run"] for r in records})
     models = [k for k in names if any(r["model"] == k for r in records)]
     colors = LinearSegmentedColormap.from_list("flux", ["#155583", "#f6f7f9", "#a54612"])
@@ -115,7 +116,7 @@ def plot(dest):
     fig.text(
         0.035,
         0.949,
-        "XXL 1.6M · Turbulent particle flux at the separatrix",
+        heading,
         size=16,
         color=ink,
         weight="bold",

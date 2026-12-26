@@ -299,9 +299,9 @@ def xxl_pair(source, reference, fields, receipts, ledger, dest, *, alternative):
     """Compare one terminal XXL replay with the frozen 1.6M MSE reference."""
     from results.E5 import physics
 
-    if alternative not in physics.NORMS and alternative != "xxl-1m":
+    if alternative not in physics.XXL_TAGS:
         raise ValueError("Unknown XXL alternative")
-    tag = "short" if alternative == "xxl-1m" else alternative
+    tag = physics.XXL_TAGS[alternative]
     pair = {"xxl": "xxl-1.6m", tag: alternative}
     physics.export(source, dest, alternative=alternative, control_source=reference)
     correction(

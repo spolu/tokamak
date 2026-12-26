@@ -5,6 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+import xxl_deep
 from forecast import e5, exports, fit
 from freerun import e5_replay, hole
 from freerun import startup_metrics as sm
@@ -17,6 +18,7 @@ from results.E4b import compare
 
 ROOT = Path(__file__).parent
 MODELS = ("xl-1.6m", "xxl-1.6m")
+XXL_TAGS = {"xxl-1m": "short", xxl_deep.RUN: "deep", **{name: name for name in NORMS}}
 
 
 def names(row, alternative="xxl", baseline="xl"):
@@ -154,6 +156,8 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model == xxl_deep.RUN:
+        return xxl_deep.schedule(model)
     if model in NORMS:
         return e5.schedule("xxl-1.6m")
     if model == "xxl-1m":
@@ -169,7 +173,7 @@ def verify_terminal(model, folder, selection):
     t = selection["terminal"]["step"]
     if t not in plan.select_at:
         raise ValueError("Invalid terminal step")
-    if model not in NORMS:
+    if model not in NORMS and model != xxl_deep.RUN:
         if (
             t != plan.updates
             or selection["reason"] != "budget"
@@ -212,9 +216,9 @@ def short_scores(model, folder, cases, step):
 
 
 def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
-    if (alternative == "xxl-1m" or alternative in NORMS) and control_source is not None:
+    if alternative in XXL_TAGS and control_source is not None:
         pair = (MODELS[1], alternative)
-        baseline, tag = "xxl", "short" if alternative == "xxl-1m" else alternative
+        baseline, tag = "xxl", XXL_TAGS[alternative]
         for name in ("calibration.json", "persistence.json", "scales.json"):
             if read(source / "panel" / name) != read(control_source / "panel" / name):
                 raise ValueError("Unmatched train220 reference")

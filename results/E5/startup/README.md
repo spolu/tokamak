@@ -6,7 +6,20 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 26 December · 20:34 CET · second C4 validation
+## 26 December · 21:24 CET · fixed monitors
+
+**No consistent winner yet.** On the same 256 validation origins, C8 had higher +8 µs MSE than C4 at 640k targets but lower MSE at 720k: 2.71% lower with default sampling (7/16 runs improve) and 13.88% lower with startup sampling (11/16). C8 used 1.59× the optimizer time.
+
+| Fixed monitor at 720k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | .005328 | .018908 | .037851 | 5.796 |
+| C4 startup | .005368 | .020158 | .041662 | 5.820 |
+| C8 default | **.005075** | .018085 | .036826 | 9.227 |
+| C8 startup | .005220 | **.017809** | **.035878** | 9.239 |
+
+At 1.2M targets, C4 default leads C4 startup on the fixed monitor: .004229 vs .004361 reset, .025055 vs .026669 at +8 µs. The +8 µs sampling effect changed sign at each of the last three checkpoints. Full C4 validation at 1.2M and C8 validation at 800k are pending in this snapshot.
+
+## Second C4 validation
 
 **At 800k targets, startup sampling lowers C4 +8 µs MSE by 14.12%** (11/16 simulations improve), reversing a 6.16% penalty at 400k. Four-step MSE falls 9.86%, while reset MSE rises 0.90%. C8 has not reached this evaluation.
 
@@ -17,7 +30,7 @@
 
 - At +8 µs, the decrease is larger for κ=1.2, |δ|=0.15 (18.74%, 7/8 improve) than for κ=1.8, |δ|=0.60 (6.86%, 4/8). The two geometry parameters vary together.
 - The first electron parallel velocity moment (`elc_M1`) accounts for 87.46% of the net +8 µs decrease: its standardized MSE falls from .264092 to .223371. The other eight fields together improve 8.91%, though both density errors rise slightly. Shares use differences of field MSEs averaged equally across simulations.
-- The C4 startup advantage at +8 µs persists on the 880k and 960k fixed monitors (11.11% and 13.33%). At the latest common monitor, 640k, C8 trails C4 by 25.25% under default sampling and 27.22% under startup sampling. Wait for matched full validation before judging the context change.
+- The C4 startup advantage at +8 µs persists on the 880k and 960k fixed monitors (11.11% and 13.33%). At the 640k monitor, C8 trails C4 by 25.25% under default sampling and 27.22% under startup sampling. Wait for matched full validation before judging the context change.
 
 ## First full four-way comparison
 

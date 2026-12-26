@@ -4,20 +4,29 @@
 
 [![Four XL forecast histories and train versus validation monitors](progress.png)](progress.png)
 
-[Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation once available. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
+[Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 26 December · 17:15 CET · first matched monitors
+## 26 December · 18:25 CET · first full C4 validation
 
-At **20,000 updates / 160,000 targets** (5% of the schedule), C8 reduces +8 µs MSE by **6.65%** with default sampling (11/16 runs) and **4.68%** with startup sampling (13/16). This costs about 1.59× the optimizer time at equal exposure. Reweighting increases reset error at both context lengths, with mixed effects at +8 µs.
+**Reweighting raised C4 reset MSE in all 16 validation simulations.** At 50,000 updates (400k targets, 12.5% of budget), aggregate reset error rose 6.87%, four-step error 6.00% and +8 µs error 6.16%. Only six runs improved at +8 µs. Full validation covers 12,144 reset and 12,096 four-step origins. C8 has not reached this evaluation yet.
 
-| Fixed monitor at 160k | Training reset | Validation reset | Four-step | +8 µs |
+| Full validation at 400k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
 |---|---:|---:|---:|---:|
-| C4 default | .009738 | .010076 | .034865 | .067393 |
-| C4 startup | .011238 | .011087 | .035830 | .066811 |
-| C8 default | .009561 | **.009814** | **.032665** | **.062911** |
-| C8 startup | .010513 | .010596 | .034414 | .063687 |
+| C4 default | .006225 | .023005 | .044999 | 3.215 |
+| C4 startup | .006653 | .024385 | .047770 | 3.230 |
 
-C4 has also reached the 240k monitor: default / startup +8 µs MSE .056745 / .058783. No C8 comparison yet at that exposure. These 256 validation origins exclude the padded startup period. They cannot establish cold-start improvement or physical stability. First full validation at 400k targets. All four 10k recovery files passed independent readback, optimizer clock checks and exact offline sampler replay to 20k.
+**Longer history helps at equal exposure, not at comparable compute so far.** At the latest common fixed monitor, C8 default reduces +8 µs error by 5.77% vs C4 default (10/16 runs improve). With reweighting, the reduction is 22.03% (15/16), but the sign reversed since 240k, when C8 startup was 6.58% worse than C4 startup. These are 256 fixed origins, not full validation.
+
+| Fixed monitor at 320k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | .007200 | .024713 | .047681 | 2.571 |
+| C4 startup | .007787 | .030219 | .060503 | 2.583 |
+| C8 default | **.007158** | **.023409** | **.044930** | 4.100 |
+| C8 startup | .007491 | .024791 | .047176 | 4.104 |
+
+With slightly less compute than C8 used for 320k, C4 reached 480k targets (3.86–3.88 GPU-hours) and lower +8 µs MSE under both samplers (.038604 default, .042855 startup). Different exposures; no interpolation. Neither evaluation scores the padded startup period. Cold-start stability and transport remain untested.
+
+All four 10k recovery files passed independent readback, optimizer clock checks and exact offline sampler replay to 20k.
 
 ## Design fixed before launch
 

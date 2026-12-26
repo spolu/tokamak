@@ -1,5 +1,36 @@
 # E5 · Double the depth of XXL
 
+**26 December 2026 · Training and full forecast scoring complete.** Deep XXL cut +8 µs MSE by **33.2% versus XL B8** and **20.9% versus six-block XXL B4**. It beat both controls in all 16 validation simulations at that lead. The reset advantage was smaller: 9.0% and 3.6%, with 9 and 8 paired wins. These results cover short forecasts, not autonomous transport. Terminal physics is in progress.
+
+| Relative L2 model | Targets | GPU-hours¹ | Train reset | Validation reset | Valid / train | Four-step | +8 µs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 3.2M | 140.26 | 0.000844 | **0.002373** | 2.81× | **0.005022** | **0.008766** |
+| XL B8 | 3.2M | 29.05 | 0.002339 | 0.002609 | 1.12× | 0.006977 | 0.013114 |
+| XXL C B4 | 1.6M | 24.09 | 0.002128 | 0.002461 | 1.16× | 0.006132 | 0.011088 |
+
+¹ Optimizer work only. All three reached 400k AdamW updates. XL B8 matches the target sequence and schedule; C matches width but sees half the targets. Depth, width, batch, LR, topology and numerical policy are not independently controlled. Deep XXL used 4.83× the optimizer GPU-hours of XL B8. Its final checkpoint also had the lowest full reset MSE of its eight evaluations. No early stop or checkpoint substitution.
+
+[![Validation by updates and targets, plus training versus validation reset MSE for each model](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reset components](reset-components.csv) · [Reducer](compare.py). The top two rows show validation by updates and targets. Lines show fixed monitors; dots show full validation. The bottom row compares reset MSE on 3,520 fixed training origins (dashed) and 256 fixed validation origins (solid). Its **2.90×** deep ratio uses those monitors. The table’s **2.81×** uses all 173,963 training and 12,144 validation reset origins. Four-step scores cover 12,096 validation origins. Scores weight simulations equally.
+
+## Where the reset gap comes from
+
+**Electron M1 and potential account for 53.0% and 46.0% of the difference between deep XXL’s validation and training reset MSE.** Splitting each field’s error into its mean over the binormal direction and the remaining fluctuations attributes 84.7% of the gap to the mean. This mean varies with radius, parallel position and time; it is not a single constant offset.
+
+| Full reset MSE · all nine fields | Train mean | Train fluctuations | Validation mean | Validation fluctuations |
+|---|---:|---:|---:|---:|
+| Deep XXL B8 | 0.000187 | 0.000657 | 0.001482 | **0.000891** |
+| XL B8 | 0.001106 | 0.001233 | 0.001185 | 0.001424 |
+| XXL C B4 | 0.001095 | 0.001033 | 0.001176 | 0.001285 |
+
+Against XL B8, deep XXL lowers validation fluctuation MSE by 37.4% but raises mean MSE by 25.0%. The wider training gap does not by itself establish overfitting. From 2.8M to 3.2M targets, full validation reset, four-step and +8 µs MSE fell 5.0%, 10.7% and 12.7%.
+
+Deep XXL beats XL B8 in 127 of 128 moment field–run reset comparisons. In the κ = 1.8, δ = ±0.60 group, potential reset MSE is 28.7% higher in aggregate and worse in all eight runs. Its mean component rises 30.3% while its fluctuation component falls 39.4%. This leaves all-field reset MSE 5.4% higher in that group, versus 29.5% lower at κ = 1.2, δ = ±0.15. Both groups improve at +8 µs, by 26.9% and 37.4% respectively. The groups differ in elongation and triangularity magnitude, so the comparison cannot identify a cause.
+
+<details>
+<summary>Training log · earlier checkpoints and monitor comparisons</summary>
+
 **26 December 2026, 10:36 CET · 3.04M-target monitor.** Since 2.8M, deep XXL’s training reset MSE fell 19.6% but validation reset MSE fell only 1.4%. The validation/training ratio rose from 2.21 to **2.71**. Over the same interval, +8 µs MSE fell **13.1%**, improving in all 16 runs. These are fixed monitors, not the final full evaluation.
 
 | Relative L2 model | Updates | Targets | Train reset | Validation reset | Valid / train | Four-step | +8 µs |
@@ -9,10 +40,6 @@
 | XXL C B4 | 380k | 1.52M | 0.002120 | 0.002638 | 1.24× | 0.006081 | 0.011037 |
 
 Against XL B8 at the same exposure, deep XXL lowers validation reset, four-step and +8 µs MSE by 10.4%, 24.7% and 28.3%. It wins both rollout metrics in all 16 runs. In the κ = 1.8, δ = ±0.60 group, potential reset MSE remains 21.5% higher and overall reset MSE 2.2% higher, while +8 µs MSE is 23.2% lower.
-
-[![Validation by updates and targets, plus training versus validation reset MSE for each model](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The top two rows show validation by updates and targets. Lines show fixed monitors; dots show full validation. The bottom row compares reset MSE on 3,520 fixed training origins (dashed) and 256 fixed validation origins (solid). Each ratio divides validation by training MSE at the last displayed monitor, not the full evaluation. The chart ends at the latest deep checkpoint on each axis. The CSV keeps both controls’ complete histories.
 
 **26 December 2026, 09:14 CET · Full validation at 2.8M targets.** Deep XXL beats XL B8 in **all 16 runs** on both the four-step mean and +8 µs MSE, reducing them by 20.2% and 22.3%. Reset MSE falls 7.5% overall but improves in only 9/16 runs. Both fits saw the same targets in the same order. Six-block XXL C matches updates only.
 
@@ -208,6 +235,10 @@ At the same update count, deep XXL beats six-block XXL C by 32.1% on reset and 1
 | XXL C B4 · same exposure | 20k | 80k | 0.012585 | 0.040471 | 0.072866 |
 
 Against six-block XXL C, deep XXL improves reset MSE by 26.5% at equal updates, but at equal exposure C has taken twice as many updates and wins all three metrics in every case. The first 10k recovery boundary passed the global draw and RNG checks.
+
+</details>
+
+## Deployment and design
 
 **25 December 2026, 16:48 CET · [Production started](launch.md).** The third preflight passed numerical, recovery, storage and timing checks. This is the first production fit. It uses the same strict replay requirements, permits cuDNN attention under deterministic PyTorch, skips prefilling allocations that are fully overwritten and verifies immutable checkpoint ranges concurrently. The gradient and weight checks matched exactly after restore. Private logical root: `e5/deep-03/`.
 

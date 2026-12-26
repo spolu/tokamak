@@ -165,8 +165,34 @@ def pairs(records):
                 yield row
 
 
+def reset_components(panel, fields, cases, *, validation):
+    """Split the full reset MSE into orthogonal binormal mean and fluctuation errors."""
+    rows = panel["by_run"]
+    if [r["sid"] for r in rows] != [c.sid for c in cases] or fields[-1] != "phi":
+        raise ValueError("Wrong reset panel")
+    total = np.array([r["errors"][0] for r in rows])
+    mean = np.array([r["details"]["mean_mse"] for r in rows])
+    fluct = np.array([r["details"]["fluctuation_mse"] for r in rows])
+    np.testing.assert_allclose(total, mean + fluct, rtol=1e-10)
+    groups = {"all": list(range(len(cases)))}
+    if validation:
+        for i, case in enumerate(cases):
+            groups.setdefault(case.group, []).append(i)
+    for group, index in groups.items():
+        for label, cols in (("all", slice(None)), *zip(fields, range(len(fields)), strict=True)):
+            yield {
+                "split": "validation" if validation else "train",
+                "group": group,
+                "runs": len(index),
+                "field": label,
+                "reset": total[index, cols].mean(),
+                "mean_mse": mean[index, cols].mean(),
+                "fluctuation_mse": fluct[index, cols].mean(),
+            }
+
+
 def export(folders, dest):
-    from forecast import e5_panel, exports
+    from forecast import data, e5_panel, exports
 
     if [p.name for p in folders] not in ([DEEP, C], [DEEP, C, XL]):
         raise ValueError("Expected deep XXL, C, optionally XL B8")
@@ -192,6 +218,20 @@ def export(folders, dest):
     comparisons = list(pairs(records))
     if comparisons:
         write(dest / "pairs.csv", comparisons)
+    if all((f / "selection.json").is_file() for f in folders):
+        components = []
+        for folder in folders:
+            end = load(folder / "selection.json")["terminal"]
+            score = load(folder / "scores" / f"{end['step']:06}.json")
+            if score["curve"] != end:
+                raise ValueError("Wrong terminal score")
+            for panel, cases, validation in (
+                (load(folder / "terminal_train.json"), e5_panel.training(), False),
+                (score["validation"], exports.cohort("validation"), True),
+            ):
+                for r in reset_components(panel, data.FIELDS, cases, validation=validation):
+                    components.append({"model": folder.name, "step": end["step"], **r})
+        write(dest / "reset-components.csv", components)
 
 
 def reset_monitors(rows, through):

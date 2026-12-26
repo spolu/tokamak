@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from results.E5.deep import compare
@@ -34,6 +36,29 @@ def test_match_steps_and_exposure_without_interpolation_or_reusing_monitor():
     assert rows[-2]["four_change_pct"] == 50.0 and rows[-2]["four_wins"] == 0
     assert rows[-1]["lead4_change_pct"] == -75.0 and rows[-1]["lead4_wins"] == 16
     assert rows[-1]["other_step"] == 100_000 and rows[-1]["step"] == 50_000
+
+
+def test_reset_components_weight_runs_equally_and_reconcile_mean_and_fluctuations():
+    cases = [SimpleNamespace(sid=str(i), group=g) for i, g in enumerate(("a", "b"))]
+    panel = {
+        "by_run": [
+            {
+                "sid": case.sid,
+                "origins": 100 * n,
+                "errors": [[n, 3 * n]],
+                "details": {"mean_mse": [n, n], "fluctuation_mse": [0, 2 * n]},
+            }
+            for case, n in zip(cases, (1, 3), strict=True)
+        ]
+    }
+    fields = ("n", "phi")
+    rows = list(compare.reset_components(panel, fields, cases, validation=True))
+    assert len(rows) == 9 and rows[0]["reset"] == 4
+    assert rows[-1]["group"] == "b" and rows[-1]["fluctuation_mse"] == 6
+    assert len(list(compare.reset_components(panel, fields, cases, validation=False))) == 3
+    panel["by_run"][1]["details"]["mean_mse"][1] = 4
+    with pytest.raises(AssertionError):
+        list(compare.reset_components(panel, fields, cases, validation=True))
 
 
 def test_reset_monitors_pair_same_step_and_exclude_full_scores_and_future_controls():

@@ -7,7 +7,11 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).parent
-MODELS = {"xxl": ("XXL 1.6M", "#078473"), "xl": ("XL 1M", "#a84e98")}
+MODELS = {
+    "deep": ("Deep XXL 3.2M", "#bd5016"),
+    "xxl": ("XXL 1.6M", "#078473"),
+    "xl": ("XL 1M", "#a84e98"),
+}
 
 
 def alignment(truth, forecast):
@@ -24,22 +28,23 @@ def alignment(truth, forecast):
     return (x * y).sum(axis=(1, 2)) / (a * b), b / a
 
 
-def export(path):
+def export(path, pair):
     from eddies.predict import CASES, HISTORY, STEPS, guard
-    from eddies.profiles import XL_1M, XXL
+    from eddies.profiles import DEEP, XL_1M, XXL
     from eddies.render import MID, combine, load_clip
     from forecast.data import FIELDS
     from forecast.exports import digest
 
     guard()
-    profiles = {"xxl": XXL, "xl": XL_1M}
+    available = {"deep": DEEP, "xxl": XXL, "xl": XL_1M}
+    profiles = {k: available[k] for k in pair}
     pins = {k: digest(p.folder / "faft-zero.pt") for k, p in profiles.items()}
     field = FIELDS.index("elc_M0")
     clips = []
     for case in CASES:
         guard()
         runs = {k: load_clip(case, p, pins[k]) for k, p in profiles.items()}
-        combine(runs["xxl"], runs["xl"])
+        combine(*runs.values())
         row = {}
         for k, ((obs, free, reset), _, _) in runs.items():
             truth = obs[HISTORY:, field, :, :, MID]
@@ -54,7 +59,7 @@ def export(path):
             writer.writerow([2 * (i + 1), *(f"{v[i]:.9f}" for v in avg.values())])
 
 
-def plot(path):
+def plot(path, pair):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 
@@ -78,7 +83,8 @@ def plot(path):
         ax.spines[:].set_visible(False)
         ax.tick_params(length=0, colors="#43596b", pad=5, labelsize=9)
     early = t <= 48
-    for k, (name, color) in MODELS.items():
+    for k in pair:
+        name, color = MODELS[k]
         left.plot(t[early], data[k + "_r"][early], ".-", lw=2.1, ms=5, label=name, color=color)
         right.plot(t, data[k + "_rms"], lw=1.8, color=color)
     left.set(xticks=np.arange(0, 49, 8), xlim=(0, 49), yticks=np.arange(-0.25, 1.01, 0.25))
@@ -96,8 +102,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--export", action="store_true", help="Recompute from the two private trajectory caches"
     )
+    parser.add_argument("--deep", action="store_true", help="Compare Deep XXL with six-block XXL")
     args = parser.parse_args()
-    csv_path = ROOT / "eddy-alignment.csv"
+    pair = ("deep", "xxl") if args.deep else ("xxl", "xl")
+    csv_path = ROOT / ("deep-eddy-alignment.csv" if args.deep else "eddy-alignment.csv")
     if args.export:
-        export(csv_path)
-    plot(csv_path)
+        export(csv_path, pair)
+    plot(csv_path, pair)

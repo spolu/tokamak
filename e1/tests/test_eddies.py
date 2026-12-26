@@ -15,13 +15,14 @@ from eddies.predict import (
     HISTORY,
     START,
     STEPS,
+    build_model,
     infer,
     predict,
     require_endpoint,
     require_training,
     window,
 )
-from eddies.profiles import PRIVATE, PROFILES, XL, XL_1M, XXL, M
+from eddies.profiles import DEEP, PRIVATE, PROFILES, XL, XL_1M, XXL, M
 from eddies.render import LABELS, arrays, build, combine, encode
 from forecast import e5, e5_panel, startup
 from forecast.data import FIELDS, GRID
@@ -42,10 +43,12 @@ def test_illustrations_are_balanced_validation_only():
 
 @pytest.mark.parametrize("model", PROFILES.values())
 def test_match_schedule_not_just_update_number(model):
-    n = model.targets // 4
-    settings = {"batch": 4, "updates": n, "warmup": n // 50, "seed": 17}
+    n = model.targets // model.batch
+    settings = {"batch": model.batch, "updates": n, "warmup": n // 50, "seed": 17}
+    if model == DEEP:
+        settings["objective"] = "relative"
     architecture = {
-        "depth": 6,
+        "depth": model.depth,
         "width": model.width,
         "heads": model.width // 32,
         "grid": GRID,
@@ -58,10 +61,28 @@ def test_match_schedule_not_just_update_number(model):
         if other != model:
             with pytest.raises(ValueError):
                 require_endpoint(state, other)
+    if model == DEEP:
+        with pytest.raises(ValueError):
+            require_endpoint(
+                {**state, "identity": {**identity, "model": {**architecture, "depth": 6}}}, model
+            )
+        for wrong in ({"objective": "mse"}, {"batch": 4, "updates": 800_000, "warmup": 16_000}):
+            bad = {**identity, "settings": {**settings, **wrong}}
+            with pytest.raises(ValueError):
+                require_endpoint({"step": bad["settings"]["updates"], "identity": bad}, model)
     # A milestone on a longer training schedule is not the selected endpoint.
     settings.update(updates=2 * n, warmup=2 * n // 50)
     with pytest.raises(ValueError):
         require_endpoint(state, model)
+
+
+def test_deep_architecture_and_cache_identity():
+    assert DEEP.key == "xxl-d12-3.2m" and DEEP.label == "Deep XXL · 3.2M"
+    assert DEEP.folder != XXL.folder
+    with torch.device("meta"):
+        model = build_model(DEEP)
+    assert model.variant == "faft-zero" and len(model.blocks) == 12
+    assert sum(p.numel() for p in model.parameters()) == DEEP.parameters == 191_632_456
 
 
 def test_xxl_uses_train220_scales_and_startup_contract():
@@ -83,6 +104,16 @@ def test_xxl_uses_train220_scales_and_startup_contract():
     ident = {"panel": "train220", "inputs": markers, "transforms": transforms, "settings": settings}
     state = {"identity": ident, "run": XXL.key, "world": 4}
     require_training(state, XXL)
+    deep_settings = {**settings, "run": "xxl-d12-relative-b8", "world": 8}
+    deep = {
+        "identity": {**ident, "settings": deep_settings},
+        "run": deep_settings["run"],
+        "world": 8,
+    }
+    require_training(deep, DEEP)
+    for wrong in (state, {**deep, "world": 4}, {**deep, "run": XXL.key}):
+        with pytest.raises(ValueError):
+            require_training(wrong, DEEP)
     with pytest.raises(ValueError, match="training panel"):
         require_training(state, XL_1M)
     for wrong in (

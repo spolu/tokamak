@@ -22,12 +22,12 @@ const [primary, baseline] = config.models;
 const frameCount = H + (1 + 2 * config.models.length) * steps;
 document.title = `Gkeyll vs FAFT ${primary.label}`;
 $("modelName").textContent = primary.label;
-$("forecastName").textContent = `FAFT ${primary.label}`;
+$("forecastName").textContent = primary.label;
 maps[1].setAttribute("aria-label", `FAFT zero-shift ${primary.label} forecast`);
 $("modelInfo").textContent = config.models
   .map(
     (m) =>
-      `${m.label} targets (${(m.parameters / 1e6).toFixed(2)}M parameters, ${m.trainingRuns} training runs)`,
+      `${m.label} targets (${(m.parameters / 1e6).toFixed(2)}M parameters, ${m.depth} blocks, ${m.loss}, batch ${m.batch}, ${m.trainingRuns} training runs)`,
   )
   .join(" / ");
 if (baseline) {
@@ -35,13 +35,18 @@ if (baseline) {
   $("modelHelp").hidden = false;
   $("baselineLabel").textContent = baseline.label;
   $("primaryLabel").textContent = primary.label;
-  $("modelDifference").textContent =
-    primary.trainingRuns !== baseline.trainingRuns
-      ? `The models trained on ${primary.trainingRuns} and ${baseline.trainingRuns} runs respectively. Size, budget and startup sampling also differ. Each forecast uses its own training scales.`
-      : primary.size === baseline.size
+  if (primary.trainingRuns !== baseline.trainingRuns) {
+    $("modelDifference").textContent =
+      `The models trained on ${primary.trainingRuns} and ${baseline.trainingRuns} runs respectively. Size, budget and startup sampling also differ. Each forecast uses its own training scales.`;
+  } else if (primary.depth !== baseline.depth) {
+    $("modelDifference").textContent =
+      `Both trained on the same ${primary.trainingRuns} runs. Depth, training loss, batch size and target count differ. This comparison does not isolate depth.`;
+  } else {
+    $("modelDifference").textContent =
+      primary.size === baseline.size
         ? "The architecture is the same. Each model trained from scratch on its own schedule."
         : "Model size and training budget both differ.";
-  if (location.hash === "#models") $("third").value = "model";
+  }
 }
 let mode = "free",
   frame = 4,
@@ -51,6 +56,12 @@ let mode = "free",
   request = "";
 
 for (const c of config.cases) option("case", c.id, `${c.id}   ·   ${c.k.toFixed(1)}   ·   ${sign(c.d)}`);
+// Links may select only a packaged run and a sampled time, never an arbitrary map path.
+const params = new URLSearchParams(location.search);
+const runId = params.get("run"),
+  us = params.get("us");
+if (config.cases.some((c) => c.id === runId)) $("case").value = runId;
+if (us && /^\d+$/.test(us) && Number(us) % 2 === 0 && Number(us) <= 2 * steps) frame = Number(us) / 2;
 for (const [key, values] of Object.entries(config.fields)) option("field", key, values[0]);
 for (let i = 0; i < nz; i++) {
   if (!Object.keys(config.inline).length || i === config.middle) {
@@ -76,7 +87,17 @@ for (const map of document.querySelectorAll(".map")) {
   }
   map.querySelector(".plane").append(svg);
 }
-if (location.hash === "#outlines") $("third").value = "outlines";
+function selectComparison() {
+  $("third").value =
+    location.hash === "#models" && baseline
+      ? "model"
+      : location.hash === "#outlines"
+        ? "outlines"
+        : "error";
+  if (current) draw();
+}
+selectComparison();
+window.addEventListener("hashchange", selectComparison);
 for (const t of [0, 2, 4, 8, 16, 32, 64, 128, 200]) {
   const b = document.createElement("button");
   b.textContent = t ? `+${t} µs` : "Last input";

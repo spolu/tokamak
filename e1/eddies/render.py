@@ -119,8 +119,11 @@ def build(cases, profile, *, compare=None):
             {
                 "label": m.label,
                 "parameters": m.parameters,
-                "size": m.size.upper(),
+                "size": m.name,
                 "trainingRuns": int(m.panel.removeprefix("train")),
+                "depth": m.depth,
+                "batch": m.batch,
+                "loss": "relative L2" if m.objective == "relative" else "MSE",
             }
             for m in models
         ],

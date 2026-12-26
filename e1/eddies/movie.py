@@ -59,9 +59,11 @@ def layout(page, profile, compare):
       $('maps').before(brief);
       document.querySelector('footer').insertAdjacentHTML('beforebegin','<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last four solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>');
       if (compare) {
-        const panel = primary.trainingRuns === baseline.trainingRuns ? '' :
-          ` Training: ${primary.trainingRuns} vs ${baseline.trainingRuns} runs.`;
-        $('guide').firstElementChild.textContent='Same four Gkeyll inputs, then predictions only.'+panel;
+        const training = m => `${m.depth} blocks, ${m.loss}, B${m.batch}`;
+        const details = primary.depth !== baseline.depth ?
+          ` ${training(primary)} vs ${training(baseline)}.` :
+          primary.trainingRuns !== baseline.trainingRuns ? ` Training: ${primary.trainingRuns} vs ${baseline.trainingRuns} runs.` : '';
+        $('guide').firstElementChild.textContent='Same four Gkeyll inputs, then predictions only.'+details;
       }
       $('forecastName').textContent=compare ? primary.label+' targets' : 'Free rollout';
       $('third').style.display='none';

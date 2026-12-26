@@ -1,5 +1,7 @@
 # E5 · Gkeyll vs FAFT XXL 1.6M
 
+**[Deep XXL 3.2M replay](deep-eddies.md)** compares the 12-block model with the six-block XXL below on these same four clips.
+
 [Replay code](../../e1/eddies/) · [Earlier viewers and method](../E2/eddies.md) · [Aggregate CSV](eddy-alignment.csv) · [Plot code](eddy_alignment.py) · [Matched E5 physics results](physics/README.md)
 
 **At +16 µs, XXL improved mean electron density fluctuation correlation from 0.700 to 0.801** relative to the previous XL 1M viewer. By +40 µs both correlations were near zero. The models still produced fluctuations of roughly the right amplitude, but the maps no longer placed the same structures at the same locations.

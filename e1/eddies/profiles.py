@@ -15,6 +15,10 @@ class Profile:
     parameters: int
     revision: str
     panel: str = "train32"
+    depth: int = 6
+    batch: int = 4
+    objective: str = "mse"
+    run: str | None = None
 
     @property
     def budget(self):
@@ -27,8 +31,12 @@ class Profile:
         return f"{self.size}-{self.budget.lower()}"
 
     @property
+    def name(self):
+        return "Deep XXL" if self.size == "xxl-d12" else self.size.upper()
+
+    @property
     def label(self):
-        return f"{self.size.upper()} · {self.budget}"
+        return f"{self.name} · {self.budget}"
 
     @property
     def folder(self):
@@ -42,4 +50,16 @@ XL_1M = Profile("xl", 1_000_000, 544, 28_049_704, "eaebfef053b3c9c405ad5012b1b2e
 XXL = Profile(
     "xxl", 1_600_000, 1024, 95_958_088, "67a291814935e8ff35b079238bfafc6062aa5715", "train220"
 )
-PROFILES = {p.key: p for p in (M, XL, XL_1M, XXL)}
+DEEP = Profile(
+    "xxl-d12",
+    3_200_000,
+    1024,
+    191_632_456,
+    "b06296db4bb7a89785e23057802abd12e536f8fa",
+    panel="train220",
+    depth=12,
+    batch=8,
+    objective="relative",
+    run="xxl-d12-relative-b8",
+)
+PROFILES = {p.key: p for p in (M, XL, XL_1M, XXL, DEEP)}

@@ -12,10 +12,12 @@ import torch
 from forecast import big, e5, e5_panel, startup
 from forecast.data import CONTROLS, FIELDS, GRID, STATIC, load, origins
 from forecast.exports import PIN, cohort, digest
+from forecast.mixers import SpatialAblation
+from forecast.model import AxialT
 from forecast.panels import SCALE_FILE, SCALE_PIN
 from forecast.stats import Transform
 
-from .profiles import PRIVATE, PROFILES, ROOT, XXL, M
+from .profiles import DEEP, PRIVATE, PROFILES, ROOT, XXL, M
 
 CASES = tuple(c for c in cohort("validation") if c.power == 1.0)
 START, STEPS, HISTORY = 350, 100, 4
@@ -33,6 +35,7 @@ def guard():
         PRIVATE.parent / "double",
         PRIVATE.parent / "bigxl",
         PRIVATE.parent / "e5run",
+        PRIVATE.parent / "deep5fast",
         *(profile.folder for profile in PROFILES.values() if profile != M),
         ROOT.parent / ".e0",
     ):
@@ -45,11 +48,13 @@ def require_endpoint(state, profile):
     settings = ident["settings"]
     if (
         state["step"] != settings["updates"]
-        or state["step"] * settings["batch"] != profile.targets
+        or settings["batch"] != profile.batch
+        or state["step"] * profile.batch != profile.targets
+        or settings.get("objective", "mse") != profile.objective
         or ident["revision"] != profile.revision
         or ident["model"]
         != {
-            "depth": 6,
+            "depth": profile.depth,
             "width": profile.width,
             "heads": profile.width // 32,
             "grid": GRID,
@@ -67,15 +72,17 @@ def require_training(state, profile):
     settings = ident["settings"]
     if ident["panel"] != profile.panel:
         raise ValueError("Wrong training panel")
-    if profile == XXL:
+    if profile.panel == "train220":
+        run = profile.run or profile.key
+        world = 8 if profile == DEEP else len(e5.DEVICES[run])
         # E5 writes its complete scales.json with fit.write_json. Rebuild that exact
         # record from the authenticated checkpoint; no train220 data needed locally.
         record = {"panel": ident["panel"], "markers": ident["inputs"], **ident["transforms"]}
         raw = json.dumps(record, sort_keys=True, allow_nan=False).encode()
         if (
-            state["run"] != profile.key
-            or settings["run"] != profile.key
-            or state["world"] != len(e5.DEVICES[profile.key])
+            state["run"] != run
+            or settings["run"] != run
+            or state["world"] != world
             or settings["world"] != state["world"]
             or settings["startup"] != startup.policy(180_783)
             or tuple(settings["train_ids"]) != tuple(c.sid for c in e5_panel.training())
@@ -95,6 +102,19 @@ def require_training(state, profile):
             np.testing.assert_allclose(ident["transforms"]["fields"][key], frozen[key], rtol=1e-10)
 
 
+def build_model(profile):
+    if profile == DEEP:
+        # Match the saved 12-block FAFT without binding a distributed training objective.
+        model = AxialT(
+            width=profile.width, heads=profile.width // 32, depth=profile.depth, history=HISTORY
+        )
+        for i, block in enumerate(model.blocks):
+            model.blocks[i] = SpatialAblation(block, VARIANT)
+        model.variant = VARIANT
+        return model
+    return e5.build(profile.size) if profile == XXL else big.build(profile.size)
+
+
 def checkpoint(path, expected, profile=M):
     guard()
     if digest(path) != expected:
@@ -111,10 +131,9 @@ def checkpoint(path, expected, profile=M):
         or tuple(ident["controls"]) != CONTROLS
         or tuple(ident["static"]) != tuple(STATIC.items())
         or settings["horizon"] != 1
-        or settings["batch"] != 4
     ):
         raise ValueError("Not a matched FAFT zero-shift model")
-    model = e5.build(profile.size) if profile == XXL else big.build(profile.size)
+    model = build_model(profile)
     if sum(p.numel() for p in model.parameters()) != profile.parameters:
         raise ValueError("Unexpected parameter count")
     model.load_state_dict(state["model"], strict=True)

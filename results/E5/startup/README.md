@@ -6,31 +6,23 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 26 December · 21:24 CET · fixed monitors
+## 26 December · 22:26 CET · full validation
 
-**No consistent winner yet.** On the same 256 validation origins, C8 had higher +8 µs MSE than C4 at 640k targets but lower MSE at 720k: 2.71% lower with default sampling (7/16 runs improve) and 13.88% lower with startup sampling (11/16). C8 used 1.59× the optimizer time.
+**C8 startup has the lowest errors at 800k targets, but C4 default does better at comparable compute.** C4 default reached 1.2M targets in 9.67 optimizer GPU-hours, less than the 10.27 GPU-hours C8 startup needed for 800k. At those checkpoints C4 default has 13.63% lower +8 µs MSE and wins on 15/16 simulations. The runs have different update counts; no interpolation.
 
-| Fixed monitor at 720k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | .005328 | .018908 | .037851 | 5.796 |
-| C4 startup | .005368 | .020158 | .041662 | 5.820 |
-| C8 default | **.005075** | .018085 | .036826 | 9.227 |
-| C8 startup | .005220 | **.017809** | **.035878** | 9.239 |
+| Fit | Targets | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|---:|
+| C4 default | 800k | .004722 | .017909 | .036630 | 6.440 |
+| C4 startup | 800k | .004764 | .016143 | .031457 | 6.468 |
+| C8 default | 800k | .004710 | .016102 | .031408 | 10.253 |
+| C8 startup | 800k | **.004647** | **.015030** | **.029058** | 10.268 |
+| C4 default | 1.2M | **.004013** | **.013041** | **.025097** | 9.668 |
+| C4 startup | 1.2M | .004155 | .013747 | .026870 | 9.705 |
 
-At 1.2M targets, C4 default leads C4 startup on the fixed monitor: .004229 vs .004361 reset, .025055 vs .026669 at +8 µs. The +8 µs sampling effect changed sign at each of the last three checkpoints. Full C4 validation at 1.2M and C8 validation at 800k are pending in this snapshot.
-
-## Second C4 validation
-
-**At 800k targets, startup sampling lowers C4 +8 µs MSE by 14.12%** (11/16 simulations improve), reversing a 6.16% penalty at 400k. Four-step MSE falls 9.86%, while reset MSE rises 0.90%. C8 has not reached this evaluation.
-
-| Full validation at 800k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | **.004722** | .017909 | .036630 | 6.440 |
-| C4 startup | .004764 | **.016143** | **.031457** | 6.468 |
-
-- At +8 µs, the decrease is larger for κ=1.2, |δ|=0.15 (18.74%, 7/8 improve) than for κ=1.8, |δ|=0.60 (6.86%, 4/8). The two geometry parameters vary together.
-- The first electron parallel velocity moment (`elc_M1`) accounts for 87.46% of the net +8 µs decrease: its standardized MSE falls from .264092 to .223371. The other eight fields together improve 8.91%, though both density errors rise slightly. Shares use differences of field MSEs averaged equally across simulations.
-- The C4 startup advantage at +8 µs persists on the 880k and 960k fixed monitors (11.11% and 13.33%). At the 640k monitor, C8 trails C4 by 25.25% under default sampling and 27.22% under startup sampling. Wait for matched full validation before judging the context change.
+- **Equal exposure:** at 800k, C8 startup reduces +8 µs MSE by 20.67% vs C4 default (12/16 wins). Holding sampling fixed, C8 reduces +8 µs MSE by 14.26% with default sampling (13/16) and 7.62% with startup sampling (11/16). C8 costs about 59% more per target.
+- **Startup sampling:** at 800k it lowers +8 µs MSE by 14.12% for C4 and 7.48% for C8. The C8 gain differs by geometry: −16.82% at κ=1.2 and |δ|=0.15 (8/8 improve) but +9.02% at κ=1.8 and |δ|=0.60 (4/8 improve). The geometry parameters vary together.
+- **Checkpoint sensitivity:** C4 startup changes +8 µs MSE by +6.16%, −14.12% and +7.06% at 400k, 800k and 1.2M, respectively. At 1.2M only 4/16 improve, and reset MSE rises in all 16. The first electron parallel velocity moment accounts for 87.46% of the net +8 µs improvement at 800k and 71.14% of the deterioration at 1.2M, using differences of field MSEs averaged equally across simulations.
+- **Comparable compute within sampler:** C4 at 1.2M vs C8 at 800k uses 5–6% fewer optimizer GPU-hours. C4 reduces +8 µs MSE by 20.09% with default sampling (14/16 wins) and 7.53% with startup sampling (8/16). C8 has not reached full validation at 1.2M.
 
 ## First full four-way comparison
 

@@ -1,5 +1,28 @@
 # E5 · Double the depth of XXL
 
+**26 December 2026, 04:33 CET · Full validation at 2M targets.** Deep XXL beats XL B8 by **9.3% on reset, 13.2% on the four-step mean and 11.8% at +8 µs**. It wins 10, 14 and 14 of the 16 paired runs. Both models saw the same targets in the same order. Six-block XXL C matches updates only.
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 250k | 2M | **0.002899** | **0.008121** | **0.015634** |
+| XL B8 | 250k | 2M | 0.003196 | 0.009357 | 0.017719 |
+| XXL C B4 | 250k | 1M | 0.003125 | 0.010312 | 0.020864 |
+
+**Potential reverses the reset ranking in one geometry group.** Deep XXL beats XL B8 on 127 of 128 moment field–run pairs at reset. But its potential error is higher in all eight runs with κ = 1.8 and |δ| = 0.60, enough to outweigh those gains in six runs. In the other group, potential improves in all eight. The table shows percentage changes in group mean MSE versus XL B8; negative favors deep XXL. Each group covers both triangularity signs and four powers.
+
+| Validation geometry | Reset · eight moments | Reset · potential | Reset · all nine fields | +8 µs · all nine fields |
+|---|---:|---:|---:|---:|
+| κ = 1.2, δ = ±0.15 | −24.5% | −12.8% | −24.1% | −16.5% |
+| κ = 1.8, δ = ±0.60 | −14.5% | +39.5% | +2.7% | −5.0% |
+
+The second group’s potential gap grew from +0.1% at 1.2M to +19.8% at 1.6M and +39.5% at 2M. This comparison cannot separate elongation from triangularity magnitude. Across all 16 runs, deep XXL’s own full reset and +8 µs errors fell 4.2% and 2.4% since 1.6M. Autonomous transport remains untested.
+
+**05:27 CET · 2.16M-target monitor.** On the 256 fixed origins, deep XXL scores 0.002843 / 0.007247 / 0.013886. Its +8 µs error fell 13.6% since the 2M monitor and is 38.9% below XL B8’s. This is not a full validation.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
+
 **26 December 2026, 04:22 CET · 1.92M-target monitor.** Since 1.6M targets, deep XXL’s reset MSE fell for **all eight moment fields in all 16 runs**. Potential MSE improved in 11 runs but rose 3.2% on average. Across all nine fields, reset, four-step and +8 µs MSE fell 6.6%, 10.2% and 11.3%. These comparisons use the same 256 fixed validation origins, not full validation.
 
 | Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -9,10 +32,6 @@
 | XXL C B4 · same updates only | 240k | 960k | 0.003402 | 0.009242 | 0.017448 |
 
 Deep XXL’s +8 µs advantage over XL B8 narrowed from 40.3% to **17.8%**. From 1.76M to 1.92M targets, XL B8’s error fell 32.3%, compared with 6.7% for deep XXL. Deep XXL still wins 15/16 runs at +8 µs. Only XL B8 matches the number of training targets.
-
-[![Matched updates and exposure](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
 
 **26 December 2026, 03:20 CET · 1.76M-target monitor.** Deep XXL’s +8 µs MSE is **40.3% lower than XL B8’s** across the 256 fixed validation origins. Deep XXL wins all 16 runs at +8 µs. The gap widened for two reasons: from 1.68M to 1.76M, deep XXL’s error fell 14.0% while XL B8’s rose 26.7%. The next full validation is at 2M targets.
 

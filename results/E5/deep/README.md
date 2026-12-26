@@ -1,5 +1,19 @@
 # E5 · Double the depth of XXL
 
+**26 December 2026, 04:22 CET · 1.92M-target monitor.** Since 1.6M targets, deep XXL’s reset MSE fell for **all eight moment fields in all 16 runs**. Potential MSE improved in 11 runs but rose 3.2% on average. Across all nine fields, reset, four-step and +8 µs MSE fell 6.6%, 10.2% and 11.3%. These comparisons use the same 256 fixed validation origins, not full validation.
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 240k | 1.92M | **0.002961** | **0.007645** | **0.014486** |
+| XL B8 | 240k | 1.92M | 0.003375 | 0.009419 | 0.017618 |
+| XXL C B4 · same updates only | 240k | 960k | 0.003402 | 0.009242 | 0.017448 |
+
+Deep XXL’s +8 µs advantage over XL B8 narrowed from 40.3% to **17.8%**. From 1.76M to 1.92M targets, XL B8’s error fell 32.3%, compared with 6.7% for deep XXL. Deep XXL still wins 15/16 runs at +8 µs. Only XL B8 matches the number of training targets.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
+
 **26 December 2026, 03:20 CET · 1.76M-target monitor.** Deep XXL’s +8 µs MSE is **40.3% lower than XL B8’s** across the 256 fixed validation origins. Deep XXL wins all 16 runs at +8 µs. The gap widened for two reasons: from 1.68M to 1.76M, deep XXL’s error fell 14.0% while XL B8’s rose 26.7%. The next full validation is at 2M targets.
 
 | Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -9,10 +23,6 @@
 | XXL C B4 · same updates only | 220k | 880k | 0.003672 | 0.011080 | 0.022331 |
 
 **Potential accounts for the reset regression.** From the 1.6M to 1.76M monitors, reset MSE rose 1.9% even though all eight moment fields improved on average. Potential MSE rose 11.9%, worsening in 8/16 runs. Over the same interval, +8 µs MSE fell 5.0%. Six-block XXL C completed its schedule at 1.6M targets, so only XL B8 still matches exposure.
-
-[![Matched updates and exposure](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
 
 **26 December 2026, 02:13 CET · Full validation at 1.6M targets.** Halfway through training, deep XXL beats XL B8 by **24.6% at +8 µs**. Six-block XXL C has finished its schedule at this exposure. Deep XXL’s +8 µs error is **44.4% higher** than C’s, and C wins all three metrics in every validation run.
 

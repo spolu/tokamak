@@ -36,6 +36,19 @@ def test_match_steps_and_exposure_without_interpolation_or_reusing_monitor():
     assert rows[-1]["other_step"] == 100_000 and rows[-1]["step"] == 50_000
 
 
+def test_reset_monitors_pair_same_step_and_exclude_full_scores_and_future_controls():
+    rows = [
+        {"step": "0", "scope": "monitor", "train": "1", "reset": "1"},
+        {"step": "50000", "scope": "full", "train": "", "reset": ".06"},
+        {"step": "100000", "scope": "monitor", "train": ".01", "reset": ".03"},
+        {"step": "100000", "scope": "full", "train": ".02", "reset": ".04"},
+        {"step": "50000", "scope": "monitor", "train": ".03", "reset": ".05"},
+    ]
+    assert compare.reset_monitors(rows, 0) == []
+    assert compare.reset_monitors(rows, 50000) == [(50, 0.03, 0.05)]
+    assert compare.reset_monitors(rows, 100000) == [(50, 0.03, 0.05), (100, 0.01, 0.03)]
+
+
 def test_reject_duplicate_and_unpaired_validation_windows():
     deep = record(compare.DEEP, 10_000)
     with pytest.raises(ValueError, match="Duplicate"):

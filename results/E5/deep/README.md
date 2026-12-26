@@ -12,9 +12,9 @@
 
 Since 2.4M, deep XXL’s own full reset error fell 2.1%, versus 12.9% and 16.4% for the two rollout metrics. On the separate fixed monitors, the ratio of validation to training reset MSE rose from 1.57 to 2.21. The next full evaluation is the 3.2M endpoint. Autonomous transport remains untested.
 
-[![Matched updates and exposure](progress.png)](progress.png)
+[![Validation by updates and targets, plus training versus validation reset MSE for each model](progress.png)](progress.png)
 
-[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The top two rows show validation by updates and targets. Lines show fixed monitors; dots show full validation. The bottom row compares reset MSE on 3,520 fixed training origins (dashed) and 256 fixed validation origins (solid). Each ratio divides validation by training MSE at the last displayed monitor, not the full evaluation. The chart ends at the latest deep checkpoint on each axis. The CSV keeps both controls’ complete histories.
 
 **26 December 2026, 08:15 CET · 2.64M-target monitor.** Deep XXL’s +8 µs MSE fell below 0.01 for the first time on the 256 fixed validation origins. It beats XL B8 by **31.9% at +8 µs**, winning all 16 runs and all 128 moment field–run comparisons. Potential remains the exception: its +8 µs MSE is 7.6% higher on average. These are monitor scores, not full validation or autonomous transport results.
 

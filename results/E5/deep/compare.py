@@ -194,6 +194,15 @@ def export(folders, dest):
         write(dest / "pairs.csv", comparisons)
 
 
+def reset_monitors(rows, through):
+    """Pair fixed-origin MSEs only; even the terminal full score uses different origins."""
+    return sorted(
+        (int(r["step"]) / 1000, float(r["train"]), float(r["reset"]))
+        for r in rows
+        if r["scope"] == "monitor" and 0 < int(r["step"]) <= through
+    )
+
+
 def plot(dest):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -202,19 +211,35 @@ def plot(dest):
     data = read(dest / "progress.csv")
     # The reference is complete. Do not compress an early deep run against 400k steps.
     through = {k: max(int(r[k]) for r in data if r["model"] == DEEP) for k in ("step", "targets")}
-    fig, axes = plt.subplots(2, 3, figsize=(13.6, 7), sharey="col", sharex="row")
-    fig.subplots_adjust(left=0.07, right=0.98, bottom=0.1, top=0.8, wspace=0.2, hspace=0.34)
+    fig = plt.figure(figsize=(13.6, 10.6))
+    layout = fig.add_gridspec(
+        2, 1, left=0.07, right=0.98, bottom=0.066, top=0.868, height_ratios=(4.9, 2.1), hspace=0.43
+    )
+    axes = layout[0].subgridspec(2, 3, wspace=0.2, hspace=0.34).subplots(sharey="col", sharex="row")
+    models = [name for name in STYLES if any(r["model"] == name for r in data)]
+    reset_grid = layout[1].subgridspec(1, len(models), wspace=0.2)
+    resets = reset_grid.subplots(sharey=True, sharex=True, squeeze=False)[0]
     legend = []
-    for name, (label, color) in STYLES.items():
+    train_color = "#526375"
+    for name, panel in zip(models, resets, strict=True):
+        label, color = STYLES[name]
         rows = [r for r in data if r["model"] == name and int(r["step"])]
-        if not rows:
-            continue
         legend.append(Line2D([], [], lw=2.4, color=color, label=label))
+        panel.set_title(label, loc="left", weight="bold", color=color)
+        points = reset_monitors(rows, through["step"])
+        if points:
+            steps, train, valid = zip(*points, strict=True)
+            marker = "x" if len(steps) == 1 else None
+            panel.plot(steps, train, color=train_color, ls="--", lw=1.7, marker=marker)
+            panel.plot(steps, valid, color=color, lw=2, marker=marker)
+            panel.fill_between(steps, train, valid, color=color, alpha=0.09, linewidth=0)
+            ratio = valid[-1] / train[-1]
+            panel.set_title(f"{ratio:.2f}×", loc="right", weight="bold", color=color)
         for axis, group in zip(("step", "targets"), axes, strict=True):
-            for ax, metric in zip(group, METRICS, strict=True):
-                for scope in ("monitor", "full"):
-                    subset = [r for r in rows if r["scope"] == scope and int(r[axis]) <= through[axis]]
-                    x = [int(r[axis]) / 1000 for r in subset]
+            for scope in ("monitor", "full"):
+                subset = [r for r in rows if r["scope"] == scope and int(r[axis]) <= through[axis]]
+                x = [int(r[axis]) / 1000 for r in subset]
+                for ax, metric in zip(group, METRICS, strict=True):
                     y = [float(r[metric]) for r in subset]
                     if scope == "monitor":
                         ax.plot(x, y, color=color, lw=1.8, marker="x" if len(x) == 1 else None)
@@ -222,14 +247,14 @@ def plot(dest):
                         ax.scatter(
                             x, y, color=color, edgecolors="white", s=48, linewidths=0.8, zorder=4
                         )
-    for i, group in enumerate(axes):
-        group[0].set_ylabel("Validation MSE · log scale")
-        for ax, title in zip(group, METRICS.values(), strict=True):
-            if i == 0:
-                ax.set_title(title, loc="left", weight="bold", color="#1a3348")
-            ax.set_xlabel("AdamW updates (k)" if i == 0 else "Training targets (k)")
+    for ax, title in zip(axes[0], METRICS.values(), strict=True):
+        ax.set_title(title, loc="left", weight="bold", color="#1a3348")
+    for i, group in enumerate((*axes, resets)):
+        group[0].set_ylabel("Reset MSE · log scale" if i == 2 else "Validation MSE · log scale")
+        for ax in group:
+            ax.set_xlabel("Training targets (k)" if i == 1 else "AdamW updates (k)")
             ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True, steps=[1, 2, 4, 5, 10]))
-            if not i and through["step"] <= 60_000:
+            if i != 1 and through["step"] <= 60_000:
                 ax.set_xticks(range(10, through["step"] // 1000 + 1, 10))
             ax.set_yscale("log")
             ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 1.5, 2, 3, 4, 6, 8)))
@@ -241,14 +266,33 @@ def plot(dest):
             ax.set_axisbelow(True)
     fig.text(
         0.055,
-        0.942,
+        0.962,
         f"Relative L2 training  /  through {through['step'] // 1000}k deep XXL updates",
         fontsize=18,
         weight="bold",
         color="#18334c",
     )
-    fig.legend(handles=legend, loc="upper left", bbox_to_anchor=(0.045, 0.92), ncol=3, frameon=False)
-    fig.text(0.98, 0.89, "Lines: fixed monitor     Dots: full validation", ha="right", color="#456076")
+    fig.legend(handles=legend, loc="upper left", bbox_to_anchor=(0.045, 0.947), ncol=3, frameon=False)
+    fig.text(0.98, 0.927, "Lines: fixed monitor     Dots: full validation", ha="right", color="#456076")
+    fig.text(
+        0.055,
+        0.32,
+        "Train vs validation  /  reset at +2 µs",
+        fontsize=15,
+        weight="bold",
+        color="#18334c",
+    )
+    fig.legend(
+        handles=[
+            Line2D([], [], lw=1.7, color=train_color, ls="--", label="Train"),
+            Line2D([], [], lw=2, color=train_color, label="Validation"),
+        ],
+        loc="center",
+        bbox_to_anchor=(0.55, 0.326),
+        ncol=2,
+        frameon=False,
+    )
+    fig.text(0.98, 0.32, "Last monitor: validation / train", ha="right", color="#456076")
     fig.savefig(dest / "progress.png", dpi=155, facecolor="white")
     plt.close(fig)
 

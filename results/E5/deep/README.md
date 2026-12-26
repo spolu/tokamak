@@ -1,5 +1,7 @@
 # E5 · Double the depth of XXL
 
+**[Why does the temperature drift?](drift/README.md)** [Heating response](drift/power.png) · [Radial shape](drift/shape.png) · [Heat covariance](drift/heat.png) · [Three-page PDF](drift/thermal-drift.pdf).
+
 **[Deep XXL from frame zero · cold-start graphs](cold/README.md)** — [three examples](cold/examples.png) · [radial statistics](cold/statistics.png) · [all 16 runs](cold/runs.png) · [complete PDF](cold/cold-start.pdf).
 
 **[Six-page report · TCV edge transport and shaping with three XXL neural forecasts](report/TCV-XXL.pdf)** — Gkeyll, XXL MSE, XXL relative L2 and Deep XXL. Figure 11 analogue on page 3; positive versus negative triangularity on page 5. [Tables and reproduction](report/README.md).

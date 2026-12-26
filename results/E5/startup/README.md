@@ -6,7 +6,20 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 26 December · 22:26 CET · full validation
+## 26 December · 23:28 CET · C4 halfway point
+
+**C4 default beats startup sampling on all 16 validation simulations at 1.6M targets.** The gap grows with forecast length. On the same 12,096 four-step origins, startup MSE exceeds default by 3.77% at +2 µs, 7.35% at +4, 17.91% at +6 and 30.20% at +8. All 16 runs favor default at each lead. The reset column below uses the larger set of 12,144 origins.
+
+| Full validation at 1.6M | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | **.003518** | **.011692** | **.023411** | 12.898 |
+| C4 startup | .003651 | .014200 | .030482 | 12.942 |
+
+- The +8 µs penalty is 18.92% for the eight κ=1.2 cases and 43.99% for the eight κ=1.8 cases. All nine field averages worsen. The first electron parallel velocity moment accounts for 77.56% of the net increase; the other eight fields together have 33.50% higher MSE.
+- Compared with its own 1.2M checkpoint, C4 startup improves reset MSE by 12.11% but worsens +8 µs MSE by 13.44%. The latter is an aggregate: nine individual simulations still improve. The training objective and early-stop criterion do not target the fourth step.
+- The 1.52M fixed monitor favored startup at +8 µs by 5.88%. The 1.6M monitor and full validation both favor default. This is a checkpoint result, not evidence that the gap will persist or that cold starts will be worse.
+
+## Four-way validation at 800k and C4 at 1.2M
 
 **C8 startup has the lowest errors at 800k targets, but C4 default does better at comparable compute.** C4 default reached 1.2M targets in 9.67 optimizer GPU-hours, less than the 10.27 GPU-hours C8 startup needed for 800k. At those checkpoints C4 default has 13.63% lower +8 µs MSE and wins on 15/16 simulations. The runs have different update counts; no interpolation.
 

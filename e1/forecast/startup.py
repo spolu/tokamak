@@ -16,13 +16,17 @@ SUPPORT = 32
 BATCH = 4
 
 
-def policy(targets):
+def policy(targets, *, mix=False):
     return {
         "training_targets": targets,
         "first_target": 1,
         "last_target": "last_native_frame",
         "padding": "zero_after_standardization",
-        "sampling": "uniform_run_then_uniform_target",
+        "sampling": (
+            "uniform_run_then_uniform_target"
+            if not mix
+            else "uniform_run_then_85pct_all_10pct_first100_5pct_first20"
+        ),
         "evaluation_support_history": SUPPORT,
     }
 
@@ -50,8 +54,32 @@ def draw(rng, sizes):
     return ids.tolist(), targets
 
 
-def draw_batch(rng, sizes, batch):
+def streams(plan):
+    """Keep the original B8 draws, including run IDs, independent of the mixture."""
+    base = np.random.default_rng(plan.seed)
+    extra = np.random.default_rng([plan.seed, 1]) if getattr(plan, "startup_mix", False) else None
+    return base, extra
+
+
+def sampler_state(rng, extra):
+    state = rng.bit_generator.state
+    if extra is None:
+        return state
+    return {"base": state, "mixture": extra.bit_generator.state}
+
+
+def restore_sampler(rng, extra, state):
+    if extra is None:
+        rng.bit_generator.state = state
+    else:
+        rng.bit_generator.state = state["base"]
+        extra.bit_generator.state = state["mixture"]
+
+
+def draw_batch(rng, sizes, batch, *, extra=None):
     """Keep the original ordered stream. B8 concatenates two draws before one update."""
+    if extra is not None and batch != 8:
+        raise ValueError("Startup mixture requires global B8")
     if batch not in (4, 8):
         raise ValueError("Expected physical batch four or eight")
     ids, targets = draw(rng, sizes)
@@ -59,6 +87,15 @@ def draw_batch(rng, sizes, batch):
         more_ids, more_targets = draw(rng, sizes)
         ids.extend(more_ids)
         targets.extend(more_targets)
+    if extra is not None:
+        # 1700 untouched tickets, two tickets per early target, five more per first-20 target.
+        for j, ticket in enumerate(extra.integers(2000, size=batch).tolist()):
+            if sizes[ids[j]] <= 100:
+                raise ValueError("Short run for startup mixture")
+            if ticket >= 1900:
+                targets[j] = 1 + ticket % 20
+            elif ticket >= 1700:
+                targets[j] = 1 + ticket % 100
     return ids, targets
 
 

@@ -69,20 +69,24 @@ def partition(batch, world, rank, batch_size=4):
     return batch[0][sl], batch[1][sl]
 
 
-def offsets(sizes, ids, targets, horizon):
+def offsets(sizes, ids, targets, horizon, *, history=4):
+    require(history in (4, 8), "Context length")
     ids, targets = np.asarray(ids), np.asarray(targets)
     sizes = np.asarray(sizes)
     require(horizon in (1, 4) and ids.shape == targets.shape and ids.ndim == 1, "Window")
     require(ids.dtype.kind in "iu" and targets.dtype.kind in "iu", "Integer indices required")
     require(np.all((ids >= 0) & (ids < len(sizes))), "Run")
     require(np.all((targets >= 1) & (targets + horizon <= sizes[ids])), "Target")
-    local = targets[:, None] + np.arange(-4, horizon)
+    local = targets[:, None] + np.arange(-history, horizon)
     starts = np.cumsum([0, *sizes[:-1]])
-    return starts[ids, None] + local.clip(min=0), local[:, :4] < 0
+    return starts[ids, None] + local.clip(min=0), local[:, :history] < 0
 
 
 class Host:
-    def __init__(self, path, device):
+    history = 4
+
+    def __init__(self, path, device, *, history=4):
+        self.history = history
         self.device = device
         with np.load(path / "static.npz", allow_pickle=False) as g:
             self.sizes = g["sizes"].tolist()
@@ -96,28 +100,28 @@ class Host:
         self.buffers = {}
 
     def batch(self, ids, t, horizon=1):
-        positions, pad = offsets(self.sizes, ids, t, horizon)
+        positions, pad = offsets(self.sizes, ids, t, horizon, history=self.history)
         n = positions.size
         if n not in self.buffers:
             self.buffers[n] = torch.empty((n, 9, *data.GRID), pin_memory=True)
         buf = self.buffers[n]
         torch.index_select(self.frames, 0, torch.from_numpy(positions.ravel()), out=buf)
         # Blocking copy: the next sample can reuse this buffer without racing the DMA.
-        x = buf.to(self.device).view(len(ids), 4 + horizon, 9, *data.GRID)
-        hist = x[:, :4].contiguous()
+        x = buf.to(self.device).view(len(ids), self.history + horizon, 9, *data.GRID)
+        hist = x[:, : self.history].contiguous()
         if pad.any():
             hist.masked_fill_(torch.from_numpy(pad).to(self.device)[..., None, None, None, None], 0)
         i = torch.as_tensor(ids, device=self.device)
-        return hist, self.geo[i], self.ctrl[i], x[:, 4:]
+        return hist, self.geo[i], self.ctrl[i], x[:, self.history :]
 
 
 def check_startup(host, rank, world, guard):
-    """Check all four initial histories for each training run against its real frames."""
+    """Check all initial histories for each training run against its real frames."""
     starts = np.cumsum([0, *host.sizes[:-1]])
     for i in range(rank, len(starts), world):
         guard()
-        real = host.frames[starts[i] : starts[i] + 5].to(host.device)
-        for t in (1, 2, 3, 4):
+        real = host.frames[starts[i] : starts[i] + host.history + 1].to(host.device)
+        for t in range(1, host.history + 1):
             h, g, c, y = host.batch([i], [t])
             expected = torch.zeros_like(h[0])
             expected[-t:] = real[:t]
@@ -158,6 +162,9 @@ def parity(model, host, rank, world, device, batch_size=4):
     if batch_size == 8:
         draw[0].extend([1, 8, 18, 30])
         draw[1].extend([4, 32, 63, 91])
+    if getattr(host, "history", 4) == 8:
+        require(batch_size == 8, "C8 preflight layout")
+        draw = (draw[0], list(range(1, 8)) + [92])
     if rank == 0:
         ref, grad = gradient(model, host.batch(*draw), False)
         model.zero_grad(set_to_none=True)
@@ -262,7 +269,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "Device",
     )
     dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
-    host = Host(cache, device)
+    host = Host(cache, device, history=getattr(plan, "history", 4))
     check_startup(host, rank, world, guard)
     torch.manual_seed(plan.seed)
     model = e5.build(size).to(device)
@@ -274,12 +281,12 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     ddp, check = parity(model, host, rank, world, device, plan.batch)
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
-    rng = np.random.default_rng(plan.seed)
+    rng, extra = startup.streams(plan)
     draws = []
 
     def step():
         guard()
-        batch = startup.draw_batch(rng, host.sizes, plan.batch)
+        batch = startup.draw_batch(rng, host.sizes, plan.batch, extra=extra)
         part = partition(batch, world, rank, plan.batch)
         draws.append(part)
         lr = opt.param_groups[0]["lr"]
@@ -318,6 +325,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "final_batch_mse": loss,
         "gradient_norm": norm,
     }
+    if hasattr(plan, "startup_mix"):
+        stats.update(history=host.history, startup_mix=plan.startup_mix)
     if hasattr(e5, "OBJECTIVE"):
         stats["objective"] = e5.OBJECTIVE
         stats["final_batch_loss"] = stats.pop("final_batch_mse")
@@ -338,7 +347,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
                         "model": model.state_dict(),
                         "optimizer": opt.state_dict(),
                         "scheduler": scheduler.state_dict(),
-                        "sampler": rng.bit_generator.state,
+                        "sampler": startup.sampler_state(rng, extra),
                         "states": states,
                         "run": run_id,
                         "world": world,
@@ -363,7 +372,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         model.load_state_dict(obj["model"], strict=True)
         opt.load_state_dict(obj["optimizer"])
         scheduler.load_state_dict(obj["scheduler"])
-        rng.bit_generator.state = obj["sampler"]
+        startup.restore_sampler(rng, extra, obj["sampler"])
         cpu, gpu = obj["states"][rank]
         torch.set_rng_state(cpu)
         torch.cuda.set_rng_state(gpu, device)

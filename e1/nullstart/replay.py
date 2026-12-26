@@ -31,11 +31,13 @@ def artifacts(plan=PLAN, *, through=None):
     yield "comparison.json"
 
 
-def initial(state):
+def initial(state, slots=4):
     """One standardized dynamic frame, not an empty physical plasma."""
     if state.ndim != 4 or state.dtype != torch.float32 or not torch.isfinite(state).all():
         raise ValueError("Invalid frame zero")
-    history = state.new_zeros((4, *state.shape))
+    if slots not in (4, 8):
+        raise ValueError("Unexpected history length")
+    history = state.new_zeros((slots, *state.shape))
     history[-1].copy_(state)
     return history
 
@@ -47,7 +49,7 @@ def evolve(model, history, geo, controls, steps, guard):
     a, reason = startup.evolve(model, history, geo, controls, min(steps, startup.LIMIT), guard)
     if reason or len(a) == steps:
         return a, reason
-    generated = torch.from_numpy(a[-4:]).to(history.device)
+    generated = torch.from_numpy(a[-len(history) :]).to(history.device)
     b, reason = startup.evolve(model, generated, geo, controls, steps - len(a), guard)
     return np.concatenate((a, b)), reason
 

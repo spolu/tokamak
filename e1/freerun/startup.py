@@ -38,8 +38,14 @@ def outputs():
 @torch.inference_mode()
 def evolve(model, initial, geometry, controls, steps, guard):
     """Single trajectory, FP32. Count the first failed output but never feed it back."""
-    if model.training or len(initial) != inputs.HISTORY or not 1 <= steps <= LIMIT:
-        raise ValueError("Expected four initial frames and a bounded inference horizon")
+    history = getattr(model, "history", inputs.HISTORY)
+    if (
+        model.training
+        or history not in (4, 8)
+        or len(initial) != history
+        or not 1 <= steps <= LIMIT
+    ):
+        raise ValueError("Expected matching history and a bounded inference horizon")
     if initial.dtype != torch.float32 or not torch.isfinite(initial).all():
         raise ValueError("Invalid startup fields")
     if initial.is_cuda and torch.backends.cuda.matmul.allow_tf32:

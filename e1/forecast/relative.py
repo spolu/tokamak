@@ -27,10 +27,12 @@ def one_step(
     if (
         recompute
         or history.ndim != 6
-        or history.shape[1] != 4
+        or history.shape[1] not in (4, 8)
         or targets.shape != history[:, :1].shape
     ):
-        raise ValueError("Expected four real/padded slots and one target without recomputation")
+        raise ValueError(
+            "Expected four or eight real/padded slots and one target without recomputation"
+        )
     return criterion(model(history, geometry, controls), targets[:, 0])
 
 

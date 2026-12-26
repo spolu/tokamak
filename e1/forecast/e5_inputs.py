@@ -26,14 +26,15 @@ def serial(sizes, plan):
         plan.batch in (4, 8) and plan.horizon == 1 and not plan.updates % plan.recover_every,
         "Schedule",
     )
-    rng = np.random.default_rng(plan.seed)
+    rng, extra = startup.streams(plan)
+    history = getattr(plan, "history", 4)
     seen = [np.zeros(n, dtype=np.int64) for n in sizes]
     checkpoints = {}
     stream = hashlib.sha256()
     for end in range(plan.recover_every, plan.updates + 1, plan.recover_every):
         draws = np.empty((plan.recover_every, 2, plan.batch), dtype="<i8")
         for i in range(len(draws)):
-            ids, targets = startup.draw_batch(rng, sizes, plan.batch)
+            ids, targets = startup.draw_batch(rng, sizes, plan.batch, extra=extra)
             draws[i] = ids, targets
             for j, t in zip(ids, targets, strict=True):
                 seen[j][t] += 1
@@ -42,11 +43,22 @@ def serial(sizes, plan):
             "interval": hashlib.sha256(draws.tobytes()).hexdigest(),
             "draw_sha256": stream.hexdigest(),
             "sampler": hashlib.sha256(
-                json.dumps(rng.bit_generator.state, sort_keys=True).encode()
+                json.dumps(startup.sampler_state(rng, extra), sort_keys=True).encode()
             ).hexdigest(),
             "unique": sum(int(np.count_nonzero(s)) for s in seen),
-            "padded_by_target": np.stack([s[1:4] for s in seen]).sum(0).tolist(),
-            "padded_unique": sum(int(np.count_nonzero(s[1:4])) for s in seen),
+            "padded_by_target": np.stack([s[1:history] for s in seen]).sum(0).tolist(),
+            "padded_unique": sum(int(np.count_nonzero(s[1:history])) for s in seen),
+            **(
+                {
+                    "age_bands": [
+                        int(sum(s[a:b].sum() for s in seen))
+                        for a, b in ((1, 21), (21, 101), (101, None))
+                    ],
+                    "g0_visible": int(sum(s[1 : history + 1].sum() for s in seen)),
+                }
+                if hasattr(plan, "startup_mix")
+                else {}
+            ),
             "targets_4_to_31": sum(int(s[4:32].sum()) for s in seen),
             "per_run": [[int(s.sum()), int(np.count_nonzero(s))] for s in seen],
         }

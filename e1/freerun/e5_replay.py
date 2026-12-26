@@ -22,7 +22,10 @@ def cold(model, run, panel, guard):
     geo = torch.from_numpy(scales.geometry.apply(run.geometry, 0)).to(device)
     ctrl = torch.from_numpy(scales.controls.apply(run.controls, 0)).to(device)
     first = torch.from_numpy(scales.fields.apply(run.fields[0], 0)).to(device)
-    z, reason = replay.evolve(model, replay.initial(first), geo, ctrl, len(run.frame) - 1, guard)
+    slots = getattr(model, "history", inputs.HISTORY)
+    z, reason = replay.evolve(
+        model, replay.initial(first, slots), geo, ctrl, len(run.frame) - 1, guard
+    )
     sl = slice(1, len(z) + 1)
     return {
         "sid": run.case.sid,
@@ -30,12 +33,44 @@ def cold(model, run, panel, guard):
         "checkpoint": model.endpoint[0],
         "sha256": model.endpoint[1],
         "start": "cold",
-        "history": np.array([-1, -1, -1, 0]),
+        "history": np.array([-1] * (slots - 1) + [0]),
         "origin": 0,
         "origin_s": run.time_s[0],
         "frame": run.frame[sl],
         "time_s": run.time_s[sl],
         "revision": run.revision[sl],
+        "standardized": z,
+        "failure": reason,
+        "failed_lead": len(z) if reason else 0,
+    }
+
+
+def warm(model, run, panel, guard):
+    """Keep the original E3 warm path for C4 and the same 100 target frames for C8."""
+    if model.history == inputs.HISTORY:
+        return runner.replay(model, panel, run, guard)
+    index = exports.cohort("validation").index(run.case)
+    require(model.history == 8 and panel.validation[index] == run.marker_sha256, "Warm inputs")
+    start = inputs.origin(run.frame, run.time_s, run.revision)
+    device = next(model.parameters()).device
+    require(device.type != "cuda" or not torch.backends.cuda.matmul.allow_tf32, "Disable TF32")
+    scales = panel.scales
+    geo = torch.from_numpy(scales.geometry.apply(run.geometry, 0)).to(device)
+    ctrl = torch.from_numpy(scales.controls.apply(run.controls, 0)).to(device)
+    x = run.fields[start + 1 - model.history : start + 1]
+    obs = torch.from_numpy(scales.fields.apply(x, 1)).to(device)
+    with torch.autocast(device.type, enabled=False):
+        z, reason = startup.evolve(model, obs, geo, ctrl, inputs.STEPS, guard)
+    sl = slice(start + 1, start + 1 + len(z))
+    return {
+        "sid": run.case.sid,
+        "marker": run.marker_sha256,
+        "checkpoint": model.endpoint[0],
+        "sha256": model.endpoint[1],
+        "origin": run.frame[start],
+        "origin_s": run.time_s[start],
+        "frame": run.frame[sl],
+        "time_s": run.time_s[sl],
         "standardized": z,
         "failure": reason,
         "failed_lead": len(z) if reason else 0,
@@ -71,7 +106,8 @@ def analyze(run, geo, records, scale, limits):
         )
         failed = "" if count == 100 else rec["failure"] or "incomplete_window"
         a, b = truth[start - 100 : start], truth[start : start + 100]
-        held = truth[start - 4 : start] if warm else truth[:1]
+        slots = len(records["cold"]["history"])
+        held = truth[start - slots : start] if warm else truth[:1]
         entry = {
             "start": start,
             "failure": failed,
@@ -115,7 +151,7 @@ def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guar
         run = panel.load(root, case)
         records = {
             "cold": cold(model, run, panel, guard),
-            "warm": runner.replay(model, panel, run, guard),
+            "warm": warm(model, run, panel, guard),
         }
         for name, rec in records.items():
             runner.save(dest / name / (case.sid + ".npz"), rec)

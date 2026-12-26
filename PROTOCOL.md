@@ -419,6 +419,10 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 
 **Closed 26 December 2026.** [Batch comparison](results/E5/batch/README.md) · [Terminal physics](results/E5/batch/physics/README.md). B8 reduced +8 µs MSE by 18.5% at 400k updates, using 48% more optimizer time. At 1.6M examples it had 32.1% higher +8 µs MSE. B4 passed warm stability in 7/16 cases and B8 in 0/16. They reversed cold final flux in 7/16 and 8/16 cases respectively. Neither qualified. Do not interpret the joint batch, LR and exposure comparison as an isolated batch effect.
 
+### E5 follow-up · XL context × startup sampling
+
+[Cross history length and early sampling](results/E5/startup/README.md) in four fresh XL B8 relative L2 fits, each budgeted for 3.2M targets. Use four or eight history slots with the original sampler or a mixture of 85% original, 10% uniform over targets 1–100 and 5% uniform over targets 1–20. Keep ordered simulation draws fixed, pair target draws across context lengths, and pad missing frames with standardized nulls. Warm rollouts receive the matching number of real frames; cold rollouts receive G₀ only. Preserve the frozen scoring support, terminal checks and validation roster. Measure whether any startup advantage persists into later thermal response and signed transport.
+
 ## 5. Test generalization
 
 ### E6 · New Shapes

@@ -159,12 +159,14 @@ def update(ddp, opt, batch):
     return value.item() / dist.get_world_size(), norm.item()
 
 
-def verify_draws(local, device, world, plan, rng, reference):
+def verify_draws(local, device, world, plan, rng, reference, *, extra=None):
     """Check the complete physical batch and the serial RNG before every recovery save."""
     require(
         len(local) == plan.recover_every
         and e5_probe.draw_hash(local, device, world, plan.batch) == reference["interval"]
-        and hashlib.sha256(json.dumps(rng.bit_generator.state, sort_keys=True).encode()).hexdigest()
+        and hashlib.sha256(
+            json.dumps(startup.sampler_state(rng, extra), sort_keys=True).encode()
+        ).hexdigest()
         == reference["sampler"],
         "Sampler divergence",
     )
@@ -218,7 +220,10 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         scales.markers == tuple(pins["runs"][c.prefix]["sha256"] for c in train_cases),
         "Scale identity",
     )
-    train_host, valid_host = [e5_probe.Host(cache / k, device) for k in ("train220", "validation")]
+    train_host, valid_host = [
+        e5_probe.Host(cache / k, device, history=getattr(plan, "history", 4))
+        for k in ("train220", "validation")
+    ]
     require(
         len(train_host.sizes) == 220
         and sum(train_host.sizes) == 181003
@@ -228,6 +233,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     )
     torch.manual_seed(plan.seed)
     model = e5.build(size).to(device)
+    require(model.history == train_host.history == valid_host.history, "Context mismatch")
     require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")
     initial = hashlib.sha256()
     for p in model.parameters():
@@ -239,7 +245,9 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         "world": world,
         "bf16": True,
         "recompute": False,
-        "startup": startup.policy(sum(train_host.sizes) - len(train_cases)),
+        "startup": startup.policy(
+            sum(train_host.sizes) - len(train_cases), mix=getattr(plan, "startup_mix", False)
+        ),
         "initial_sha256": initial.hexdigest(),
         "train_ids": tuple(c.sid for c in train_cases),
         "validation_markers": valid_markers,
@@ -263,7 +271,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     )
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
-    rng = np.random.default_rng(plan.seed)
+    rng, extra = startup.streams(plan)
     sl = e5.rank_slice(run, rank)
     curves = []
     elapsed = 0.0
@@ -325,7 +333,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         guard()
         if not fragment:
             begin = e5_probe.aligned_clock()
-        ids, t = startup.draw_batch(rng, train_host.sizes, plan.batch)
+        ids, t = startup.draw_batch(rng, train_host.sizes, plan.batch, extra=extra)
         part = (ids[sl], t[sl])
         local.append(part)
         lr = opt.param_groups[0]["lr"]
@@ -360,7 +368,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         if step % plan.recover_every:
             continue
         reference = draws[str(step)]
-        verify_draws(local, device, world, plan, rng, reference)
+        verify_draws(local, device, world, plan, rng, reference, extra=extra)
         local = []
         states = [None] * world
         dist.all_gather_object(states, (torch.get_rng_state(), torch.cuda.get_rng_state(device)))
@@ -375,7 +383,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
                     "model": model.state_dict(),
                     "optimizer": opt.state_dict(),
                     "scheduler": scheduler.state_dict(),
-                    "sampler": rng.bit_generator.state,
+                    "sampler": startup.sampler_state(rng, extra),
                     "states": states,
                     "world": world,
                     "run": run,

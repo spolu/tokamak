@@ -22,10 +22,10 @@ def sign(series):
 
 
 def measure(fields, geometry, *, baseline=False, failure=""):
-    """One aligned 100-frame window, or the one/four real frames of a held-input baseline."""
+    """One aligned 100-frame window, or the one/four/eight real frames of a held-input baseline."""
     if failure:
         return {"missing": failure}
-    if len(fields) not in ((1, 4) if baseline else (100,)):
+    if len(fields) not in ((1, 4, 8) if baseline else (100,)):
         return {"missing": "incomplete_window"}
     cut = radial.midplane(fields, geometry, CELLS)
     # Ion support only. Electron validity is checked separately, not used to filter Ti.

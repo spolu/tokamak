@@ -1,5 +1,7 @@
 # E5 · Double the depth of XXL
 
+**[Deep XXL from frame zero · cold-start graphs](cold/README.md)** — [three examples](cold/examples.png) · [radial statistics](cold/statistics.png) · [all 16 runs](cold/runs.png) · [complete PDF](cold/cold-start.pdf).
+
 **[Six-page report · TCV edge transport and shaping with three XXL neural forecasts](report/TCV-XXL.pdf)** — Gkeyll, XXL MSE, XXL relative L2 and Deep XXL. Figure 11 analogue on page 3; positive versus negative triangularity on page 5. [Tables and reproduction](report/README.md).
 
 **26 December 2026 · Complete.** Deep XXL cut +8 µs MSE by **33.2% versus XL B8** and **20.9% versus six-block XXL B4**. It beat both controls in all 16 validation simulations at that lead. The reset advantage was smaller: 9.0% and 3.6%, with 9 and 8 paired wins.

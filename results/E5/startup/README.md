@@ -6,7 +6,20 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 26 December · 19:32 CET · first full four-way comparison
+## 26 December · 20:34 CET · second C4 validation
+
+**At 800k targets, startup sampling lowers C4 +8 µs MSE by 14.12%** (11/16 simulations improve), reversing a 6.16% penalty at 400k. Four-step MSE falls 9.86%, while reset MSE rises 0.90%. C8 has not reached this evaluation.
+
+| Full validation at 800k | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | **.004722** | .017909 | .036630 | 6.440 |
+| C4 startup | .004764 | **.016143** | **.031457** | 6.468 |
+
+- At +8 µs, the decrease is larger for κ=1.2, |δ|=0.15 (18.74%, 7/8 improve) than for κ=1.8, |δ|=0.60 (6.86%, 4/8). The two geometry parameters vary together.
+- The first electron parallel velocity moment (`elc_M1`) accounts for 87.46% of the net +8 µs decrease: its standardized MSE falls from .264092 to .223371. The other eight fields together improve 8.91%, though both density errors rise slightly. Shares use differences of field MSEs averaged equally across simulations.
+- The C4 startup advantage at +8 µs persists on the 880k and 960k fixed monitors (11.11% and 13.33%). At the latest common monitor, 640k, C8 trails C4 by 25.25% under default sampling and 27.22% under startup sampling. Wait for matched full validation before judging the context change.
+
+## First full four-way comparison
 
 **At 400k targets, C8 default has the lowest reset MSE. C8 startup has the lowest four-step and +8 µs MSE.** Each fit completed 50,000 updates (12.5% of budget). Full validation covers 12,144 reset and 12,096 four-step origins across the same 16 simulations.
 

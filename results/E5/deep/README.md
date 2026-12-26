@@ -1,5 +1,22 @@
 # E5 · Double the depth of XXL
 
+**26 December 2026, 02:13 CET · Full validation at 1.6M targets.** Halfway through training, deep XXL beats XL B8 by **24.6% at +8 µs**. Six-block XXL C has finished its schedule at this exposure. Deep XXL’s +8 µs error is **44.4% higher** than C’s, and C wins all three metrics in every validation run.
+
+| Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
+|---|---:|---:|---:|---:|---:|
+| Deep XXL B8 | 200k | 1.6M | 0.003028 | 0.008473 | 0.016015 |
+| XL B8 | 200k | 1.6M | 0.003516 | 0.010973 | 0.021253 |
+| XXL C B4 · same updates | 200k | 800k | 0.003609 | 0.011961 | 0.023931 |
+| XXL C B4 · same exposure | 400k | 1.6M | **0.002461** | **0.006132** | **0.011088** |
+
+**Rollouts improved more than reset.** From 1.2M to 1.6M, deep XXL’s four-step and +8 µs errors fell 13.5% and 15.7%, improving in all 16 runs. Reset MSE fell only 2.5% and improved in 9/16. Electron M1 reset error fell 8.5% and improved in every run, but potential error rose 17.3% and worsened in 14/16. The potential increase offset 58% of the electron M1 gain.
+
+**This is the last equal-exposure comparison with C.** Deep XXL needed 70.17 optimizer GPU-hours to reach 1.6M targets, versus 24.09 for C and 14.52 for XL B8. At equal updates, deep XXL has seen twice as many targets as C and beats it by 33.1% at +8 µs. Neither comparison isolates depth. The next four scheduled full evaluations can still match both controls by update count, but only XL B8 by exposure. Autonomous physics remains untested for deep XXL.
+
+[![Matched updates and exposure](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
+
 **26 December 2026, 01:15 CET · 1.44M-target monitor.** Deep XXL’s +8 µs MSE rose 14.4% from 1.2M to 1.36M targets, then fell **20.5%** at 1.44M (0.018697 → 0.021393 → 0.017007). The latest drop spans 15/16 runs and all nine field averages. Electron M1 accounts for 87.7% of the net drop. These are the same 256 fixed validation origins throughout, not a new full evaluation.
 
 | Relative L2 model | Updates | Targets | Reset MSE | Four-step MSE | +8 µs MSE |
@@ -10,10 +27,6 @@
 | XXL C B4 · same exposure | 360k | 1.44M | **0.002666** | **0.006349** | **0.011731** |
 
 At 1.44M targets, deep XXL beats XL B8 by 16.2%, 27.2% and 29.7%, but trails six-block XXL C by 19.6%, 40.0% and 45.0%. All 16 runs agree on both rankings for every metric. C has finished 90% of its schedule, deep XXL 45%. At equal updates, deep XXL beats C on every metric in every run.
-
-[![Matched updates and exposure](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Paired differences](pairs.csv) · [Reducer](compare.py). The chart ends at the latest deep checkpoint on each axis. Lines show fixed monitors; dots show full validation. The CSV keeps both controls’ complete histories.
 
 **25 December 2026, 23:53 CET · Full validation at 1.2M targets.** Deep XXL cut its +8 µs error by **30.0%** since 800k. At 1.2M targets it beats XL B8 by 21.7% at +8 µs, but trails six-block XXL C by 25.1%. C wins all three metrics in all 16 runs at equal exposure.
 

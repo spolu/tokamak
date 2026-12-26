@@ -1,6 +1,8 @@
 # E5 · XL context length × startup sampling
 
-**Design fixed before launch.** Does more exposure to startup help an autonomous forecast develop and sustain turbulence? Does a longer history help after the observed initial frame leaves the context? Cross the two changes. Keep the four fits independent, from scratch, on the same node.
+**Launched 26 December 2026 at 16:11 CET.** Does more exposure to startup help an autonomous forecast develop and sustain turbulence? Does a longer history help after the observed initial frame leaves the context? Four independent fits from scratch on the same node. [Training source](https://github.com/spolu/tokamak/commit/5507d3e42705330446df91607d824f517169da50) · [Paired forecast reducer](compare.py)
+
+## Design fixed before launch
 
 | Fit | History | Sampling | Draws with padding | Draws containing frame zero |
 |---|---:|---|---:|---:|
@@ -22,6 +24,19 @@ Choose the simulation uniformly. The baseline uses the original [XL B8](../batch
 | Later | 2,799,389 (87.48%) | 2,379,115 (74.35%) |
 
 The second RNG draws tickets 0–1999 with seed sequence [17, 1]. Tickets below 1700 keep the draw. The next 200 give each of the first 100 targets two tickets; the last 100 give each of the first 20 five more. Both streams are checkpointed and checked at every recovery boundary against independent serial replay. The simulation IDs and their order match across all four fits. C4 and C8 see identical ordered targets within each sampler. Reweighting trades later exposure for more repetitions of early frames. It does not expose the optimizer to its own predictions.
+
+## Concurrent preflight
+
+All four pairs passed the same initialization, draw, parity, memory and exact next-update recovery checks on 8 × H100 SXM 80 GB. The worker verified 440,000,094,157 input bytes once for all four pairs. An independent controller checked the preflight records before authorizing production. No probe updates enter training.
+
+| Fit | Targets/s | Eval frames/s | Timed peak GiB/rank | BF16 loss discrepancy | Gradient cosine | Max weight drift |
+|---|---:|---:|---:|---:|---:|---:|
+| C4 default | 68.95 | 163.37 | 6.92 | 0.00407% | 0.999985 | 0 |
+| C4 startup | 69.14 | 164.41 | 6.92 | 0.00407% | 0.999985 | 0 |
+| C8 default | 43.35 | 109.49 | 12.92 | 0.00125% | 0.999984 | 0 |
+| C8 startup | 43.45 | 109.46 | 12.92 | 0.00125% | 0.999984 | 0 |
+
+Throughput is per two-GPU group over 100 updates after eight warmups. The peak covers the timed probe after the separate FP32 parity check. These are engineering measurements, not forecast or stability results. At admission the slowest group projected 25.14 hours including safety allowance, with 34.52 hours remaining on the compute clock.
 
 ## Fixed controls and checks
 

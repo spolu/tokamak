@@ -4,7 +4,7 @@
 
 [![Default and reweighted XL C4 signed flux ratios in each validation simulation](flux.png)](flux.png)
 
-These are the two completed **four-frame** fits, before the eight-frame fits finish. Both reached 3.2M training targets and selected their last checkpoint. Each completed 16 cold and 16 warm validation rollouts with no numerical stop: 12,640 cold and 1,600 warm predictions per fit. No clipping, masking or test data. One seed per fit. The two groups differ in elongation, absolute triangularity and simulation duration. This does not isolate a causal shape effect.
+These are the two **four-frame** fits. See the [eight-frame results](../c8/README.md) and [four-way comparison](../README.md). Both reached 3.2M training targets and selected their last checkpoint. Each completed 16 cold and 16 warm validation rollouts with no numerical stop: 12,640 cold and 1,600 warm predictions per fit. No clipping, masking or test data. One seed per fit. The two groups differ in elongation, absolute triangularity and simulation duration. This does not isolate a causal shape effect.
 
 ## Cold starts: where did the flux go?
 
@@ -69,4 +69,4 @@ Warm rollouts use four observed frames immediately before the final 100 targets,
 
 [Summary](summary.csv) · [Flux by run](separatrix.csv) · [Heating](heating.csv) · [Radial bounds](radial-summary.csv) · [Profile errors](profile-scores.csv) · [Ion-temperature hole](holes.csv) · [Warm screen](screen.csv) · [Power](power.csv) · [Grid violations](violations.csv) · [Cold validity](cold-validity.csv) · [Reducer](../interim.py) · [Forecast comparison](../README.md)
 
-The interim analysis checks each completed fit’s own upload receipts, selected and replayed checkpoint, observed controls, per-case reports and diagnostic arrays. The final four-model audit, including independent warm-field corrections, follows the complete campaign. `age`, `tail` and `warm` refer to common cold, final cold and final warm windows. `base` and `boost` denote default and startup sampling. Blank values preserve missing support. Rebuild the figure from this directory’s CSV with `python -m results.E5.startup.interim --slots 4 --dest results/E5/startup/c4` in the E1 reporting environment.
+The [four-model audit](../summary.csv) reproduced the interim C4 results against the complete archive and independently remeasured [warm-field corrections](correction.csv). [Growth](growth.csv) · [Shaping](shaping.csv) · [Separatrix errors and flags](separatrix-checks.csv) · [Signed transport](transport.csv) · [Hole errors](hole-errors.csv). `age`, `tail` and `warm` refer to common cold, final cold and final warm windows. `base` and `boost` denote default and startup sampling. Blank values preserve missing support. Rebuild the figure from this directory’s CSV with `python -m results.E5.startup.interim --slots 4 --dest results/E5/startup/c4` in the E1 reporting environment.

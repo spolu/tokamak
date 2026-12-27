@@ -116,6 +116,30 @@ def test_separatrix_missing_is_not_zero_or_a_partial_median():
         list(endpoints.transport(rows, models=pair, allow_missing=True))
 
 
+@pytest.mark.parametrize("slots", (4, 8))
+def test_whole_trajectory_grid_uses_pair_tags_and_distinct_runs(slots):
+    cases = exports.cohort("validation")
+    pair = ep.PAIRS[slots]
+    rows = [
+        {
+            "run": case.sid,
+            "model": tag,
+            "field": field,
+            "window": "trajectory",
+            "complete": "1",
+            "grid_fail": str(int(tag == "boost" and case == cases[0])),
+        }
+        for tag in pair
+        for case in cases
+        for field in ep.reference.POSITIVE
+    ]
+    rows.append(dict(rows[0], window="tail", grid_fail="1"))
+    assert ep.cold_passes(rows, pair, cases) == {pair["base"]: 16, pair["boost"]: 15}
+    for bad in (rows[1], dict(rows[0], complete="0"), dict(rows[0], model=pair["base"])):
+        with pytest.raises(ValueError, match="whole-trajectory"):
+            ep.cold_passes([bad, *rows[1:]], pair, cases)
+
+
 def test_early_stop_replays_terminal_not_selected(tmp_path):
     (tmp_path / "scores").mkdir()
     plan = physics.schedule(ep.D)

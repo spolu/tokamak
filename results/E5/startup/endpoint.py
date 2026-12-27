@@ -8,6 +8,7 @@ import xl_start as xs
 from forecast import e5_panel, exports
 from freerun import startup_metrics as sm
 
+from e0 import reference
 from results.E3B.analyze import SITES
 from results.E5 import endpoints, physics
 from results.E5.startup.compare import PIN, A, B, C, D, check_pair
@@ -154,6 +155,22 @@ def thermal(source, cases, *, slots=None):
     return list(response(cases, traces, runs=runs))
 
 
+def cold_passes(rows, pair, cases):
+    """Cold validity uses pair tags, while the summary uses full fit names."""
+    expected = {(c.sid, field) for c in cases for field in reference.POSITIVE}
+    passes = {}
+    for tag, run in pair.items():
+        grid = [r for r in rows if r["model"] == tag and r["window"] == "trajectory"]
+        if (
+            len(grid) != len(expected)
+            or {(r["run"], r["field"]) for r in grid} != expected
+            or any(r["complete"] != "1" or r["grid_fail"] not in ("0", "1") for r in grid)
+        ):
+            raise ValueError("Missing whole-trajectory validity")
+        passes[run] = len(cases) - len({r["run"] for r in grid if int(r["grid_fail"])})
+    return passes
+
+
 def export(source, fields, receipts, ledger, dest):
     cases = exports.cohort("validation")
     verify(source, ledger, cases)
@@ -162,11 +179,27 @@ def export(source, fields, receipts, ledger, dest):
     for slots, pair in PAIRS.items():
         folder = dest / f"c{slots}"
         physics.export(source, folder, alternative=pair["boost"])
+        # Keep uncertainty and drift flags beside the reported site measurements.
+        for table, filename, sites, metrics in (
+            ("contrasts", "shaping", set(SITES.values()), {"exb_turb", "Ti"}),
+            (
+                "profiles",
+                "separatrix-checks",
+                {"separatrix"},
+                {"ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Ti", "Qe", "Qi"},
+            ),
+        ):
+            rows = [
+                r
+                for r in endpoints.load(folder, table)
+                if r["site"] in sites and r["metric"] in metrics
+            ]
+            endpoints.write(folder / f"{filename}.csv", rows)
         endpoints.correction(
             source, fields, receipts, ledger, folder, models=pair, table=endpoints.load
         )
         endpoints.summarize(folder, models=pair, table=endpoints.load, allow_missing=True)
-        cold = endpoints.load(folder, "cold-validity")
+        passes = cold_passes(endpoints.load(folder, "cold-validity"), pair, cases)
         warm = endpoints.load(folder, "correction")
         for row in endpoints.load(folder, "summary"):
             run = row["model"]
@@ -174,11 +207,7 @@ def export(source, fields, receipts, ledger, dest):
                 count = sum(int(r["grid_pass"]) for r in warm if r["model"] == run)
                 if count != int(row["grid_pass"]):
                     raise ValueError("Warm correction and validity disagree")
-            grid = [r for r in cold if r["model"] == run and r["window"] == "trajectory"]
-            if len(grid) != 96 or any(r["complete"] != "1" for r in grid):
-                raise ValueError("Missing whole-trajectory validity")
-            passes = 16 - len({r["run"] for r in grid if int(r["grid_fail"])})
-            summary.append(dict(history=slots, whole_cold_grid_pass=passes, **row))
+            summary.append(dict(history=slots, whole_cold_grid_pass=passes[run], **row))
     endpoints.write(dest / "summary.csv", summary)
     endpoints.write(dest / "heating.csv", heating)
 

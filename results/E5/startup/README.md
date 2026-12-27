@@ -25,6 +25,17 @@ Both C4 fits reached 400,000 updates. Their minimum full reset scores occurred a
 
 Default sampling gave lower validation reset MSE at all eight full evaluations. At the endpoint, reweighting increased reset error by 1.69% but lowered +8 µs error by 2.53%, with wins on only 8/16 runs. The large change in cold transport is not apparent from short forecasts alone.
 
+### 08:09 CET · fixed monitors at 2.32M targets
+
+The four fits are within 5% of one another at +8 µs on these 256 fixed validation origins. With default sampling, C8 lowers +8 µs MSE by 2.02% relative to C4 (12/16 wins) at 59% higher optimizer cost. With startup sampling, C8 raises it by 0.99% (5/16 wins). C8 reweighting raises reset MSE in all 16 simulations. These are not full validation or autonomous results.
+
+| Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | .003075 | .008790 | .017138 | 18.709 |
+| C4 startup | .003161 | .008906 | .017373 | 18.770 |
+| C8 default | **.003026** | **.008576** | **.016793** | 29.745 |
+| C8 startup | .003131 | .008906 | .017544 | 29.785 |
+
 ### Latest four-way full validation · 2M targets
 
 | Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |

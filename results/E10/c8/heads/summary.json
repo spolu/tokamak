@@ -1,0 +1,72 @@
+{
+  "blocks": {
+    "2": {
+      "above": 16,
+      "max": 1.5753554402003567,
+      "median": 0.6680922327821066,
+      "min": 0.20803545507267152
+    },
+    "3": {
+      "above": 16,
+      "max": 2.787464963707554,
+      "median": 0.7090203974547981,
+      "min": 0.2863247707367331
+    }
+  },
+  "checkpoint": "2be50fd4dfe03ec460d0c7ee8ae4a43b375dd98ef8464a5adfa85461d7a45aac",
+  "intact_mse": 0.0028700583365494667,
+  "kinetic_origins": [
+    9,
+    19,
+    29,
+    39,
+    49,
+    59,
+    69,
+    79,
+    89,
+    99,
+    109,
+    119,
+    129,
+    139,
+    149,
+    159,
+    169,
+    179,
+    189
+  ],
+  "kinetic_runs": 4,
+  "max_attention_error": 8.769102308181064e-08,
+  "max_norm_mismatch": 5.124768942543767e-08,
+  "max_replay_rms": 7.64750705911351e-07,
+  "nonpositive_density": {
+    "labeled": 829,
+    "pilot": 1851
+  },
+  "origins": [
+    49,
+    99,
+    149
+  ],
+  "penalty": 0.01,
+  "pilot_runs": 8,
+  "selected": {
+    "gain": {
+      "above": 3,
+      "max": 0.03337904966469463,
+      "median": 0.009768001493338008,
+      "min": -0.01753516428782742
+    },
+    "head": "B3.H04",
+    "label": "ion_C3perp",
+    "max_readout_control_error": 0.0,
+    "pilot_gain": {
+      "above": 6,
+      "max": 0.03066797971839008,
+      "median": 0.019096504158816696,
+      "min": -0.02349735176755896
+    }
+  },
+  "validation_runs": 16
+}

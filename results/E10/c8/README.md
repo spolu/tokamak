@@ -8,6 +8,8 @@
 
 **Why look inside this one?** From frame zero, it sustained at least half the archived outward separatrix turbulent particle flux in 16/16 cases at 800–998 µs. Only 11/16 still did so at the end. No cold trajectory passed the whole-grid physical checks. The [training comparison](https://github.com/spolu/tokamak/tree/e90827bc363e95dc290902b6c59c458b1f17794e/results/E5/startup) also found a weak ion-temperature response to heating. A convincing short-step mechanism need not give reliable long-run physics.
 
+**[Follow-up: inside all 34 temporal heads of blocks 2 and 3](heads/README.md).** One head had the largest effect on seven of nine fields. Removing its density-change directions hurt electron density forecasts more than typical equal-size control edits in all 12 follow-up cases. Evidence for reconstructing hidden third moments was weaker and depended on geometry. [Head map](heads/heads.png) · [Readout plots](heads/signals.png)
+
 ## What the simulator skips
 
 Gkeyll advances electron and ion distributions in three spatial and two velocity coordinates. Velocity integrals give moments; the field solve couples charge to electrostatic potential. Different velocity distributions can share the same observed moments but evolve differently.

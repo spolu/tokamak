@@ -112,7 +112,7 @@ Heat is a separate challenge. XXL’s warm signed ion conductive heat discrepanc
 
 ## The strongest physics leads
 
-### Which scales carry the triangularity contrast?
+### E10-SEP · Triangularity and the separatrix scale crossover
 
 **[27 December · full-poloidal replication](results/E10/replication/README.md).** Beyond the [12-pair pilot](results/E10/surface/README.md), 93/104 pairs show the same regional change: modes 3–5 carry more of the NT − PT turbulent ion transport difference inside the last closed surface, modes 1–2 outside. In the 104-pair mean, the two bands exchange roles between the last closed and first open cells, while the total difference barely moves (+25.19 to +25.15 × 10²⁰ ions/s). The aggregate profile survives the two time halves and an alternate derivative. The regional result holds in 102/116 pairs overall, but only 6/116 match the sign at every radius. [Radial result](results/E10/replication/crossover.png) · [Amplitude, phase and sensitivity](results/E10/replication/checks.png).
 
@@ -182,7 +182,7 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
 ### Phase III · Identify the mechanism · start alongside Phase I
 
-**E10 · Challenge the [replicated radial crossover](results/E10/replication/README.md).** Vary sector width at fixed spatial resolution and compare matched physical wavelengths, not just bin numbers. Check radial and parallel resolution, timestep and the closed-to-open boundary treatment. A sign change at the same grid location can reflect the model's change of boundary conditions. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. These controls need separate authorization.
+**E10-SEP · Challenge the [replicated radial crossover](results/E10/replication/README.md).** [Separate the physical scale from the Fourier bands and check the parallel connection](results/E10/sep/PLAN.md). Vary sector width at fixed spatial resolution and compare matched physical wavelengths, not just bin numbers. Check radial and parallel resolution, timestep and the closed-to-open boundary treatment. A sign change at the same grid location can reflect the model's change of boundary conditions. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. These controls need separate authorization.
 
 **Decision:** if the contrast disappears under integration, report a local mechanism, not a confinement law. If it survives, freeze the predicted sign, size, delay and range of validity before interventions.
 

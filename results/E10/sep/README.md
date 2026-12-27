@@ -6,7 +6,7 @@
 - **232/232 individual simulations** show the predicted even–odd pattern in potential, ion density and turbulent ion transport, measured away from the boundary. The pattern distinguishes closed from open field lines. It is not a 232/232 result about triangularity.
 - The **negative-minus-positive triangularity difference** in the transport pattern is positive and larger on closed lines in **80/116 pairs**. The pattern affects both shapes. Whether it causes their different transport remains open.
 
-[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Control design](CONTROL.md) · [E10-SEP-B · matched kinetic test](phase/PLAN.md) · [Readout](../../../e10/PHASE.md)
+[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Control design](CONTROL.md) · [E10-SEP-B · matched kinetic test](phase/PLAN.md) · [Restart checks](phase/START.md) · [Readout](../../../e10/PHASE.md)
 
 ## Why the parallel boundary matters
 
@@ -67,8 +67,8 @@ The 20 mm separation is a **local projection perpendicular to the field**, not a
 
 ## What would change our interpretation?
 
-**First clarify the intended shift with the authors. Then vary only that connection in matched Gkeyll runs.** If the even–odd pattern weakens but the triangularity crossover survives, the two findings separate. If both weaken, the original result depends on the boundary choice. [Proposed control and cost scale](CONTROL.md)
+**[E10-SEP-B](phase/PLAN.md) changes the phase of the connection without changing its radial shear.** [The restart checks](phase/START.md) confirm the imposed change in both shapes. If the even–odd pattern weakens but the triangularity crossover survives, the two findings separate. If both weaken, measure the sensitivity to the boundary before drawing a broader conclusion. The intended shift still needs clarification from the authors. [Other controls and cost scale](CONTROL.md)
 
 All simulations share one safety-factor profile, grid, sector width and boundary prescription. These comparisons reuse development data, not a blind sample of alternative solvers. Open and closed regions also differ in background gradients and magnetic topology. This is a result about simulated turbulent ion transport, not mode-to-mode energy transfer, confinement, or net exhaust.
 
-**Resources:** offline CPU only. No new downloads, solver runs, training, cloud expenditure or test access. [Hoffmann et al., Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff) · [Gkeyll TCV scan](https://doi.org/10.5281/zenodo.20146930). Publication and co-authorship approval outstanding.
+**Resources for the analysis on this page:** offline CPU only, with no new downloads, solver runs, training, cloud expenditure or test access. The [separate phase experiment](phase/START.md) uses new GPU continuations. [Hoffmann et al., Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff) · [Gkeyll TCV scan](https://doi.org/10.5281/zenodo.20146930). Publication and co-authorship approval outstanding.

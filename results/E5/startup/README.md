@@ -25,36 +25,27 @@ Both C4 fits reached 400,000 updates. Their minimum full reset scores occurred a
 
 Default sampling gave lower validation reset MSE at all eight full evaluations. At the endpoint, reweighting increased reset error by 1.69% but lowered +8 µs error by 2.53%, with wins on only 8/16 runs. The large change in cold transport is not apparent from short forecasts alone.
 
-### 10:54 CET · fixed monitors at 2.72M targets
+### 11:56 CET · four-way full validation at 2.8M targets
 
-Both C8 fits reached their lowest fixed validation errors so far on all three metrics. At equal exposure, C8 lowered +8 µs MSE by 6.10% with default sampling (12/16 wins) and 8.74% with startup sampling (11/16). This cost about 59% more optimizer GPU-hours. Within C8, reweighting lowered aggregate +8 µs MSE by 3.52% but improved only 7/16 runs. These are 256 fixed origins, not full validation or autonomous rollouts.
-
-| Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | .002863 | .007461 | .014121 | 21.937 |
-| C4 startup | .002947 | .007453 | .014018 | 22.009 |
-| C8 default | **.002814** | .007110 | .013260 | 34.866 |
-| C8 startup | .002888 | **.006977** | **.012793** | 34.902 |
-
-### Latest four-way full validation · 2.4M targets
-
-**C8 default has the lowest reset MSE. C8 startup and C4 default are nearly tied at +8 µs** (0.22% lower aggregate MSE for C8 startup, but only 5/16 runs improve). C8 used 59% more optimizer GPU-hours at equal exposure. Both C8 fits are still training.
+**C8 default leads all three metrics at equal exposure.** With default sampling, eight frames instead of four lowered reset MSE by 1.59% (16/16 runs improved) and +8 µs MSE by 5.80% (10/16). With startup sampling, the reduction at +8 µs was 3.60% (14/16). Both C8 fits used about 59% more optimizer GPU-hours than their C4 counterparts.
 
 | Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
 |---|---:|---:|---:|---:|
-| C4 default | .002877 | .008020 | .015150 | 19.355 |
-| C4 startup | .002928 | .008179 | .015432 | 19.418 |
-| C8 default | **.002835** | .008268 | .016024 | 30.769 |
-| C8 startup | .002883 | **.008012** | **.015117** | 30.809 |
+| C4 default | .002699 | .007041 | .012931 | 22.582 |
+| C4 startup | .002751 | .007196 | .013173 | 22.656 |
+| C8 default | **.002656** | **.006763** | **.012181** | 35.890 |
+| C8 startup | .002723 | .007017 | .012699 | 35.925 |
 
-Within C8, reweighting lowered aggregate +8 µs MSE by **5.66%**, yet the median simulation’s relative error change was **+4.64%**. The three largest absolute improvements were all at 5 MW. Errors rose in all eight 0.1 and 0.5 MW cases. Each row below averages four validation simulations. These are short forecasts at one checkpoint, not a measure of cold-start heating or an independent power scan.
+Both C8 fits improved at +8 µs on all 16 runs from 2.4M to 2.8M. Default improved more (23.98% vs 16.00%). Reweighting now raises C8 reset MSE by 2.51% and +8 µs MSE by 4.25%. It wins at +8 µs on just two runs.
+
+The apparent C8 startup advantage at 5 MW reversed. At 2.4M, reweighting lowered mean +8 µs error there by 13.95%. At 2.8M, it raised error by 6.79%, with all four simulations worse. These are short forecasts on four validation cases per power, not a measure of autonomous heating or an independent power scan.
 
 | Power | C8 default +8 µs | C8 startup +8 µs | Change in mean | Startup wins |
 |---|---:|---:|---:|---:|
-| 0.1 MW | .007701 | .008451 | +9.74% | 0/4 |
-| 0.5 MW | .010669 | .011365 | +6.52% | 0/4 |
-| 1 MW | .014252 | .013570 | −4.79% | 2/4 |
-| 5 MW | .031473 | .027084 | −13.95% | 3/4 |
+| 0.1 MW | .007351 | .007513 | +2.21% | 0/4 |
+| 0.5 MW | .009173 | .009185 | +0.13% | 2/4 |
+| 1 MW | .011034 | .011493 | +4.16% | 0/4 |
+| 5 MW | .021168 | .022605 | +6.79% | 0/4 |
 
 ### How the comparisons change over training
 
@@ -68,7 +59,7 @@ Full-validation +8 µs MSE change at equal target counts. Negative favors the ch
 | 1.6M | −18.78% (16) | −3.75% (6) | +30.20% (0) | +54.29% (0) |
 | 2.0M | +1.17% (11) | +7.59% (3) | −3.08% (12) | +3.06% (3) |
 | 2.4M | +5.76% (7) | −2.04% (8) | +1.86% (3) | −5.66% (5) |
-| 2.8M | — | — | +1.87% (4) | — |
+| 2.8M | −5.80% (10) | −3.60% (14) | +1.87% (4) | +4.25% (2) |
 | 3.2M | — | — | −2.53% (8) | — |
 
 ### Comparable compute · full validation

@@ -1,0 +1,7 @@
+driver,epoch,frames,max_relative,relative,below_1e6_inverse
+published,initial,1,1.36379388e-13,1.36379388e-13,1
+published,earlier,58,6.32144091e-10,1.09450225e-12,58
+published,final,73,1.85792059e-12,1.3096121e-12,73
+phase,initial,1,1.70957876,1.70957876,0
+phase,earlier,58,1.98539637,1.5851435,0
+phase,final,73,1.84604194,1.59289687,0

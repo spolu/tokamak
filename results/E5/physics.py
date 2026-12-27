@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import xl_batch
+import xl_start
 from forecast import e5, exports, fit
 from freerun import e5_replay, hole
 from freerun import startup_metrics as sm
@@ -155,6 +156,8 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model in xl_start.RUNS:
+        return xl_start.schedule(model)
     if model in xl_batch.RUNS:
         return xl_batch.schedule(model)
     if model in NORMS:
@@ -172,7 +175,7 @@ def verify_terminal(model, folder, selection):
     t = selection["terminal"]["step"]
     if t not in plan.select_at:
         raise ValueError("Invalid terminal step")
-    if model not in NORMS and model not in xl_batch.RUNS:
+    if model not in NORMS and model not in xl_batch.RUNS and model not in xl_start.RUNS:
         if (
             t != plan.updates
             or selection["reason"] != "budget"
@@ -221,6 +224,13 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
         for name in ("calibration.json", "persistence.json", "scales.json"):
             if read(source / "panel" / name) != read(control_source / "panel" / name):
                 raise ValueError("Unmatched train220 reference")
+    elif alternative in xl_start.RUNS and control_source is None:
+        # Within-context comparisons only: one common observed warm input per pair.
+        if not xl_start.schedule(alternative).startup_mix:
+            raise ValueError("Expected the reweighted XL fit as alternative")
+        pair = (xl_start.RUNS[alternative][0] + "-base", alternative)
+        baseline, tag = "base", "boost"
+        control_source = source
     elif alternative == xl_batch.B8 and control_source is None:
         pair = (xl_batch.B4, xl_batch.B8)
         baseline, tag = "b4", "b8"

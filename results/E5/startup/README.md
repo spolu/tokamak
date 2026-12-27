@@ -138,4 +138,10 @@ Throughput is per two-GPU group over 100 updates after eight warmups. The peak c
 - Score the same 16 validation simulations. Start cold from G₀ only. Score the first 200 µs, common age 800–998 µs, final 200 µs and complete-trajectory validity. Warm: the preceding four or eight real frames, then 100 predictions without resets. Compare the same final timestamps. Use the corresponding observed history for held-input statistics. Keep the [ion-temperature hole](../../E3/hole/README.md), physical limits, 21 power checks, signed transport, scrape-off layer profiles, triangularity contrasts and missing support explicit.
 - Track sustained outward separatrix flux, reversals, temperature drift, radial particle and heat errors and the matched 1 vs 0.1 MW ion-temperature difference at common ages. Compare boost minus baseline at each history and C8 minus C4 within each sampler. A lower short-term error alone does not establish improved physical stability. One seed, no independent replication.
 
-[Configuration](../../../e1/xl_start.py) · [Sampler](../../../e1/forecast/startup.py) · [Replay](../../../e1/freerun/e5_replay.py) · [Tests](../../../e1/tests/test_xl_start.py)
+## Terminal analysis · pending
+
+The [endpoint reducer](endpoint.py) compares default and startup sampling within each history length. Across C4 and C8 it checks the observed G₀, reference clocks, geometry markers and scoring windows, but keeps separate four- and eight-frame warm baselines. It checks the held density and temperatures against the observed traces at all three diagnostic sites. Warm and cold forecasts use the actual terminal checkpoint, not an earlier minimum.
+
+The heating table reports signed 1 minus 0.1 MW ion-temperature differences in eV for each geometry and site. It uses G₁, G₁–G₂₀, G₁–G₁₀₀ and four 100-frame windows from G₁₀₀ through G₄₉₉. These overlapping summaries exclude G₀ and leave a contrast blank if either case lacks a valid value. No autonomous results are available yet.
+
+[Configuration](../../../e1/xl_start.py) · [Sampler](../../../e1/forecast/startup.py) · [Replay](../../../e1/freerun/e5_replay.py) · [Training tests](../../../e1/tests/test_xl_start.py) · [Endpoint tests](../../../e1/tests/test_xl_start_endpoint.py)

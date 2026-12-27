@@ -1,5 +1,7 @@
 # E10 · Frozen model probes
 
+**XL C8 B8, relative L2, startup-reweighted:** [Results and reproduction](../results/E10/c8/README.md) · [Weights and interventions](c8.py) · [Equal-size controls](c8_control.py) · [Polarization check](c8_polarization.py) · [Reduction](c8_report.py). Use the pinned C8 endpoint, not the four-frame B8 fit.
+
 **Particle and thermal transport:** [Results](../results/E10/channels/README.md) · [Protocol and checks](../results/E10/channels/PLAN.md) · [Offline reproduction](CHANNELS.md)
 
 **Alignment:** [Ion transport efficiency, phase and triangularity](../results/E10/alignment/README.md) · [Methods and reproduction](ALIGNMENT.md)

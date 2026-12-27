@@ -1,5 +1,7 @@
 # E10 pilot · What did Axial-T learn about electric drift?
 
+**[FAFT XL C8 · 27 December](c8/README.md)** · [Weights](c8/weights.png) · [Interventions](c8/mechanism.png). The startup-reweighted eight-frame model uses perpendicular potential differences and history. Removing two patch contrasts increased median next-step MSE 33.4× across three validation histories per simulation.
+
 **Latest:** [Does negative triangularity separate particle and energy transport?](channels/README.md) · [Paired fluxes and adjacent rings](channels/channels.png) · [Triangularity scan](channels/scan.png)
 
 **Follow-up:** [Density–velocity alignment and triangularity](alignment/README.md) · [Mode contrasts](alignment/shaping.png) · [Forecasts and FAFT](alignment/prediction.png)

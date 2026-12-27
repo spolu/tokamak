@@ -1,0 +1,5 @@
+# E10 · Does the two-token formula still work when it feeds back?
+
+**Exploratory extension, not part of the original [feedback set](PLAN.md).** The scalar 0.901 passed the newest-query thresholds in the median but missed them in five cases. Recomputing the softmax with only the newest two tokens passed on all 16. Test just that latter rule on every query in every step, alongside the previously fixed one- and seven-lag results. Keep the same warm origin, 16 runs and four steps. No solver truth or intact predictions as feedback.
+
+For this single head compute `V_t + sigmoid( (Q_t · (K_{t−1} − K_t)) / √32 ) (V_{t−1} − V_t)` using rotary Q and K and the immediately preceding token. Return `V₀` at the first position. No older keys, values or softmax denominator terms in this formula. Validate the formula independently against masked attention. Report deviation from intact FAFT separately from MSE against the solver. All other heads and layers remain unchanged. The head's two **tokens** still have wider context from earlier layers. This is not a two-frame model, a general attention replacement, or a speed measurement.

@@ -80,6 +80,6 @@ We next replaced this head at **every query in every step**, not just the latest
 
 The adaptive replacement preserved the original calculation closely. The small negative median error change does not establish a better model. Even this rule raised one run’s joint error by 13.61%. Four warm steps do not test cold startup, sustained turbulence or the long-run shaping response. [Fixed filters](feedback.csv) · [Two-token check](two.csv)
 
-**Scope:** one selected head, one checkpoint, two validation geometry groups. The interventions are causal inside this network. They do not establish that the real plasma obeys a two-time-level closure. A next question is which spatial and physical variables the 32 values encode *before* this delay is applied.
+**Scope:** one selected head, one checkpoint, two validation geometry groups. The interventions are causal inside this network. They do not establish that the real plasma obeys a two-time-level closure. [E10-C8-V · What the 32 values encode](../values/README.md) examines the signal *before* this delay is applied.
 
 [Code and reproduction](METHOD.md) · [Coefficients and checks](summary.json) · [Training and validation radial profiles](radial.csv) · [TCV scan](https://doi.org/10.5281/zenodo.20146930) · [Hoffmann et al.](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.

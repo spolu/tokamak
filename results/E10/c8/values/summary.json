@@ -1,0 +1,53 @@
+{
+  "calibration_runs": 8,
+  "checkpoint": "2be50fd4dfe03ec460d0c7ee8ae4a43b375dd98ef8464a5adfa85461d7a45aac",
+  "head": "B2.H11",
+  "max_direct_rms": 2.1111319458418164e-07,
+  "max_message_relative_error": 1.2758264734206915e-07,
+  "max_path_relative_error": 7.595563932579715e-07,
+  "max_spatial_direct_rms": 1.9614137715318075e-07,
+  "max_spatial_relative_error": 6.887522170102214e-07,
+  "pilot_origins": [
+    9,
+    19,
+    29,
+    39,
+    49,
+    59,
+    69,
+    79,
+    89,
+    99,
+    109,
+    119,
+    129,
+    139,
+    149,
+    159,
+    169,
+    179,
+    189
+  ],
+  "rank2_control": {
+    "beats_every_control": 16,
+    "density": 0.10731911181964993,
+    "density_hi": 0.14685415063851737,
+    "density_lo": 0.07970815340138543,
+    "joint": 0.08445452852896893,
+    "joint_hi": 0.13810657994813214,
+    "joint_lo": 0.06632723296670573
+  },
+  "spatial_origins": [
+    39,
+    89,
+    139,
+    189
+  ],
+  "validation_origins": [
+    28,
+    78,
+    128,
+    178
+  ],
+  "validation_runs": 16
+}

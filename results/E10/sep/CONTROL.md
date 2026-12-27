@@ -1,10 +1,10 @@
 # E10-SEP · A discriminating boundary control
 
-**Proposal only. Nothing launched.** The [face reconstruction](TRACE.md) establishes the applied translation. The [even–odd result](README.md#a-prediction-from-that-shift) suggests a way to distinguish a boundary response from a radial pattern that merely coincides with it.
+**Original proposal.** [E10-SEP-B](phase/PLAN.md) now tests A versus B, reusing two verified NT controls. C, a wider sector and long equilibrated runs remain proposals. The [face reconstruction](TRACE.md) establishes the applied translation. The [even–odd result](README.md#a-prediction-from-that-shift) suggests a way to distinguish a boundary response from a radial pattern that merely coincides with it.
 
 ## Ask first
 
-In the published scan the lower callback appears to use the displacement from the midplane to one end (about 1.5q periods). Matching coordinates from one end to the other gives twice that (3q). An independent projection of archived potential traces agrees with the former. **Is that half-turn identification intentional?** Is there a convention or symmetry that accounts for the difference? Confirm the exact production deck and the intended identification with the authors before calling either choice a correction. No correspondence sent.
+In the published scan the lower callback appears to use the displacement from the midplane to one end (about 1.5q periods). Matching coordinates from one end to the other gives twice that (3q). An independent projection of archived potential traces agrees with the former. **Is that half-turn identification intentional?** Is there a convention or symmetry that accounts for the difference? Confirm the exact production deck and the intended identification with the authors before calling either choice a correction. No correspondence sent to the authors.
 
 ## A phase control that does not change the shear
 

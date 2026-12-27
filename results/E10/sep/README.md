@@ -6,7 +6,7 @@
 - **232/232 individual simulations** show the predicted even–odd pattern in potential, ion density and turbulent ion transport, measured away from the boundary. The pattern distinguishes closed from open field lines. It is not a 232/232 result about triangularity.
 - The **negative-minus-positive triangularity difference** in the transport pattern is positive and larger on closed lines in **80/116 pairs**. The pattern affects both shapes. Whether it causes their different transport remains open.
 
-[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Next solver control](CONTROL.md)
+[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Control design](CONTROL.md) · [E10-SEP-B · matched kinetic test](phase/PLAN.md) · [Readout](../../../e10/PHASE.md)
 
 ## Why the parallel boundary matters
 

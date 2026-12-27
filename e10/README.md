@@ -2,7 +2,7 @@
 
 **XL C8 B8, relative L2, startup-reweighted:** [Results and reproduction](../results/E10/c8/README.md) · [Weights and interventions](c8.py) · [Equal-size controls](c8_control.py) · [Polarization check](c8_polarization.py) · [Reduction](c8_report.py). Use the pinned C8 endpoint, not the four-frame B8 fit.
 
-**E10-SEP · Triangularity and the separatrix scale crossover:** [Findings](../results/E10/sep/README.md) · [Methods](SEP.md) · [Native potential traces](../results/E10/sep/TRACE.md) · [Even–odd test](../results/E10/sep/parity.png) · [Proposed control](../results/E10/sep/CONTROL.md)
+**E10-SEP · Triangularity and the separatrix scale crossover:** [Findings](../results/E10/sep/README.md) · [Methods](SEP.md) · [Native potential traces](../results/E10/sep/TRACE.md) · [Even–odd test](../results/E10/sep/parity.png) · [Control design](../results/E10/sep/CONTROL.md) · [E10-SEP-B experiment](../results/E10/sep/phase/PLAN.md) · [Matched kinetic readout](PHASE.md)
 
 **Radial crossover replication:** [104 additional pairs and all 116](../results/E10/replication/README.md) · [Radial plots](../results/E10/replication/crossover.png) · [Method and reproduction](REPLICATION.md)
 

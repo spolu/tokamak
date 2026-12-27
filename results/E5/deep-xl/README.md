@@ -7,6 +7,24 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 27 December 2026 · production launched at 15:55 CET
+
+Both groups passed the concurrent train220 preflight. The controller admitted two fresh training processes on the original 4+4 layout. [Deployment revision](https://github.com/spolu/tokamak/commit/ebbaa3f0242a689e303987511f07820060db0086) · [Paired forecast reducer](compare.py) · [Terminal physics reducer](endpoint.py)
+
+| Per four-H100 group | MSE | Relative L2 |
+|---|---:|---:|
+| Training targets/s | 25.71 | 25.81 |
+| Scoring predictions/s | 79.89 | 80.16 |
+| Peak allocated GiB/rank after warmup | 18.72 | 18.72 |
+| Save, upload and readback, s | 9.50 | 9.98 |
+| BF16 vs FP32 loss difference | 0.01713% | 0.00329% |
+| Gradient cosine | 0.99998462 | 0.99997985 |
+| Largest weight change vs uninterrupted update after restore | 0 | 0 |
+
+Both groups matched the same initial parameter fingerprint, the first 108 global draws, and every replay stage. The input check covered 220 training and 16 validation simulations. Scales, calibration and persistence matched the earlier E5 controls. An independent serial replay of the entire planned sampler matched all 40 intervals of the [XL C8 startup run](../startup/README.md).
+
+The slower group projected **41.97 hours** from admission including a 5% training allowance, 20% scoring allowance, measured checkpoint time and two hours for replay and overhead. There were 46.49 hours to the job cutoff. This is an admission estimate, not actual elapsed time. The groups run concurrently. These measurements do not establish single-GPU scaling or model quality.
+
 ## Matched design
 
 - 12 blocks, width 736, 23 temporal heads, 384 spatial channels, 2,656 hidden MLP units. **96,005,032 parameters**, 0.049% above six-block XXL (95,958,088). Simply doubling the depth of width-544 XL would give 55,948,648. This is not the 191.6M-parameter Deep XXL.

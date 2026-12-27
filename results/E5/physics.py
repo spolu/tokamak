@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
+import deep_xl
 import numpy as np
 import xl_batch
 import xl_start
@@ -156,6 +157,8 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model in deep_xl.RUNS:
+        return deep_xl.schedule(model)
     if model in xl_start.RUNS:
         return xl_start.schedule(model)
     if model in xl_batch.RUNS:
@@ -175,7 +178,7 @@ def verify_terminal(model, folder, selection):
     t = selection["terminal"]["step"]
     if t not in plan.select_at:
         raise ValueError("Invalid terminal step")
-    if model not in NORMS and model not in xl_batch.RUNS and model not in xl_start.RUNS:
+    if not any(model in suite for suite in (NORMS, xl_batch.RUNS, xl_start.RUNS, deep_xl.RUNS)):
         if (
             t != plan.updates
             or selection["reason"] != "budget"
@@ -224,6 +227,10 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
         for name in ("calibration.json", "persistence.json", "scales.json"):
             if read(source / "panel" / name) != read(control_source / "panel" / name):
                 raise ValueError("Unmatched train220 reference")
+    elif alternative == deep_xl.REL and control_source is None:
+        pair = (deep_xl.MSE, deep_xl.REL)
+        baseline, tag = "mse", "relative"
+        control_source = source
     elif alternative in xl_start.RUNS and control_source is None:
         # Within-context comparisons only: one common observed warm input per pair.
         if not xl_start.schedule(alternative).startup_mix:

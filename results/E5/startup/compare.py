@@ -66,14 +66,16 @@ def check_pair(source, ids):
             for key in ("interval", "sampler", "draw_sha256", "age_bands", "per_run", "unique"):
                 if streams[first][step][key] != streams[second][step][key]:
                     raise ValueError("Draw streams diverge across contexts")
-        if [r[0] for r in streams[A][step]["per_run"]] != [r[0] for r in streams[B][step]["per_run"]]:
+        if [r[0] for r in streams[A][step]["per_run"]] != [
+            r[0] for r in streams[B][step]["per_run"]
+        ]:
             raise ValueError("Different simulation draws")
 
 
-def comparisons(scores):
+def comparisons(scores, pairs=((A, B), (C, D), (A, C), (B, D), (A, D))):
     """Negative change favors the alternative. Never pair monitors with full evaluations."""
     for scope, step in sorted({(s, n) for _, s, n in scores if n}):
-        for base, alt in ((A, B), (C, D), (A, C), (B, D), (A, D)):
+        for base, alt in pairs:
             x, y = [scores.get((run, scope, step)) for run in (base, alt)]
             if x is None or y is None:
                 continue
@@ -98,18 +100,20 @@ def comparisons(scores):
             yield row
 
 
-def export(source, dest):
-    import xl_start
+def collect(source, config, check):
+    """Reduce C4/C8 startup studies at B8, preserving the original validation support."""
     from forecast import e5_panel, exports
 
     ids = [c.sid for c in exports.cohort("validation")]
     train_ids = [c.sid for c in e5_panel.training()]
     shared = [c.sid for c in exports.cohort("train32")]
-    check_pair(source, train_ids)
+    check(source, train_ids)
     rows, scores, origins = [], {}, {}
-    for run in xl_start.RUNS:
+    for run in config.RUNS:
         folder = source / run
-        plan = xl_start.schedule(run)
+        plan = config.schedule(run)
+        if plan.batch != 8:
+            raise ValueError("Expected physical B8")
         links = {}
         for name, scope in (("monitor", "monitor"), ("scores", "full")):
             full = scope == "full"
@@ -117,7 +121,9 @@ def export(source, dest):
             steps = plan.select_at if full else range(0, plan.updates + 1, plan.recover_every)
             if [f.name for f in files] != [f"{s:06}.json" for s in steps[: len(files)]]:
                 raise ValueError("Missing or unexpected score")
-            if (not full and not files) or (full and len(files) < sum(s < max(links) for s in steps)):
+            if (not full and not files) or (
+                full and len(files) < sum(s < max(links) for s in steps)
+            ):
                 raise ValueError("Missing earlier measurements")
             for f in files:
                 step = int(f.stem)
@@ -126,7 +132,9 @@ def export(source, dest):
                 h = c["checkpoint_sha256"]
                 if (c["scope"], c["step"], c["examples"]) != (scope, step, step * plan.batch):
                     raise ValueError("Incorrect step or target count")
-                if (not step and h is not None) or (step and not re.fullmatch("[0-9a-f]{64}", h or "")):
+                if (not step and h is not None) or (
+                    step and not re.fullmatch("[0-9a-f]{64}", h or "")
+                ):
                     raise ValueError("Unexpected checkpoint")
                 if full and links.get(step) != h:
                     raise ValueError("Unmatched monitor and full checkpoint")
@@ -165,6 +173,13 @@ def export(source, dest):
                         **dict(zip(METRICS, values.mean(1), strict=True)),
                     }
                 )
+    return rows, scores
+
+
+def export(source, dest):
+    import xl_start
+
+    rows, scores = collect(source, xl_start, check_pair)
     for a, b in ((A, B), (C, D)):
         np.testing.assert_array_equal(scores[a, "monitor", 0], scores[b, "monitor", 0])
     dest.mkdir(exist_ok=True, parents=True)
@@ -174,7 +189,7 @@ def export(source, dest):
         write(dest / "matched.csv", paired)
 
 
-def compute_plot(dest, records):
+def compute_plot(dest, records, *, labels=LABELS, gpus=2, name="XL"):
     """The same errors on two clocks. Never interpolate a paired result."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -184,15 +199,17 @@ def compute_plot(dest, records):
     fig, grid = plt.subplots(2, 2, figsize=(13, 8), sharex="col", sharey="row")
     fig.subplots_adjust(left=0.09, right=0.975, top=0.79, bottom=0.125, hspace=0.16, wspace=0.10)
     for i, key in enumerate(("reset", "lead4")):
-        ticks = np.array([2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]) / 1000
+        ticks = (
+            np.array([2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]) / 1000
+        )
         for j, (clock, factor, title) in enumerate(
             (
                 ("targets", 1e-6, "Sampled targets (millions)"),
-                ("training_s", 2 / 3600, "Optimizer GPU-hours"),
+                ("training_s", gpus / 3600, "Optimizer GPU-hours"),
             )
         ):
             ax = grid[i, j]
-            for run, (_, color) in LABELS.items():
+            for run, (_, color) in labels.items():
                 for scope in ("monitor", "full"):
                     rows = [r for r in records if r["run"] == run and r["scope"] == scope]
                     x = np.array([float(r[clock]) * factor for r in rows])
@@ -215,23 +232,33 @@ def compute_plot(dest, records):
             ax.tick_params(length=0, pad=5, colors="#425974")
             ax.set_axisbelow(True)
     fig.text(
-        0.035, 0.94, "XL · Forecast error by exposure and compute", size=19, weight="bold", color=ink
+        0.035,
+        0.94,
+        f"{name} · Forecast error by exposure and compute",
+        size=19,
+        weight="bold",
+        color=ink,
     )
     fig.legend(
-        handles=[Line2D([], [], label=k, color=c, lw=2.4) for k, c in LABELS.values()],
-        ncols=4,
+        handles=[Line2D([], [], label=k, color=c, lw=2.4) for k, c in labels.values()],
+        ncols=len(labels),
         frameon=False,
         loc="center left",
         bbox_to_anchor=(0.026, 0.887),
         fontsize=11,
     )
     fig.text(
-        0.97, 0.883, "Fixed monitors: lines    /    Full validation: dots", ha="right", color="#425974"
+        0.97,
+        0.883,
+        "Fixed monitors: lines    /    Full validation: dots",
+        ha="right",
+        color="#425974",
     )
+    count = {2: "two", 4: "four"}[gpus]
     fig.text(
         0.5,
         0.042,
-        "Same validation scores in each column. Log MSE scale. GPU-hours = two GPUs × training hours per model; excludes evaluation and staging.",
+        f"Same validation scores in each column. Log MSE scale. GPU-hours = {count} GPUs × training hours per model; excludes evaluation and staging.",
         ha="center",
         color=ink,
     )
@@ -239,7 +266,15 @@ def compute_plot(dest, records):
     plt.close(fig)
 
 
-def plot(dest):
+def plot(
+    dest,
+    *,
+    labels=LABELS,
+    gpus=2,
+    name="XL",
+    title="Does a longer history or more startup sampling help?",
+    caption="C4 and C8 use four and eight history slots. Startup mixes 85% original draws, 10% from frames 1–100 and 5% from 1–20. Lines end at the last measured checkpoint.",
+):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
@@ -251,10 +286,11 @@ def plot(dest):
         2, 12, left=0.068, right=0.982, top=0.79, bottom=0.133, wspace=1.28, hspace=0.58
     )
     top = [fig.add_subplot(grid[0, j : j + 4]) for j in (0, 4, 8)]
-    bottom = [fig.add_subplot(grid[1, j : j + 3]) for j in (0, 3, 6, 9)]
+    width = 12 // len(labels)
+    bottom = [fig.add_subplot(grid[1, j : j + width]) for j in range(0, 12, width)]
     ink = "#142e4a"
     handles = []
-    for i, (run, (label, col)) in enumerate(LABELS.items()):
+    for i, (run, (label, col)) in enumerate(labels.items()):
         handles.append(Line2D([], [], label=label, color=col, lw=2.4))
         for full in (False, True):
             subset = [r for r in records if r["run"] == run and (r["scope"] == "full") == full]
@@ -276,13 +312,13 @@ def plot(dest):
                         color=col,
                         marker="." if len(x) < 7 else None,
                     )
-                title = label
+                subtitle = label
                 if subset:
                     r = subset[-1]
-                    title += f"    {float(r['reset']) / float(r['train']):.2f}×"
-                ax.set_title(title, loc="left", weight="bold", color=col, fontsize=11, pad=9)
-    for ax, title in zip(top, METRICS.values(), strict=True):
-        ax.set_title(title, loc="left", color=ink, weight="bold", fontsize=12, pad=9)
+                    subtitle += f"    {float(r['reset']) / float(r['train']):.2f}×"
+                ax.set_title(subtitle, loc="left", weight="bold", color=col, fontsize=11, pad=9)
+    for ax, metric in zip(top, METRICS.values(), strict=True):
+        ax.set_title(metric, loc="left", color=ink, weight="bold", fontsize=12, pad=9)
     for ax in top + bottom:
         ax.grid(axis="y", color="#dce6eb")
         ax.spines[:].set_visible(False)
@@ -298,14 +334,14 @@ def plot(dest):
     fig.text(
         0.035,
         0.937,
-        "XL · Does a longer history or more startup sampling help?",
+        f"{name} · {title}",
         size=20,
         color=ink,
         weight="bold",
     )
     fig.legend(
         handles=handles,
-        ncols=4,
+        ncols=len(labels),
         frameon=False,
         loc="center left",
         bbox_to_anchor=(0.027, 0.878),
@@ -337,14 +373,14 @@ def plot(dest):
     fig.text(
         0.52,
         0.022,
-        "C4 and C8 use four and eight history slots. Startup mixes 85% original draws, 10% from frames 1–100 and 5% from 1–20. Lines end at the last measured checkpoint.",
+        caption,
         ha="center",
         color="#425974",
         size=10,
     )
     fig.savefig(dest / "progress.png", dpi=154)
     plt.close(fig)
-    compute_plot(dest, records)
+    compute_plot(dest, records, labels=labels, gpus=gpus, name=name)
 
 
 if __name__ == "__main__":

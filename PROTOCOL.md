@@ -423,6 +423,10 @@ Keep finite estimates with uncertainty flags. With missing support, report cover
 
 [Cross history length and early sampling](results/E5/startup/README.md) in four fresh XL B8 relative L2 fits, each budgeted for 3.2M targets. Use four or eight history slots with the original sampler or a mixture of 85% original, 10% uniform over targets 1–100 and 5% uniform over targets 1–20. Keep ordered simulation draws fixed, pair target draws across context lengths, and pad missing frames with standardized nulls. Warm rollouts receive the matching number of real frames; cold rollouts receive G₀ only. Preserve the frozen scoring support, terminal checks and validation roster. Measure whether any startup advantage persists into later thermal response and signed transport.
 
+### E5 follow-up · Deep XL loss pair
+
+[Compare standardized MSE with per-field relative L2](results/E5/deep-xl/README.md) at the six-block XXL parameter budget. Use two fresh FAFT zero-shift fits with 12 blocks, width 736, 23 temporal heads, 384 spatial channels and MLP width 2,656. Each has 96,005,032 parameters, eight history slots, the same startup-reweighted draws and physical B8. Keep the 400k-update schedule, seed 17, train220 scales, validation support and actual terminal replay. Compare short forecasts, physical admissibility, signed transport, heating response and the ion-temperature hole. The two fits differ only in loss; historical size comparisons do not isolate depth.
+
 ## 5. Test generalization
 
 ### E6 · New Shapes

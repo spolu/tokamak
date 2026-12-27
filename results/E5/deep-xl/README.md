@@ -1,0 +1,28 @@
+# E5 · Deep XL: MSE vs relative L2
+
+**Design fixed before preflight.** Does changing the objective improve sustained turbulent transport without sacrificing short forecasts or physical admissibility? Compare two freshly initialized FAFT zero-shift models on the same ordered training examples. No transfer from prior fits.
+
+| Fit | Training loss | History | Physical batch | GPUs | Targets |
+|---|---|---:|---:|---:|---:|
+| `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
+| `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
+
+## Matched design
+
+- 12 blocks, width 736, 23 temporal heads, 384 spatial channels, 2,656 hidden MLP units. **96,005,032 parameters**, 0.049% above six-block XXL (95,958,088). Simply doubling the depth of width-544 XL would give 55,948,648. This is not the 191.6M-parameter Deep XXL.
+- Both fits use identical seed-17 initialization and [XL C8 startup draws](../startup/README.md#paired-draws): sample runs uniformly, then keep the ordinary target 85% of the time, choose frames 1–100 with 10% or 1–20 with 5%. Two RNG streams. Missing inputs are literal zeros after normalization. Geometry, controls and observed G₀ are real.
+- Available train220 only, fixed training scales, nine fields. Two physical examples per rank; one synchronized AdamW update per eight examples. 400,000 updates, 8,000 warmup, peak LR 0.0004242640687119285, cosine to 10%, decay 0.01. BF16 autocast, FP32 parameters and losses. No gradient accumulation, recomputation, clipping, masking or rollout loss.
+- MSE averages squared error across the standardized output. Relative L2 averages each sample and field’s spatial error norm divided by its standardized target norm plus 10⁻⁶. Compare both by standardized MSE, **not** by their differing optimization losses.
+- One seed per fit. No sealed tests. The matched pair tests loss, not depth or the independent effect of context length. Earlier XXL MSE and relative models used different batch sizes, training exposures, sampling or architectures.
+
+## Gates and measurements
+
+One eight-H100 SXM node, two concurrent four-rank groups. Preflight both objectives independently on the real train220 path. Check all padded positions. For FP32 parity, evaluate four strided pairs without DDP and explicitly average their losses and gradients. Compare with BF16 DDP using contiguous pairs of the same eight examples. Require ≤2% loss discrepancy and ≥0.98 gradient cosine. Verify seed fingerprints against an independent CPU initialization and the historical six-block XXL control.
+
+Discard eight warmup updates and time 100 synchronized updates per group. Measure evaluation, checkpoint publication and readback. Require peak allocation below 90%, exact next draw, LR and update on restore, and matching replay fingerprints before and after the optimizer step. Use strict deterministic algorithms in both phases. Start fresh production processes only if both groups pass and the slower group fits the remaining time and spending limits. Never retain probe updates.
+
+Check training draws and save recovery state every 10k updates. Report fixed monitors separately from full validation every 50k updates (12,144 reset and 12,096 four-step origins). Preserve the [E5 stopping rule](../PLAN.md). Report minimum and actual terminal scores. Scan all 173,963 training reset origins at termination. Compare matched targets, optimizer GPU-hours and paired validation wins.
+
+Replay each actual terminal checkpoint, not a retrospectively chosen one. For each of 16 validation simulations start cold from G₀ only and warm from eight observations preceding the last 100 targets. Keep the same grid, midplane, power and numerical screens. Report early dynamics, common 800–998 µs and final 200 µs windows, signed separatrix transport, complete radial errors or support bounds, fixed-shape heating response, triangularity contrasts and the [ion-temperature hole](../../E3/hole/README.md). Preserve missing estimates and solver transitions. No physical qualification based on short forecasts alone.
+
+[Model and loss binding](../../../e1/deep_xl.py) · [Tests](../../../e1/tests/test_deep_xl.py) · [Data: Hoffmann et al.](https://doi.org/10.1088/1741-4326/ae4eff)

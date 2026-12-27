@@ -186,6 +186,10 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     from freerun import e5_replay
 
     guard()
+    if getattr(e5, "DETERMINISTIC", False):
+        from . import e5_repeat
+
+        e5_repeat.configure()
     root, cache = work / "inputs", work / "cache"
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
     require(
@@ -265,6 +269,8 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     }
     if hasattr(e5, "OBJECTIVE"):
         settings["objective"] = e5.OBJECTIVE
+    if getattr(e5, "DETERMINISTIC", False):
+        settings["deterministic"] = e5_repeat.policy()
     identity = training.contract(model, scales, revision=revision, settings=settings)
     ddp = DistributedDataParallel(
         model, device_ids=[rank], broadcast_buffers=False, gradient_as_bucket_view=True

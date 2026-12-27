@@ -156,8 +156,25 @@ def gradient(model, batch, bf16):
     return loss.detach().float(), torch.cat([p.grad.flatten() for p in model.parameters()])
 
 
+def reference_pair(model, host, draw, rank, world):
+    """Four independent FP32 pairs, explicitly averaged without DDP or an optimizer.
+
+    Use strided pairs rather than the production rank slices. This covers all eight
+    examples without putting a full 12-block C8 backward graph on one device.
+    """
+    require(world == 4 and 0 <= rank < world and len(draw[0]) == len(draw[1]) == 8, "FP32 pairs")
+    ids, targets = (v[rank::world] for v in draw)
+    ref, grad = gradient(model, host.batch(ids, targets), False)
+    model.zero_grad(set_to_none=True)
+    dist.reduce(ref, dst=0)
+    dist.reduce(grad, dst=0)
+    if rank == 0:
+        return ref.div_(world), grad.div_(world)
+    return None, None
+
+
 def parity(model, host, rank, world, device, batch_size=4):
-    # Compare one complete FP32 batch, including all three padded contexts, to BF16 DDP.
+    # Include every padded context and at least one full history.
     draw = ([0, 7, 17, 31], [1, 2, 3, 92])
     if batch_size == 8:
         draw[0].extend([1, 8, 18, 30])
@@ -165,7 +182,9 @@ def parity(model, host, rank, world, device, batch_size=4):
     if getattr(host, "history", 4) == 8:
         require(batch_size == 8, "C8 preflight layout")
         draw = (draw[0], list(range(1, 8)) + [92])
-    if rank == 0:
+    if getattr(e5, "DETERMINISTIC", False):
+        ref, grad = reference_pair(model, host, draw, rank, world)
+    elif rank == 0:
         ref, grad = gradient(model, host.batch(*draw), False)
         model.zero_grad(set_to_none=True)
     ddp = DistributedDataParallel(
@@ -244,6 +263,11 @@ def matches_device(run_id, name, world, capability):
 def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     """Called by one bounded torchrun group; only the leader writes files or publishes."""
     guard()
+    trace_resume = getattr(e5, "DETERMINISTIC", False)
+    if trace_resume:
+        from . import e5_repeat
+
+        e5_repeat.configure()
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision("highest")
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -362,7 +386,11 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
             stats["checkpoint_bytes"] = checkpoint.stat().st_size
             stats["checkpoint_sha256"] = digest(checkpoint)
         dist.barrier()
-        previous = step()
+        if trace_resume:
+            stats["deterministic"] = e5_repeat.policy()
+            previous, original = e5_repeat.trace(step, model, opt)
+        else:
+            previous = step()
         params = [p.detach().clone() for p in model.parameters()]
         obj = torch.load(checkpoint, weights_only=True, map_location="cpu")
         require(
@@ -376,7 +404,11 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         cpu, gpu = obj["states"][rank]
         torch.set_rng_state(cpu)
         torch.cuda.set_rng_state(gpu, device)
-        resumed = step()
+        if trace_resume:
+            resumed, replay = e5_repeat.trace(step, model, opt)
+            stats["restart_checks"] = e5_repeat.compare(original, replay, world)
+        else:
+            resumed = step()
         diff = torch.stack(
             [(p.detach() - x).abs().max() for p, x in zip(model.parameters(), params, strict=True)]
         ).max()

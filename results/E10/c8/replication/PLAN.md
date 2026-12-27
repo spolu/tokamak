@@ -1,0 +1,19 @@
+# E10-C8-R · Test the frozen pressure rule on 220 Gkeyll simulations
+
+Freeze before new outcome reads. [D](../diamagnetic/README.md) characterized a neural coordinate and a validation-density control. Here the primary signal is **Gkeyll density only**, not activations or model forecasts. No refit on the replication cases.
+
+## Panel and integrity
+
+- Exactly [train220](../../../E0/train220.md). Primary: the 212 outside the 8 drift calibration pilots, 27 other (elongation, |triangularity|) groups. Report pilots and all 220 separately; no sign-pair requirement. All are development data. No validation or test trajectories in this replication. Keep the four available runs without a sign partner.
+- Use last 200 native frames of each case, nominal 2 µs, final solver revision. Sample positions 12,22,…,192 with +2 and +4 µs endpoints (t=0 at start of tail), as in D's density control. Repeat +2 µs on the last 200 slots shared within each shape group across available powers and signs. No future-derived predictor. No clipping, masking or interpolation in time.
+- Reuse the read-only authenticated local E0 marker/index map, [compact potential cache](../../../../e10/REPLICATION.md) and geometry wherever possible. For missing fields use public read-only E0 reduced exports: marker pin, label, clock, conditional range, total size and complete SHA-256 checks before decoding. Compare independently archived midplane cuts. Pressure from native M2⊥, not a product of cell-mean density and temperature. No raw archives, kinetic files, cloud writes, worker leases or new fits. Bounded transfer ≤330 GB including failed attempts (≤€3.30 at €0.01/GB before tax if all billable). Store only small private cuts, receipts and aggregates. Reject invalid density denominators explicitly; keep and count all signed samples.
+
+## Decisions
+
+Use [D's displacement convention](../diamagnetic/METHOD.md) at 24 binormal cells with 2×2 averaging only over x,z. Use the analytic signal of common density (nₑ+nᵢ)/2, amplitude-weighted circular loss and symmetric Nyquist splitting. At +4 µs use twice the initial displacement. Calculate all scores within a run before summarizing. Report stationary, current mean E, 1.25 E, pilot-calibrated E-only speed, **E + ½ Sₑ**, ion-only calibration and the frozen D pilot spatial map plus E. No fitted replication offsets. Compare the same rules on closed and open sides, radial patches and individual Fourier modes 1–5.
+
+- **Primary:** at +2 µs, whole grid, median paired reduction positive with a strict majority of wins vs both E and 1.25 E on the 212. Also require a majority of group medians positive vs both. Report matched ages, +4 µs, power, κ, signed δ, region, early/late halves, geometry reweighting, leave-one-group-out sensitivity and exceptions. Compare the fixed map and ion model independently; do not make them weaker success criteria after the fact.
+- **Specificity of ½:** fixed sweep α = −0.5, 0, 0.1,…,1, 1.25 in E + α Sₑ. Report sensitivity, not a new selected predictor. Report the grid minimizer of equal-run normalized losses by stratum and distribution of per-run minima as descriptive diagnostics. Compute origin-level closed relative RMS of density fluctuations (native y-mean removed, divide spatial RMS by RMS of y means); compare lower 9 vs upper 10 origins within each simulation, ranked on inputs only. This tests fluctuation intensity, not identified instability regimes.
+- Verify raw-to-profile and real-space phase scores independently. All 220 must be accounted for. Run and geometry groups, not cells, are comparison units. Report exceptions even when the primary passes. A successful replication would show predictiveness across the scan, not cause, universality, or neural speedup.
+
+[Theory](../theory/PLAN.md) · [Identification](../identification/PLAN.md). Controlled restarts are **not** authorized here.

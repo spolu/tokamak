@@ -6,7 +6,22 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 27 December · 04:51 CET · C4 full validation at 2.8M
+## 27 December · 05:54 CET · fixed monitors before final C4 validation
+
+**Both C4 fits reached their lowest fixed validation MSE so far on all three metrics at 3.12M targets.** From 2.8M to 3.12M, +8 µs monitor error fell 6.79% for default sampling and 8.06% for startup sampling. Default leads at 3.12M in 12/16 simulations at +8 µs. These monitors cover 256 validation origins, not the full panel.
+
+**At roughly 25 optimizer GPU-hours per fit**, C4 processed 56% more targets. Its +8 µs error was lower than C8 in all 16 simulations under each sampler: 36.49% lower by default and 34.61% lower with startup sampling.
+
+| Fixed monitor | Targets | GPU-hours | Reset | +8 µs |
+|---|---:|---:|---:|---:|
+| C4 default | 3.12M | 25.165 | .002754 | .011818 |
+| C8 default | 2.00M | 25.644 | .003373 | .018608 |
+| C4 startup | 3.12M | 25.245 | .002827 | .012491 |
+| C8 startup | 2.00M | 25.680 | .003400 | .019103 |
+
+At **equal exposure** (2M), C8 default had 5.44% higher aggregate +8 µs monitor error than C4 default despite improving 11/16 runs. C8 startup was 7.64% worse than C4 startup. Full validation at 2M is still pending for C8.
+
+## C4 full validation at 2.8M
 
 **Both C4 fits reached their best full validation scores so far on all three metrics.** From 2.4M to 2.8M targets, +8 µs MSE fell 14.65% for default sampling and 14.64% for startup sampling. Both improved on 15/16 runs.
 
@@ -50,7 +65,7 @@ Full-validation +8 µs MSE change at equal target counts. Negative favors the ch
 
 C4 reached 2.4M targets in 19.35–19.42 optimizer GPU-hours, about 5–6% less compute than C8 used for 1.6M. At these checkpoints C4 has **20.33% lower +8 µs MSE with default sampling** (.015150 vs .019015) and **47.40% lower with startup sampling** (.015432 vs .029339). All 16 simulations favor C4 under each sampler. Different exposures; no interpolation.
 
-The latest **fixed monitors** show the same ordering. At 23.23–23.62 optimizer GPU-hours (C4 2.88M vs C8 1.84M), C4 had 26.51% lower +8 µs MSE with default sampling and 29.55% lower with startup sampling, with 15/16 wins in each comparison.
+Earlier **fixed monitors** showed the same ordering. At 23.23–23.62 optimizer GPU-hours (C4 2.88M vs C8 1.84M), C4 had 26.51% lower +8 µs MSE with default sampling and 29.55% lower with startup sampling, with 15/16 wins in each comparison.
 
 [![Validation MSE by exposure and optimizer GPU-hours](compute.png)](compute.png)
 

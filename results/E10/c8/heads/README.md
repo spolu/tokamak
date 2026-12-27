@@ -6,6 +6,8 @@
 
 We froze the startup-reweighted **FAFT XL C8 B8** trained with relative L2. It sees eight frames of nine fields, not the distribution functions or third velocity moments. We isolated the 34 temporal attention heads in blocks 2 and 3. We asked three separate questions: what hurts if removed, what a linear probe can recover, and whether FAFT itself uses the recovered signal.
 
+**[Follow-up: a two-token rule for B2.H11](../stencil/README.md).** Restricting this head to the current and preceding learned token recovered 99.58% of its effect on the joint forecast in the median. [Interventions](../stencil/stencil.png) · [Radial dependence](../stencil/radial.png)
+
 ## 1. Three heads stand out
 
 At each patch replace one head’s weighted sum over time with its newest value. Leave earlier queries, other heads and all weights intact. Median increases in +2 µs forecast MSE across 16 validation simulations, three histories per simulation:

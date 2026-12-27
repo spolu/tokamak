@@ -7,21 +7,21 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 27 December · fixed monitor at 160,000 targets
+## 27 December · fixed monitor at 240,000 targets
 
-**Relative L2 now leads on all three forecast metrics.** Its +8 µs advantage grew from 0.08% at 80k to 9.55% at 160k. Both models reduced +8 µs error in all 16 simulations since 80k. These are 256 fixed validation origins after 20,000 updates (5% of budget), not full validation or autonomous rollouts.
+**Relative L2 lowered +8 µs MSE by 23.89% at nearly identical compute.** The gap grew from 0.08% at 80k and 9.55% at 160k. Since 160k, +8 µs error fell 27.85% for relative L2 and 14.25% for MSE. These are 256 fixed validation origins after 30,000 updates (7.5% of budget), not full validation or autonomous rollouts.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .012539 | .009599 | −23.45% | 16/16 |
-| Four-step mean | .040790 | .034302 | −15.90% | 13/16 |
-| Fourth step, +8 µs | .073504 | .066487 | −9.55% | 12/16 |
+| Reset, +2 µs | .009803 | .007238 | −26.16% | 16/16 |
+| Four-step mean | .033695 | .024464 | −27.40% | 15/16 |
+| Fourth step, +8 µs | .063033 | .047972 | −23.89% | 14/16 |
 
-The +8 µs gain varied by power. Relative L2 lowered mean error by 35.83% at 0.1 MW, 15.43% at 0.5 MW, 2.64% at 1 MW and 2.32% at 5 MW. Only four simulations contribute at each power. The 5 MW mean hides three improvements and one 72.4% increase. These are short forecasts, not measurements of the response to heating.
+Relative L2 improved +8 µs error in seven of eight runs in each geometry group. Mean error fell 23.01% at κ=1.2 and 24.91% at κ=1.8 versus MSE. The advantage at 5 MW widened from 2.32% at 160k to 21.87% at 240k, but one of the four cases still worsened by 24.38%. These are short forecasts, not measurements of the response to heating.
 
 [![Deep XL fixed validation and training monitors](progress.png)](progress.png)
 
-Fixed training reset MSE was .012452 for the MSE fit and .009279 for relative L2. Optimizer time was nearly equal: 6.899 vs 6.891 GPU-hours. [Compute comparison](compute.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
+Fixed training reset MSE was .009732 for the MSE fit and .006849 for relative L2. Optimizer time was 10.354 vs 10.339 GPU-hours. [Compute comparison](compute.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
 ## 27 December · first fixed monitor at 80,000 targets
 

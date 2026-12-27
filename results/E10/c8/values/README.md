@@ -37,6 +37,8 @@ One possible interpretation is that the head delays both the strength and spatia
 
 ![Spatial phases and coherence in the two learned directions, and matched local versus full-ring fits](spectral.png)
 
+**[Follow-up: E10-C8-P · Phase dynamics](../phase/README.md).** Measured E×B drift reduced phase loss by 55% versus no motion. The binormal mean flow alone performed slightly better. Removing rotation inside the head increased median electron density forecast error by 28.7%. [Interventions](../phase/phase.png) · [Frozen-flow controls](../phase/mean.png)
+
 ## Does FAFT actually use the pair?
 
 We projected only the head's **history contribution** onto the two leading pilot directions of V changes, preserving the current value, attention weights and all other computational paths. We then let the remaining layers compute the forecast. A recovery of 0% means as far from intact FAFT as removing this head’s direct history entirely. A recovery of 100% means agreement with intact FAFT. This is separate from error against Gkeyll.

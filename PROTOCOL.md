@@ -475,7 +475,7 @@ Match geometry, prescribed power, origins and budget across comparisons, but wit
 
 ### E10 · Extract a rule
 
-**E10-C8 · Reverse-engineer the eight-frame FAFT XL.** [Weights and physics](results/E10/c8/README.md) → [temporal heads](results/E10/c8/heads/README.md) → [B2.H11 two-token rule](results/E10/c8/stencil/README.md) → [E10-C8-V · interpret the value vector](results/E10/c8/values/README.md) → [E10-C8-P · phase dynamics](results/E10/c8/phase/PLAN.md). These are frozen-model probes of the startup-reweighted C8 B8 relative-L2 checkpoint, distinct from the transport-channel and surface studies below.
+**E10-C8 · Reverse-engineer the eight-frame FAFT XL.** [Weights and physics](results/E10/c8/README.md) → [temporal heads](results/E10/c8/heads/README.md) → [B2.H11 two-token rule](results/E10/c8/stencil/README.md) → [E10-C8-V · interpret the value vector](results/E10/c8/values/README.md) → [E10-C8-P · phase dynamics](results/E10/c8/phase/README.md). These are frozen-model probes of the startup-reweighted C8 B8 relative-L2 checkpoint, distinct from the transport-channel and surface studies below.
 
 Hoffmann et al. report negative effective ion heat diffusivity at the separatrix in 77% of runs and opposing parallel and perpendicular contributions in 99%. This concerns conductive heat flux, not net energy flow. Can anisotropy or shear predict the cancellation 20 µs ahead at matched gradients?
 

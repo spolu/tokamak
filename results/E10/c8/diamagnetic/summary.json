@@ -1,0 +1,50 @@
+{
+  "checkpoint": "2be50fd4dfe03ec460d0c7ee8ae4a43b375dd98ef8464a5adfa85461d7a45aac",
+  "controls_max_relative_error": 2.6645352591003757e-15,
+  "edit_histories": 64,
+  "max_direct_rms": 2.5933307426242437e-07,
+  "max_resolved_error": 7.28550816809042e-15,
+  "min_mean_density": 6688589881890133.0,
+  "nonpositive": {
+    "SOL": {
+      "mean_n": [
+        0,
+        0
+      ],
+      "mean_pressure": [
+        0,
+        215
+      ],
+      "point_n": [
+        1,
+        3031
+      ],
+      "point_pressure": [
+        26,
+        19846
+      ]
+    },
+    "closed": {
+      "mean_n": [
+        0,
+        0
+      ],
+      "mean_pressure": [
+        0,
+        0
+      ],
+      "point_n": [
+        0,
+        15
+      ],
+      "point_pressure": [
+        0,
+        4
+      ]
+    }
+  },
+  "phase_histories": 304,
+  "pilot_runs": 8,
+  "pressure_passes": true,
+  "validation_runs": 16
+}

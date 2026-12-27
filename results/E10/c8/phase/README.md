@@ -4,6 +4,8 @@
 
 [Phase and intervention plots](phase.png) · [Frozen-flow controls](mean.png) · [Methods and code](METHOD.md) · [Primary plan](PLAN.md) · [E10-C8-V](../values/README.md)
 
+**[Follow-up: E10-C8-D · Diamagnetic drift](../diamagnetic/README.md).** Adding half the signed electron pressure drift to the mean E×B profile improved phase loss and the edited density forecast over 1.25× E×B in 16/16 simulations. A fixed spatial offset was competitive, so the mechanism is not uniquely identified. [Results plot](../diamagnetic/drift.png) · [Numerical controls](../diamagnetic/sampling.png)
+
 ## What moves?
 
 The [value study](../values/README.md) found two directions in temporal head B2.H11 whose spatial Fourier components sit about a quarter-cycle apart. Combine them into a complex field, `Z = PC1 + i PC2`, with phase θ and amplitude |Z|. These are learned coordinates, not two directly measured plasma fields. We tested the hypothesis

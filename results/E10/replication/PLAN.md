@@ -1,0 +1,23 @@
+# E10 · Replicate the change of dominant band across the separatrix
+
+**27 December 2026 · fixed before reading new 3D fields.** The [12-pair surface pilot](../surface/README.md) found a change from modes 3–5 to 1–2 near the last closed flux surface (LCFS). On 92 further pairs the low-band fraction at the outboard sample rose more from edge to SOL in NT than PT in 83/92. These local outcomes are known. Test **full poloidal** radial transport, not another local result. No test cases, neural forecasts, kinetic restarts or paid machines.
+
+## Samples and clocks
+
+Use [E0 train220 and validation16](../../E0/train220.md). Fix negative minus positive triangularity (NT − PT) at fixed elongation κ, |δ| and heating power. Four simulations lack partners. The primary panel is the **104 pairs not used in the pilot**, 27 shape groups. Report the 12 pilot pairs separately and the pooled 116 pairs; distinguish the 92 expansion pairs. No case selection on the new outcomes. All are development data.
+
+The pilot intersected cached 200-frame tails. Clock-only preflight: that leaves <60 common frames in 20/116 pairs and none in two. Rather than drop cases, use the [E10 channels](../channels/PLAN.md) window for **every** pair: last 200 shared nominal 2 µs slots (400 µs) of all available runs at fixed κ and |δ|, all powers and both signs, final solver revision. At least 216 shared slots exist in every group. Check halves, each run's own terminal 400 µs, and the same age across all |δ| and powers at each κ (last ≤200 common final-revision slots). Use the exact pilot tail intersection wherever ≥60 frames remain as a bridge only. Require reproduction of the published 12-pair curves. No interpolation or clipping.
+
+## Frozen calculation
+
+- Use only ion density, potential and geometry from the verified `core` exports. Check full file lengths and SHA-256 against the E0 markers before decoding. Compare the three outboard cuts and clocks against the separately authenticated local histories. Reuse verified local files, stream the other reduced exports one at a time per reader, and keep only compact private scratch. No raw archives or extended / kinetic downloads.
+- Follow the [surface method](../../../e10/SURFACE.md) on the same 34 interior radial cells: y-periodic centered derivative, deck callback shift on closed lines, one-sided z ends on open lines, 16 z cells, 24 y cells, full three-sector Jacobian integral. Sum real binormal cospectra, not angular amplitudes. Keep all signed contributions, including those from nonpositive density. This measures **turbulent radial ion E×B crossing rates**, not magnetic drift, thermal losses, a DG face flux or global confinement.
+- At each x compute the paired contrasts in the rate G, band L (1–2), band M (3–5) and remainder. Let D(x) = ΔL − ΔM. Compare the unweighted means of D over **all** interior closed cells 1–11 and open cells 12–34 for each pair. Averages over radii summarize a profile; never add rates at successive radii as if they were separate losses.
+
+## Decisions
+
+1. **Broad radial crossover** on the 104: mean closed D < 0 and mean open D > 0, with open D larger than closed D in a majority of pairs. Require these directions in each time half too. Report how many individual pairs have both signs, not just a rise. Repeat after dividing each run's rates by its own dV/dx. Check equal geometry-group weights, leave-one-group-out, all powers and |δ|. Pairs and groups, not cells or frames, are the units of comparison.
+2. **Location is a separate claim.** Count all 34 signs of mean D, every sign change and the stricter pilot pattern (11 closed negatives, 23 open positives). Call the change near the LCFS only if mean D is negative by x=10 and positive by x=13, with the same bracketing signs for a spectral y derivative and the two time halves. Do not select the most favorable crossing, smooth the profile, or infer a discontinuity. Report sensitivity to the parallel seam.
+3. **Is it merely an increase at all scales?** Compare each run's L/G at x=5 and x=26, then the paired difference in this rise. Check all denominators before division; if nonpositive, mark the fraction comparison incomplete, not the rate test. Recheck the low-band signal on x=11 and 12 and repeat the [exact amplitude, overlap, phase and measure split](../surface/PLAN.md) there, at x=5 and x=26. Retain the alternate geometry/field decomposition. None is a causal intervention.
+
+Reconcile independent real-space and spectral sums. Report failed checks, age and support differences, per-pair results and aggregate figures. No resolution, domain-width or experimental validation follows from a positive result.

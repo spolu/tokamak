@@ -16,17 +16,20 @@ FACTOR = ("N", "V", "O", "A", "measure")
 CHECKS = ("deck", "turn", "open", "archive", "y_only")
 
 
-def geometry(geo):
+def geometry(geo, radii=RADII):
     """Use the Jacobian for a *contravariant* x flux, not a second area projection."""
     x, y, z = [geo[k].astype(float) for k in "xyz"]
     for edges, width, n in [(x, 0.12, 36), (y, 0.18426927174562848, 24), (z, 2 * np.pi, 16)]:
         np.testing.assert_allclose(np.diff(edges), np.full(n, width / n), atol=1e-10, rtol=0)
     np.testing.assert_allclose([x[12], z[8]], [LCFS, 0], atol=1e-10)
-    center = (x[np.array(RADII)] + x[np.array(RADII) + 1]) / 2
+    idx = np.asarray(radii)
+    if idx.ndim != 1 or idx.dtype.kind not in "iu" or not np.all((idx > 0) & (idx < len(x) - 2)):
+        raise ValueError("Expected interior radial indices")
+    center = (x[idx] + x[idx + 1]) / 2
     dy, dz = y[1] - y[0], z[1] - z[0]
 
     def ring(a):
-        values = np.take(a, RADII, axis=-3).astype(float)
+        values = np.take(a, idx, axis=-3).astype(float)
         np.testing.assert_array_equal(np.ptp(values, axis=-2), 0)
         return values[..., 0, :, None]
 

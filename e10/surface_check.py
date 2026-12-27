@@ -46,6 +46,10 @@ def outside(delta, z):
 
 
 def project(run, g):
+    return project_fields(run.case, run.fields[-200:, 1], run.fields[-200:, 8], g)
+
+
+def project_fields(case, density, potential, g):
     """DFT density and potential, differentiate the coefficients, cancel J analytically."""
     y, z = g["y"], g["z"]
     ly = y[-1] - y[0]
@@ -56,17 +60,17 @@ def project(run, g):
         np.testing.assert_array_equal(np.ptp(g[key], axis=-2), 0)
     extent = 3 * ly * dz
     measure = extent * g["jacobgeo"][1:-1, 0, :].astype(float)
-    exact, q = area(run.case.kappa, run.case.delta, x)
+    exact, q = area(case.kappa, case.delta, x)
     area_error = np.max(abs(measure.sum(1) / exact - 1))
     if area_error > 0.05:
         raise ValueError(f"Check angular quadrature: {area_error}")
 
-    def dft(k):
-        a = run.fields[-200:, k, 1:-1].astype(float).swapaxes(-1, -2)
+    def dft(field):
+        a = field[:, 1:-1].astype(float).swapaxes(-1, -2)
         return a @ BASIS
 
-    n = dft(1) / 1e20
-    phi = dft(8)
+    n = dft(density) / 1e20
+    phi = dft(potential)
     n[..., :-1] *= 2
     # Same donor convention, evaluated on complex modes. x=12 and beyond never wrap.
     deriv = np.gradient(phi, dz, axis=2)

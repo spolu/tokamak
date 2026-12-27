@@ -25,27 +25,25 @@ Both C4 fits reached 400,000 updates. Their minimum full reset scores occurred a
 
 Default sampling gave lower validation reset MSE at all eight full evaluations. At the endpoint, reweighting increased reset error by 1.69% but lowered +8 µs error by 2.53%, with wins on only 8/16 runs. The large change in cold transport is not apparent from short forecasts alone.
 
-### 08:09 CET · fixed monitors at 2.32M targets
+### 09:11 CET · four-way full validation at 2.4M targets
 
-The four fits are within 5% of one another at +8 µs on these 256 fixed validation origins. With default sampling, C8 lowers +8 µs MSE by 2.02% relative to C4 (12/16 wins) at 59% higher optimizer cost. With startup sampling, C8 raises it by 0.99% (5/16 wins). C8 reweighting raises reset MSE in all 16 simulations. These are not full validation or autonomous results.
-
-| Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | .003075 | .008790 | .017138 | 18.709 |
-| C4 startup | .003161 | .008906 | .017373 | 18.770 |
-| C8 default | **.003026** | **.008576** | **.016793** | 29.745 |
-| C8 startup | .003131 | .008906 | .017544 | 29.785 |
-
-### Latest four-way full validation · 2M targets
+**C8 default has the lowest reset MSE. C8 startup and C4 default are nearly tied at +8 µs** (0.22% lower aggregate MSE for C8 startup, but only 5/16 runs improve). C8 used 59% more optimizer GPU-hours at equal exposure. Both C8 fits are still training.
 
 | Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
 |---|---:|---:|---:|---:|
-| C4 default | .003210 | .009454 | .017921 | 16.126 |
-| C4 startup | .003235 | **.009256** | **.017369** | 16.180 |
-| C8 default | **.003198** | .009514 | .018132 | 25.644 |
-| C8 startup | .003219 | .009683 | .018687 | 25.680 |
+| C4 default | .002877 | .008020 | .015150 | 19.355 |
+| C4 startup | .002928 | .008179 | .015432 | 19.418 |
+| C8 default | **.002835** | .008268 | .016024 | 30.769 |
+| C8 startup | .002883 | **.008012** | **.015117** | 30.809 |
 
-At equal exposure, C8 default had slightly lower reset error but 1.17% higher aggregate +8 µs error than C4 default despite improving 11/16 runs. The C8 startup penalty at +8 µs fell from 54.29% at 1.6M to 3.06% at 2M. C8 has not reached its terminal checkpoint.
+Within C8, reweighting lowered aggregate +8 µs MSE by **5.66%**, yet the median simulation’s relative error change was **+4.64%**. The three largest absolute improvements were all at 5 MW. Errors rose in all eight 0.1 and 0.5 MW cases. Each row below averages four validation simulations. These are short forecasts at one checkpoint, not a measure of cold-start heating or an independent power scan.
+
+| Power | C8 default +8 µs | C8 startup +8 µs | Change in mean | Startup wins |
+|---|---:|---:|---:|---:|
+| 0.1 MW | .007701 | .008451 | +9.74% | 0/4 |
+| 0.5 MW | .010669 | .011365 | +6.52% | 0/4 |
+| 1 MW | .014252 | .013570 | −4.79% | 2/4 |
+| 5 MW | .031473 | .027084 | −13.95% | 3/4 |
 
 ### How the comparisons change over training
 
@@ -58,7 +56,7 @@ Full-validation +8 µs MSE change at equal target counts. Negative favors the ch
 | 1.2M | −7.35% (15) | +10.36% (4) | +7.06% (4) | +27.53% (0) |
 | 1.6M | −18.78% (16) | −3.75% (6) | +30.20% (0) | +54.29% (0) |
 | 2.0M | +1.17% (11) | +7.59% (3) | −3.08% (12) | +3.06% (3) |
-| 2.4M | — | — | +1.86% (3) | — |
+| 2.4M | +5.76% (7) | −2.04% (8) | +1.86% (3) | −5.66% (5) |
 | 2.8M | — | — | +1.87% (4) | — |
 | 3.2M | — | — | −2.53% (8) | — |
 

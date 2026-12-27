@@ -2,7 +2,9 @@
 
 **XL C8 B8, relative L2, startup-reweighted:** [Results and reproduction](../results/E10/c8/README.md) · [Weights and interventions](c8.py) · [Equal-size controls](c8_control.py) · [Polarization check](c8_polarization.py) · [Reduction](c8_report.py). Use the pinned C8 endpoint, not the four-frame B8 fit.
 
-**Poloidal integration:** [Results](../results/E10/surface/README.md) · [Methods and reproduction](SURFACE.md) · [Radial crossover](../results/E10/surface/radial.png)
+**Radial crossover replication:** [104 additional pairs and all 116](../results/E10/replication/README.md) · [Radial plots](../results/E10/replication/crossover.png) · [Method and reproduction](REPLICATION.md)
+
+**Poloidal pilot:** [Results](../results/E10/surface/README.md) · [Methods and reproduction](SURFACE.md) · [Radial crossover](../results/E10/surface/radial.png)
 
 **Particle and thermal transport:** [Results](../results/E10/channels/README.md) · [Protocol and checks](../results/E10/channels/PLAN.md) · [Offline reproduction](CHANNELS.md)
 

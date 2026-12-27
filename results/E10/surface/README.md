@@ -1,5 +1,7 @@
 # E10 · Which turbulent scales carry the triangularity difference?
 
+**[Replication completed](../replication/README.md).** Both regional signs appeared in 93/104 additional pairs. The new mean profile crossed between the same two cells in both time halves and with the spectral derivative. [Figure](../replication/crossover.png).
+
 **The low-mode signal survives integration around the plasma. Its dominance depends on radius.** Across 12 matched Gkeyll pairs, negative triangularity gave higher turbulent ion particle transport in 11/12 pairs just inside the last closed surface and 11/12 just outside. The **combined** contribution of the two longest binormal modes to the difference was positive in 10/12 on each side.
 
 The surprise is **which scales change**. The total difference barely moves across the boundary. The contribution from modes 1–2 almost doubles, while that from modes 3–5 falls. Farther outside, the larger structures carry essentially the entire mean difference.

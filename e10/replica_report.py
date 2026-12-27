@@ -321,11 +321,66 @@ def factors(source, data):
             yield row
 
 
+def diagnostics(data):
+    """Post-hoc: distinguish a regional sign change from an exact change at a given cell."""
+    locations, composition = [], []
+    for w in WINDOWS:
+        for tag in ("new104", "pooled116"):
+            block = data[w]
+            ids = cohort(tag, block)
+            raw = extract(block, ids)
+            d = curves(raw)["D"]
+            left, right = d[:, :11].mean(1), d[:, 11:].mean(1)
+            strong = np.array([float(block[sid][1]["abs_delta"]) >= 0.30 for sid in ids])
+            label = {"cohort": tag, "window": w, "pairs": len(ids)}
+            locations.append(
+                {
+                    **label,
+                    "strong": int(strong.sum()),
+                    "strong_both": int(sum(strong & (left < 0) & (right > 0))),
+                    "x10_x13": int(sum((d[:, 9] < 0) & (d[:, 12] > 0))),
+                    "x11_x12": int(sum((d[:, 10] < 0) & (d[:, 11] > 0))),
+                    "all_radii": int(sum((d[:, :11] < 0).all(1) & (d[:, 11:] > 0).all(1))),
+                }
+            )
+            # Split the band difference B=L-M exactly into size and composition terms.
+            # Restrict ratios to the four stated sites, with strictly outward G in both arms.
+            for x in RADII:
+
+                def pair(k, j=x - 1, source=raw):
+                    return np.stack([source[k + "_" + s][:, j] for s in ("nt", "pt")])
+
+                g = pair("G")
+                if not np.all(g > 0):
+                    raise ValueError("Nonpositive G; composition diagnostic incomplete")
+                low, mid = pair("low"), pair("mid")
+                f = (low - mid) / g
+                scale = (g[0] - g[1]) * f.mean(0)
+                mix = g.mean(0) * (f[0] - f[1])
+                np.testing.assert_allclose(scale + mix, d[:, x - 1], atol=1e-10)
+                composition.append(
+                    {
+                        **label,
+                        "x": x,
+                        "D": d[:, x - 1].mean(),
+                        "via_total": scale.mean(),
+                        "via_mix": mix.mean(),
+                        "mix_positive": int(sum(mix > 0)),
+                        "low_share_nt": (low[0] / g[0]).mean(),
+                        "low_share_pt": (low[1] / g[1]).mean(),
+                        "low_above_mid_nt": int(sum(low[0] > mid[0])),
+                        "low_above_mid_pt": int(sum(low[1] > mid[1])),
+                    }
+                )
+    return locations, composition
+
+
 def main(source, dest):
     guard(source, dest)
     data = ingest(source)
     output = summaries(data)
     output["accounting"] = list(factors(source, data))
+    output["locations"], output["composition"] = diagnostics(data)
     for k, records in output.items():
         write(dest / (k + ".csv"), records)
 

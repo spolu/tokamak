@@ -6,7 +6,7 @@
 
 **[Loss decision](results/E5/norms/decision.md): scale FAFT with per-field relative L2.** Close the loss study. Revisit only if scale-up falls short. Keep standardized MSE for evaluation and the MSE-trained XXL 1.6M as the cold transport benchmark.
 
-Relative L2 passes the warm screen, but six cold runs lose outward transport. Neither fit reliably predicts the *difference* between two shapes. Test sustained transport from frame zero, not just continuation from observed turbulence. Replicate the [first 12-pair angular integration](results/E10/surface/README.md) across more geometries, then use controlled Gkeyll restarts to challenge the mechanism.
+Relative L2 passes the warm screen, but six cold runs lose outward transport. Neither fit reliably predicts the *difference* between two shapes. Test sustained transport from frame zero, not just continuation from observed turbulence. The [angular integration now covers 116 pairs](results/E10/replication/README.md). Challenge the measured change of scale with numerical controls before causal Gkeyll tests.
 
 The research plan below does not authorize launches. Defer a billion-parameter model and keep the tests sealed. Results come from training and validation.
 
@@ -114,7 +114,7 @@ Heat is a separate challenge. XXL’s warm signed ion conductive heat discrepanc
 
 ### Which scales carry the triangularity contrast?
 
-**[27 December · first surface check](results/E10/surface/README.md).** The low-band effect survives, but its dominance depends on radius. On 12 matched pairs, modes 3–5 carry more of the mean difference inside the last closed surface and modes 1–2 outside. The crossing moves one cell with the derivative stencil. On 92 further pairs at the outboard midplane, the fraction carried by modes 1–2 rises more from edge to outer SOL for negative triangularity in 83/92. [Radial result](results/E10/surface/radial.png) · [Amplitude and phase](results/E10/surface/mechanism.png).
+**[27 December · full-poloidal replication](results/E10/replication/README.md).** Beyond the [12-pair pilot](results/E10/surface/README.md), 93/104 pairs show the same regional change: modes 3–5 carry more of the NT − PT turbulent ion transport difference inside the last closed surface, modes 1–2 outside. In the 104-pair mean, the two bands exchange roles between the last closed and first open cells, while the total difference barely moves (+25.19 to +25.15 × 10²⁰ ions/s). The aggregate profile survives the two time halves and an alternate derivative. The regional result holds in 102/116 pairs overall, but only 6/116 match the sign at every radius. [Radial result](results/E10/replication/crossover.png) · [Amplitude, phase and sensitivity](results/E10/replication/checks.png).
 
 **Why modes 1–2?** The [E10 analysis plan](results/E10/alignment/PLAN.md) grouped the 24 binormal samples into Fourier bands 1–2, 3–5, 6–11 and the endpoints 0 and 12. The first band contains the two longest nonconstant variations: one and two cycles across the periodic $y$ interval. This was an analysis choice made before the comparison, not a finding that exactly two modes are necessary or sufficient.
 
@@ -182,7 +182,7 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
 ### Phase III · Identify the mechanism · start alongside Phase I
 
-**E10 · Replicate the [surface pilot](results/E10/surface/README.md).** Extend the 12-pair integral to the available training panel. Hold age, power, revision and elongation fixed. Test the radial change in dominant band, both as a rate and after normalization, separating changes in geometry, fluctuation amplitudes and alignment. The local 92-pair result does not replicate a surface integral. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. Test sector width, timestep and resolution with controlled runs where the archive cannot answer the question.
+**E10 · Challenge the [replicated radial crossover](results/E10/replication/README.md).** Vary sector width at fixed spatial resolution and compare matched physical wavelengths, not just bin numbers. Check radial and parallel resolution, timestep and the closed-to-open boundary treatment. A sign change at the same grid location can reflect the model's change of boundary conditions. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. These controls need separate authorization.
 
 **Decision:** if the contrast disappears under integration, report a local mechanism, not a confinement law. If it survives, freeze the predicted sign, size, delay and range of validity before interventions.
 
@@ -212,7 +212,7 @@ Here $Z$ is the reduced state and $K$ a candidate response kernel. Do not assume
 | Working title | Claim to earn | Evidence still needed |
 |---|---|---|
 | Neural operators for autonomous gyrokinetic turbulence | An operator sustains realistic edge transport from initialization at much lower cost. | Physical reliability, independent seeds, blind generalization and matched timing. |
-| Radial scales of triangularity-dependent turbulent transport | A local two-mode contrast survives a first surface check; the dominant band changes near the separatrix. | Larger-panel surface replication, numerical sensitivity and causal controls. |
+| Radial scales of triangularity-dependent turbulent transport | The band carrying more of the shaping contrast changes near the separatrix in a 116-pair surface study. | Sector-width, resolution, boundary and causal controls. |
 | Learning a reduced dynamical closure for turbulent transport | A small evolving state predicts transport beyond conventional gradients. | Autonomous conservative evolution and falsifiable intervention predictions. |
 
 Work with Antoine C. D. Hoffmann on interpretation, numerical controls, experimental comparisons and publication. Respect the [dataset’s](https://doi.org/10.5281/zenodo.20146930) scientific, non-commercial terms. Obtain approval and include Hoffmann as co-author as required for publications, presentations and derivative work. Cite [Hoffmann et al., Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Keep restricted fields and predictions private.

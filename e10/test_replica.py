@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,9 +11,11 @@ import pytest
 from . import channels as prior
 from .replica import axisymmetric, raw_metric, windows
 from .replica_inputs import FIELDS, Reader, header, verify_cut
-from .replica_report import curves, expected, fraction_rows, summary
+from .replica_report import curves, expected, fraction_rows, main, summary
 from .surface import geometry
-from .surface_check import SHELLS
+from .surface_check import SHELLS, load_csv
+
+HERE = Path(__file__).resolve().parents[1] / "results/E10/replication"
 
 
 def test_cohort_and_shared_ages():
@@ -137,3 +140,37 @@ def test_normalization_before_pairing_and_incomplete_share():
     raw["G_nt"][0, 25] = 0
     (row,) = list(fraction_rows(block, ["00000"], raw))
     assert row["valid"] == 0 and row["difference"] == ""
+
+
+def test_rebuild_published_replication(tmp_path):
+    main(HERE, tmp_path)
+    for k in ("means", "tests", "pairs", "shares", "accounting", "locations", "composition"):
+        assert (HERE / (k + ".csv")).read_bytes() == (tmp_path / (k + ".csv")).read_bytes()
+    checks = load_csv(tmp_path / "tests.csv")
+    primary = [
+        r for r in checks if r["by"] == "all" and r["cohort"] == "new104" and r["units"] == "rate"
+    ]
+    assert len(primary) == 9
+    for r in primary:
+        assert r["broad"] == r["bracket"] == "1"
+        if r["window"] == "common":
+            assert r["pairs"] == "104" and r["rise_positive"] == "102" and r["both_signs"] == "93"
+            assert r["transitions"] == "12" and r["exact"] == "1"
+    omit = [
+        r
+        for r in checks
+        if r["by"] == "omit_geometry" and r["cohort"] == "new104" and r["units"] == "rate"
+    ]
+    assert len(omit) == 27 and all(r["transitions"] == "12" for r in omit)
+
+
+def test_individual_vs_ensemble_and_composition():
+    counts = load_csv(HERE / "locations.csv")
+    for n, exact, strong in [("new104", 5, 79), ("pooled116", 6, 87)]:
+        (row,) = [r for r in counts if r["cohort"] == n and r["window"] == "common"]
+        assert int(row["all_radii"]) == exact
+        assert int(row["strong"]) == int(row["strong_both"]) == strong
+    for r in load_csv(HERE / "composition.csv"):
+        assert float(r["via_total"]) + float(r["via_mix"]) == pytest.approx(float(r["D"]), abs=2e-6)
+        if r["cohort"] == "new104" and r["window"] == "common" and r["x"] == "12":
+            assert float(r["via_total"]) < 0 < float(r["D"]) < float(r["via_mix"])

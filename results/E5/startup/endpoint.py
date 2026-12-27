@@ -88,7 +88,7 @@ def check_references(records):
                 np.testing.assert_array_equal(value, reference[k], err_msg=k)
 
 
-def response(cases, traces):
+def response(cases, traces, *, runs=tuple(xs.RUNS)):
     """Signed 1 minus 0.1 MW Ti differences at identical nominal ages. No gap filling."""
     pairs = {}
     for case in cases:
@@ -110,7 +110,7 @@ def response(cases, traces):
                     "first_frame": start,
                     "last_frame": stop - 1,
                 }
-                for name in ("Gkeyll", *xs.RUNS):
+                for name in ("Gkeyll", *runs):
                     values = []
                     for sid in (low, high):
                         block = traces[sid, name][start:stop, i]
@@ -121,11 +121,12 @@ def response(cases, traces):
                 yield row
 
 
-def thermal(source, cases):
+def thermal(source, cases, *, slots=None):
+    runs = tuple(xs.RUNS if slots is None else PAIRS[slots].values())
     traces = {}
     for case in cases:
         records = {}
-        for run in xs.RUNS:
+        for run in runs:
             with np.load(source / run / "metrics" / f"{case.sid}.npz", allow_pickle=False) as data:
                 z = records[run] = dict(data)
             n = len(z["frame"])
@@ -142,9 +143,15 @@ def thermal(source, cases):
             ti = np.full((n, len(SITES)), np.nan)
             ti[1:] = z["cold_trace"][:, :, sm.TRACE.index("Ti")]
             traces[case.sid, run] = ti
-        check_references(records)
-        traces[case.sid, "Gkeyll"] = records[A]["truth_trace"][:, :, sm.TRACE.index("Ti")].copy()
-    return list(response(cases, traces))
+        if slots is None:
+            check_references(records)
+        else:
+            for z in records.values():
+                check_history(z, slots)
+            physics.combine(list(records.values()))
+        truth = records[runs[0]]["truth_trace"]
+        traces[case.sid, "Gkeyll"] = truth[:, :, sm.TRACE.index("Ti")].copy()
+    return list(response(cases, traces, runs=runs))
 
 
 def export(source, fields, receipts, ledger, dest):
@@ -158,7 +165,7 @@ def export(source, fields, receipts, ledger, dest):
         endpoints.correction(
             source, fields, receipts, ledger, folder, models=pair, table=endpoints.load
         )
-        endpoints.summarize(folder, models=pair, table=endpoints.load)
+        endpoints.summarize(folder, models=pair, table=endpoints.load, allow_missing=True)
         cold = endpoints.load(folder, "cold-validity")
         warm = endpoints.load(folder, "correction")
         for row in endpoints.load(folder, "summary"):

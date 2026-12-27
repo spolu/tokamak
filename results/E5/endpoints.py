@@ -152,7 +152,7 @@ def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=j
     write(dest / "correction.csv", rows)
 
 
-def transport(rows, *, models=MODELS):
+def transport(rows, *, models=MODELS, allow_missing=False):
     """Use each prediction's own moments and velocity. Separate amplitude and alignment."""
     index = {}
     for r in rows:
@@ -170,13 +170,15 @@ def transport(rows, *, models=MODELS):
         if not float(ref["B"]) > 0:
             raise ValueError("Nonpositive flux target")
         for key in ("B", *models):
-            x = {
-                k: float(panel[k][key])
-                for k in ("ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Qe")
-            }
-            rms = x["ne"] * x["ne_rel"]
-            np.testing.assert_allclose(rms * x["vr_rms"] * x["exb_corr"], x["exb_turb"], rtol=4e-8)
-            ratio = x["exb_turb"] / float(ref["B"])
+            fields = ("ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Qe")
+            missing = allow_missing and key != "B" and all(r[key] == "" for r in panel.values())
+            x = {k: None if missing else float(panel[k][key]) for k in fields}
+            if missing:
+                rms = ratio = None
+            else:
+                rms = x["ne"] * x["ne_rel"]
+                np.testing.assert_allclose(rms * x["vr_rms"] * x["exb_corr"], x["exb_turb"], rtol=4e-8)
+                ratio = x["exb_turb"] / float(ref["B"])
             yield {
                 "run": sid,
                 "kappa": ref["kappa"],
@@ -185,10 +187,12 @@ def transport(rows, *, models=MODELS):
                 "window": window,
                 "model": models.get(key, "Gkeyll"),
                 "ratio": ratio,
-                "half": int(ratio >= 0.5),
+                "half": None if missing else int(ratio >= 0.5),
                 "ne_rms": rms,
-                "rms_ratio": rms / (float(panel["ne"]["B"]) * float(panel["ne_rel"]["B"])),
-                "vr_ratio": x["vr_rms"] / float(panel["vr_rms"]["B"]),
+                "rms_ratio": None
+                if missing
+                else rms / (float(panel["ne"]["B"]) * float(panel["ne_rel"]["B"])),
+                "vr_ratio": None if missing else x["vr_rms"] / float(panel["vr_rms"]["B"]),
                 **x,
             }
 
@@ -236,8 +240,31 @@ def radial(rows, *, models=MODELS):
                 }
 
 
-def summarize(dest, *, models=MODELS, table=joined):
-    cases = list(transport(table(dest, "profiles"), models=models))
+def flux_summary(sub, ref, *, allow_missing=False):
+    """Keep counts on observed support; never substitute a partial-panel median."""
+    if len(sub) != 16 or len(ref) != 16 or {r["run"] for r in sub} != set(ref):
+        raise ValueError("Missing paired transport")
+    valid = [r for r in sub if r["ratio"] is not None]
+    complete = len(valid) == 16
+    if not complete and not allow_missing:
+        raise ValueError("Missing separatrix values")
+    return {
+        **({"separatrix_support": len(valid)} if allow_missing else {}),
+        "half": sum(r["half"] for r in valid),
+        "inward": sum(r["exb_turb"] < 0 for r in valid),
+        "median_flux": np.median([r["exb_turb"] for r in valid]) if complete else None,
+        "median_ratio": np.median([r["ratio"] for r in valid]) if complete else None,
+        **{
+            k + "_median_abs_error": np.median([abs(r[k] - ref[r["run"]][k]) for r in valid])
+            if complete
+            else None
+            for k in ("exb_turb", "Qe")
+        },
+    }
+
+
+def summarize(dest, *, models=MODELS, table=joined, allow_missing=False):
+    cases = list(transport(table(dest, "profiles"), models=models, allow_missing=allow_missing))
     write(dest / "separatrix.csv", cases)
     profiles = list(radial(table(dest, "profile-scores"), models=models))
     write(dest / "radial-summary.csv", profiles)
@@ -254,8 +281,6 @@ def summarize(dest, *, models=MODELS, table=joined):
         for window in WINDOWS:
             sub = [r for r in cases if r["window"] == window and r["model"] == name]
             ref = {r["run"]: r for r in cases if r["window"] == window and r["model"] == "Gkeyll"}
-            if len(sub) != 16 or len(ref) != 16 or {r["run"] for r in sub} != set(ref):
-                raise ValueError("Missing paired transport")
             sel = [r for r in grid if r["window"] == window and r["model"] == name]
             if len(sel) != 96 or len({(r["run"], r["field"]) for r in sel}) != 96:
                 raise ValueError("Missing validity results")
@@ -276,14 +301,7 @@ def summarize(dest, *, models=MODELS, table=joined):
                     "flux_relative_l1": profile["median_relative_l1"],
                     "flux_l1_lower": profile["l1_lower"],
                     "flux_l1_upper": profile["l1_upper"],
-                    "half": sum(r["half"] for r in sub),
-                    "inward": sum(r["exb_turb"] < 0 for r in sub),
-                    "median_flux": np.median([r["exb_turb"] for r in sub]),
-                    "median_ratio": np.median([r["ratio"] for r in sub]),
-                    **{
-                        k + "_median_abs_error": np.median([abs(r[k] - ref[r["run"]][k]) for r in sub])
-                        for k in ("exb_turb", "Qe")
-                    },
+                    **flux_summary(sub, ref, allow_missing=allow_missing),
                     "grid_pass": 16 - len({r["run"] for r in sel if int(r["grid_fail"])}),
                     "plane_pass": 16 - len({r["run"] for r in sel if int(r["plane_fail"])}),
                     "power_pass": screen["power_pass"] if warm else None,

@@ -9,7 +9,7 @@ import xl_start as xs
 from forecast import exports
 from freerun import startup_metrics as sm
 
-from results.E5 import physics
+from results.E5 import endpoints, physics
 from results.E5.startup import endpoint as ep
 
 
@@ -71,6 +71,49 @@ def test_response_excludes_observed_initial_and_retains_missing():
     traces["00046", ep.B] = traces["00046", ep.B][:-1]
     with pytest.raises(ValueError, match="Incomplete trajectory"):
         list(ep.response(cases, traces))
+
+
+def test_separatrix_missing_is_not_zero_or_a_partial_median():
+    rows = []
+    for case in exports.cohort("validation"):
+        for window in endpoints.WINDOWS:
+            blocked = case.sid == "00224" and window == "tail"
+            for metric in ("ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Qe"):
+                rows.append(
+                    {
+                        "site": "separatrix",
+                        "cell": "12",
+                        "run": case.sid,
+                        "metric": metric,
+                        "kappa": case.kappa,
+                        "delta": case.delta,
+                        "power_MW": case.power,
+                        "window": window,
+                        "B": "1",
+                        "base": "1",
+                        "boost": "" if blocked else "1",
+                    }
+                )
+    pair = ep.PAIRS[4]
+    with pytest.raises(ValueError):
+        list(endpoints.transport(rows, models=pair))
+    panel = list(endpoints.transport(rows, models=pair, allow_missing=True))
+    assert len(panel) == 144
+    tail = [r for r in panel if r["window"] == "tail"]
+    ref = {r["run"]: r for r in tail if r["model"] == "Gkeyll"}
+    sub = [r for r in tail if r["model"] == ep.B]
+    (gap,) = [r for r in sub if r["run"] == "00224"]
+    assert gap["ratio"] is gap["half"] is gap["exb_turb"] is None
+    with pytest.raises(ValueError, match="Missing separatrix"):
+        endpoints.flux_summary(sub, ref)
+    summary = endpoints.flux_summary(sub, ref, allow_missing=True)
+    assert summary["half"] == summary["separatrix_support"] == 15
+    assert summary["median_ratio"] is summary["Qe_median_abs_error"] is None
+    with pytest.raises(ValueError, match="Missing paired"):
+        endpoints.flux_summary(sub[:-1], ref, allow_missing=True)
+    next(r for r in rows if r["boost"] == "")["boost"] = "1"
+    with pytest.raises(ValueError):
+        list(endpoints.transport(rows, models=pair, allow_missing=True))
 
 
 def test_early_stop_replays_terminal_not_selected(tmp_path):

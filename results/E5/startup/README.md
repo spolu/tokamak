@@ -6,46 +6,35 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 27 December · 05:54 CET · fixed monitors before final C4 validation
+## 27 December · C4 complete, C8 training
 
-**Both C4 fits reached their lowest fixed validation MSE so far on all three metrics at 3.12M targets.** From 2.8M to 3.12M, +8 µs monitor error fell 6.79% for default sampling and 8.06% for startup sampling. Default leads at 3.12M in 12/16 simulations at +8 µs. These monitors cover 256 validation origins, not the full panel.
+**Startup sampling recovered cold particle transport for all eight κ=1.2 simulations, but not for κ=1.8.** At κ=1.2 the final turbulent particle flux at the separatrix went from less than 0.23% of Gkeyll in absolute magnitude to 86–113% of Gkeyll. This does not establish physical fidelity. Ion heat flux remained inaccurate, and neither fit passed the grid screen in any full cold or warm trajectory.
 
-**At roughly 25 optimizer GPU-hours per fit**, C4 processed 56% more targets. Its +8 µs error was lower than C8 in all 16 simulations under each sampler: 36.49% lower by default and 34.61% lower with startup sampling.
+[![C4 flux across 16 validation simulations](c4/flux.png)](c4/README.md)
 
-| Fixed monitor | Targets | GPU-hours | Reset | +8 µs |
+[Cold and warm results, missing support and heating response](c4/README.md) · [Per-run flux](c4/separatrix.csv) · [Validity](c4/summary.csv)
+
+### Final C4 forecasts · 3.2M targets
+
+Both C4 fits reached 400,000 updates. Their minimum full reset scores occurred at the terminal checkpoints, which also gave the lowest four-step and +8 µs MSE for each fit. Both replayed all 16 cold and 16 warm trajectories without numerical stops.
+
+| Fit | Training reset | Validation reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|---:|
+| C4 default | .002342 | **.002612** | .006911 | .012886 | 25.811 |
+| C4 startup | .002343 | .002656 | **.006846** | **.012559** | 25.894 |
+
+Default sampling gave lower validation reset MSE at all eight full evaluations. At the endpoint, reweighting increased reset error by 1.69% but lowered +8 µs error by 2.53%, with wins on only 8/16 runs. The large change in cold transport is not apparent from short forecasts alone.
+
+### Latest four-way full validation · 2M targets
+
+| Fit | Reset | Four-step | +8 µs | Optimizer GPU-hours |
 |---|---:|---:|---:|---:|
-| C4 default | 3.12M | 25.165 | .002754 | .011818 |
-| C8 default | 2.00M | 25.644 | .003373 | .018608 |
-| C4 startup | 3.12M | 25.245 | .002827 | .012491 |
-| C8 startup | 2.00M | 25.680 | .003400 | .019103 |
+| C4 default | .003210 | .009454 | .017921 | 16.126 |
+| C4 startup | .003235 | **.009256** | **.017369** | 16.180 |
+| C8 default | **.003198** | .009514 | .018132 | 25.644 |
+| C8 startup | .003219 | .009683 | .018687 | 25.680 |
 
-At **equal exposure** (2M), C8 default had 5.44% higher aggregate +8 µs monitor error than C4 default despite improving 11/16 runs. C8 startup was 7.64% worse than C4 startup. Full validation at 2M is still pending for C8.
-
-## C4 full validation at 2.8M
-
-**Both C4 fits reached their best full validation scores so far on all three metrics.** From 2.4M to 2.8M targets, +8 µs MSE fell 14.65% for default sampling and 14.64% for startup sampling. Both improved on 15/16 runs.
-
-| Full validation at 2.8M | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | **.002699** | **.007041** | **.012931** | 22.582 |
-| C4 startup | .002751 | .007196 | .013173 | 22.656 |
-
-Reweighting raised C4 reset MSE by 1.94% and +8 µs MSE by 1.87% at 2.8M. Default sampling has lower reset error at all seven full evaluations so far, and lower +8 µs error at five. The final C4 evaluation is at 3.2M. No autonomous rollouts have been scored yet.
-
-## Latest four-way full validation · 1.6M targets
-
-**Eight frames help at equal exposure under default sampling. Four frames still give lower error at similar compute.** C8 default beats C4 default at +8 µs on all four full evaluations so far. At 1.6M targets, it wins every simulation at every lead. These scores do not test autonomous startup or sustained transport.
-
-| Full validation at 1.6M | Reset | Four-step | +8 µs | Optimizer GPU-hours |
-|---|---:|---:|---:|---:|
-| C4 default | .003518 | .011692 | .023411 | 12.898 |
-| C4 startup | .003651 | .014200 | .030482 | 12.942 |
-| C8 default | **.003461** | **.010126** | **.019015** | 20.515 |
-| C8 startup | .003594 | .013711 | .029339 | 20.542 |
-
-**Startup sampling has mixed results.** At 1.6M, C8 startup has higher MSE than C8 default in all 16 simulations at every lead. Its penalty grows from 3.80% at +2 µs to 9.65%, 28.32% and 54.29% on the next three steps, all measured on the same 12,096 origins. All nine field averages worsen at +8 µs. The first electron parallel velocity moment accounts for 86.56% of the net gap. Compared with 1.2M, C8 startup still improved +8 µs MSE by 1.06%, while C8 default improved by 18.22%.
-
-On the **256 fixed validation origins**, the C8 startup effect at +8 µs changed from +46.01% at 1.6M to +33.15% at 1.68M, −22.01% at 1.76M and +11.12% at 1.84M. The large gap did not persist. These monitors are not full validation or autonomous cold-start results.
+At equal exposure, C8 default had slightly lower reset error but 1.17% higher aggregate +8 µs error than C4 default despite improving 11/16 runs. The C8 startup penalty at +8 µs fell from 54.29% at 1.6M to 3.06% at 2M. C8 has not reached its terminal checkpoint.
 
 ### How the comparisons change over training
 
@@ -57,15 +46,14 @@ Full-validation +8 µs MSE change at equal target counts. Negative favors the ch
 | 800k | −14.26% (13) | −7.62% (11) | −14.12% (11) | −7.48% (12) |
 | 1.2M | −7.35% (15) | +10.36% (4) | +7.06% (4) | +27.53% (0) |
 | 1.6M | −18.78% (16) | −3.75% (6) | +30.20% (0) | +54.29% (0) |
-| 2.0M | — | — | −3.08% (12) | — |
+| 2.0M | +1.17% (11) | +7.59% (3) | −3.08% (12) | +3.06% (3) |
 | 2.4M | — | — | +1.86% (3) | — |
 | 2.8M | — | — | +1.87% (4) | — |
+| 3.2M | — | — | −2.53% (8) | — |
 
 ### Comparable compute · full validation
 
-C4 reached 2.4M targets in 19.35–19.42 optimizer GPU-hours, about 5–6% less compute than C8 used for 1.6M. At these checkpoints C4 has **20.33% lower +8 µs MSE with default sampling** (.015150 vs .019015) and **47.40% lower with startup sampling** (.015432 vs .029339). All 16 simulations favor C4 under each sampler. Different exposures; no interpolation.
-
-Earlier **fixed monitors** showed the same ordering. At 23.23–23.62 optimizer GPU-hours (C4 2.88M vs C8 1.84M), C4 had 26.51% lower +8 µs MSE with default sampling and 29.55% lower with startup sampling, with 15/16 wins in each comparison.
+C4 at 3.2M used less than 1% more optimizer GPU-hours than C8 at 2M. C4 had **28.93% lower +8 µs MSE with default sampling** and **32.79% lower with startup sampling**. All 16 validation runs favored C4 on reset, four-step and +8 µs under each sampler. This is a comparison at similar compute, not at equal exposure or at the same point in the learning-rate schedule.
 
 [![Validation MSE by exposure and optimizer GPU-hours](compute.png)](compute.png)
 
@@ -228,10 +216,10 @@ Throughput is per two-GPU group over 100 updates after eight warmups. The peak c
 - Score the same 16 validation simulations. Start cold from G₀ only. Score the first 200 µs, common age 800–998 µs, final 200 µs and complete-trajectory validity. Warm: the preceding four or eight real frames, then 100 predictions without resets. Compare the same final timestamps. Use the corresponding observed history for held-input statistics. Keep the [ion-temperature hole](../../E3/hole/README.md), physical limits, 21 power checks, signed transport, scrape-off layer profiles, triangularity contrasts and missing support explicit.
 - Track sustained outward separatrix flux, reversals, temperature drift, radial particle and heat errors and the matched 1 vs 0.1 MW ion-temperature difference at common ages. Compare boost minus baseline at each history and C8 minus C4 within each sampler. A lower short-term error alone does not establish improved physical stability. One seed, no independent replication.
 
-## Terminal analysis · pending
+## Terminal analysis · C4 available, four-way audit pending
 
 The [endpoint reducer](endpoint.py) compares default and startup sampling within each history length. Across C4 and C8 it checks the observed G₀, reference clocks, geometry markers and scoring windows, but keeps separate four- and eight-frame warm baselines. It checks the held density and temperatures against the observed traces at all three diagnostic sites. Warm and cold forecasts use the actual terminal checkpoint, not an earlier minimum.
 
-The heating table reports signed 1 minus 0.1 MW ion-temperature differences in eV for each geometry and site. It uses G₁, G₁–G₂₀, G₁–G₁₀₀ and four 100-frame windows from G₁₀₀ through G₄₉₉. These overlapping summaries exclude G₀ and leave a contrast blank if either case lacks a valid value. No autonomous results are available yet.
+The heating table reports signed 1 minus 0.1 MW ion-temperature differences in eV for each geometry and site. It uses G₁, G₁–G₂₀, G₁–G₁₀₀ and four 100-frame windows from G₁₀₀ through G₄₉₉. These overlapping summaries exclude G₀ and leave a contrast blank if either case lacks a valid value. The [C4 readout](c4/README.md) uses the completed fits’ upload receipts. The four-way analysis will use the complete campaign ledger.
 
 [Configuration](../../../e1/xl_start.py) · [Sampler](../../../e1/forecast/startup.py) · [Replay](../../../e1/freerun/e5_replay.py) · [Training tests](../../../e1/tests/test_xl_start.py) · [Endpoint tests](../../../e1/tests/test_xl_start_endpoint.py)

@@ -1,5 +1,7 @@
 # E10 · Does negative triangularity separate particle and energy transport?
 
+**[Full-poloidal follow-up](../surface/README.md):** the two longest modes still contribute after integration, but their share of the mean turbulent ion flux difference falls from 91% at this outboard sample to 52% on the first open shell of a smaller panel. [Matched-panel comparison](../surface/radial.png).
+
 **Not systematically in these local measurements.** In 92 new matched pairs, not one had more outward ion particle flux and less outward ion thermal flux at the standard separatrix sample. Both signed fluxes were higher for negative triangularity in all 92. Adding electron thermal energy gave the proposed split in **10/92** pairs.
 
 **The 92/92 count depends on where we measure.** Magnetic drift supplies most of both differences. Its radial projection reverses across the outboard midplane. In a separate check on the 12 pairs with both adjacent rings available, switching rings reversed **both** contrasts in 12/12 pairs over each run’s last 400 µs. A steeper ion temperature profile is not evidence that more particles escape while energy stays confined.

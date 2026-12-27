@@ -485,6 +485,8 @@ Inspect spectral weights and attention heads for candidate scales. Perturb one i
 
 **[Negative triangularity and transport channels](results/E10/channels/README.md):** on the 92 additional pairs at matched ages, the standard separatrix sample gave higher signed ion particle and thermal fluxes together for negative triangularity in all 92. In the 12 pairs with adjacent rings cached, both contrasts reversed across the midplane over the final 400 µs. The grad-B contribution is strongly position dependent. Do not infer net particle exhaust, heat loss or global confinement from one ring. The low-mode contrast in turbulent ion flux replicated (84/92).
 
+**[Poloidal pilot](results/E10/surface/README.md):** in 12 matched pairs with full fields, negative triangularity had higher shell-integrated turbulent ion transport in 11/12 pairs just inside the last closed surface and 11/12 just outside. The low band contributed 28% and 52% of the respective mean differences; modes 3–5 contributed 82% and 50%. [Radial crossover](results/E10/surface/radial.png). Replicate the full angular calculation across the larger training panel before choosing interventions. Single invalid cells dominate some thermal estimates. No energy-balance claim.
+
 ### E11 · Try to break the rule
 
 Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the hypothesis, use fresh Gkeyll runs. Fork identical turbulent states and compare against unchanged restarts.

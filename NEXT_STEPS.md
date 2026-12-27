@@ -6,7 +6,7 @@
 
 **[Loss decision](results/E5/norms/decision.md): scale FAFT with per-field relative L2.** Close the loss study. Revisit only if scale-up falls short. Keep standardized MSE for evaluation and the MSE-trained XXL 1.6M as the cold transport benchmark.
 
-Relative L2 passes the warm screen, but six cold runs lose outward transport. Neither fit reliably predicts the *difference* between two shapes. Test sustained transport from frame zero, not just continuation from observed turbulence. Check whether the triangularity effect survives integration over the magnetic surface, then use controlled Gkeyll restarts to challenge the mechanism.
+Relative L2 passes the warm screen, but six cold runs lose outward transport. Neither fit reliably predicts the *difference* between two shapes. Test sustained transport from frame zero, not just continuation from observed turbulence. Replicate the [first 12-pair angular integration](results/E10/surface/README.md) across more geometries, then use controlled Gkeyll restarts to challenge the mechanism.
 
 The research plan below does not authorize launches. Defer a billion-parameter model and keep the tests sealed. Results come from training and validation.
 
@@ -112,7 +112,9 @@ Heat is a separate challenge. XXL’s warm signed ion conductive heat discrepanc
 
 ## The strongest physics leads
 
-### The lowest binormal band carries most of the triangularity contrast
+### Which scales carry the triangularity contrast?
+
+**[27 December · first surface check](results/E10/surface/README.md).** The low-band effect survives, but its dominance depends on radius. On 12 matched pairs, modes 3–5 carry more of the mean difference inside the last closed surface and modes 1–2 outside. The crossing moves one cell with the derivative stencil. On 92 further pairs at the outboard midplane, the fraction carried by modes 1–2 rises more from edge to outer SOL for negative triangularity in 83/92. [Radial result](results/E10/surface/radial.png) · [Amplitude and phase](results/E10/surface/mechanism.png).
 
 **Why modes 1–2?** The [E10 analysis plan](results/E10/alignment/PLAN.md) grouped the 24 binormal samples into Fourier bands 1–2, 3–5, 6–11 and the endpoints 0 and 12. The first band contains the two longest nonconstant variations: one and two cycles across the periodic $y$ interval. This was an analysis choice made before the comparison, not a finding that exactly two modes are necessary or sufficient.
 
@@ -180,7 +182,7 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
 ### Phase III · Identify the mechanism · start alongside Phase I
 
-**E10 · Resolve the triangularity result.** Use the existing training corpus first. Extend the mode decomposition along the full poloidal domain. Compute geometry-weighted surface-integrated particle and energy fluxes with the appropriate boundary accounting. Separate turbulent E×B, mean-flow and magnetic-drift contributions. Decompose the low-mode contrast into density amplitude, velocity amplitude and relative phase. Match simulation age, power and solver revision. Test timestep and resolution sensitivity with controlled runs where the archive cannot answer the question.
+**E10 · Replicate the [surface pilot](results/E10/surface/README.md).** Extend the 12-pair integral to the available training panel. Hold age, power, revision and elongation fixed. Test the radial change in dominant band, both as a rate and after normalization, separating changes in geometry, fluctuation amplitudes and alignment. The local 92-pair result does not replicate a surface integral. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. Test sector width, timestep and resolution with controlled runs where the archive cannot answer the question.
 
 **Decision:** if the contrast disappears under integration, report a local mechanism, not a confinement law. If it survives, freeze the predicted sign, size, delay and range of validity before interventions.
 
@@ -210,7 +212,7 @@ Here $Z$ is the reduced state and $K$ a candidate response kernel. Do not assume
 | Working title | Claim to earn | Evidence still needed |
 |---|---|---|
 | Neural operators for autonomous gyrokinetic turbulence | An operator sustains realistic edge transport from initialization at much lower cost. | Physical reliability, independent seeds, blind generalization and matched timing. |
-| Low-mode origin of triangularity-dependent turbulent transport | Two binormal modes account for most of a replicated local shaping contrast. | Surface integration, numerical sensitivity and causal controls. This could mature first. |
+| Radial scales of triangularity-dependent turbulent transport | A local two-mode contrast survives a first surface check; the dominant band changes near the separatrix. | Larger-panel surface replication, numerical sensitivity and causal controls. |
 | Learning a reduced dynamical closure for turbulent transport | A small evolving state predicts transport beyond conventional gradients. | Autonomous conservative evolution and falsifiable intervention predictions. |
 
 Work with Antoine C. D. Hoffmann on interpretation, numerical controls, experimental comparisons and publication. Respect the [dataset’s](https://doi.org/10.5281/zenodo.20146930) scientific, non-commercial terms. Obtain approval and include Hoffmann as co-author as required for publications, presentations and derivative work. Cite [Hoffmann et al., Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Keep restricted fields and predictions private.

@@ -7,6 +7,22 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 27 December · fixed monitor at 160,000 targets
+
+**Relative L2 now leads on all three forecast metrics.** Its +8 µs advantage grew from 0.08% at 80k to 9.55% at 160k. Both models reduced +8 µs error in all 16 simulations since 80k. These are 256 fixed validation origins after 20,000 updates (5% of budget), not full validation or autonomous rollouts.
+
+| Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .012539 | .009599 | −23.45% | 16/16 |
+| Four-step mean | .040790 | .034302 | −15.90% | 13/16 |
+| Fourth step, +8 µs | .073504 | .066487 | −9.55% | 12/16 |
+
+The +8 µs gain varied by power. Relative L2 lowered mean error by 35.83% at 0.1 MW, 15.43% at 0.5 MW, 2.64% at 1 MW and 2.32% at 5 MW. Only four simulations contribute at each power. The 5 MW mean hides three improvements and one 72.4% increase. These are short forecasts, not measurements of the response to heating.
+
+[![Deep XL fixed validation and training monitors](progress.png)](progress.png)
+
+Fixed training reset MSE was .012452 for the MSE fit and .009279 for relative L2. Optimizer time was nearly equal: 6.899 vs 6.891 GPU-hours. [Compute comparison](compute.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
+
 ## 27 December · first fixed monitor at 80,000 targets
 
 **Relative L2 reduced reset MSE by 7.17% but had almost no advantage at +8 µs.** Both fits had completed 10,000 updates (2.5% of budget). This is one checkpoint on 256 fixed validation origins, not full validation or autonomous transport.

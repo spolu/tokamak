@@ -174,6 +174,71 @@ def export(source, dest):
         write(dest / "matched.csv", paired)
 
 
+def compute_plot(dest, records):
+    """The same errors on two clocks. Never interpolate a paired result."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+
+    ink = "#142e4a"
+    fig, grid = plt.subplots(2, 2, figsize=(13, 8), sharex="col", sharey="row")
+    fig.subplots_adjust(left=0.09, right=0.975, top=0.79, bottom=0.125, hspace=0.16, wspace=0.10)
+    for i, key in enumerate(("reset", "lead4")):
+        ticks = np.array([2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]) / 1000
+        for j, (clock, factor, title) in enumerate(
+            (
+                ("targets", 1e-6, "Sampled targets (millions)"),
+                ("training_s", 2 / 3600, "Optimizer GPU-hours"),
+            )
+        ):
+            ax = grid[i, j]
+            for run, (_, color) in LABELS.items():
+                for scope in ("monitor", "full"):
+                    rows = [r for r in records if r["run"] == run and r["scope"] == scope]
+                    x = np.array([float(r[clock]) * factor for r in rows])
+                    y = [float(r[key]) for r in rows]
+                    if scope == "monitor":
+                        ax.plot(x, y, color=color, lw=1.8, marker="." if len(x) < 3 else None)
+                    else:
+                        ax.scatter(x, y, color=color, edgecolor="white", s=48, zorder=3)
+            if i == 0:
+                ax.set_title(title, loc="left", weight="bold", color=ink, pad=12)
+            if j == 0:
+                ax.set_ylabel(METRICS[key] + " MSE", color=ink, weight="bold")
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(FixedLocator(ticks))
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+            ax.yaxis.set_minor_locator(NullLocator())
+            ax.set_xlim(left=0)
+            ax.grid(axis="y", color="#dce6eb")
+            ax.spines[:].set_visible(False)
+            ax.tick_params(length=0, pad=5, colors="#425974")
+            ax.set_axisbelow(True)
+    fig.text(
+        0.035, 0.94, "XL · Forecast error by exposure and compute", size=19, weight="bold", color=ink
+    )
+    fig.legend(
+        handles=[Line2D([], [], label=k, color=c, lw=2.4) for k, c in LABELS.values()],
+        ncols=4,
+        frameon=False,
+        loc="center left",
+        bbox_to_anchor=(0.026, 0.887),
+        fontsize=11,
+    )
+    fig.text(
+        0.97, 0.883, "Fixed monitors: lines    /    Full validation: dots", ha="right", color="#425974"
+    )
+    fig.text(
+        0.5,
+        0.042,
+        "Same validation scores in each column. Log MSE scale. GPU-hours = two GPUs × training hours per model; excludes evaluation and staging.",
+        ha="center",
+        color=ink,
+    )
+    fig.savefig(dest / "compute.png", dpi=154)
+    plt.close(fig)
+
+
 def plot(dest):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -279,6 +344,7 @@ def plot(dest):
     )
     fig.savefig(dest / "progress.png", dpi=154)
     plt.close(fig)
+    compute_plot(dest, records)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,31 @@
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv). Lines show fixed monitors. Dots mark full validation. The lower panels compare training and validation reset MSE on fixed windows, not the relative L2 optimization objective.
 
-## 27 December · 01:33 CET · C4 full validation at 2M targets
+## 27 December · 02:41 CET · C4 at 75% of budget
+
+**Default sampling has lower reset MSE at all six full C4 evaluations so far.** Its +8 µs advantage is less consistent: it leads at four of six checkpoints. At 2.4M targets, reweighting increases reset MSE by 1.77% and +8 µs MSE by 1.86%. Default wins 13/16 runs at +8 µs. Both models improved from 2M, reducing +8 µs error by 15.46% (default) and 11.15% (startup).
+
+| Full validation at 2.4M | Reset | Four-step | +8 µs | Optimizer GPU-hours |
+|---|---:|---:|---:|---:|
+| C4 default | **.002877** | **.008020** | **.015150** | 19.355 |
+| C4 startup | .002928 | .008179 | .015432 | 19.418 |
+
+### Exposure vs compute · fixed monitors only
+
+**C4 leads at nearly equal compute.** At 19.35–19.51 optimizer GPU-hours per fit, C4 processed 2.4M targets versus 1.52M for C8. On the same 256 fixed validation origins, C4 had lower +8 µs MSE in all 16 runs under both samplers: 28.19% lower with default sampling and 30.82% lower with startup sampling.
+
+[![Validation MSE by exposure and optimizer GPU-hours](compute.png)](compute.png)
+
+| Fixed monitors | Targets | GPU-hours | Reset | +8 µs |
+|---|---:|---:|---:|---:|
+| C4 default | 2.40M | 19.355 | .003030 | .015453 |
+| C8 default | 1.52M | 19.488 | .003734 | .021520 |
+| C4 startup | 2.40M | 19.418 | .003090 | .015923 |
+| C8 startup | 1.52M | 19.514 | .003899 | .023016 |
+
+At **equal exposure** (1.52M targets), C8 reduced +8 µs monitor error by 6.38% with default sampling but increased it by 6.38% with startup sampling. These are measured checkpoints, not interpolated estimates. GPU-hours exclude staging and evaluation; the four fits share one node.
+
+## C4 full validation at 2M targets
 
 **The 1.6M startup penalty did not persist.** At 2M targets, C4 startup has 3.08% lower +8 µs MSE than C4 default (12/16 wins) but 0.77% higher reset MSE (7/16 wins). Both fits improve on their own 1.6M checkpoints in all 16 simulations at +8 µs: 23.45% lower aggregate error for default and 43.02% lower for startup.
 
@@ -16,7 +40,7 @@
 | C4 startup | .003235 | **.009256** | **.017369** | 16.180 |
 
 - **Similar compute, different exposure:** C4 at 2M used about 5% more optimizer GPU-hours than C8 at 1.2M. C4 had 22.93% lower +8 µs MSE with default sampling and 41.43% lower with startup sampling. All 16 simulations favored C4 in each comparison. These are full evaluations.
-- **Fixed monitors:** at the latest shared exposure (1.36M), C8 led C4 by only 0.81% at +8 µs with default sampling and 1.77% with startup sampling. The newer 2.08M C4 monitor again favors default over startup. Neither establishes the final ranking or cold-start performance.
+- **Fixed monitors:** at 1.36M, C8 led C4 by only 0.81% at +8 µs with default sampling and 1.77% with startup sampling. The newer 2.08M C4 monitor again favors default over startup. Neither establishes the final ranking or cold-start performance.
 
 ## Full validation at 1.2M targets
 

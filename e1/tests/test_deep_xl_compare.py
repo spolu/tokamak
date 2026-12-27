@@ -91,6 +91,21 @@ def test_endpoint_rejects_mismatched_clocks_and_contexts(tmp_path):
         terminal.export(tmp_path, tmp_path, tmp_path, ledger, tmp_path)
 
 
+def test_first_monitor_is_paired_by_run_not_row_order():
+    first = import_module("results.E5.deep-xl.first")
+    rows = [
+        {"run": i, "lead_us": t, "model": model, "mse": t + (model == dx.MSE) * (i % 2)}
+        for i in range(16)
+        for t in (2, 4, 6, 8)
+        for model in dx.RUNS
+    ]
+    a, b, wins = first.paired(rows[::-1])
+    np.testing.assert_array_equal(a, b + 0.5)
+    np.testing.assert_array_equal(wins, [8] * 4)
+    with pytest.raises(ValueError, match="duplicate"):
+        first.paired([rows[1], *rows[1:]])
+
+
 def test_relative_changes_are_against_mse_at_matched_updates_only():
     p = np.ones((3, 16))
     scores = {

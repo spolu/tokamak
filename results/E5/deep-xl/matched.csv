@@ -1,0 +1,2 @@
+scope,step,targets,baseline,alternative,reset_change,reset_wins,four_change,four_wins,lead4_change,lead4_wins
+monitor,10000,80000,dxl-mse,dxl-relative,-0.07167572534858102,13,-0.021031226394927494,10,-0.0008017349323908851,9

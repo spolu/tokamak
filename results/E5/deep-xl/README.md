@@ -7,6 +7,24 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 27 December · first fixed monitor at 80,000 targets
+
+**Relative L2 reduced reset MSE by 7.17% but had almost no advantage at +8 µs.** Both fits had completed 10,000 updates (2.5% of budget). This is one checkpoint on 256 fixed validation origins, not full validation or autonomous transport.
+
+| Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .019313 | .017928 | −7.17% | 13/16 |
+| Four-step mean | .059715 | .058459 | −2.10% | 10/16 |
+| Fourth step, +8 µs | .104814 | .104730 | −0.08% | 9/16 |
+
+[![Error at each lead on the four-step validation panel](first.png)](first.png)
+
+The four-step panel uses the same origins at every lead. Its first lead differs from the separate reset panel. At +8 µs, relative L2 reduced mean error by 3.30% in the eight κ=1.2 cases but raised it by 3.24% in the eight κ=1.8 cases. Elongation and absolute triangularity vary together.
+
+Training reset MSE on the fixed training panel was .019469 for MSE and .017632 for relative L2. Optimizer time was 3.448 and 3.444 GPU-hours respectively. Independent readback verified both recovery checkpoints, all 371 optimizer clocks per model and exact sampler continuation through the next 10,000 updates.
+
+[Monitor scores](progress.csv) · [Paired changes](matched.csv) · [Per-run leads](first.csv) · [Figure source](first.py)
+
 ## 27 December 2026 · production launched at 15:55 CET
 
 Both groups passed the concurrent train220 preflight. The controller admitted two fresh training processes on the original 4+4 layout. [Deployment revision](https://github.com/spolu/tokamak/commit/ebbaa3f0242a689e303987511f07820060db0086) · [Paired forecast reducer](compare.py) · [Terminal physics reducer](endpoint.py)

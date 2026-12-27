@@ -7,21 +7,21 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 27 December · fixed monitor at 240,000 targets
+## 27 December · fixed monitor at 320,000 targets
 
-**Relative L2 lowered +8 µs MSE by 23.89% at nearly identical compute.** The gap grew from 0.08% at 80k and 9.55% at 160k. Since 160k, +8 µs error fell 27.85% for relative L2 and 14.25% for MSE. These are 256 fixed validation origins after 30,000 updates (7.5% of budget), not full validation or autonomous rollouts.
+**Relative L2 still leads on all three metrics, but its +8 µs advantage narrowed from 23.89% to 11.29%.** Since 240k, +8 µs error fell 13.42% for the MSE fit and rose 0.92% for relative L2. These are 256 fixed validation origins after 40,000 updates (10% of budget), not full validation or autonomous rollouts.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .009803 | .007238 | −26.16% | 16/16 |
-| Four-step mean | .033695 | .024464 | −27.40% | 15/16 |
-| Fourth step, +8 µs | .063033 | .047972 | −23.89% | 14/16 |
+| Reset, +2 µs | .008185 | .006696 | −18.19% | 16/16 |
+| Four-step mean | .028549 | .024190 | −15.27% | 14/16 |
+| Fourth step, +8 µs | .054574 | .048412 | −11.29% | 13/16 |
 
-Relative L2 improved +8 µs error in seven of eight runs in each geometry group. Mean error fell 23.01% at κ=1.2 and 24.91% at κ=1.8 versus MSE. The advantage at 5 MW widened from 2.32% at 160k to 21.87% at 240k, but one of the four cases still worsened by 24.38%. These are short forecasts, not measurements of the response to heating.
+At κ=1.8, relative L2 reduced mean +8 µs error by 33.08% and won all eight runs. At κ=1.2, it won five of eight but raised mean error by 10.60%. The two 5 MW cases explain the reversal: relative L2 raised their errors by 48.56% and 28.34%, outweighing an 11.86% reduction across the other six. Both groups favored relative L2 at 240k. A single checkpoint does not establish a persistent geometry effect.
 
 [![Deep XL fixed validation and training monitors](progress.png)](progress.png)
 
-Fixed training reset MSE was .009732 for the MSE fit and .006849 for relative L2. Optimizer time was 10.354 vs 10.339 GPU-hours. [Compute comparison](compute.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
+Fixed training reset MSE was .007990 for the MSE fit and .006357 for relative L2. Optimizer time was 13.808 vs 13.791 GPU-hours. [Compute comparison](compute.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
 ## 27 December · first fixed monitor at 80,000 targets
 

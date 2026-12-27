@@ -2,7 +2,7 @@
 
 **The archived potential follows the published boundary callback. The callback shifts by half the distance implied by matching the two ends of the coordinate map, before periodic reduction.** This is a distinction between the simulated coupling and one geometric identification, not proof of a bug or an explanation of the [transport crossover](../replication/README.md).
 
-[Cell-mean plan](PLAN.md) · [Native-face check, specified after the cell results](CONNECTION.md) · [Independent projection](../../../e10/sep_trace.py) · [Field correlations](connections.csv) · [Face residuals](faces.csv) · [Geometry audit](geometry.csv)
+[E10-SEP overview](README.md) · [Boundary figure](boundary.png) · [Cell-mean plan](PLAN.md) · [Native-face check, specified after the cell results](CONNECTION.md) · [Independent projection](../../../e10/sep_trace.py) · [Field correlations](connections.csv) · [Face residuals](faces.csv) · [Geometry audit](geometry.csv)
 
 ## What the factor of two means
 

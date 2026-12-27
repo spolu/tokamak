@@ -28,7 +28,8 @@ The [MAST TokaMark work](archive/mast-tokamark/README.md) is archived. The curre
 | [E6 · New shapes and E7 · Power jump](PROTOCOL.md#5-test-generalization) | Not opened. Freeze both protocols before testing. |
 | [E8 · The 100× test](PROTOCOL.md#6-measure-the-speedup) | Pending. Report throughput, not equivalent-simulation speedup, until fidelity passes. |
 | [E9 · Locality](results/E9/README.md) | Local fluctuation amplitudes improve near-term flux forecasts. Separatrix amplitudes add information about outer turbulence. No causal nonlocal closure established. |
-| [E10 · Extract a rule](results/E10/README.md) | Network interventions identify electric-drift responses. Two low binormal modes carry most of a replicated local triangularity contrast. |
+| [E10 · Extract a rule](results/E10/README.md) | Network interventions identify electric-drift responses. |
+| [E10-SEP · Triangularity and the separatrix scale crossover](results/E10/sep/README.md) | The contrast changes scale near the separatrix. The imposed parallel connection predicts an alternating interior transport pattern. |
 | [E11 · Try to break the rule](PROTOCOL.md#e11--try-to-break-the-rule) | Proposed controlled kinetic restarts. Bring the most discriminating tests forward. |
 
 ## What the simulator can do
@@ -114,6 +115,8 @@ Heat is a separate challenge. XXL’s warm signed ion conductive heat discrepanc
 
 ### E10-SEP · Triangularity and the separatrix scale crossover
 
+**[27 December · projected scales and parallel connection](results/E10/sep/README.md).** A 20 mm two-point measurement reproduces the regional signs in 108/116 pairs; smooth filtering gives 109/116. The [native potential](results/E10/sep/TRACE.md) follows the input deck’s 1.5q shift, half the 3q displacement from matching the endpoints of the coordinate map before periodic reduction. That shift predicts an [even–odd pattern](results/E10/sep/parity.png) in modes 3–5. Measured away from the boundary, the preference for even windings in turbulent ion transport is positive and larger on closed lines in **232/232 simulations**. The NT − PT difference in that preference meets both conditions in 80/116 pairs. One shared grid and q profile: this does not establish that the boundary causes the crossover.
+
 **[27 December · full-poloidal replication](results/E10/replication/README.md).** Beyond the [12-pair pilot](results/E10/surface/README.md), 93/104 pairs show the same regional change: modes 3–5 carry more of the NT − PT turbulent ion transport difference inside the last closed surface, modes 1–2 outside. In the 104-pair mean, the two bands exchange roles between the last closed and first open cells, while the total difference barely moves (+25.19 to +25.15 × 10²⁰ ions/s). The aggregate profile survives the two time halves and an alternate derivative. The regional result holds in 102/116 pairs overall, but only 6/116 match the sign at every radius. [Radial result](results/E10/replication/crossover.png) · [Amplitude, phase and sensitivity](results/E10/replication/checks.png).
 
 **Why modes 1–2?** The [E10 analysis plan](results/E10/alignment/PLAN.md) grouped the 24 binormal samples into Fourier bands 1–2, 3–5, 6–11 and the endpoints 0 and 12. The first band contains the two longest nonconstant variations: one and two cycles across the periodic $y$ interval. This was an analysis choice made before the comparison, not a finding that exactly two modes are necessary or sufficient.
@@ -144,7 +147,7 @@ Distant radii did not consistently improve separatrix forecasts. Predictive depe
 |---|---|---|---|
 | 1 | Physically reliable accelerated simulation | Very high | Medium–high |
 | 2 | Predicting transport changes under shaping | Very high | Medium |
-| 3 | Explaining the low-mode triangularity signal | Very high | Medium–high |
+| 3 | [E10-SEP · Explaining the low-mode triangularity signal](results/E10/sep/README.md) | Very high | Medium–high |
 | 4 | An autonomous reduced transport closure | Exceptional | Low–medium |
 | 5 | Scaling model size alone | Moderate | High for short forecasts only |
 
@@ -182,9 +185,9 @@ Proposed allocation of research effort: **40%** physical reliability and autonom
 
 ### Phase III · Identify the mechanism · start alongside Phase I
 
-**E10-SEP · Challenge the [replicated radial crossover](results/E10/replication/README.md).** [Separate the physical scale from the Fourier bands and check the parallel connection](results/E10/sep/PLAN.md). Vary sector width at fixed spatial resolution and compare matched physical wavelengths, not just bin numbers. Check radial and parallel resolution, timestep and the closed-to-open boundary treatment. A sign change at the same grid location can reflect the model's change of boundary conditions. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. These controls need separate authorization.
+**E10-SEP · [Challenge the parallel connection first](results/E10/sep/CONTROL.md).** Clarify the intended shift with the authors. A constant half-period offset reverses the boundary factor for k=3 and 5 but not 4, preserving shear. Compare the full-turn identification separately. Then vary sector width at fixed spatial resolution and compare matched physical wavelengths, not just bin numbers. Check radial and parallel resolution, timestep and the closed-to-open boundary treatment. A sign change at the same grid location can reflect the model's change of boundary conditions. Check particle and energy inventories, sources, limiter and radial losses independently; native ion thermal diagnostics near the limiter can be dominated by a single nonphysical cell. These controls need separate authorization.
 
-**Decision:** if the contrast disappears under integration, report a local mechanism, not a confinement law. If it survives, freeze the predicted sign, size, delay and range of validity before interventions.
+**Decision:** measure the even–odd preference and triangularity crossover separately. If the former changes and the latter survives, the two effects separate. If both weaken, quantify the sensitivity to the imposed connection before making a broader claim. Freeze the predicted sign, size, delay and range of validity before interventions.
 
 **E11 · Challenge the prediction in Gkeyll.** Fork identical turbulent kinetic states alongside unchanged restart controls. Design physically consistent perturbations with matched amplitude or energy:
 
@@ -212,7 +215,7 @@ Here $Z$ is the reduced state and $K$ a candidate response kernel. Do not assume
 | Working title | Claim to earn | Evidence still needed |
 |---|---|---|
 | Neural operators for autonomous gyrokinetic turbulence | An operator sustains realistic edge transport from initialization at much lower cost. | Physical reliability, independent seeds, blind generalization and matched timing. |
-| Radial scales of triangularity-dependent turbulent transport | The band carrying more of the shaping contrast changes near the separatrix in a 116-pair surface study. | Sector-width, resolution, boundary and causal controls. |
+| [E10-SEP · Radial scales of triangularity-dependent turbulent transport](results/E10/sep/README.md) | The scale change survives two projected-distance tests. The parallel connection predicts a distinct interior pattern. | Controlled changes of connection, sector width, resolution and timestep. |
 | Learning a reduced dynamical closure for turbulent transport | A small evolving state predicts transport beyond conventional gradients. | Autonomous conservative evolution and falsifiable intervention predictions. |
 
 Work with Antoine C. D. Hoffmann on interpretation, numerical controls, experimental comparisons and publication. Respect the [dataset’s](https://doi.org/10.5281/zenodo.20146930) scientific, non-commercial terms. Obtain approval and include Hoffmann as co-author as required for publications, presentations and derivative work. Cite [Hoffmann et al., Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Keep restricted fields and predictions private.

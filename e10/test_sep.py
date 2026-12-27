@@ -7,7 +7,7 @@ import pytest
 
 from e0.physics import CORNERS
 
-from . import sep, sep_report
+from . import sep, sep_parity, sep_report
 from .sep_trace import basis, cartesian, face, fluctuation, project, projection, q
 from .surface import translate
 from .surface_check import load_csv
@@ -96,6 +96,18 @@ def test_integer_shift_and_sheared_adjoint():
         projection(0.0, 1.5, order=2)
 
 
+def test_proposed_phase_offset_on_projected_harmonics():
+    shifts = 1.5 * q(np.arange(13) / 300)
+    # This tests the independent projection, not a solver execution.
+    y = (np.arange(24) + 0.5) / 24
+    for k in (3, 4, 5):
+        a = np.zeros((2, 12, 24, 4))
+        a[..., 0] = np.cos(2 * np.pi * k * y)
+        a[..., 2] = np.sin(2 * np.pi * k * y)
+        b = project(a, shifts)
+        np.testing.assert_allclose(project(a, shifts + 0.5), (-1) ** k * b, atol=1e-12)
+
+
 def test_trace_evidence():
     faces = load_csv(sep.HERE / "faces.csv")
     assert len(faces) == 7 * 3 * 38 * 2
@@ -137,3 +149,83 @@ def test_scale_scores_and_public_rebuild(tmp_path):
             if all(int(r[key]) for r in sweep if r["group"] == "pooled116" and int(r["mm"]) == i)
         }
         assert passed == set(range(lo, hi + 1, 2))
+
+
+def test_coherence_and_parity_predictions():
+    a = np.broadcast_to(np.array([1j, 2.0, -3j]), (5, 6, 12, 3)).copy()
+    np.testing.assert_allclose(sep_parity.fraction(a), 1)
+    a[:, :, ::2] *= -1
+    np.testing.assert_allclose(sep_parity.fraction(a), 0)
+    with pytest.raises(ValueError, match="power"):
+        sep_parity.fraction(a * 0)
+    with pytest.raises(ValueError, match="surfaces"):
+        sep_parity.nodes(2, (1, 11))
+    for k in (3, 4, 5):
+        for region in sep_parity.SECTIONS.values():
+            m, x = sep_parity.nodes(k, region)
+            y = np.arange(34, dtype=float) * 3 + 7
+            np.testing.assert_allclose(sep_parity.contrasts(y, k, region), 0, atol=1e-12)
+            y[x - 1] += (-1.0) ** m
+            np.testing.assert_allclose(sep_parity.contrasts(y, k, region), 2, atol=1e-12)
+
+
+def test_published_parity_and_each_simulation():
+    rows = load_csv(sep.HERE / "parity-pairs.csv")
+    scores = load_csv(sep.HERE / "parity.csv")
+    assert len(rows) == 1044 and len(scores) == 576
+    for field in sep_parity.OBSERVABLES:
+        for period in sep.WINDOWS[:3]:
+
+            def match(r, field=field, period=period):
+                return r["window"] == period and r["field"] == field
+
+            data = [r for r in rows if match(r)]
+            assert len(data) == 116
+            base = [
+                r
+                for r in scores
+                if match(r)
+                and r["group"] == "pooled116"
+                and r["test"] == "primary"
+                and r["k"] == "mean"
+            ]
+            for side in ("nt", "pt"):
+                a, b = [
+                    np.array(
+                        [[float(r[f"{part}_{side}_{k}"]) for k in (3, 4, 5)] for r in data]
+                    ).mean(1)
+                    for part in ("closed", "open")
+                ]
+                assert (a > 0).all() and (a > b).all()
+                if period == "common":
+                    assert np.min(a) > np.max(b)
+                (published,) = [r for r in base if r["arm"] == side]
+                np.testing.assert_allclose(
+                    [a.mean(), b.mean()],
+                    [float(published[k]) for k in ("closed", "open")],
+                    atol=1e-8,
+                )
+                assert int(published["both"]) == 116
+            if field == "rate":
+                (delta,) = [r for r in base if r["arm"] == "delta"]
+                assert int(delta["both"]) == {"common": 80, "early": 73, "late": 75}[period]
+
+
+def test_positions_and_nodes_reproduce_parity_scores():
+    rows = load_csv(sep.HERE / "parity-radii.csv")
+    scores = load_csv(sep.HERE / "parity.csv")
+    assert len(rows) == 816
+    for score in scores:
+        if score["window"] != "common" or score["k"] != "mean":
+            continue
+
+        def selected(r, score=score):
+            return all(r[k] == score[k] for k in ("group", "arm", "field"))
+
+        block = [r for r in rows if selected(r)]
+        assert [int(r["x"]) for r in block] == list(range(1, 35))
+        data = np.array([[float(r[f"k{k}"]) for k in (3, 4, 5)] for r in block])
+        for region, interval in sep_parity.SECTIONS.items():
+            skip = region == "closed" and score["test"] == "without_x1"
+            value = sep_parity.diagnostic(data, interval, skip_inner=skip)[-1]
+            np.testing.assert_allclose(value, float(score[region]), atol=1e-7)

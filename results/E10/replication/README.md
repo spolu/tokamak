@@ -1,5 +1,7 @@
 # E10 · The triangularity contrast changes scale near the separatrix
 
+**[E10-SEP follow-up](../sep/README.md)** · [Projected scales](../sep/scales.png) · [Parallel boundary](../sep/TRACE.md) · [Even–odd pattern](../sep/parity.png).
+
 **The [12-pair pilot](../surface/README.md) replicated.** In 104 additional Gkeyll pairs, modes 3–5 carried more of the mean negative-minus-positive triangularity difference at **all 11 sampled closed radii**. Modes 1–2 carried more at **all 23 sampled open radii**. The two bands exchanged roles between the cells straddling the last closed surface. The **total** difference in turbulent ion transport barely changed there.
 
 **93/104 pairs** showed both regional signs, **102/116** including the pilot. Only 5/104 matched all 34 signs individually. This is a reproducible regional pattern in this simulation family, not a sharp transition in every run or evidence of improved global confinement.

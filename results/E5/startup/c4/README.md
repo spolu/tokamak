@@ -26,6 +26,28 @@ Cold predictions start with G₀ and three null slots, then use feedback only. R
 
 At common age, the 16-run median radial particle-flux error is bounded by 94.3–235.0% for default (9 complete profiles) versus 18.2–24.5% for startup (12 complete). Each error is the sum of absolute differences across 34 interior cells divided by the sum of absolute reference values. Bounds allow every nonnegative completion of missing errors; they are not confidence intervals. Only 8 and 9 profiles remain complete at the end. No finite upper bound on the default final median is available.
 
+## Why do the 1.8 cases differ?
+
+**The cold model starts fluctuations but does not sustain the right transport.** The sign of triangularity separates two failure modes. In the first few hundred microseconds the reweighted forecasts already show substantial density fluctuations on both sides. By 800–998 µs, three positive-triangularity cases have lost nearly all of them at the separatrix. Most negative-triangularity cases still have substantial fluctuations but lose outward flux later.
+
+[![Density fluctuations through time for all eight high-elongation reweighted C4 cold starts](k18.png)](k18.png)
+
+[Amplitude data](k18.csv) · [Reducer](../k18.py) · [XXL and Deep XXL on the same flux axes](../xxl/README.md)
+
+Each point averages instantaneous binormal RMS over 20 consecutive predictions (40 µs nominal, last bin shortened). Each run uses its Gkeyll mean at frames 400–499 as the scale. The first bin starts at G₁. Crosses flag bins containing nonpositive electron density at this location; the RMS uses the raw density. The dotted solver revision markers are not network inputs or resets. The model begins drifting at different times across powers; the plot does not identify a solver-revision effect.
+
+The signed turbulent particle flux factors into density RMS × radial velocity RMS × their correlation. The following **final 200 µs** values use joint binormal and temporal centering, not the instantaneous centering of the time plot. Both examples are 1 MW at κ=1.8.
+
+| Run | δ | Density RMS / Gkeyll | Velocity RMS / Gkeyll | Correlation, model vs Gkeyll | Flux / Gkeyll, cold | Same model warm |
+|---|---:|---:|---:|---:|---:|---:|
+| `00226` | −0.60 | 116.7% | 67.0% | +0.260 vs +0.374 | 54.4% | 91.5% |
+| `00254` | +0.60 | 1.23% | 2.58% | −0.781 vs +0.333 | −0.074% | 95.5% |
+
+- **δ=−0.60:** cold flux starts at 79–97% of Gkeyll in the common window. In the three measurable final windows, radial velocity RMS is only 67–75% of Gkeyll and the density–velocity correlation weakens. Density RMS alone would miss this failure.
+- **δ=+0.60:** at 0.1, 0.5 and 1 MW, final density RMS is 1.2–5.0% of Gkeyll, velocity RMS is 2.6–6.2% and the correlation reverses. This is weak inward flux, not a large inward flow. At 5 MW, fluctuations partly recover, but the correlation is +0.112 instead of +0.274. The default sampler often errs in the opposite direction: at 1 MW it overshoots final flux by nearly sixfold.
+
+**Hypothesis, not a causal finding:** generalization to an extreme shape plus accumulated feedback error. The training roster has 23 runs at κ=1.8 and 56 at |δ|=0.60, but none combining them. The combination is a corner of the scan, unlike the held-out κ=1.2, |δ|=0.15 group. Reweighting repeats early targets rather than adding new shapes or training on the model’s own trajectory. The shorter κ=1.8 histories fail despite fewer feedback steps. Warm forecasts give 82–120% of Gkeyll in all eight cases, so the model can often maintain transport over 200 µs given developed turbulence. Warm starts also shorten the horizon; this cannot separate initialization error from accumulated drift. Neither the two geometry groups nor one seed isolates the effect of κ.
+
 ## The heating response is still wrong
 
 Mean separatrix ion-temperature change in eV, **1 minus 0.1 MW**, 800–998 µs. Each comparison holds the geometry fixed. These are separate archived simulations, not controlled kinetic restarts.

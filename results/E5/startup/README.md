@@ -12,7 +12,7 @@
 
 [![C4 flux across 16 validation simulations](c4/flux.png)](c4/README.md)
 
-[Cold and warm results, missing support and heating response](c4/README.md) · [Per-run flux](c4/separatrix.csv) · [Validity](c4/summary.csv)
+[Cold and warm results](c4/README.md) · [Why κ=1.8 differs](c4/README.md#why-do-the-18-cases-differ) · [XXL and Deep XXL flux graphs](xxl/README.md) · [Per-run flux](c4/separatrix.csv) · [Validity](c4/summary.csv)
 
 ### Final C4 forecasts · 3.2M targets
 

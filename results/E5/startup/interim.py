@@ -103,15 +103,17 @@ def export(source, ledgers, slots, dest):
         endpoints.write(dest / f"{name}.csv", rows)
 
 
-def plot(dest, slots):
+def plot_pair(rows, path, models, heading, caption, *, limits=None):
+    """Use the same axes and case order for two terminal checkpoints and Gkeyll."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
-    pair = endpoint.PAIRS[slots]
-    rows = endpoints.load(dest, "separatrix")
+    if len(models) != 2 or "Gkeyll" in models:
+        raise ValueError("Expected two forecast models")
     cases = exports.cohort("validation")
     index = {(r["run"], r["window"], r["model"]): r["ratio"] for r in rows}
-    if len(index) != len(rows) or len(index) != 16 * 3 * 3:
+    expected = {(c.sid, w, k) for c in cases for w in endpoints.WINDOWS for k in ("Gkeyll", *models)}
+    if len(index) != len(rows) or set(index) != expected:
         raise ValueError("Missing or duplicate flux records")
     ink = "#142e4a"
     fig, axes = plt.subplots(1, 3, figsize=(14, 8.6), sharey=True)
@@ -119,7 +121,9 @@ def plot(dest, slots):
     ratios = [float(r["ratio"]) for r in rows if r["ratio"]]
     if not np.all(np.isfinite(ratios)):
         raise ValueError("Unexpected nonfinite flux")
-    left, right = min(-0.15, min(ratios) * 1.25), max(1.6, max(ratios) * 1.2)
+    left, right = limits or (min(-0.15, min(ratios) * 1.25), max(1.6, max(ratios) * 1.2))
+    if min(ratios) <= left or max(ratios) >= right:
+        raise ValueError("Clipped flux value")
     titles = ("Cold · 800–998 µs", "Cold · final 200 µs", "Warm · final 200 µs")
     for ax, window, title in zip(axes, endpoints.WINDOWS, titles, strict=True):
         ax.set_xscale("symlog", linthresh=1.5, linscale=1.45)
@@ -132,9 +136,8 @@ def plot(dest, slots):
         for y in (3.5, 7.5, 11.5):
             ax.axhline(y, color="#9babbd", lw=1)
         for i, case in enumerate(cases):
-            for j, run in enumerate(pair.values()):
+            for j, (run, (_, color)) in enumerate(models.items()):
                 v = index[case.sid, window, run]
-                color = compare.LABELS[run][1]
                 y = i + (2 * j - 1) * 0.145
                 if not v:
                     ax.text(1.1, y, "missing", ha="left", va="center", fontsize=9, color=color)
@@ -154,7 +157,7 @@ def plot(dest, slots):
     fig.text(
         0.038,
         0.93,
-        f"XL C{slots} · Does startup sampling sustain particle transport?",
+        heading,
         weight="bold",
         fontsize=18,
         color=ink,
@@ -171,8 +174,8 @@ def plot(dest, slots):
     )
     fig.legend(
         handles=[
-            Line2D([], [], lw=0, marker=m, color=compare.LABELS[k][1], label=label)
-            for m, k, label in zip(("o", "s"), pair.values(), ("Default", "Startup"), strict=True)
+            Line2D([], [], lw=0, marker=m, color=color, label=label)
+            for m, (label, color) in zip(("o", "s"), models.values(), strict=True)
         ],
         loc="upper right",
         ncol=2,
@@ -183,12 +186,27 @@ def plot(dest, slots):
     fig.text(
         0.038,
         0.042,
-        f"Cold: G₀ alone, then feedback. Warm: {slots} observed frames, then 100 predictions. Missing = nonpositive density blocks the statistic. Negative ratios point inward.",
+        caption,
         size=10,
         color=ink,
     )
-    fig.savefig(dest / "flux.png", dpi=154)
+    fig.savefig(path, dpi=154)
     plt.close(fig)
+
+
+def plot(dest, slots):
+    pair = endpoint.PAIRS[slots]
+    models = {
+        run: (label, compare.LABELS[run][1])
+        for run, label in zip(pair.values(), ("Default", "Startup"), strict=True)
+    }
+    plot_pair(
+        endpoints.load(dest, "separatrix"),
+        dest / "flux.png",
+        models,
+        f"XL C{slots} · Does startup sampling sustain particle transport?",
+        f"Cold: G₀ alone, then feedback. Warm: {slots} observed frames, then 100 predictions. Missing = nonpositive density blocks the statistic. Negative ratios point inward.",
+    )
 
 
 if __name__ == "__main__":

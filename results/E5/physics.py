@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
+import e4_b2
 import numpy as np
 import xl_batch
 import xl_start
@@ -19,6 +20,10 @@ from results.E4b import compare
 
 ROOT = Path(__file__).parent
 MODELS = ("xl-1.6m", "xxl-1.6m")
+M3_PAIRS = {
+    "e4-b2-i": {"electron": "e4-b2-e", "ion": "e4-b2-i"},
+    "e4-b2-ei": {"aux": "e4-b2-aux", "both": "e4-b2-ei"},
+}
 
 
 def names(row, alternative="xxl", baseline="xl"):
@@ -156,6 +161,8 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model in e4_b2.RUNS:
+        return e4_b2.schedule(model)
     if model in xl_start.RUNS:
         return xl_start.schedule(model)
     if model in xl_batch.RUNS:
@@ -175,7 +182,7 @@ def verify_terminal(model, folder, selection):
     t = selection["terminal"]["step"]
     if t not in plan.select_at:
         raise ValueError("Invalid terminal step")
-    if model not in NORMS and model not in xl_batch.RUNS and model not in xl_start.RUNS:
+    if not any(model in group for group in (NORMS, xl_batch.RUNS, xl_start.RUNS, e4_b2.RUNS)):
         if (
             t != plan.updates
             or selection["reason"] != "budget"
@@ -224,6 +231,10 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
         for name in ("calibration.json", "persistence.json", "scales.json"):
             if read(source / "panel" / name) != read(control_source / "panel" / name):
                 raise ValueError("Unmatched train220 reference")
+    elif alternative in M3_PAIRS and control_source is None:
+        baseline, tag = M3_PAIRS[alternative]
+        pair = tuple(M3_PAIRS[alternative].values())
+        control_source = source
     elif alternative in xl_start.RUNS and control_source is None:
         # Within-context comparisons only: one common observed warm input per pair.
         if not xl_start.schedule(alternative).startup_mix:

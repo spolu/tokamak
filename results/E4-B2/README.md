@@ -1,0 +1,63 @@
+# E4-B2 · Do higher moments help an eight-frame XL forecast?
+
+**The key comparison is both species vs supervision only.** Both networks predict the same 13 fields. Only the first gets to observe and feed back the four third moments. At reset, any difference precedes the first predicted feedback. Later leads also test the cost of carrying that state forward.
+
+[Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
+
+## 28 December · concurrent preflight
+
+All four fits passed the same hardware, gradient and recovery checks. Training launched at 18:17 CET. Each pair drew the same first 108 global batches, discarded all preflight updates and started fresh from seed 17.
+
+| Fit | Targets/s | Eval predictions/s | Peak GiB/rank | Checkpoint round trip, s | BF16 loss discrepancy | Gradient cosine |
+|---|---:|---:|---:|---:|---:|---:|
+| Electron | 42.80 | 108.48 | 12.907 | 3.15 | 0.00045% | .99998355 |
+| Ion | 42.75 | 108.43 | 12.907 | 3.36 | 0.01433% | .99998248 |
+| Both | 42.72 | 107.87 | 12.913 | 3.52 | 0.01320% | .99998254 |
+| Supervision only | 43.16 | 109.29 | 12.902 | 3.06 | 0.01320% | .99998242 |
+
+Rates cover each two-H100 group, not each GPU. Timed training used 100 updates after eight warmups. Evaluation timed training-only windows. The checkpoint round trip includes save, upload and verified readback. Every restart reproduced the next draw, learning rate, loss, gradient norm and weights exactly. The conservative admission estimate was 26.53 h with 34.48 h remaining. These measurements do not rank forecast quality.
+
+**Initialization check.** All four fits exactly reproduced the archived control’s common-field errors for every monitored run, field and lead before the first update. Initial validation MSE was 1.334979 at reset, 1.349598 over four steps and 1.335223 at +8 µs. Initial M3 errors also agreed exactly by field across the arms predicting that field.
+
+## Matched design
+
+| Fit | Extra fields beyond the common nine | Inputs per frame | Outputs | Feedback |
+|---|---|---:|---:|---:|
+| `xl-c8-base` · archived | None | 9 | 9 | 9 |
+| `e4-b2-e` | Electron M3∥ and M3⊥ | 11 | 11 | 11 |
+| `e4-b2-i` | Ion M3∥ and M3⊥ | 11 | 11 | 11 |
+| `e4-b2-ei` | All four M3 | 13 | 13 | 13 |
+| `e4-b2-aux` | All four M3 as targets only | 9 | 13 | 9 |
+
+Every fit uses the six-block FAFT zero-shift XL, eight history slots, global physical batch eight, seed 17 and a budget of 400,000 AdamW updates (3.2M examples). Uniform sampling from frame 1. No startup reweighting, kinetic snapshots, future observations or sealed tests. The four new fits share one node, two H100s per fit. Only the extra patch projections differ from the 28,049,704-parameter control.
+
+**Scores use the original nine fields only.** Training minimizes mean spatial relative L2 over all supervised outputs. Compare standardized MSE on identical forecast origins, weighting simulations equally. A negative change favors the alternative. Count wins separately. The auxiliary table reports each M3 field separately; only full reset and full reset persistence use the same origin set.
+
+The 256 fixed validation origins track progress every 80k examples. Full scans use 12,144 reset and 12,096 four-step origins every 400k examples. Monitors never select a model. Score terminal cold and warm physics separately: short forecasts cannot establish sustained transport or physical validity. One seed per fit.
+
+## Data checks · 28 December
+
+The worker verified 440,000,094,157 bytes across the 220 training and 16 validation simulations. The original nine transforms, calibration and persistence matched the C8 control exactly. All 40 training intervals matched its ordered draw and sampler records before launch. The worker fitted each added field’s population transform on **2,502,185,472 training cells**. No padded or validation values contributed.
+
+| Field | Training mean | Training SD | Train persistence | Validation persistence |
+|---|---:|---:|---:|---:|
+| `elc_M3par` | 3.72677e6 | 7.45821e8 | .995340 | .988560 |
+| `elc_M3perp` | −1.50377e6 | 5.74472e8 | 1.121585 | 1.112447 |
+| `ion_M3par` | −2.56912e3 | 9.85014e3 | .144025 | .134954 |
+| `ion_M3perp` | 1.92774e2 | 6.49099e3 | .112325 | .109484 |
+
+Mean and SD use E0 units of 10³⁰ s⁻³. Persistence copies the preceding field and measures standardized +2 µs MSE over the full reset support. Electron M3 changes more between frames relative to its own scale. This does not measure how well a network predicts it.
+
+## Reproduction
+
+Use authenticated private evidence, not the original archives. `B2` and `CONTROL` are the evidence roots for this campaign and the archived `xl-c8-base` campaign, including their `panel` directories. Run the [forecast reducer](compare.py) against both and the [terminal reducer](endpoint.py) only after complete terminal verification. `WARM` contains the verified warm replay files, `RECEIPTS` the E0 validation receipts and geometry, and `LEDGER` the verified B2 terminal result. Use fresh private destinations; publish only reviewed aggregates.
+
+```sh
+cd e1
+PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E4-B2.compare \
+  --source "$B2" "$CONTROL" --dest "$FORECAST"
+PYTHONPATH=.. uv run --locked --with matplotlib==3.11.2 python -B -m results.E4-B2.endpoint \
+  --source "$B2" "$WARM" "$RECEIPTS" "$LEDGER" "$CONTROL" --dest "$PHYSICS"
+```
+
+Data: Hoffmann et al., [TCV Miller Geometry Parameter Scan](https://doi.org/10.5281/zenodo.20146930) · [Nuclear Fusion](https://doi.org/10.1088/1741-4326/ae4eff). Scientific review only.

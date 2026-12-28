@@ -1,0 +1,7 @@
+# E10-C8-B · Post-hoc mode attribution
+
+The [primary](PLAN.md) closed, late test failed. The modal comparison shows that in both B runs the signed ½-rule gain over E changes sign at k=5 but remains positive at k=3 and 4. **Before scoring this extension**, check the whole spectrum, not only k=5.
+
+1. Recompute the same spatial score after removing each y harmonic 1…12 separately from both observed density endpoints, holding velocities fixed. Retain all patches, all late transitions and all arms. Report gain vs E, its change from the original, and whether deleting a single mode restores the primary comparison vs E and 1.25 E. Also show the complete signal restricted to k=1…4 and k=1…5. These are descriptive transformations, not new solver runs, not a way to pass the original test.
+2. Independently account for the difference between E and the half rule in **complex squared error** with Parseval’s identity across the 12 modes. Keep both amplitude and phase; handle the real Nyquist separately. Report each signed contribution divided by the full E-only complex error, including cancellations, and the original density power fractions. Do not equate this additive accounting with the nonadditive spatial phase criterion or a causal driver of the plasma evolution.
+3. Check both calculations against explicit harmonic projections. Keep the primary decision unchanged. One state per shape. A different shifted-mode gain need not mean a boundary value was wrong.

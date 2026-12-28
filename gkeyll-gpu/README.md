@@ -1,6 +1,6 @@
 # Gkeyll on H100 · TCV Miller optimization plan
 
-[**H100 scorecard**](h100/README.md) · `python3 gkeyll-gpu/score.py`. Track **loop seconds per simulated µs** at `00225` frames 505→506. Stock **391.59**; right-sized grids **386.10** (1.014×). Timing ranges overlap and endpoint spread increased. Keep stock as the reference. The [first custom kernel](DIFFUSION.md) targets mapped Lenard–Bernstein (LBO) diffusion, 39.26% of stock loop time.
+[**H100 scorecard**](h100/README.md) · `python3 gkeyll-gpu/score.py`. Track **loop seconds per simulated µs** at `00225` frames 505→506. Stock **391.59**; right-sized grids **386.10** (1.014×). Timing ranges overlap and endpoint spread increased. Keep stock as the reference. The [first custom kernel](DIFFUSION.md) accelerated mapped Lenard–Bernstein (LBO) diffusion **1.692×** with bitwise operator parity. This covers 39.26% of stock loop time. Its solver score is unmeasured.
 
 ## What the previous runs cost
 

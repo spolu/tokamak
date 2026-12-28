@@ -1,6 +1,6 @@
 # Mapped LBO diffusion · isolated operator screen
 
-**Metric:** synchronized milliseconds per species on a fixed first-RHS input. This is not a solver speedup. The [matched score](h100/README.md) includes only stock diffusion.
+**47.67 → 28.16 ms/species (1.692×)** on a fixed first-RHS input, with bitwise RHS and CFL parity. [Results](h100/README.md#custom-diffusion-kernel--isolated-not-in-the-primary-score) · [measurements](h100/diffusion.csv). This is not a solver speedup. The matched score includes only stock diffusion.
 
 ## Candidate
 
@@ -18,7 +18,7 @@ bash "$kit/build_diffusion.sh"  # host parity, SM90 build, resources
 bash "$kit/build_replay.sh"     # separate replay-only library + original bench
 ```
 
-Install the last `6362e2a19fa5/replay/` binary pair into a separate pilot runtime. Do not mix its solver timings with any benchmark. Invoke `trial.run` with stock mode, limit 12, no profiler. Two fresh single-GPU processes, slots 0 and 1, same `00225:505` restart. The restart publication gate and normal RK checks still apply. The experiment runs only after the matched continuations finish.
+Install the last `6362e2a19fa5/replay/` binary pair into a separate pilot runtime. The measured replay used the original `bench` and `libg0gyrokinetic.so` SHA-256 `a8e447f442eb8fe246cdf7862a02ae82be5cdef6c0c21d94ebf8f0de5708e158`. Do not mix its solver timings with any benchmark. Invoke `trial.run` with stock mode, limit 12, no profiler. Two fresh single-GPU processes, slots 0 and 1, same `00225:505` restart. The restart publication gate and normal RK checks still apply. The experiment runs only after the matched continuations finish.
 
 [`replay.h`](replay.h) intercepts the first diffusion call for each species after drag. Before every invocation, copy that species' additive RHS and CFL into scratch. Time the generic update and 64/128/256-thread candidates on the same distribution and moment arrays. One warmup each, then eight measurements, rotating order. Synchronize before and after the operator, excluding resets and comparisons. On the last repetition require finite, nontrivially changed and bitwise-equal complete RHS and CFL buffers for every block size. Always use **stock** outputs to advance. No checkpoint contains experimental diffusion outputs.
 

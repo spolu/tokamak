@@ -33,7 +33,22 @@ All eight runs reached exactly frame 506. At frame 505 all nine fields matched E
 
 `full-1` took 729 steps and had the largest electron M1 discrepancy. Across nine fields × three comparisons, 8/27 cross-mode medians and 27/27 maxima exceeded the corresponding stock maximum. Those are descriptive checks, not a significance test. Fixed-input parity does not establish trajectory equivalence. Repeat with randomized same-GPU crossovers and trace the first divergence before promoting the change.
 
-## Screening result
+## Custom diffusion kernel · isolated, not in the primary score
+
+[Implementation and protocol](../DIFFUSION.md) · [replay times](diffusion.csv). Direct calls to the original 3x2v P1 kernels, one velocity pair per block. Two fresh H100 processes × two species. Medians over eight invocations per case, then median [min, max] of the four case ratios:
+
+| Diffusion variant | ms/species | Speedup vs generic |
+|---|---:|---:|
+| Generic DG | 47.671 | 1.000× |
+| 64 threads | 28.729 | 1.659× [1.647, 1.671] |
+| **128 threads** | **28.162** | **1.692× [1.684, 1.701]** |
+| 256 threads | 28.194 | 1.691× [1.675, 1.703] |
+
+All 12 final comparisons matched every RHS and CFL bit. Relative to the pre-diffusion inputs, 63,691,776 electron and 63,470,592 ion RHS coefficients changed; 1,326,912 electron and 1,322,304 ion CFL values changed. No solver update consumed the experimental output.
+
+128 and 256 threads are effectively tied. Test **128 threads with stock flux grids** next. If 1.692× holds across the 39.26% diffusion share and all other costs and work stay fixed, Amdahl gives **1.19×, ~329 loop s/µs**. This is a projection, not a result. Validate over the same physical interval before testing the combined changes.
+
+## Launch-grid screening result
 
 All six GPUs improved on the same-device crossover. Each GPU ran stock and right-sized launch grids in opposite rounds. Discard eight warmup updates, then include all retries in 32 accepted updates. Medians by mode and median of the six **paired** speedups:
 
@@ -54,6 +69,8 @@ Bitwise flux and CFL parity passed for both species on each start. The grid fix 
 Stock: 2,655 device synchronizations, 32,175 kernel launch calls and 24,668 `cudaMemcpy2DAsync` calls. GPU execution overlaps host waits: 3.20 s in `cudaDeviceSynchronize` is **not** 3.20 s of removable overhead. Nsight Compute counters required admin access; skipped. SM90 `cuobjdump --dump-resource-usage` reports 255 registers and 25,688 stack bytes for `hyper_dg`, not measured spill traffic or achieved occupancy.
 
 ## Provenance
+
+One node, **36 min 15 s** from provisioning request through verified deletion (60 min cap). Verified private readback of 11 preflight, 108 primary and 9 replay objects. All four public CSVs reproduced byte-for-byte. Confirmed the instance, its 120 GB boot disk, both temporary IPs and the dedicated security group absent in Scaleway.
 
 Single-rank solves, one per H100 SXM 80 GB, driver 580.196.07. Sampled every ~2 s: peak 27,663 MiB per device. Samples with >24,000 MiB in use and >75% utilization had 1,980 MHz SM clocks and 309.8 W median power. Same instrumented executable and library for both modes. [Build](../build.sh) · [reader and launch controls](../trial.py). Private artifacts: `gkeyll-gpu/h100-01` (logical ID). SHA-256 of benchmark products:
 

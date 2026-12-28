@@ -1,6 +1,21 @@
-# E10-C8-X2 · Electron response through +10 µs
+# E10-C8-X2 · Interim electron response
 
-**Interim snapshot, 28 December 2026, 16:41 CET.** First five common intervals available when asked. Eight trajectories: two shapes × (electron ±5%, unchanged A0/A1). No ion edits or late observations in this snapshot. No panel decision, change to [plan](PLAN.md) or fit.
+## Through +14 µs · 28 December 2026, 17:07 CET
+
+**No common interval yet where adding the pressure term helped both shapes.** Over the seven adjacent intervals, it lowered pooled phase loss versus the evolving E×B difference in 2/7 NT intervals (targets +10 and +14 µs) and 1/7 PT intervals (+12 µs). At +10→12 µs the loss changed by +66.1% NT and −26.4% PT; at +12→14 µs by −16.3% NT and +1.8% PT. These are correlated intervals, not a significance test. The primary +18…32 µs window is still ahead.
+
+| Net at +14 µs | Gradient retained | Alignment with initial contrast | Observed RMS | Repeat RMS | Evolving E + P RMS | Signed mean, observed vs predicted |
+|---|---:|---:|---:|---:|---:|---:|
+| Negative δ | 34.5% | 0.741 | 4.59° | 0.334° | 12.35° | −0.76° vs −11.85° |
+| Positive δ | 43.4% | 0.986 | 7.50° | 0.526° | 17.28° | +4.23° vs −15.63° |
+
+The PT pressure-gradient contrast still closely resembles its initial spatial pattern, but the predicted signed mean phase difference still points the wrong way. NT alignment is weakening. Net phase separation is about 14× the unchanged-repeat gap on both shapes. This measures a response to the whole kinetic edit, not pressure alone.
+
+Same eight trajectories and [methods](METHOD.md) as below. Verified 64 observations and 130 objects. Independent replay reproduced 704 loss sums within 3.7 × 10⁻¹³ relative error. All earlier measurements reproduced unchanged.
+
+## Through +10 µs · 28 December 2026, 16:41 CET
+
+First five common intervals available when asked. Eight trajectories: two shapes × (electron ±5%, unchanged A0/A1). No ion edits or late observations in this snapshot. No panel decision, change to [plan](PLAN.md) or fit.
 
 The two electron edits produce distinct density phases. **The half-electron term makes the early prediction worse on both shapes.** The problem is not just that the initial gradient weakens. Using the measured gradient and electric drift at the start of each interval still gives the wrong pattern of phase changes.
 

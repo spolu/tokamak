@@ -7,6 +7,22 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 28 December · fixed monitor at 2.48M targets
+
+**MSE took its first lead on the fixed reset monitor. Relative L2 still won the four-step mean and +8 µs in all 16 simulations.** Both fits completed 310,000 updates (77.5% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+
+| Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .002748 | .002786 | +1.40% | 8/16 |
+| Four-step mean | .007503 | .006060 | −19.24% | 16/16 |
+| Fourth step, +8 µs | .014353 | .010921 | −23.91% | 16/16 |
+
+At reset, relative L2 won all eight κ=1.2 simulations and lost all eight κ=1.8 simulations. The difference came from electrostatic potential: at κ=1.8, relative L2 had 39.81% higher potential error despite 5.56% lower error across the eight moment fields combined. Across all 16 simulations, its reset error was 36.66% higher on potential and 7.63% lower on moments.
+
+At +8 µs, relative L2 beat MSE on every moment field in every simulation (128/128 comparisons). Its potential error remained 9.37% higher on average. These comparisons share the same 16 simulations. The reset and four-step panels use different forecast origins; neither measures autonomous transport.
+
+Fixed training reset MSE was .002158 for MSE and .001836 for relative L2. Optimizer time was 107.141 and 107.000 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+
 ## 28 December · full validation at 2.4M targets
 
 **Relative L2 regained the four-step lead in full validation, winning all 16 simulations.** At +8 µs it went from 20.66% higher error than MSE at 2M to 23.02% lower at 2.4M. Both fits reached their best full-validation scores so far at 300,000 updates (75% of budget). This sixth scan covers 12,144 reset and 12,096 four-step origins.

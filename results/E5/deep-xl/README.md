@@ -7,19 +7,21 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 1.76M targets
+## 28 December · fixed monitor at 1.84M targets
 
-**Relative L2 had lower +8 µs error in all 16 simulations, including the two where MSE won at reset.** Both fits reached their lowest fixed-monitor errors so far on all three metrics at 220,000 updates (55% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+**Relative L2 still had lower +8 µs error in 15 of 16 simulations, but its advantage narrowed from 26.62% to 17.50%.** Both fits completed 230,000 updates (57.5% of budget). This monitor covers 256 fixed validation origins, not another full scan.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .003353 | .002909 | −13.22% | 14/16 |
-| Four-step mean | .009871 | .007448 | −24.54% | 16/16 |
-| Fourth step, +8 µs | .019015 | .013953 | −26.62% | 16/16 |
+| Reset, +2 µs | .003414 | .002927 | −14.26% | 15/16 |
+| Four-step mean | .010133 | .008118 | −19.88% | 15/16 |
+| Fourth step, +8 µs | .019384 | .015991 | −17.50% | 15/16 |
 
-From 1.68M to 1.76M, +8 µs error fell 18.61% for MSE and 5.22% for relative L2. That narrowed relative L2’s advantage from 36.99% to 26.62%. On `00253` and `00255`, relative L2 had 5.11% and 4.61% higher reset error but 50.04% and 8.45% lower +8 µs error, respectively. These short forecasts do not measure autonomous transport.
+Since 1.76M, +8 µs error rose 1.94% for MSE and 14.61% for relative L2. The two positive-triangularity 5 MW runs (`00051` and `00255`) accounted for 83.68% of the relative fit’s increase. The electron first parallel velocity moment (`elc_M1`) in those two runs alone accounted for 78.22% of the total increase.
 
-Fixed training reset MSE was .002926 for MSE and .002402 for relative L2. Optimizer time was 76.019 and 75.927 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+In `00255`, relative L2’s +8 µs error doubled from .017780 to .035591, now 87.94% above MSE’s .018937. Across all four 5 MW simulations, relative L2 still had 1.45% lower mean error at this lead. One monitor does not establish a persistent geometry effect or measure autonomous transport.
+
+Fixed training reset MSE was .002920 for MSE and .002393 for relative L2. Optimizer time was 79.478 and 79.379 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 28 December · full validation at 1.6M targets
 

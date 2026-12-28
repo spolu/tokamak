@@ -14,13 +14,14 @@ from . import c8_boundary as b
 from . import c8_x0_audit as zero
 from . import c8_x1 as x
 from . import c8_x1_check as audit
+from . import c8_x1_parallel as parallel
 from . import c8_x1_prepare as prep
 from . import c8_x1_run as run
 from .c8 import require
 
 MODES = np.arange(3, 6)
 COEF = {"elc": 0.5, "ion": -0.6854928432463464}
-SOURCE = "6eb82ddf9913e284e5946e35ea3c8e14deef9e0c"
+SOURCE = "7064a65117ec1d7d32562157a3e421876505ff31"
 PLAN = "830e595602fce2bbde42f3b0de852d7f4af84d78e5890efdd3a113c7ff4f83fc"
 PREDICTIONS = "6057bb21417cf3c9a637f30ea877e4d055fbfb230d8be1ab9c98dd1b7f5b9c6e"
 
@@ -51,10 +52,24 @@ def load(folder, refs):
             "Changed panel payload",
         )
     runtime = json.loads((folder / "runtime.json").read_bytes())
+    devices = runtime["devices"]
+    report = json.loads((folder / "report.json").read_bytes())
+    parallel.verify_placement(devices, report["placement"])
+    models = {89: ("NVIDIA L4", "NVIDIA L40S"), 90: ("NVIDIA H100",)}[runtime["arch"]]
+    for i, (device, raw) in enumerate(zip(devices, runtime["gpus"], strict=True)):
+        idx, name, cap, _, uid, _ = (f.strip() for f in raw.split(","))
+        require(
+            int(idx) == i
+            and name.startswith(models)
+            and uid == device
+            and cap == {89: "8.9", 90: "9.0"}[runtime["arch"]],
+            "GPU identity",
+        )
     require(
         runtime["sources"]["plan.json"] == PLAN
         and runtime["deck"] == prep.DRIVER
-        and runtime["device"].startswith("0, NVIDIA L40S, 8.9,")
+        and runtime["assignment"] == parallel.placement(devices)
+        and runtime["proof"]["revision"] == SOURCE
         and runtime["proof"]["solver"] == x.twins.REVISION,
         "Wrong experiment",
     )

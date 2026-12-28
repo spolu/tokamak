@@ -1,11 +1,13 @@
 """CPU gates for diffusion evolution. Run alongside test_pilot.py."""
 
+import itertools
 import struct
 from unittest.mock import patch
 
 import msgpack
 import numpy as np
 import pytest
+from crossover import AUDIT, MODES, PLAN, VIEWS, endpoints, placement
 from phase import squared, state
 from summarize import load
 from test_pilot import FakeSolver
@@ -79,6 +81,45 @@ def test_phase_layout(tmp_path, kind, frame):
         assert data.size == 1327104 * 48 and data[0] == 1.25
     with pytest.raises(ValueError):
         state(file, frame, 1.1)
+
+
+def test_balanced_pairs_reject_incomplete_or_unmatched_runs():
+    trials = {
+        k: {
+            "mode": MODES[m - 10],
+            "steps": 12 if m == 12 else 731,
+            "rhs": 36 if m == 12 else 3210,
+            "direct_calls": {10: 0, 11: 6420, 12: 72}[m],
+            "audited_calls": 72 if m == 12 else 0,
+            "us": 1.9984687177761977,
+        }
+        for k, m in (AUDIT | PLAN).items()
+    }
+    pairs = placement(trials)
+    assert len(pairs) == 8
+    for i, (stock, direct) in enumerate(pairs):
+        assert stock["mode"] == "stock" and direct["mode"] == "direct"
+        assert stock is trials[f"c{int(i in {0, 3, 5, 6})}-{i}"]
+    trials["c1-3"]["us"] -= 0.00001
+    with pytest.raises(ValueError, match="interval"):
+        placement(trials)
+    trials.pop("audit-2")
+    with pytest.raises(ValueError, match="audits"):
+        placement(trials)
+
+
+def test_endpoint_coverage():
+    rows = [
+        {"a": a, "b": b, "field": field, "part": part, "relative_l2": 1e-5}
+        for a, b in itertools.combinations(PLAN, 2)
+        for field, part in VIEWS
+    ]
+    groups = endpoints(rows)
+    assert len(groups) == 29
+    assert all(list(map(len, v)) == [28, 64, 28] for v in groups.values())
+    for invalid in (rows[1:], rows + rows[:1], [dict(rows[0], relative_l2=np.nan), *rows[1:]]):
+        with pytest.raises(ValueError):
+            endpoints(invalid)
 
 
 def test_close_distributions():

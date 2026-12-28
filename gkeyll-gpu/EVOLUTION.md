@@ -15,4 +15,6 @@ One 8× H100 SXM node, ≤60 minutes including teardown. Independent single-GPU 
 
 Follow the [disposable build](DIFFUSION.md) through `build_diffusion.sh`, optionally `build_replay.sh`, then run `bash "$kit/build_evolution.sh"`. Use the separate `6362e2a19fa5/evolution/` pair. `trial.run` accepts `(mode, limit)` of `(12, 12)`, `(10, 0)`, `(11, 0)`. Supply the original pilot inputs, verified publish callback and `phase.py` in addition to `trial.py`. After both rounds, run `phase.comparisons(home, names, times)` with the 16 matched job names in round-major order. Publish `meta/phase.json` alongside the verified trial outputs.
 
+[Results](h100-02/README.md). From this directory, reduce a verified readback to a **new** aggregate directory: `PYTHONPATH=.. python3 crossover.py OUTPUT --reduce ROOT REFERENCE.npy TIMES.json`. Reproduce the published decision with `python3 crossover.py` (standard library only).
+
 CPU tests from this directory: `PYTHONPATH=.. ../.venv/bin/python -B -m pytest -q -p no:cacheprovider test_pilot.py test_evolution.py`.

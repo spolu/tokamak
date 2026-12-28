@@ -9,13 +9,13 @@ from statistics import median
 MODES = ("stock", "grid")
 
 
-def read_trials(path):
+def read_trials(path, modes=MODES):
     with path.open() as stream:
         rows = list(csv.DictReader(stream))
     result = {}
     for row in rows:
         name, mode = row.pop("trial"), row.pop("mode")
-        if name in result or mode not in MODES:
+        if name in result or mode not in modes:
             raise ValueError(f"Invalid trial: {name}")
         v = {k: float(x) for k, x in row.items()}
         if not all(math.isfinite(x) and x >= 0 for x in v.values()):
@@ -52,7 +52,10 @@ def group(trials, full):
 
 def report(rows, full):
     print("505→506, single H100" if full else "32-update screens (not matched physical time)")
-    print(f"{'metric':20} {'stock [min, max]':32} {'grid [min, max]':32} stock/grid")
+    stock, candidate = rows
+    print(
+        f"{'metric':20} {stock + ' [min, max]':32} {candidate + ' [min, max]':32} {stock}/{candidate}"
+    )
     metrics = {
         "loop s/µs": lambda v: v["loop_s"] / v["us"],
         "wall s/µs": lambda v: v["wall_s"] / v["us"],
@@ -62,14 +65,15 @@ def report(rows, full):
         "RHS/µs": lambda v: v["rhs"] / v["us"],
         "simulated µs": lambda v: v["us"],
     }
+    if candidate == "direct":
+        metrics["diffusion ms/RHS"] = lambda v: 1e3 * (v["diff_e_s"] + v["diff_i_s"]) / v["rhs"]
     for key, measure in metrics.items():
         if not full and key in ("loop s/µs", "wall s/µs"):
             continue
-        values = [[measure(v) for v in rows[m]] for m in MODES]
+        values = [[measure(v) for v in group] for group in rows.values()]
         cells = [f"{median(v):.5g} [{min(v):.5g}, {max(v):.5g}]" for v in values]
         print(f"{key:20} {cells[0]:32} {cells[1]:32} {median(values[0]) / median(values[1]):.5f}")
-    for m in MODES:
-        trials = rows[m]
+    for m, trials in rows.items():
         seconds = sum(v["loop_s"] for v in trials)
         print(m, "pooled % of loop:", end=" ")
         for k in ("coll", "drag", "diff", "transport", "src", "moments", "field"):

@@ -8,6 +8,8 @@
 
 **[Controlled pressure response](x1/README.md).** The [half-period boundary change](boundary/README.md) weakened the half-electron rule, especially at mode 5. With the original connection, we evolved [eight kinetic inputs](x0/README.md) with ±5% electron or ion pressure-gradient changes. At +2 µs, predicting no separation between opposite perturbations beat the corresponding pressure rule in all four pairs. The electron response passed the pooled direction test on both shapes, but its projection was just 3.5–3.8% of the prediction. [Figure](x1/response.png).
 
+**[C8 paused · X2 partial results](x2/README.md).** The pressure correction never improved the same interval on both shapes through +14 µs. We stopped before the late test. The scan supports a statistical predictor of established turbulence, not a causal pressure law. The training data lack paired interventions from identical turbulent states.
+
 [Weight matrices](weights.png) · [Interventions](mechanism.png) · [Aggregate measurements](summary.json) · [Probe plan](PLAN.md) · [Code](../../../e10/c8.py) · [Reproduction](#reproduction)
 
 **Which model?** [XL C8 B8, startup reweighted](https://github.com/spolu/tokamak/tree/e90827bc363e95dc290902b6c59c458b1f17794e/results/E5/startup/c8), 3.2M examples, 400,000 AdamW updates, seed 17. This is not the earlier four-frame B8 fit. The objective was per-field relative L2. Reweighting changed the **sampling**: after choosing a run, draw from all targets 85% of the time, the first 100 targets 10%, and the first 20 targets 5%. The physics diagnostics below were not loss terms.

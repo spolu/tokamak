@@ -1,11 +1,14 @@
 """Sensitivity, cadence and sign tests for the X2 readout; no private data."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from e10 import c8_x1_score as one
 from e10 import c8_x2_response as r
 from e10 import c8_x2_score as score
+from e10 import c8_x2_verify as check
 
 
 def test_delay_and_cadence():
@@ -50,12 +53,42 @@ def test_native_wave_and_pressure_sign():
     ref = {"factor": np.ones((36, 24, 16)), "step": np.array([0.02, 0.04])}
     z = r.wave(frames)
     np.testing.assert_allclose(z[1] * z[0].conj(), one.checked_wave(frames[:2]), atol=1e-13)
+    grid = SimpleNamespace(factor=ref["factor"], dx=0.02, dy=0.04)
+    direct, velocities = check.extract(frames[0, ..., None] * np.sqrt(8), grid)
+    np.testing.assert_allclose(direct, z[0].reshape(12, 3), atol=1e-13)
     for sp, sign in [("elc", -1), ("ion", 1)]:
         e, d = r.velocity(frames, ref, sp)
         assert e.shape == d.shape == (17, 2, 6)
         assert (d * sign > 0).all()
         measured = score.diagnostics(frames[0], ref)
         np.testing.assert_allclose(e[0], r.patch(measured["mean_vy"]))
+        np.testing.assert_allclose(e[0].ravel(), velocities[:, 0])
+        np.testing.assert_allclose(d[0].ravel(), velocities[:, 1 if sp == "elc" else 2])
+
+
+@pytest.mark.parametrize("kind", ["step", "net_path", "net_initial"])
+@pytest.mark.parametrize("sp", ["elc", "ion"])
+def test_direct_phasors(kind, sp):
+    rng = np.random.default_rng(42)
+    grid = SimpleNamespace(dy=0.008)
+    times = np.cumsum(rng.uniform(1.95e-6, 2.05e-6, size=17))
+    z = rng.normal(size=(4, 17, 12, 3)) + 1j * rng.normal(size=(4, 17, 12, 3))
+    u = rng.normal(size=(4, 17, 12, 3)) * 15000
+    t = u[..., [0, 1 if sp == "elc" else 2]].transpose(0, 3, 1, 2)
+    order = [2, 3, 0, 1]
+    t[:, 1] *= one.COEF[sp]
+    series = r.Series(
+        z[order].reshape(4, 17, 2, 6, 3),
+        t[order].reshape(4, 2, 17, 2, 6),
+        times,
+        -2 * np.pi * one.MODES / (24 * grid.dy),
+    )
+    trial = r.aggregate(*(v[8:] for v in series.angles(kind)))
+    raw = np.concatenate(
+        [check.interval(z, u, grid, times, sp, kind, j) for j in range(9, 17)], axis=1
+    )
+    for key, value in check.evaluate(raw).items():
+        assert trial[key] == pytest.approx(value, rel=1e-10, abs=1e-12)
 
 
 def test_two_shape_gate():

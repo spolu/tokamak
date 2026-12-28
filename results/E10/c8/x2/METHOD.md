@@ -25,9 +25,10 @@ export PYTHONPATH="$PWD/e1:$PWD" OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=1
 e1/.venv/bin/python -B -m pytest -q -c e1/pyproject.toml e10/test_c8_x2*.py
 ```
 
-Custodians of the verified private data can regenerate the 17-clock references and replay the audit and reductions. ROOT contains unchanged and X1 evidence, FOLDER the pinned runtime, `w01/staged.json` and authenticated `w01/` mirror of `e10/c8-x2-01/panel/`. Use fresh output directories. Neither command initializes or advances Gkeyll.
+Custodians of the verified private data can regenerate the 17-clock references and replay the audit and reductions. ROOT contains unchanged and X1 evidence, FOLDER the pinned runtime, `w01/staged.json` and authenticated `w01/` mirror of `e10/c8-x2-01/panel/`. Use fresh output directories. The [independent check](../../../../e10/c8_x2_verify.py) uses native DG stencils, direct trigonometric sums, coefficient ratios and squared phasor distances. No command initializes or advances Gkeyll.
 
 ```sh
 e1/.venv/bin/python -B -m e10.c8_x2_prepare "$ROOT" "$FRESH"
 e1/.venv/bin/python -B -m e10.c8_x2_score "$ROOT" "$FOLDER" "$OUT"
+e1/.venv/bin/python -B -m e10.c8_x2_verify "$ROOT" "$FOLDER" "$OUT" "$CHECK"
 ```

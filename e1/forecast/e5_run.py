@@ -60,9 +60,11 @@ def gather(rows, cases):
     return ordered(parts, cases)
 
 
-def collect(rows, sizes, horizon, full):
+def collect(rows, sizes, horizon, full, *, counts=None):
     values = np.asarray([r["errors"] for r in rows], dtype=np.float64)
-    counts = [n - startup.SUPPORT - horizon + 1 if full else 16 for n in sizes]
+    if counts is None:
+        counts = [n - startup.SUPPORT - horizon + 1 if full else 16 for n in sizes]
+    require(len(counts) == len(sizes) and min(counts) > 0, "Score support")
     require(
         [r["origins"] for r in rows] == counts
         and values.shape == (len(sizes), horizon, 9)
@@ -220,10 +222,16 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         scales.markers == tuple(pins["runs"][c.prefix]["sha256"] for c in train_cases),
         "Scale identity",
     )
+    sparse = hasattr(e5, "continuation")
+    frozen = e5.continuation(cache, device) if sparse else None
     train_host, valid_host = [
-        e5_probe.Host(cache / k, device, history=getattr(plan, "history", 4))
+        e5.Host(cache / k, device, run, frozen)
+        if sparse
+        else e5_probe.Host(cache / k, device, history=getattr(plan, "history", 4))
         for k in ("train220", "validation")
     ]
+    evaluate_panel = e5.evaluate if sparse else evaluate
+    draw = e5.draw_batch if sparse else startup.draw_batch
     require(
         len(train_host.sizes) == 220
         and sum(train_host.sizes) == 181003
@@ -238,7 +246,16 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     initial = hashlib.sha256()
     for p in model.parameters():
         initial.update(p.detach().cpu().numpy().tobytes())
-    require(initial.hexdigest() == pins["initial"][size], "Unexpected initial weights")
+    if sparse:
+        common = e5.common_initial(model)
+        probe = json.loads((dest.parent.parent / "preflight.json").read_bytes())["rows"][run]
+        require(
+            initial.hexdigest() == probe["initial_sha256"]
+            and common == pins["initial"][size] == probe["common_sha256"],
+            "Unexpected initial weights or side projection",
+        )
+    else:
+        require(initial.hexdigest() == pins["initial"][size], "Unexpected initial weights")
     settings = asdict(plan) | {
         "run": run,
         "devices": e5.DEVICES[run],
@@ -265,6 +282,8 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     }
     if hasattr(e5, "OBJECTIVE"):
         settings["objective"] = e5.OBJECTIVE
+    if sparse:
+        settings.update(e5.settings(cache, run), common_sha256=common)
     identity = training.contract(model, scales, revision=revision, settings=settings)
     ddp = DistributedDataParallel(
         model, device_ids=[rank], broadcast_buffers=False, gradient_as_bucket_view=True
@@ -286,7 +305,9 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
 
     def score(step, full, sha):
         def measure(panel, cases, markers, h=1):
-            return evaluate(model, panel, cases, root, scales, markers, guard, horizon=h, full=full)
+            return evaluate_panel(
+                model, panel, cases, root, scales, markers, guard, horizon=h, full=full
+            )
 
         left = measure(train_host, train_cases, scales.markers) if not full else None
         right = measure(valid_host, valid_cases, valid_markers)
@@ -333,7 +354,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         guard()
         if not fragment:
             begin = e5_probe.aligned_clock()
-        ids, t = startup.draw_batch(rng, train_host.sizes, plan.batch, extra=extra)
+        ids, t = draw(rng, train_host.sizes, plan.batch, extra=extra)
         part = (ids[sl], t[sl])
         local.append(part)
         lr = opt.param_groups[0]["lr"]
@@ -403,7 +424,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
             require(vote.item() in (0, world), "Early stop disagreement")
             if stop or step == plan.updates:
                 break
-    terminal = evaluate(
+    terminal = evaluate_panel(
         model, train_host, train_cases, root, scales, scales.markers, guard, horizon=1, full=True
     )
     record("terminal_train.json", terminal)
@@ -445,6 +466,12 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         rank,
         world,
         guard,
+        initializer=(lambda i, r: e5.initialize(model, valid_host, i, r)) if sparse else None,
+    )
+    persistence = (
+        json.loads((cache / "origin.json").read_bytes())["validation"]["persistence"]
+        if sparse
+        else json.loads((cache / "persistence.json").read_bytes())["validation"]["mse"]
     )
     reports = gather(reports, valid_cases)
     if rank == 0:
@@ -459,7 +486,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
                 dest,
                 reports,
                 curves[-1]["valid_loss"],
-                json.loads((cache / "persistence.json").read_bytes())["validation"]["mse"],
+                persistence,
                 json.loads((work / "calibration.json").read_bytes()),
             ),
         )

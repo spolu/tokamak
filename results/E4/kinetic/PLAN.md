@@ -1,6 +1,6 @@
 # E4-C · What do the velocity distributions add?
 
-**Proposed design · 28 December 2026. No training or spending authorized.** Does one simultaneous electron–ion velocity snapshot improve the next nine-field forecast after the network has seen 14 µs of moment history? Does it still help when given the third moments?
+**Design locked · 28 December 2026. One isolated dispatch approved, subject to the safety and preflight gates below.** Does one simultaneous electron–ion velocity snapshot improve the next nine-field forecast after the network has seen 14 µs of moment history? Does it still help when given the third moments?
 
 [Protocol](../../../PROTOCOL.md#e4-c--kinetic-information-at-the-forecast-origin) · [E4-B2](../xl/PLAN.md) · [E0 export](../../E0/exports.md) · [Origin census](design.py)
 
@@ -47,7 +47,7 @@ Use six FAFT zero-shift blocks, widths 544/288, 17/18 heads, 2×2×2 patches, co
 
 **Primary endpoint:** full common-nine standardized reset MSE at 80k updates. Report MK vs M, K vs N, K vs M and M vs N, including paired wins, per-field contributions, sign of triangularity, elongation and power. Report the interaction (MK − M) − (K − N) on the MSE scale. Save every 10k updates and score all eligible validation resets and four-step origins. Apply the [three-check rule](../../E5/PLAN.md#measurements-and-stopping); report best and actual terminal separately. No substituted endpoints after early stopping.
 
-**Proposed screening rule:** require ≥5% lower mean reset MSE, wins on ≥10/16 runs and lower means in both elongation groups at the endpoint, with the same aggregate direction at 70k. Apply this separately to each contrast. MK beating M supports incremental information; K must beat both N and M to motivate a standalone kinetic encoder. Require an independent seed confirmation before testing recurrent compression. A single seed cannot establish irreducible error or prove kinetic causality.
+**Screening rule:** require ≥5% lower mean reset MSE, wins on ≥10/16 runs and lower means in both elongation groups at the endpoint, with the same aggregate direction at 70k. Apply this separately to each contrast. MK beating M supports incremental information; K must beat both N and M to motivate a standalone kinetic encoder. Require an independent seed confirmation before testing recurrent compression. A single seed cannot establish irreducible error or prove kinetic causality.
 
 **Does a better first step last?** For leads +4 through +8 µs, feed each arm’s first prediction into the same frozen [dense nine-field C8 model](../../E5/startup/README.md#final-forecasts--32m-targets) (`xl-c8-base`, step 400000). Drop the oldest frame and append predictions only. Never refresh the extra inputs. This avoids forcing a snapshot-trained predictor to run without one. Score this explicitly as a shared continuation, not a fully kinetic simulator or a comparison with the dense model’s published score.
 
@@ -55,7 +55,9 @@ For terminal physics use that same continuation after a single cold or warm init
 
 ## Execution boundary
 
-No new solver run, archive extraction, model training or cloud resources in this proposal. With all E5 inputs plus the three kinetic files per run, plan for **852.18 GB** of reads and about **482 GiB** for a shared packed FP32 cache before workspace and outputs. Budget disk for both if staging together. The [nine-field reference](../../E5/startup/README.md#concurrent-preflight) gives a planning baseline of ~4.1 optimizer hours per two-H100 pair at 640k targets; kinetic I/O, full scans and physics are unbenchmarked. Require a separate budget, worker, guard, output namespace and concurrent throughput, parity, memory and exact recovery gates. No permissions carry over from E4-B2.
+One eight-H100 worker with four independent two-rank fits and a separate stop-only guardian. No new solver run or archive extraction. With all E5 inputs plus the three kinetic files per run, plan for **852.18 GB** of reads and about **482 GiB** for a shared packed FP32 cache before workspace and outputs. Budget disk for both if staging together. The [nine-field reference](../../E5/startup/README.md#concurrent-preflight) gives a planning baseline of ~4.1 optimizer hours per two-H100 pair at 640k targets; kinetic I/O, full scans and physics are unbenchmarked. Use a separate budget and private output namespace. Do not start before earlier lease restrictions clear. Require input, continuation and deployment pins, independent shutdown, concurrent throughput, FP32/BF16 parity, memory and exact recovery checks. A failed gate does not authorize another dispatch. No permissions carry over from E4-B2.
+
+[Forecast and replay adapter](../../../e1/e4_kinetic.py) · [Data contract](../../../e1/forecast/kinetic_data.py) · [Tests](../../../e1/tests/test_e4_kinetic.py). Preserve the full cold trajectory to the native end. Shift **only** the warm A/B pair, including its held-input and power baselines. All forecast errors use standardized FP32 cached targets with FP64 error accumulation on the same origin lists. Report sparse persistence separately from dense E5 persistence.
 
 To reproduce the aggregate support and draw counts using the [index-only layout](../xl/PLAN.md#which-other-data-are-usable), run from `e1/`:
 

@@ -164,7 +164,8 @@ def parity(model, host, rank, world, device, batch_size=4):
         draw[1].extend([4, 32, 63, 91])
     if getattr(host, "history", 4) == 8:
         require(batch_size == 8, "C8 preflight layout")
-        draw = (draw[0], list(range(1, 8)) + [92])
+        targets = [1, 6, 11, 16, 21, 31, 61, 91] if hasattr(host, "origins") else [*range(1, 8), 92]
+        draw = (draw[0], targets)
     if rank == 0:
         ref, grad = gradient(model, host.batch(*draw), False)
         model.zero_grad(set_to_none=True)
@@ -269,8 +270,13 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "Device",
     )
     dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
-    host = Host(cache, device, history=getattr(plan, "history", 4))
-    check_startup(host, rank, world, guard)
+    if hasattr(e5, "continuation"):
+        host = e5.Host(cache, device, run_id, e5.continuation(cache.parent, device))
+        host.check(rank, world, guard)
+    else:
+        host = Host(cache, device, history=getattr(plan, "history", 4))
+        check_startup(host, rank, world, guard)
+    draw = getattr(e5, "draw_batch", startup.draw_batch)
     torch.manual_seed(plan.seed)
     model = e5.build(size).to(device)
     require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")
@@ -278,6 +284,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         initial = hashlib.sha256()
         for p in model.parameters():
             initial.update(p.detach().cpu().numpy().tobytes())
+    if hasattr(e5, "common_initial"):
+        common = e5.common_initial(model)
     ddp, check = parity(model, host, rank, world, device, plan.batch)
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
@@ -286,7 +294,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
 
     def step():
         guard()
-        batch = startup.draw_batch(rng, host.sizes, plan.batch, extra=extra)
+        batch = draw(rng, host.sizes, plan.batch, extra=extra)
         part = partition(batch, world, rank, plan.batch)
         draws.append(part)
         lr = opt.param_groups[0]["lr"]
@@ -333,7 +341,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     if concurrent:
         if rank == 0:
             wait("score")
-        stats["predictions_s"] = score(model, host, rank, world, guard)
+        benchmark = getattr(e5, "benchmark", score)
+        stats["predictions_s"] = benchmark(model, host, rank, world, guard)
         states = [None] * world
         dist.all_gather_object(states, (torch.get_rng_state(), torch.cuda.get_rng_state(device)))
         checkpoint = out / "probe.pt"
@@ -393,6 +402,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     require(stats["peak_bytes"] < 0.9 * stats["device_bytes"], "Memory headroom")
     if rank == 0:
         stats["initial_sha256"] = initial.hexdigest()
+        if hasattr(e5, "common_initial"):
+            stats["common_sha256"] = common
         with (out / "metrics.json").open("x") as f:
             json.dump(stats, f, sort_keys=True, allow_nan=False)
         print(json.dumps(stats), flush=True)

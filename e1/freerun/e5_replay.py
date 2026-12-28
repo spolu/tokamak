@@ -77,18 +77,29 @@ def warm(model, run, panel, guard):
     }
 
 
-def analyze(run, geo, records, scale, limits):
+def analyze(run, geo, records, scale, limits, *, warm_run=None):
     truth = run.fields
     metrics = startup_metrics.reference_data(run, len(run.frame) - 1, geo, {"initial": (0,)}, scale)
     info = startup_metrics.evaluate(records["cold"], metrics, geo, scale, limits)
     result = {"sid": run.case.sid, "cold": info, "windows": {}}
     ix, iz = reference.midplane(geo["x"], geo["z"])
-    base = score.baseline(run, geo, limits)
+    warm_run = run if warm_run is None else warm_run
+    require(
+        warm_run.case == run.case
+        and warm_run.marker_sha256 == run.marker_sha256
+        and np.array_equal(warm_run.frame, run.frame[: len(warm_run.frame)])
+        and 0 <= len(run.frame) - len(warm_run.frame) <= 4
+        and int(records["warm"]["origin"]) == len(warm_run.frame) - 101,
+        "Mismatched warm origin",
+    )
+    base = score.baseline(warm_run, geo, limits)
     result["reference"] = base["pair"]
+    if warm_run is not run:
+        result["warm_tail_shift"] = len(run.frame) - len(warm_run.frame)
     for window in WINDOWS:
         warm = window == "warm"
         rec = records["warm" if warm else "cold"]
-        start = 400 if window == "age" else len(truth) - 100
+        start = 400 if window == "age" else len(warm_run.frame if warm else truth) - 100
         x = rec["standardized"]
         n = len(x) - int(bool(rec["failure"]))
         offset = start - int(rec["origin"]) - 1
@@ -141,7 +152,9 @@ def analyze(run, geo, records, scale, limits):
     return result, metrics
 
 
-def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guard):
+def evaluate(
+    model, root, dest, scales, valid_markers, limits, rank, world, guard, *, initializer=None
+):
     panel = inputs.Panel(scales, valid_markers, {})
     cases = exports.cohort("validation")
     results = []
@@ -149,14 +162,19 @@ def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guar
         guard()
         case = cases[i]
         run = panel.load(root, case)
+        cold_model, warm_model, warm_run = (
+            initializer(i, run) if initializer is not None else (model, model, run)
+        )
         records = {
-            "cold": cold(model, run, panel, guard),
-            "warm": warm(model, run, panel, guard),
+            "cold": cold(cold_model, run, panel, guard),
+            "warm": warm(warm_model, warm_run, panel, guard),
         }
         for name, rec in records.items():
             runner.save(dest / name / (case.sid + ".npz"), rec)
         with np.load(root / case.prefix / "core/geometry.npz", allow_pickle=False) as g:
-            result, metrics = analyze(run, dict(g), records, scales.fields, limits)
+            result, metrics = analyze(
+                run, dict(g), records, scales.fields, limits, warm_run=warm_run
+            )
         result["checkpoint_sha256"] = model.endpoint[1]
         runner.save(dest / "metrics" / (case.sid + ".npz"), metrics)
         path = dest / "physics" / (case.sid + ".json")

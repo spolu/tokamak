@@ -351,7 +351,7 @@ For B replace 9 by 13 in both the channel sum and normalization of the historica
 
 #### E4-C · Kinetic information at the forecast origin
 
-**[Design only · no launch](results/E4/kinetic/PLAN.md).** Test whether the two reduced velocity distributions add predictive information beyond eight moment9 frames and beyond native third moments. Cross M3 present/absent with the kinetic snapshot present/absent at the last observed frame only. Train four matched XL B8 relative L2 models on simultaneous origins. All predict only the nine fields at +2 µs. No distribution or M3 prediction, refresh or compression. E4-B2 tests a different question on a denser panel. Keep E4-C execution and any recurrent latent-state study separately gated.
+**[Matched kinetic initialization · approved subject to preflight](results/E4/kinetic/PLAN.md).** Test whether the two reduced velocity distributions add predictive information beyond eight moment9 frames and beyond native third moments. Cross M3 present/absent with the kinetic snapshot present/absent at the last observed frame only. Train four matched XL B8 relative L2 models on simultaneous origins. All predict only the nine fields at +2 µs. No distribution or M3 prediction, refresh or compression. E4-B2 tests a different question on a denser panel. Use 640k targets per arm, 80k updates, and the same frozen dense XL continuation after the first step. No recurrent latent-state study is authorized.
 
 ### E4b · Learning from frame zero
 

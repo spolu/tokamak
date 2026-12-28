@@ -78,10 +78,38 @@ def report(rows, full):
         print()
 
 
+def operator_report(path):
+    """One observation per GPU/species, not eight independent experiments."""
+    with path.open() as stream:
+        data = list(csv.DictReader(stream))
+    samples = []
+    if len(data) != 32:
+        raise ValueError("Incomplete operator replay")
+    for trial in ("diff-0", "diff-1"):
+        for species in ("elc", "ion"):
+            part = [r for r in data if (r["trial"], r["species"]) == (trial, species)]
+            if sorted(int(r["rep"]) for r in part) != list(range(8)) or any(
+                min(int(r[k]) for k in ("changed_rhs", "changed_cfl")) <= 0 for r in part
+            ):
+                raise ValueError("Invalid replay checks")
+            keys = ("stock_s", "t64_s", "t128_s", "t256_s")
+            if not all(0 < float(r[k]) < 10 for k in keys for r in part):
+                raise ValueError("Invalid replay times")
+            samples.append({k: median(float(r[k]) for r in part) * 1000 for k in keys})
+    print("Isolated mapped diffusion, ms/species, medians over four GPU/species cases")
+    for k in samples[0]:
+        times = [r[k] for r in samples]
+        speed = [r["stock_s"] / r[k] for r in samples]
+        print(
+            f"{k[:-2]:6} {median(times):.4f} ms  {median(speed):.4f}× [{min(speed):.4f}, {max(speed):.4f}]"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", nargs="?", type=Path, default=Path(__file__).parent / "h100/trials.csv")
-    trials = read_trials(parser.parse_args().csv)
+    path = parser.parse_args().csv
+    trials = read_trials(path)
     if len(trials) not in (12, 20):
         raise ValueError("Expected 12 screens and optionally 8 matched runs")
     if len(trials) == 20:
@@ -95,6 +123,9 @@ def main():
         ratios.append((stock["loop_s"] / stock["rhs"]) / (grid["loop_s"] / grid["rhs"]))
     print("Paired screen ms/RHS speedups by GPU:", *(f"{x:.4f}" for x in ratios))
     print(f"Paired median: {median(ratios):.4f}×")
+    replay = path.with_name("diffusion.csv")
+    if replay.is_file():
+        operator_report(replay)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from instrument import flux_source
 from score import group, read_trials
-from summarize import discrepancies, export, load
+from summarize import diffusion_rows, discrepancies, export, load
 from trial import FIELDS, run, verify_step, verify_work
 
 from e1.forecast.data import FIELDS as E3_FIELDS
@@ -131,6 +131,17 @@ def test_score_requires_matched_runs(tmp_path):
     trials.pop("full-7")
     with pytest.raises(ValueError, match="placement"):
         group(trials, True)
+
+
+def test_diffusion_records_require_both_species_and_all_blocks():
+    lines = []
+    for i in range(2):
+        lines.extend(f"DIFF check {i} {t} 48 1" for t in (64, 128, 256))
+        lines.extend(f"DIFF seconds {i} {r} .05 .03 .02 .04" for r in range(8))
+    assert len(diffusion_rows("diff-0", lines)) == 16
+    for bad in (lines[1:], lines[:-1], lines + lines, [lines[0].replace("48", "-1"), *lines[1:]]):
+        with pytest.raises(ValueError):
+            diffusion_rows("diff-0", bad)
 
 
 def test_fluctuation_excludes_y_mean():

@@ -54,7 +54,8 @@ def load(root, name, reference, start, target):
             timers = dict(zip(TIMERS, map(float, values), strict=True))
             require(all(0 < t < 3600 for t in timers.values()), "invalid timer")
         elif event == "done":
-            require(timers and list(map(float, values)) == [900040 if r["limit"] else 506, now], "done")
+            frame = 900000 + r["limit"] if r["limit"] else 506
+            require(timers and list(map(float, values)) == [frame, now], "done")
             done = True
         else:
             raise ValueError(f"Unknown event: {event}")
@@ -63,7 +64,7 @@ def load(root, name, reference, start, target):
     require(
         now == r["final_s"] and (now - window) * 1e6 == r["elapsed_us"] and caps == r["caps"], "time"
     )
-    require(steps == 40 if r["limit"] else now == target, "wrong endpoint")
+    require(steps == r["limit"] if r["limit"] else now == target, "wrong endpoint")
     row = {
         "trial": name,
         "mode": ["stock", "grid"][r["mode"]],
@@ -148,6 +149,40 @@ def profile(root, gpu):
             }
 
 
+def diffusion_rows(name, lines):
+    """Keep the isolated diffusion screen out of solver timings."""
+    records = iter(line.split() for line in lines if line.startswith("DIFF "))
+    rows = []
+    for i, species in enumerate(("elc", "ion")):
+        changes = set()
+        for threads in (64, 128, 256):
+            record = next(records, [])
+            require(record[:4] == ["DIFF", "check", str(i), str(threads)], "missing diffusion check")
+            rhs, cfl = map(int, record[4:])
+            require(0 < rhs <= 1327104 * 48 and 0 < cfl <= 1327104, "diffusion parity")
+            changes.add((rhs, cfl))
+        require(len(changes) == 1, "inconsistent diffusion outputs")
+        for rep in range(8):
+            record = next(records, [])
+            require(record[:4] == ["DIFF", "seconds", str(i), str(rep)], "missing diffusion timing")
+            times = dict(
+                zip(("stock_s", "t64_s", "t128_s", "t256_s"), map(float, record[4:]), strict=True)
+            )
+            require(all(0 < t < 10 for t in times.values()), "invalid diffusion timing")
+            rows.append(
+                {
+                    "trial": name,
+                    "species": species,
+                    "rep": rep,
+                    "changed_rhs": rhs,
+                    "changed_cfl": cfl,
+                    **times,
+                }
+            )
+    require(next(records, None) is None, "extra diffusion record")
+    return rows
+
+
 def export(path, rows):
     with path.open("x", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=rows[0], lineterminator="\n")
@@ -161,6 +196,7 @@ def main():
     parser.add_argument("reference", type=Path, help="preserved original H100 start .npy")
     parser.add_argument("times", type=Path, help="JSON with the two exact clocks in times[]")
     parser.add_argument("output", type=Path, help="new public aggregate directory")
+    parser.add_argument("--diffusion", type=Path, help="separate verified operator replay readback")
     args = parser.parse_args()
     marker = json.loads((args.root / "meta/complete.json").read_bytes())
     require(marker["success"], "incomplete run")
@@ -185,7 +221,17 @@ def main():
     pairs = list(discrepancies(finals))
     successful = {v["job"] for v in marker["results"] if v.get("ok")}
     traces = [r for g in (6, 7) if f"trace0-{g}" in successful for r in profile(args.root, g)]
+    diffusion = []
+    if args.diffusion:
+        require(json.loads((args.diffusion / "complete.json").read_bytes())["success"], "failed replay")
+        for name in ("diff-0", "diff-1"):
+            row, _ = load(args.diffusion, name, reference, start, target)
+            require(row["steps"] == 4 and row["mode"] == "stock", "unexpected replay controls")
+            lines = (args.diffusion / name / "solver.log").read_text().splitlines()
+            diffusion.extend(diffusion_rows(name, lines))
     args.output.mkdir(exist_ok=False)
+    if diffusion:
+        export(args.output / "diffusion.csv", diffusion)
     if traces:
         export(args.output / "profile.csv", traces)
     export(args.output / "trials.csv", list(rows.values()))

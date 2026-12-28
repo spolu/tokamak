@@ -497,6 +497,8 @@ Inspect spectral weights and attention heads for candidate scales. Perturb one i
 
 **[E10-SEP-B · Half-period boundary intervention](results/E10/sep/phase/README.md).** [Fixed plan](results/E10/sep/phase/PLAN.md) · [Methods](e10/PHASE.md). For one matched pair, shift the connection by 12 cells without changing its radial shear. Compare the same native state per shape against two unchanged starts over 32 µs. In the fixed +18–32 µs window the interior winding preference of modes 3 and 5 relative to mode 4 fell beyond repeat variation in potential coherence, density coherence and turbulent ion rate for both shapes. The odd-mode mean coherence preference reversed in both. All three regional crossover measures kept their signs, but their values at the last closed cell changed sign. No steady-state conclusion.
 
+**[E10-SEP-T · Temporal robustness](results/E10/sep/time/PLAN.md).** Within the same 116 pairs, measure how often unchanged 16 and 32 µs windows reproduce the regional crossover and how often the next nonoverlapping window loses or regains it. Compare with longer averages and the specific E10-SEP-B pair. Cached inputs only.
+
 ### E11 · Try to break the rule
 
 Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the hypothesis, use fresh Gkeyll runs. Fork identical turbulent states and compare against unchanged restarts.

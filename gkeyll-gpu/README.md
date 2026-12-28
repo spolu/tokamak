@@ -2,12 +2,14 @@
 
 **Progress: 397.07 → 332.26 H100 loop seconds per simulated µs.** The [direct diffusion kernel](DIFFUSION.md) improved all eight same-GPU pairs. Median paired speedup **1.200×**. Target ≤330; stay on `00225` frames 505→506 until it passes.
 
+![H100 solver time by run and median: right-sized grids 1.014×; direct diffusion 1.200× paired](gains.png)
+
 | Test | Concurrent stock s/µs | Candidate s/µs | Decision |
 |---|---:|---:|---|
 | [H100-01 · flux grids](h100/README.md) | 391.59 | 386.10 | Timing overlap; endpoint spread increased |
 | [H100-02 · direct diffusion](h100-02/README.md) | 397.07 | 332.26 | Numerical screen passed; missed target by 0.69% |
 
-Use the stock controls from each experiment, not the previous node. Reproduce with `python3 gkeyll-gpu/crossover.py` (H100-02) and `python3 gkeyll-gpu/score.py` (H100-01). Next test: isolate the extra effect of the grid fix on direct diffusion.
+Use the stock controls from each experiment, not the previous node. Reproduce with `python3 gkeyll-gpu/crossover.py` (H100-02) and `python3 gkeyll-gpu/score.py` (H100-01). Regenerate the graph from those public CSVs with `python3 gkeyll-gpu/gains.py` (Matplotlib). Next test: isolate the extra effect of the grid fix on direct diffusion.
 
 ## What the previous runs cost
 

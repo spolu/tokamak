@@ -1,0 +1,5 @@
+# E10-C8-R · Cross-diagnostic rounding check
+
+**28 December, after acquisition of 120 cuts, before scoring any R outcomes.** Full-file SHA-256 and version checks passed on run 00130. A redundant comparison between ion M0 in the native extended file and ion density in the separate core BiMaxwellian diagnostic stopped on one of 1,465,344 sampled cells: 3.1343019309987267 × 10¹⁹ vs 3.134301711096401 × 10¹⁹ m⁻³. These are adjacent float32 values (relative difference 7.02 × 10⁻⁸). Neither was used to compute a score before this decision.
+
+Require finite values and at most **one adjacent float32 step** in this cross-diagnostic comparison, with no global absolute tolerance. Count discrepancies. Retain the native moment unchanged, not the BiMaxwellian value. The 120 completed cuts previously passed exact equality. All object, header, label, clock and exact native midplane checks remain unchanged. Preserve those cuts and the original transfer journal; resume the missing 100, beginning with the uncommitted cut for 00130. Do not widen the byte limit or rerun completed transfers.

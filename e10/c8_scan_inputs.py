@@ -166,6 +166,21 @@ class ScanReader(prior.Reader):
         return raw
 
 
+def compare_density(native, diagnostic):
+    """Separate M0 and BiMaxwellian channels may round to adjacent float32 values."""
+    require(
+        native.shape == diagnostic.shape
+        and native.dtype == diagnostic.dtype == np.dtype("<f4")
+        and np.isfinite(native).all()
+        and np.isfinite(diagnostic).all(),
+        "Density identity support",
+    )
+    different = native != diagnostic
+    a, b = native[different], diagnostic[different]
+    require(np.array_equal(np.nextafter(a, b), b), "Ion density differs by more than one ULP")
+    return int(different.sum())
+
+
 def check_rows(x, slots, cut):
     require(
         x.shape == (len(slots), len(COLS), 36, 24, 16)
@@ -256,7 +271,7 @@ def acquire(reader, pool, c, index, clocks, ends, receipts):
     fields = np.empty((len(slots), len(COLS), 36, 24, 16), dtype="<f4")
     fields[:, :4] = buf[slots[:, None], ix]
     del buf
-    np.testing.assert_array_equal(fields[:, 1], data[:, 0])
+    adjacent = compare_density(fields[:, 1], data[:, 0])
     fields[:, 4] = data[:, 1]
     check_rows(fields, slots, cut)
     reader.check()
@@ -264,7 +279,12 @@ def acquire(reader, pool, c, index, clocks, ends, receipts):
     write_json(
         out,
         receipt,
-        {"case": c.sid, "pin": entry["pin"], "sha256": exports.digest(out / payload)},
+        {
+            "case": c.sid,
+            "pin": entry["pin"],
+            "sha256": exports.digest(out / payload),
+            "adjacent": adjacent,
+        },
     )
     return "local" if ext else "read"
 

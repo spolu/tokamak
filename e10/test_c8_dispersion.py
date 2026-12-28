@@ -52,6 +52,19 @@ def test_gyroaverage_limits():
     assert np.isfinite(t.warm(2, 1, 0.3, 1000))
 
 
+def test_separate_native_density_rounding():
+    x = np.array([3.1343019309987267e19, 0.0, -0.003], dtype="<f4")
+    y = x.copy()
+    y[0] = 3.134301711096401e19
+    assert src.compare_density(x, y) == 1
+    assert src.compare_density(y, y) == 0
+    y[0] = np.nextafter(y[0], np.float32(0))
+    with pytest.raises(ValueError, match="one ULP"):
+        src.compare_density(x, y)
+    with pytest.raises(ValueError, match="support"):
+        src.compare_density(x, x.astype(float))
+
+
 def test_cache_support_and_header():
     a, positions = src.times(777, 502)
     np.testing.assert_array_equal(positions[0, [0, -1]], [589, 769])

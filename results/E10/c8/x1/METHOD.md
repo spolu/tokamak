@@ -1,6 +1,6 @@
 # E10-C8-X1 · How to test the signed response
 
-[Frozen plan](PLAN.md) · [Kinetic inputs](../x0/METHOD.md) · [Unchanged control starts](../../sep/phase/START.md) · [Scoring code](../../../../e10/c8_x1_score.py)
+[Results](README.md) · [Frozen plan](PLAN.md) · [Hardware amendment](HARDWARE.md) · [Kinetic inputs](../x0/METHOD.md) · [Unchanged control starts](../../sep/phase/START.md) · [Scoring code](../../../../e10/c8_x1_score.py)
 
 **Forecasts, not measured responses.** If the empirical propagation rule also predicts the immediate response to changing a pressure gradient, opposite changes should separate the density phases. If the measured pressure only tracks a shared background, the direct response could be zero. The test scores these predictions without using the perturbed endpoints to choose coefficients, weights or sites.
 
@@ -16,8 +16,8 @@ Each prediction uses the corresponding species rule. The other species rule pred
 ## From native input to one interval
 
 1. [Preparation](../../../../e10/c8_x1_prepare.py) reconstructs each X0 distribution separately from its original MPI bytes. Check the original and rebuilt digests, headers and the untouched species. Reintegrate the expected native cell means. Load the two unchanged runs per shape and build the original parallel face projection from the Miller deck. The local fixture test uses those means, old potential and synthetic sources. It tests the checker, **not** Gkeyll initialization.
-2. [Driver and gates](../../../../e10/c8_x1.py) use the [E3 loop](../../../../e1/freerun/twins_loop.c), constrained to frame 505 and one target. Match the original driver executable text and link the observation driver to the same Gkeyll SM89 library. Do not edit the parallel connection or reset the adaptive sources. Native source Hamiltonian moments measure the restart projection, not the pre-restart feedback history.
-3. [Execution](../../../../e10/c8_x1_run.py) stops inside the observation loop. The checker reads the native diagnostics and clocks, stores them privately and verifies readback. A zero acknowledgement exits without updating. Require eight such starts, then [replay their gates](../../../../e10/c8_x1_check.py) and verify the gate receipt off host. In a separate pass each identical input must again pass the gate before acknowledgement permits the first update. Any failure stops the sequence. No automatic retries of submitted continuations.
+2. [Driver and gates](../../../../e10/c8_x1.py) use the [E3 loop](../../../../e1/freerun/twins_loop.c), constrained to frame 505 and one target. Match the original driver executable text. The initial plan specified the SM89 library. Under the [pre-initialization amendment](HARDWARE.md) the two H100s used one verified SM90 build, with the original solver revision and observation driver. Do not edit the parallel connection or reset the adaptive sources. Native source Hamiltonian moments measure the restart projection, not the pre-restart feedback history.
+3. [Execution](../../../../e10/c8_x1_run.py) stops inside the observation loop. The [parallel controller](../../../../e10/c8_x1_parallel.py) checks live GPU placement and synchronizes the two starts of each pair. The checker reads the native diagnostics and clocks, stores them privately and verifies readback. A zero acknowledgement exits without updating. Require eight such starts, then [replay their gates](../../../../e10/c8_x1_check.py) and verify the gate receipt off host. In a separate pass each identical input must again pass the gate before acknowledgement permits the first update. Any failure stops the sequence. No automatic retries of submitted continuations.
 4. Use the actual frame-506 time of each original simulation, not a rounded clock. Verify each accepted step, endpoint cap and RK accounting: RHS calls = 3 × accepted steps + 2 × stage-2 failures + stage-3 failures. Retain the full signed fields, including invalid samples. Only complete panels with a verified off-host manifest, adaptive logs, eight preflights, eight new starts and eight endpoints enter the response analysis.
 
 The [plan](PLAN.md) fixes the numerical thresholds. Compare each restarted source with every earlier start of that shape. Use all DG coefficients of each stored source diagnostic, normalizing the parallel momentum difference by the reference source-density norm times species mass and a velocity scale (10⁶ m/s electrons, 10⁴ m/s ions). Density and Hamiltonian comparisons use their own reference norms. These are native output comparisons, not a separate measurement of heating power.
@@ -45,10 +45,19 @@ An accepted directional response need not support the fixed amplitude. Either re
 
 Public tests: `PYTHONPATH=e1:. e1/.venv/bin/python -B -m pytest -q -c e1/pyproject.toml e10/test_c8_x1*.py`. They exercise the all-arm barrier, injected failures, clock caps, sign and phase wrapping, null and reversed predictions, and the two-shape decision.
 
-For custodians of the verified private data, use the [E1 environment](../../../../e1/README.md) and fresh output directories. ROOT contains the original controls and X0 materials. FOLDER contains the frozen reference files and the authenticated mirror of the eventual private panel, logical ID `e10/c8-x1-01/panel/`. Neither command launches the solver.
+For custodians of the verified private data, use the [E1 environment](../../../../e1/README.md) and fresh output directories. ROOT contains the original controls and X0 materials. FOLDER contains the frozen reference files and the authenticated mirror of the private panel, logical ID `e10/c8-x1-01/panel/`. None of these commands launches the solver.
 
 ```sh
 export PYTHONPATH="$PWD/e1:$PWD" OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=1
 e1/.venv/bin/python -B -m e10.c8_x1_prepare "$ROOT" "$FRESH"
 e1/.venv/bin/python -B -m e10.c8_x1_score "$ROOT" "$FOLDER" "$OUT"
+e1/.venv/bin/python -B -m e10.c8_x1_verify "$ROOT" "$FOLDER" "$OUT" "$CHECK"
+```
+
+The [independent checker](../../../../e10/c8_x1_verify.py) uses the prescribed 10% gradient separation on the unchanged A0 start, not the measured overlay moments. It sums the raw Fourier coefficients directly, divides successive coefficients to get each phase, wraps angle differences and scores half the squared distance between unit phasors. It checks all four pooled and twelve modal rows, the original decisions and the sign counts. The supplemental [source table](source-endpoints.csv) is post hoc: divide each endpoint plus-minus norm by the arithmetic mean of the two endpoint norms to avoid the very small initial scale. No decision uses this table.
+
+Rebuild the figure solely from `response.csv`:
+
+```sh
+(cd e1 && uv run --locked --with matplotlib==3.11.2 python -B ../results/E10/c8/x1/plot.py)
 ```

@@ -63,7 +63,7 @@ These are **conditional predictions**, not Gkeyll results: signed mean differenc
 
 ## Decision
 
-**Input construction passed. Evolution has not been authorized or started.** The next gate is to load these files in the original Gkeyll configuration, stop at time zero and check density, potential, E×B, boundary traces and source state against the matched controls. Only then consider evolving the signed pairs. Keep mode 4 separate from 3 and 5 because [changing the connection](../boundary/README.md) affected their propagation differently. Preserve all radial shoulders in the analysis.
+**Input construction passed.** X0 ended before native initialization. The subsequent [X1 experiment](../x1/README.md) verified all eight restarts, then evolved each to +2 µs. It retained the compensating shoulders and reported modes 3, 4 and 5 separately. Neither pressure rule predicted the size of the immediate response.
 
 **Storage.** The eight compact overlays reconstruct the exact native MPI checkpoint bytes from the original immutable inputs. Private logical bundle `e10/c8-x0-01/`: 26 objects, 18,174,244 bytes including auxiliary geometry, receipts and checks. All read back and matched. Input reads reserved 2.055 GB, about €0.02 in data transfer at €0.01/GB before tax if all billed; excludes API and storage charges, not an invoice. No new hosts, full raw downloads, training, sealed cases or solver steps.
 

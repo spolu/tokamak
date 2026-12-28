@@ -2,7 +2,7 @@
 
 [Fixed protocol](https://github.com/spolu/tokamak/blob/896bde0/gkeyll-gpu/COMBINED.md) · [audit](audit.csv) · [flux wrapper](../grid_live.cuh)
 
-**Target: ≤330 H100 loop seconds per simulated µs.** Both arms use direct diffusion. Only the two collisionless CUDA launch sizes differ. Eight same-GPU pairs, four in each order. Matched timing and endpoint checks pending.
+**Target: ≤330 H100 loop seconds per simulated µs.** Both arms use direct diffusion. Only the two collisionless CUDA launch sizes differ. Eight same-GPU pairs, four in each order. [Round 1](trials.csv): **332.83 → 320.20 s/µs** on four independent devices per arm. Transport fell from 52.83 to 45.83 ms/RHS. Paired speedups and endpoint checks require the reverse round.
 
 ## Live audit
 

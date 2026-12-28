@@ -7,19 +7,19 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 880,000 targets
+## 28 December · fixed monitor at 960,000 targets
 
-**Relative L2 reduced +8 µs MSE by 56.30%, with lower error for every field in every simulation.** Both fits completed 110,000 updates (27.5% of budget). This comparison uses 256 fixed validation origins, not another full scan.
+**Relative L2 still led on all three metrics, but its +8 µs advantage narrowed from 56.30% to 26.96%.** Both fits completed 120,000 updates (30% of budget). This comparison uses 256 fixed validation origins, not another full scan.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .005146 | .004010 | −22.08% | 16/16 |
-| Four-step mean | .023992 | .011945 | −50.21% | 16/16 |
-| Fourth step, +8 µs | .052601 | .022986 | −56.30% | 16/16 |
+| Reset, +2 µs | .004806 | .003788 | −21.18% | 16/16 |
+| Four-step mean | .017159 | .012430 | −27.56% | 15/16 |
+| Fourth step, +8 µs | .034543 | .025231 | −26.96% | 15/16 |
 
-Since the 800k fixed monitor, the MSE fit improved reset error by 5.99% but worsened +8 µs error by 31.43% (.040023 → .052601). Higher electron first-moment error (`elc_M1`) outweighed a 17.95% improvement across the other eight fields. Relative L2 improved +8 µs error by 5.75% (.024389 → .022986). Earlier MSE spikes receded, so the size of this gap may change.
+Since 880k, the MSE fit’s +8 µs error fell 34.33% (.052601 → .034543), reversing its previous spike. Relative L2’s rose 9.76% (.022986 → .025231) despite lower reset error. The electron first parallel velocity moment (`elc_M1`) accounted for about 95% of each change. At 960k, relative L2 also beat MSE by 32.51% on the other eight fields combined.
 
-Fixed training reset MSE was .004740 for MSE and .003592 for relative L2. Optimizer time was 38.000 and 37.950 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+Fixed training reset MSE was .004447 for MSE and .003362 for relative L2. Optimizer time was 41.455 and 41.401 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 28 December · full validation at 800,000 targets
 

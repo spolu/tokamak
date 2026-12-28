@@ -7,6 +7,20 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 28 December · fixed monitor at 1.76M targets
+
+**Relative L2 had lower +8 µs error in all 16 simulations, including the two where MSE won at reset.** Both fits reached their lowest fixed-monitor errors so far on all three metrics at 220,000 updates (55% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+
+| Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .003353 | .002909 | −13.22% | 14/16 |
+| Four-step mean | .009871 | .007448 | −24.54% | 16/16 |
+| Fourth step, +8 µs | .019015 | .013953 | −26.62% | 16/16 |
+
+From 1.68M to 1.76M, +8 µs error fell 18.61% for MSE and 5.22% for relative L2. That narrowed relative L2’s advantage from 36.99% to 26.62%. On `00253` and `00255`, relative L2 had 5.11% and 4.61% higher reset error but 50.04% and 8.45% lower +8 µs error, respectively. These short forecasts do not measure autonomous transport.
+
+Fixed training reset MSE was .002926 for MSE and .002402 for relative L2. Optimizer time was 76.019 and 75.927 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+
 ## 28 December · full validation at 1.6M targets
 
 **Halfway through training, relative L2 reduced +8 µs error by 26.46% and won 15 of 16 simulations.** Both fits reached their best full-validation scores so far on all three metrics. This fourth scan covers 12,144 reset and 12,096 four-step origins at 200,000 updates per fit. Autonomous transport remains untested.

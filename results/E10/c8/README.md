@@ -1,6 +1,6 @@
 # E10-C8 · How does FAFT forecast without evolving the full distribution?
 
-[Campaign in the protocol](../../../PROTOCOL.md#e10--extract-a-rule) · [Temporal heads](heads/README.md) · [Two-token rule](stencil/README.md) · [E10-C8-V · What the values encode](values/README.md) · [E10-C8-P · Phase dynamics](phase/README.md) · [E10-C8-D · Diamagnetic drift](diamagnetic/README.md) · [E10-C8-T · Theory](theory/README.md) · [E10-C8-I · Identification](identification/README.md) · [E10-C8-R · 220-run replication](replication/README.md)
+[Campaign in the protocol](../../../PROTOCOL.md#e10--extract-a-rule) · [Temporal heads](heads/README.md) · [Two-token rule](stencil/README.md) · [E10-C8-V · What the values encode](values/README.md) · [E10-C8-P · Phase dynamics](phase/README.md) · [E10-C8-D · Diamagnetic drift](diamagnetic/README.md) · [E10-C8-T · Theory](theory/README.md) · [E10-C8-I · Identification](identification/README.md) · [E10-C8-R · 220-run replication](replication/README.md) · [E10-C8-B · Boundary control](boundary/README.md)
 
 **The frozen XL uses potential differences to move density fluctuations in the direction of electric drift. It also distinguishes electron–ion density imbalance from a common density change, and uses older observations to correct the next step.** These are measured properties of this network. They are consistent with a reduced model with memory, not proof that the nine fields close the gyrokinetic equations.
 

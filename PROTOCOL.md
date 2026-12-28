@@ -499,6 +499,8 @@ Inspect spectral weights and attention heads for candidate scales. Perturb one i
 
 **[E10-SEP-T · Temporal robustness](results/E10/sep/time/README.md).** [Fixed plan](results/E10/sep/time/PLAN.md) · [Methods](e10/TIME.md). All 193 aligned 16 µs and 185 aligned 32 µs starts reproduce the crossover in the 116-pair mean. Only 54.8% and 61.5% of individual pair windows do. Every pair shows at least one hit → miss → hit sequence at 16 µs. The E10-SEP-B pair is unusually consistent (170/185 at 32 µs). Cached fields only.
 
+**[E10-SEP-C · Full-turn connection](results/E10/sep/turn/PLAN.md).** Compare twice the published shift against the four unchanged trajectories at the same two kinetic origins. Test the mean winding preference across modes 3–5 and the regional crossover separately. This changes the shift gradient as well as the phase. It is not a proposed correction or a steady-state test.
+
 ### E11 · Try to break the rule
 
 Freeze the predicted sign, delay and range of validity. If E6 or E7 informed the hypothesis, use fresh Gkeyll runs. Fork identical turbulent states and compare against unchanged restarts.

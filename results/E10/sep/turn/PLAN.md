@@ -1,0 +1,24 @@
+# E10-SEP-C · Full-turn connection
+
+**28 December 2026 · before C.** A is the published boundary, B the [half-period phase perturbation](../phase/README.md). C compares the [full-turn geometric prescription](../TRACE.md), not an author-confirmed correction. The A and B outcomes and [temporal study](../time/README.md) are known. This is a new perturbation at the same two origins, not independent replication.
+
+## Change and gates
+
+Double both numerical shift callbacks, **before** periodic reduction. The lower donor shifts by approximately +3q binormal periods, the upper by −3q. Relative to A, C changes both phase and radial shift gradient. It does not change q, the equilibrium geometry, limiter, open-line sheaths, resolution, source control, timestep policy or observation schedule. A doubled displacement is not two sequential DG projections.
+
+1. Before GPU allocation run the pinned CPU twist-shift kernels on both shapes and edges for all twelve sector harmonics in 3D and 3x2v. Check against direct piecewise P1 integration, including the 48 hybrid coefficients; threshold 10⁻⁹ relative to the input. Check constants and report round-trip error and loss versus A. This test measures projection, not plasma damping. Changing the gradient can change interpolation error.
+2. Run only two new L40S continuations: NT `00225`, PT `00253`, κ=1.8, δ=±0.60, 0.5 MW. Original native kinetic frame 505 to archived frame 521 (+32 µs nominal), same verified distributions, clocks, solver revision `6362e2a19fa52eb7fc095023a14a2939504ecacc`, single rank and SM89 library as [A and B](../phase/PLAN.md). Rebuild A and match its executable text before using the C driver. Reuse all four unchanged A runs and both B results. No other shots or new raw archive reads.
+3. At restart require each recomputed moment field within 10⁻⁵ relative RMS of its archive and potential within 0.1. At all 17 outputs require the projected upper potential to match the lower trace in the closed region within 10⁻⁶ in fluctuation L² under C and better than under A or B. Check accepted stages, exact clocks, finite fields and durable readback before acknowledging each output. Preserve every failure, nonpositive state and timing. Require both complete C trajectories before comparing responses.
+
+## What should change?
+
+At integer winding m = 3kq, C admits equal phase for both even and odd m. A prefers even m for field-aligned structures. **Prediction:** C lowers the original preference for even m in potential coherence. Use the same [local trend residual](../PARITY.md), same signed labels and nearest radii, z=2…13. Take P = (P₃ + P₄ + P₅)/3, not the odd-minus-even-mode contrast U from B. Under C all three modes change. Nonlinear coupling, finite radial sampling, shear and the DG projection can still produce nonzero scores.
+
+- Primary: closed x1–11, +18 to +32 µs, eight observations. In **each** shape require positive mean A and a reduction A − C exceeding the full |A0 − A1| gap plus 10⁻⁶. Report separately whether |P| decreased; a large negative score is a reversal, not evidence that alternation disappeared. Report each mode, A repeats, C and contextual B. Check density and turbulent ion rate separately, using 10⁻⁶ and 10⁻⁴ (10²⁰ ions/s). A nonpositive A mean cannot demonstrate loss of an even preference; report the change anyway.
+- Controls: open x12–22, origin, +2 to +16 µs and all +2 to +32 µs. Report the closed-minus-open change and compare individual modes; do not choose the best window. Check particle and kinetic energy inventories, nonpositive cells and open-end streaming proxies as for B. These are not a complete source, loss or confinement budget.
+- Separately compare the NT − PT **regional** signs of D, 20 mm covariance and smooth 80 mm split (closed x1–11 and open x12–34). Require all four A pairings to have the expected negative closed and positive open signs to call retention for a statistic. Report all three jointly, their magnitudes, x11 and x12, and the same tests restricted to the middle 12 angles. Use C’s actual connection for the closed endpoint derivative, not the A half-turn. The original-band early A comparison already lacks a crossover.
+- A change cannot isolate phase from the changed gradient. A retained sign does not imply boundary independence. The chosen pair had the fifth highest incidence of original-band signs in 32 µs archive windows. No extrapolation to stationary turbulence or the other 115 shapes/powers.
+
+## Operations
+
+Single-use jobs and isolated private storage. No paid waiting for capacity. Require exact hardware, project and input identities, price and budget checks, independent provider and guest poweroffs, verified off-host outputs and deletion of all dedicated resources including watchdog access. No alternative GPU, training, changes to other jobs, test access, or author contact. Stop on failed identity, hold, time or budget checks. No rerun of an accepted branch.

@@ -2,7 +2,9 @@
 
 [Fixed protocol](../EVOLUTION.md) · [kernel](../diffusion.cuh) · [audit](audit.csv)
 
-**Target: ≤330 H100 loop seconds per simulated µs.** Both arms use stock flux grids. Eight same-device pairs, four in each order. Matched timing and endpoint checks pending.
+**Target: ≤330 H100 loop seconds per simulated µs.** Both arms use stock flux grids. Eight same-device pairs, four in each order.
+
+[Round 1](trials.csv): **399.32 → 330.98 s/µs**, four stock and four direct runs on different GPUs, all reaching frame 506. Diffusion fell from 95.20 to 56.48 ms/RHS across both species. The same-GPU crossover and endpoint checks are pending. Do not treat this round as the final paired result.
 
 ## Shadow check
 

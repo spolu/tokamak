@@ -479,7 +479,7 @@ Match geometry, prescribed power, origins and budget across comparisons, but wit
 
 **Pressure-rule follow-up:** [E10-C8-T · theory](results/E10/c8/theory/README.md) · [E10-C8-I · identify temporal contributions](results/E10/c8/identification/README.md) · [E10-C8-R · replicate on train220 density](results/E10/c8/replication/README.md). Half the electron pressure drift improves whole-grid phase vs E×B in 212/212 non-calibration runs, but only 53/212 on open surfaces. The tested drift-wave limits do not derive ½. The signed ion proxy better predicts changes on closed surfaces in 193/212. No new solver runs, training or sealed cases.
 
-**Pressure controls:** [E10-C8-B · transfer under the parallel-boundary change](results/E10/c8/boundary/README.md) failed on the six E10-SEP-B branches. Mode 5 flips from benefit to loss in both shapes; 3 and 4 remain positive. E10-C8-X0 constructs and verifies kinetic pressure-gradient perturbations at the same two origins, **without advancing the plasma**. Controlled evolution is separate.
+**Pressure controls:** [E10-C8-B · transfer under the parallel-boundary change](results/E10/c8/boundary/README.md) failed on the six E10-SEP-B branches. Mode 5 flips from benefit to loss in both shapes; 3 and 4 remain positive. [E10-C8-X0](results/E10/c8/x0/PLAN.md) constructs and verifies kinetic pressure-gradient perturbations at the same two origins, **without advancing the plasma**. Controlled evolution is separate.
 
 Hoffmann et al. report negative effective ion heat diffusivity at the separatrix in 77% of runs and opposing parallel and perpendicular contributions in 99%. This concerns conductive heat flux, not net energy flow. Can anisotropy or shear predict the cancellation 20 µs ahead at matched gradients?
 

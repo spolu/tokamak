@@ -13,7 +13,8 @@ from e0 import native
 
 STEM = "gkeyll_tcv_miller_scan_00225"
 OPT = f"kappa=1.8,delta=-0.6,energy_srcCORE=500000.0,max_run_time=0,sim_name={STEM}"
-FIELDS = [f"{s}_{m}" for s in ("elc", "ion") for m in ("M0", "M1", "M2par", "M2perp")] + ["field"]
+# E3 stores the electron/ion pair for each moment, not four fields per species.
+FIELDS = [f"{s}_{m}" for m in ("M0", "M1", "M2par", "M2perp") for s in ("elc", "ion")] + ["field"]
 TIMERS = [
     "loop",
     "coll",

@@ -2,6 +2,10 @@
 
 **Question:** does right-sizing the two collisionless CUDA grids improve time to the same simulated clock? Split LBO drag from diffusion before choosing the first custom kernel. This is a solver benchmark, not E8 or a change to any physics experiment.
 
+## Scorecard
+
+**Primary: single-H100 update seconds per simulated µs, lower is better.** For each unprofiled 505→506 run divide synchronized loop seconds by `10⁶ × (target_s − start_s)`. Include all attempts, RK arithmetic, sources, field solves and boundaries. Report the median [min, max] of four runs per mode. Speedup = stock median / candidate median. Also report wall seconds/µs including initialization, replay checks, initial publication and final diagnostics. No substitution of short screens, kernel replays, other hardware or unmatched endpoints. Track ms/RHS and RHS/µs separately to distinguish less expensive work from fewer calls.
+
 ## Fixed design
 
 - One Scaleway H100 SXM 8×80 GB node, ≤60 minutes including teardown. Eight independent single-rank lanes, **not** an eight-GPU solve. No lease if stock, price, host identity or shutdown checks fail. Cross-compile first. Keep native states, binaries, traces and raw logs private. Check durable readback before deleting the worker, boot disk and temporary network resources.

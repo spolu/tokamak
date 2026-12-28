@@ -6,7 +6,14 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from instrument import flux_source
-from trial import run, verify_step, verify_work
+from trial import FIELDS, run, verify_step, verify_work
+
+from e1.forecast.data import FIELDS as E3_FIELDS
+
+
+def test_e3_field_order():
+    assert (*FIELDS[:-1], "phi") == E3_FIELDS
+    assert FIELDS[-1] == "field"
 
 
 def test_production_grid():

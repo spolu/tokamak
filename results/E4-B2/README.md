@@ -4,6 +4,22 @@
 
 [Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
 
+## 28 December · first fixed monitor at 80,000 targets
+
+**The nine-field control leads at reset and on the four-step mean.** Ion M3 edges it by 0.30% at +8 µs, with only 8 of 16 simulations improving. This is one checkpoint at 2.5% of the training budget, on 256 fixed validation origins. No full validation or autonomous results yet.
+
+| Common-nine MSE | Reset | Four-step mean | +8 µs | +8 µs vs control |
+|---|---:|---:|---:|---:|
+| Nine fields | **.016697** | **.045868** | .079211 | — |
+| Electron M3 | .017394 | .047444 | .080803 | +2.01% |
+| Ion M3 | .017737 | .046629 | **.078972** | −0.30% |
+| Both M3 | .018150 | .049423 | .084137 | +6.22% |
+| Supervision only | .018088 | .050097 | .086215 | +8.84% |
+
+**Both vs supervision only:** observing M3 raised reset error by 0.34% (6/16 improved). Observing and feeding back M3 lowered the four-step mean by 1.35% and +8 µs error by 2.41% (12/16 improved on each). Neither fit beat the nine-field control on any of the three aggregate scores.
+
+[Forecast plot](progress.png) · [Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Species interaction](interaction.csv) · [M3 errors](m3.csv)
+
 ## 28 December · concurrent preflight
 
 All four fits passed the same hardware, gradient and recovery checks. Training launched at 18:17 CET. Each pair drew the same first 108 global batches, discarded all preflight updates and started fresh from seed 17.

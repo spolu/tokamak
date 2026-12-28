@@ -275,6 +275,8 @@ def plot(dest):
             ax.grid(axis="y", color="#dfe8ef")
             ax.spines[:].set_visible(False)
             ax.tick_params(length=0, pad=5, colors="#354f68")
+    if len({r["targets"] for r in rows}) == 1:
+        axes[0, 0].set_xticks([int(rows[0]["targets"]) / 1e6])
     axes[0, 0].set_ylabel("Common-nine MSE")
     axes[1, 0].set_ylabel("Both vs supervision only (%)")
     fig.suptitle(

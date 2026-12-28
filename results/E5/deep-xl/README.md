@@ -7,21 +7,28 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 2.56M targets
+## 29 December · full validation at 2.8M targets
 
-**MSE retained a small lead on mean reset error. Relative L2 won the four-step mean and +8 µs in 15 of 16 simulations.** Both fits completed 320,000 updates (80% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+**Relative L2 beat MSE in all 16 simulations at +4, +6 and +8 µs.** Both fits reached their best full-validation four-step and +8 µs scores, but their reset errors rose slightly. This seventh scan covers 12,144 reset and 12,096 four-step origins at 350,000 updates per fit (87.5% of budget).
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .002803 | .002838 | +1.27% | 10/16 |
-| Four-step mean | .007354 | .006251 | −15.00% | 15/16 |
-| Fourth step, +8 µs | .014047 | .011574 | −17.61% | 15/16 |
+| Reset, +2 µs | .002709 | .002603 | −3.90% | 11/16 |
+| Four-step mean | .007044 | .005758 | −18.26% | 16/16 |
+| Fourth step, +8 µs | .012887 | .010087 | −21.73% | 16/16 |
 
-At reset, relative L2 had 7.61% lower error across the eight moment fields combined but 32.99% higher electrostatic potential error. Its overall reset error was 10.16% lower at κ=1.2 and 8.27% higher at κ=1.8.
+Since the 2.4M full scan, +8 µs error fell 15.03% for MSE and 13.60% for relative L2. At 2.8M, relative L2 won all 128 moment-field comparisons at +8 µs and 12 of 16 for electrostatic potential. Its mean potential error was 5.77% lower at +8 µs but 12.53% higher at reset.
 
-At +8 µs, relative L2 led in both groups: 18.03% lower error at κ=1.2 and 17.07% lower at κ=1.8. Only `00253` favored MSE. The reset and four-step panels use different forecast origins; neither measures autonomous transport.
+| Geometry (κ, δ) | +8 µs MSE fit | +8 µs relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| 1.2, −0.15 | .013848 | .010359 | −25.19% | 4/4 |
+| 1.2, +0.15 | .015699 | .012204 | −22.27% | 4/4 |
+| 1.8, −0.60 | .012088 | .009989 | −17.36% | 4/4 |
+| 1.8, +0.60 | .009912 | .007795 | −21.37% | 4/4 |
 
-Fixed training reset MSE was .002102 for MSE and .001754 for relative L2. Optimizer time was 110.598 and 110.453 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+**Reset error rose 1.47% for MSE and 1.05% for relative L2 since 2.4M.** Both improved by about 7% at κ=1.2 but worsened at κ=1.8 (MSE +7.39%, relative L2 +5.62%). For MSE, potential was the only field whose mean reset error increased. For relative L2, only the electron first parallel velocity moment (`elc_M1`) increased. One rise does not trigger early stopping. The terminal evaluation will use the actual stopping checkpoint, not the best reset checkpoint.
+
+Fixed training reset MSE was .001885 for MSE and .001486 for relative L2. Optimizer time was 120.969 and 120.812 GPU-hours respectively. Autonomous transport remains untested. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 28 December · full validation at 2.4M targets
 

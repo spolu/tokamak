@@ -12,6 +12,8 @@
 
 Use each experiment’s own controls. H100-03 measures the **incremental** grid gain, not a comparison with stock. From `gkeyll-gpu/`, run `python3 score.py`, `python3 crossover.py` and `python3 crossover.py --combined` for H100-01, 02 and 03 respectively. Regenerate the chart with `python3 gains.py` (Matplotlib).
 
+**Correctness issue in the pinned solver:** the [CUDA range maximum can lose an earlier block’s result](CFL.md). The compiled code resets the global output inside the reduction. Both arms use this path for timestep selection. Test the reduction on fixed data before interpreting the endpoint differences or changing timestep policy.
+
 ## What the previous runs cost
 
 Six single-rank L40S controls, two unchanged starts per state, 0.5 MW, 16 intervals to the original timestamps (~32 µs). [E3 clocks](../results/E3/restart-clocks.csv) · [E10 clocks](../results/E10/sep/phase/audit.csv) · [solver timers](l40s.csv). E10 reused E3's `00225` controls; count them once. Exclude perturbations and changed boundaries.

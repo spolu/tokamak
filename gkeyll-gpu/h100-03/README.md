@@ -45,7 +45,7 @@ Symmetric relative L2 `‖a−b‖ / sqrt((‖a‖² + ‖b‖²)/2)`. Median / 
 
 Combined/combined medians and maxima exceeded their direct/direct counterparts on all 29 quantities. Only the M2∥ median exceeded the **maximum** allowed by the gate. This measures repeat spread, not a directional bias or evidence that the audited kernels changed an FP64 result. The initial diagnostics already differed in low bits across fresh processes (all within 8.74×10⁻¹⁵ relative L2 of E3). The median first differing clock occurred at update 3 for both direct/direct and cross-mode pairs.
 
-**Next diagnostic:** repeat on `00225` with paired, identical in-memory states and compare stage-level CFL reductions, field solves and distribution updates until the first divergent value. Include a direct/direct control. Keep the original acceptance threshold.
+**Follow-up:** [the pinned CUDA maximum has a cross-block race](../CFL.md). The first accepted timestep already spans 3.17% within direct-only repeats. This is a plausible contributor, not a causal attribution. Test the reducer on frozen input, then compare stage-level CFL reductions, field solves and distribution updates. Include a direct/direct control. Keep the original acceptance threshold.
 
 ## Provenance
 

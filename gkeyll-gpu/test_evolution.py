@@ -8,6 +8,7 @@ import msgpack
 import numpy as np
 import pytest
 from crossover import AUDIT, COMBINED, MODES, PLAN, VIEWS, endpoint_flag, endpoints, placement
+from first_steps import summary
 from phase import squared, state
 from summarize import load
 from test_pilot import FakeSolver
@@ -139,6 +140,17 @@ def test_combined_crossover_holds_diffusion_fixed():
         with pytest.raises(ValueError):
             placement(trials, True)
         trials["c0-0"][key] -= 1
+
+
+def test_first_step_distinguishes_accepted_dt_from_accumulated_clock():
+    # Summation at a much larger absolute time can hide low-bit differences.
+    a = [(1.0, 1001.0), (1.0, 1002.0)]
+    b = [(1.0000000000000002, 1001.0), (0.5, 1001.5)]
+    stats = summary([a, b, b])
+    assert stats["distinct_dt"] == 2 and stats["distinct_clock"] == 1
+    assert stats["different_clocks"] == 2 and stats["pairs"] == 3
+    assert stats["median_first_clock_divergence"] == 2
+    assert summary([a, a])["median_first_clock_divergence"] is None
 
 
 def test_chart_and_score_use_median_gate_not_maximum_excursions():

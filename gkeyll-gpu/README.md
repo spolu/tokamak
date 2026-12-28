@@ -1,6 +1,6 @@
 # Gkeyll on H100 · TCV Miller optimization plan
 
-**First tuning experiment: fix two oversized CUDA grids. First custom kernel: the dominant part of the Lenard–Bernstein (LBO) collision operator.** Confirm the ranking on one H100 SXM before rewriting kernels. No H100 speedup measured yet.
+[**H100 scorecard**](h100/README.md) · `python3 gkeyll-gpu/score.py`. Track **loop seconds per simulated µs** at `00225` frames 505→506. Right-sizing two launch grids improved paired loop ms/RHS on six of six H100s. First custom target: mapped Lenard–Bernstein (LBO) diffusion.
 
 ## What the previous runs cost
 
@@ -33,7 +33,7 @@ At this mix, 2× faster collisions alone give **1.39×** loop speedup; 4× gives
 
 ## First H100 experiment
 
-Proposed cap: **one H100 SXM for 60 minutes**, including setup and teardown. No allocation yet. Prioritize a verified stock profile over completing the A/B if time runs short.
+The [pilot](PILOT.md) uses one eight-H100 SXM node for at most 60 minutes, including setup and teardown. Each trial runs on a single GPU. The plan below motivated the measurement; the pilot protocol specifies the actual trial counts and placement.
 
 1. **Prepare offline.** Pin [Gkeyll `6362e2a19fa5`](https://github.com/gkeyllorg/gkeyll/tree/6362e2a19fa52eb7fc095023a14a2939504ecacc), the [Miller deck](https://github.com/gkeyllorg/gkyl-paper-inp/blob/bcb47342f9c05f0fdf09491f557de6f181ff9c73/2026_PRL_tcv_miller_scan/tcv_miller_scan_input.c), [restart logic](../e1/freerun/twins.py) and [adaptive loop](../e1/freerun/twins_loop.c). Build stock and launch-only `sm_90` variants before leasing. Record compiler flags, CUDA, cuDSS, linked libraries and digests. Test the publish/readback handshake locally. Keep patches and harnesses here; never edit shared solver trees or experiment drivers.
 2. **One process per trial, identical `00225:505` restart.** Use both original FP64 DG distributions, not reduced exports. Keep 36×24×16 × 12×8 cells, 48 coefficients/cell, mapped velocities, source feedback, boundaries, CFL, diagnostics and output caps. Verify initialization before advancing. Record SKU, clocks, power, peak VRAM and profiler permissions.

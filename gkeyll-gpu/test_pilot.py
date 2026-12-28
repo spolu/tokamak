@@ -6,6 +6,8 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from instrument import flux_source
+from score import group, read_trials
+from summarize import discrepancies, export, load
 from trial import FIELDS, run, verify_step, verify_work
 
 from e1.forecast.data import FIELDS as E3_FIELDS
@@ -98,3 +100,44 @@ def test_initial_readback_before_step(tmp_path, fail):
         else:
             assert run(*args)["steps"] == 1
             assert files == ["initial.npy", "solver.log", "final.npy", "result.json"]
+            row, final = load(tmp_path, "a", dg, 0, 2e-6)
+            assert row["loop_s"] / row["us"] == 5
+            assert np.array_equal(final, dg)
+            (tmp_path / "a/solver.log").write_text("changed")
+            with pytest.raises(ValueError, match="changed log"):
+                load(tmp_path, "a", dg, 0, 2e-6)
+
+
+def test_score_requires_matched_runs(tmp_path):
+    row = {
+        "steps": 1,
+        "stage2": 1,
+        "stage3": 1,
+        "rhs": 6,
+        "flux_calls": 12,
+        "wall_s": 20,
+        "loop_s": 10,
+        "us": 2,
+        "start_max_rel_l2": 1e-14,
+    }
+    rows = [dict(row, trial=f"full-{i}", mode="grid" if i % 2 else "stock") for i in range(8)]
+    path = tmp_path / "timing.csv"
+    export(path, rows)
+    trials = read_trials(path)
+    assert len(group(trials, True)["grid"]) == 4
+    trials["full-7"]["us"] = 1.99
+    with pytest.raises(ValueError, match="Unmatched"):
+        group(trials, True)
+    trials.pop("full-7")
+    with pytest.raises(ValueError, match="placement"):
+        group(trials, True)
+
+
+def test_fluctuation_excludes_y_mean():
+    dg = np.arange(9 * 2 * 3 * 4 * 8, dtype=float).reshape(9, 2, 3, 4, 8)
+    shifted = dg.copy()
+    shifted[..., 0] += 1
+    pairs = list(discrepancies({"a": dg, "b": shifted}))
+    assert len(pairs) == 27
+    for p in pairs:
+        assert (p["relative_l2"] == 0) == (p["part"] == "fluctuation")

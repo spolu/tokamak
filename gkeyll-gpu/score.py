@@ -1,0 +1,101 @@
+"""Recompute the H100 scorecard from public aggregates. Standard library only."""
+
+import argparse
+import csv
+import math
+from pathlib import Path
+from statistics import median
+
+MODES = ("stock", "grid")
+
+
+def read_trials(path):
+    with path.open() as stream:
+        rows = list(csv.DictReader(stream))
+    result = {}
+    for row in rows:
+        name, mode = row.pop("trial"), row.pop("mode")
+        if name in result or mode not in MODES:
+            raise ValueError(f"Invalid trial: {name}")
+        v = {k: float(x) for k, x in row.items()}
+        if not all(math.isfinite(x) and x >= 0 for x in v.values()):
+            raise ValueError(f"Invalid measurement: {name}")
+        if not (
+            v["steps"] > 0
+            and v["stage3"] <= v["stage2"]
+            and v["rhs"] == 3 * v["steps"] + 2 * v["stage2"] + v["stage3"]
+            and v["flux_calls"] == 2 * v["rhs"]
+            and v["wall_s"] >= v["loop_s"] > 0
+            and v["us"] > 0
+            and v["start_max_rel_l2"] < 1e-10
+        ):
+            raise ValueError(f"Invalid controls: {name}")
+        result[name] = dict(v, mode=mode)
+    return result
+
+
+def group(trials, full):
+    if full:
+        plan = {f"full-{i}": i % 2 for i in range(8)}
+    else:
+        plan = {f"s{r}-{i}": (r + i) % 2 for r in range(2) for i in range(6)}
+    rows = {m: [] for m in MODES}
+    for name, mode in plan.items():
+        row = trials.get(name)
+        if not row or row["mode"] != MODES[mode] or (not full and row["steps"] != 32):
+            raise ValueError(f"Missing or incorrect placement: {name}")
+        rows[MODES[mode]].append(row)
+    if full and len({trials[k]["us"] for k in plan}) != 1:
+        raise ValueError("Unmatched intervals")
+    return rows
+
+
+def report(rows, full):
+    print("505→506, single H100" if full else "32-update screens (not matched physical time)")
+    print(f"{'metric':20} {'stock [min, max]':32} {'grid [min, max]':32} stock/grid")
+    metrics = {
+        "loop s/µs": lambda v: v["loop_s"] / v["us"],
+        "wall s/µs": lambda v: v["wall_s"] / v["us"],
+        "loop ms/RHS": lambda v: 1e3 * v["loop_s"] / v["rhs"],
+        "transport ms/RHS": lambda v: 1e3 * v["transport_s"] / v["rhs"],
+        "loop s/step": lambda v: v["loop_s"] / v["steps"],
+        "RHS/µs": lambda v: v["rhs"] / v["us"],
+        "simulated µs": lambda v: v["us"],
+    }
+    for key, measure in metrics.items():
+        if not full and key in ("loop s/µs", "wall s/µs"):
+            continue
+        values = [[measure(v) for v in rows[m]] for m in MODES]
+        cells = [f"{median(v):.5g} [{min(v):.5g}, {max(v):.5g}]" for v in values]
+        print(f"{key:20} {cells[0]:32} {cells[1]:32} {median(values[0]) / median(values[1]):.5f}")
+    for m in MODES:
+        trials = rows[m]
+        seconds = sum(v["loop_s"] for v in trials)
+        print(m, "pooled % of loop:", end=" ")
+        for k in ("coll", "drag", "diff", "transport", "src", "moments", "field"):
+            keys = [k + "_e_s", k + "_i_s"] if k in ("diff", "drag") else [k + "_s"]
+            print(f"{k} {100 * sum(v[t] for v in trials for t in keys) / seconds:.2f}", end="  ")
+        print()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", nargs="?", type=Path, default=Path(__file__).parent / "h100/trials.csv")
+    trials = read_trials(parser.parse_args().csv)
+    if len(trials) not in (12, 20):
+        raise ValueError("Expected 12 screens and optionally 8 matched runs")
+    if len(trials) == 20:
+        report(group(trials, True), True)
+    else:
+        print("No primary score: no matched physical intervals.")
+    report(group(trials, False), False)
+    ratios = []
+    for i in range(6):
+        stock, grid = [trials[f"s{(i + m) % 2}-{i}"] for m in (0, 1)]
+        ratios.append((stock["loop_s"] / stock["rhs"]) / (grid["loop_s"] / grid["rhs"]))
+    print("Paired screen ms/RHS speedups by GPU:", *(f"{x:.4f}" for x in ratios))
+    print(f"Paired median: {median(ratios):.4f}×")
+
+
+if __name__ == "__main__":
+    main()

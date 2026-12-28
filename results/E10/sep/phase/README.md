@@ -2,7 +2,9 @@
 
 **28 December 2026 · The interior winding pattern responds to the boundary. The regional scale crossover survives.** Shifting the connection by 12 cells reversed which windings favored coherent fluctuations in both plasma shapes, averaged over modes 3 and 5. The odd-mode score for turbulent ion transport fell in both shapes. It changed sign only in negative triangularity; it was already negative in the positive-triangularity control. The scale of the negative-minus-positive triangularity difference still changed across the separatrix by all three measures in the primary window.
 
-[Plan fixed before evolution](PLAN.md) · [Restart checks](START.md) · [Methods and code](../../../../e10/PHASE.md) · [Original 232 simulations](../README.md) · [Preferences](preference.png) · [Crossover](crossover.png)
+[Plan fixed before evolution](PLAN.md) · [Restart checks](START.md) · [Methods and code](../../../../e10/PHASE.md) · [Original 232 simulations](../README.md) · [Preferences](preference.png) · [Crossover](crossover.png) · [How typical was this window?](../time/README.md)
+
+**Follow-up:** [The original pair](../time/windows.png) already showed the regional signs in 170/185 unchanged 32 µs windows, versus 61.5% across all pairs. The four negative coherence preferences seen together in B were rare in unchanged 16 µs windows (4/22,388). Those overlapping observations are context, not independent trials.
 
 ## What the boundary controls
 

@@ -6,7 +6,7 @@
 - **232/232 individual simulations** show the predicted even–odd pattern in potential, ion density and turbulent ion transport, measured away from the boundary. The pattern distinguishes closed from open field lines. It is not a 232/232 result about triangularity.
 - The **negative-minus-positive triangularity difference** in the transport pattern is positive and larger on closed lines in **80/116 pairs**. The pattern affects both shapes. Whether it causes their different transport remains open.
 
-[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Control design](CONTROL.md) · [E10-SEP-B · matched kinetic results](phase/README.md) · [Restart checks](phase/START.md) · [Readout](../../../e10/PHASE.md)
+[Scale tests](scales.png) · [Boundary check](boundary.png) · [Even–odd prediction](parity.png) · [Native potential traces](TRACE.md) · [Methods and reproduction](../../../e10/SEP.md) · [Control design](CONTROL.md) · [E10-SEP-B · matched kinetic results](phase/README.md) · [E10-SEP-T · window sensitivity](time/README.md) · [Restart checks](phase/START.md) · [Readout](../../../e10/PHASE.md)
 
 ## Why the parallel boundary matters
 
@@ -68,6 +68,8 @@ The 20 mm separation is a **local projection perpendicular to the field**, not a
 ## The first intervention
 
 **[E10-SEP-B](phase/README.md) changed the phase of the connection without changing its radial shear.** In both shapes, the mean of modes 3 and 5 switched from favoring even windings to favoring odd ones for potential and ion density coherence. The ion-transport preference fell in both but reversed only in NT in the prescribed late window. All three regional scale comparisons retained the crossover. At the last closed cell, all three changed sign. [Preferences](phase/preference.png) · [Crossover](phase/crossover.png) · [Other controls](CONTROL.md)
+
+**[A short window is not a long average](time/README.md).** Under the original connection the ensemble mean shows a crossover at every 32 µs offset. Individual pairs show it in 61.5% of windows. The pair used for the intervention shows it in 91.9%, fifth highest of 116. Its short-term retention in B is not proof of long-term independence.
 
 The original 232 simulations share one safety-factor profile, grid, sector width and boundary prescription. These comparisons reuse development data, not a blind sample of alternative solvers. Open and closed regions also differ in background gradients and magnetic topology. This is a result about simulated turbulent ion transport, not mode-to-mode energy transfer, confinement, or net exhaust.
 

@@ -8,7 +8,17 @@ from pathlib import Path
 
 import numpy as np
 from score import group, report
-from trial import FIELDS, TIMERS, digest, relative, require, verify_diffusion, verify_step, verify_work
+from trial import (
+    FIELDS,
+    TIMERS,
+    digest,
+    relative,
+    require,
+    verify_diffusion,
+    verify_grids,
+    verify_step,
+    verify_work,
+)
 
 
 def load(root, name, reference, start, target):
@@ -25,7 +35,7 @@ def load(root, name, reference, start, target):
     now = window = start
     steps = caps = 0
     replay = []
-    counts = timers = diffusion = None
+    counts = timers = diffusion = grids = None
     warm = 8 if r["limit"] and r["mode"] in (0, 1) else 0
     ready = done = False
     for line in (folder / "solver.log").read_text().splitlines():
@@ -57,6 +67,9 @@ def load(root, name, reference, start, target):
         elif event == "diffusion":
             require(timers and diffusion is None, "dispatch sequence")
             diffusion = verify_diffusion(values, r["mode"], counts["rhs"])
+        elif event == "grids":
+            require(diffusion and grids is None, "grid sequence")
+            grids = verify_grids(values, r["mode"], counts["rhs"])
         elif event == "done":
             frame = 900000 + r["limit"] if r["limit"] else 506
             require(timers and list(map(float, values)) == [frame, now], "done")
@@ -65,7 +78,10 @@ def load(root, name, reference, start, target):
             raise ValueError(f"Unknown event: {event}")
     require(done and counts.items() <= r.items(), "work")
     require(
-        (diffusion is not None) == (r["mode"] in (10, 11, 12)) and diffusion == r.get("diffusion"),
+        (diffusion is not None) == (r["mode"] in (10, 11, 12, 20, 21, 22))
+        and diffusion == r.get("diffusion")
+        and (grids is not None) == (r["mode"] in (20, 21, 22))
+        and grids == r.get("grids"),
         "dispatch",
     )
     require(replay == r["replay"] and timers == r["timers"], "timings")
@@ -75,7 +91,16 @@ def load(root, name, reference, start, target):
     require(steps == r["limit"] if r["limit"] else now == target, "wrong endpoint")
     row = {
         "trial": name,
-        "mode": {0: "stock", 1: "grid", 10: "stock", 11: "direct", 12: "audit"}[r["mode"]],
+        "mode": {
+            0: "stock",
+            1: "grid",
+            10: "stock",
+            11: "direct",
+            12: "audit",
+            20: "direct",
+            21: "combined",
+            22: "audit",
+        }[r["mode"]],
         **counts,
         "caps": caps,
         "us": r["elapsed_us"],
@@ -89,6 +114,8 @@ def load(root, name, reference, start, target):
     }
     if diffusion:
         row.update(direct_calls=sum(diffusion[3:5]), audited_calls=sum(diffusion[5:]))
+    if grids:
+        row.update(small_calls=grids[1], audited_flux=grids[2])
     return row, final
 
 

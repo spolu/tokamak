@@ -10,7 +10,7 @@ test -f "$tip/linked"
 export CPATH="$pilot:$d/nvtx/include"
 cd "$tip/code"
 test -f ../diffusion/SHA256SUMS
-python3 -B "$pilot/evolve.py" "$d/bounded.c"
+python3 -B "$pilot/evolve.py" "$d/bounded.c" "$@"
 inc=$(find {core,moments,vlasov,gyrokinetic}/ker -type d -printf ' -I%p')
 nvcc -c -O3 -g --forward-unknown-to-host-compiler --use_fast_math -ffast-math -fPIC -march=x86-64 \
   -DGKYL_HAVE_MOMENTS -DGKYL_HAVE_VLASOV -DGKYL_HAVE_GYROKINETIC -DGKYL_HAVE_CUDSS \

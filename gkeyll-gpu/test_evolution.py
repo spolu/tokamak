@@ -7,21 +7,29 @@ from unittest.mock import patch
 import msgpack
 import numpy as np
 import pytest
-from crossover import AUDIT, MODES, PLAN, VIEWS, endpoints, placement
+from crossover import AUDIT, COMBINED, MODES, PLAN, VIEWS, endpoints, placement
 from phase import squared, state
 from summarize import load
 from test_pilot import FakeSolver
-from trial import run, verify_diffusion
+from trial import run, verify_diffusion, verify_grids
 
 
-@pytest.mark.parametrize("mode", [10, 11, 12])
+@pytest.mark.parametrize("mode", [10, 11, 12, 20, 21, 22])
 def test_dispatch(mode, tmp_path):
-    n = 12 if mode == 12 else 1
-    limit = 12 if mode == 12 else 0
+    limit = 12 if mode in (12, 22) else 0
+    n = limit or 1
     rhs = 3 * n
     direct = rhs if mode != 10 else 0
-    checked = rhs if mode == 12 else 0
-    counts = [mode, rhs, rhs, direct, direct, checked, checked]
+    checked = rhs if limit else 0
+    diffusion_mode = {20: 11, 21: 11, 22: 12}.get(mode, mode)
+    counts = [diffusion_mode, rhs, rhs, direct, direct, checked, checked]
+    grids = []
+    if mode >= 20:
+        small = 0 if mode == 20 else 2 * rhs
+        grids = [f"PILOT grids {mode} {small} {2 * checked}\n"]
+        for bad in ([mode, small + 1, 2 * checked], [mode, small, 2 * checked + 1]):
+            with pytest.raises(ValueError, match="grid dispatch"):
+                verify_grids(bad, mode, rhs)
     for i in range(1, len(counts)):
         bad = counts.copy()
         bad[i] += 1
@@ -41,6 +49,7 @@ def test_dispatch(mode, tmp_path):
             f"PILOT counters {n} {rhs} 0 0 {2 * rhs}\n",
             "PILOT timers 10 5 1 1 1 1 1 .1 1 1 1 1\n",
             "PILOT diffusion " + " ".join(map(str, counts)) + "\n",
+            *grids,
             f"PILOT done {900012 if limit else 506} {n}\n",
         ]
     )
@@ -54,6 +63,8 @@ def test_dispatch(mode, tmp_path):
     row, _ = load(tmp_path, "a", dg, 0, target)
     assert row["steps"] == n and row["rhs"] == rhs
     assert row["direct_calls"] == 2 * direct and row["audited_calls"] == 2 * checked
+    if grids:
+        assert row["small_calls"] == small and row["audited_flux"] == 2 * checked
 
 
 @pytest.mark.parametrize("kind,frame", [(1, 506), (3, 505), (3, 506)])
@@ -106,6 +117,28 @@ def test_balanced_pairs_reject_incomplete_or_unmatched_runs():
     trials.pop("audit-2")
     with pytest.raises(ValueError, match="audits"):
         placement(trials)
+
+
+def test_combined_crossover_holds_diffusion_fixed():
+    trials = {}
+    for name, mode in (AUDIT | PLAN).items():
+        n = 12 if mode == 12 else 731
+        trials[name] = {
+            "mode": COMBINED[mode - 10],
+            "steps": n,
+            "rhs": 3 * n,
+            "us": 1.9984687177761977,
+            "direct_calls": 6 * n,
+            "audited_calls": 6 * n if mode == 12 else 0,
+            "small_calls": 6 * n if mode != 10 else 0,
+            "audited_flux": 6 * n if mode == 12 else 0,
+        }
+    assert all(a["mode"] == "direct" and b["mode"] == "combined" for a, b in placement(trials, True))
+    for key in ("small_calls", "direct_calls", "audited_flux"):
+        trials["c0-0"][key] += 1
+        with pytest.raises(ValueError):
+            placement(trials, True)
+        trials["c0-0"][key] -= 1
 
 
 def test_endpoint_coverage():

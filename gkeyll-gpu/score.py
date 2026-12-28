@@ -65,7 +65,7 @@ def report(rows, full):
         "RHS/µs": lambda v: v["rhs"] / v["us"],
         "simulated µs": lambda v: v["us"],
     }
-    if candidate == "direct":
+    if "direct" in rows:
         metrics["diffusion ms/RHS"] = lambda v: 1e3 * (v["diff_e_s"] + v["diff_i_s"]) / v["rhs"]
     for key, measure in metrics.items():
         if not full and key in ("loop s/µs", "wall s/µs"):

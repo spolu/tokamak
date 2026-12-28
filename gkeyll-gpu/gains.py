@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 from statistics import median
 
-from crossover import placement
+from crossover import read_pairs
 from score import group, read_trials
 
 ROOT = Path(__file__).parent
@@ -22,19 +22,22 @@ def experiments():
     pilot = group(read_trials(ROOT / "h100/trials.csv"), True)
     stock, grid = [[timing(row) for row in pilot[k]] for k in ("stock", "grid")]
     yield "Flux grids", "Stock", "Smaller grids", stock, grid, False
-    folder = ROOT / "h100-02"
-    pairs = placement(
-        read_trials(folder / "audit.csv", {"audit"})
-        | read_trials(folder / "trials.csv", {"stock", "direct"})
-    )
-    yield (
-        "Diffusion",
-        "Stock",
-        "Direct kernel",
-        [timing(a) for a, _ in pairs],
-        [timing(b) for _, b in pairs],
-        True,
-    )
+    for combined, name, control, candidate in [
+        (False, "Diffusion", "Stock", "Direct kernel"),
+        (True, "Combined", "Direct kernel", "Direct + grids"),
+    ]:
+        folder = ROOT / ("h100-03" if combined else "h100-02")
+        if combined and not (folder / "pairs.csv").is_file():
+            continue
+        _, pairs = read_pairs(folder, combined)
+        yield (
+            name,
+            control,
+            candidate,
+            [timing(a) for a, _ in pairs],
+            [timing(b) for _, b in pairs],
+            True,
+        )
 
 
 def draw(tests, output):

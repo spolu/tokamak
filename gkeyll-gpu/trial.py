@@ -91,7 +91,18 @@ def verify_work(values, count):
     return {"steps": steps, "rhs": rhs, "stage2": two, "stage3": three, "flux_calls": flux}
 
 
+def verify_grids(values, mode, rhs):
+    require(mode in (20, 21, 22), "not a combined trial")
+    counters = list(map(int, values))
+    small = 2 * rhs if mode != 20 else 0
+    audited = 2 * rhs if mode == 22 else 0
+    require(counters == [mode, small, audited], "grid dispatch")
+    return counters
+
+
 def verify_diffusion(values, mode, rhs):
+    # Both H100-03 arms use the H100-02 direct operator (11); audit uses 12.
+    mode = {20: 11, 21: 11, 22: 12}.get(mode, mode)
     require(mode in (10, 11, 12), "not an evolution trial")
     direct = rhs if mode != 10 else 0
     checked = rhs if mode == 12 else 0
@@ -101,7 +112,8 @@ def verify_diffusion(values, mode, rhs):
 
 
 def run(home, job, gpu, mode, limit, times, publish, profiler=()):
-    evolution = (mode, limit) in {(10, 0), (11, 0), (12, 12)}
+    combined = (mode, limit) in {(20, 0), (21, 0), (22, 12)}
+    evolution = combined or (mode, limit) in {(10, 0), (11, 0), (12, 12)}
     require(evolution or (mode in (0, 1) and limit in (0, 12, 40)), "mode or step limit")
     require(not (evolution and profiler), "no profiling in matched diffusion experiment")
     warm = 8 if limit and not evolution else 0
@@ -197,13 +209,17 @@ def run(home, job, gpu, mode, limit, times, publish, profiler=()):
                 elif event == "diffusion":
                     require(evolution and "timers" in result and "diffusion" not in result, "dispatch")
                     result["diffusion"] = verify_diffusion(v, mode, result["rhs"])
+                elif event == "grids":
+                    require(combined and "diffusion" in result and "grids" not in result, "grids")
+                    result["grids"] = verify_grids(v, mode, result["rhs"])
                 elif event == "done":
                     require(
                         ready
                         and not done
                         and "rhs" in result
                         and "timers" in result
-                        and ("diffusion" in result) == evolution,
+                        and ("diffusion" in result) == evolution
+                        and ("grids" in result) == combined,
                         "termination",
                     )
                     frame, t = v

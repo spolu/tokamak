@@ -7,21 +7,21 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 720,000 targets
+## 28 December · full validation at 800,000 targets
 
-**Relative L2 lowered +8 µs MSE for all nine fields in each of the 16 simulations.** Both fits completed 90,000 updates (22.5% of budget). This comparison uses 256 fixed validation origins, not another full scan. The 144 field-by-simulation comparisons are not independent trials.
+**Relative L2 won every forecast lead in all 16 simulations for the second full evaluation in a row.** At +8 µs, it reduced error for all nine fields in each simulation. Both fits completed 100,000 updates (25% of budget). This comparison covers 12,144 reset and 12,096 four-step origins. The 144 field-by-simulation comparisons are not independent trials.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .006078 | .004254 | −30.01% | 16/16 |
-| Four-step mean | .024736 | .013104 | −47.03% | 16/16 |
-| Fourth step, +8 µs | .050268 | .025243 | −49.78% | 16/16 |
+| Reset, +2 µs | .005173 | .003812 | −26.31% | 16/16 |
+| Four-step mean | .020255 | .012363 | −38.96% | 16/16 |
+| Fourth step, +8 µs | .041506 | .023986 | −42.21% | 16/16 |
 
-At +8 µs, relative L2 reduced mean error by 47.57% at κ=1.2 and 52.32% at κ=1.8. The electron first parallel velocity moment (`elc_M1`) accounted for 74.00% of the overall gap. The other eight fields together had 52.50% lower MSE with relative L2.
+Both fits improved on every simulation at every lead since the 400k full evaluation. At +8 µs the MSE fit improved faster (44.92% vs 34.15%), narrowing relative L2’s advantage from 51.67% to 42.21%. The electron first parallel velocity moment (`elc_M1`) accounted for 70.62% of the remaining gap. The other eight fields together had 50.60% lower MSE with relative L2.
 
-Since 640k, +8 µs MSE fell 11.04% for the MSE fit and 19.35% for relative L2. The MSE fit improved on `elc_M1` while its other eight fields worsened by 13.25% in aggregate. The relative fit improved on both.
+The +8 µs improvement ranged from 15.52% to 54.88% across simulations. Mean reductions were 39.44% at κ=1.2 and 45.43% at κ=1.8. These short forecasts do not establish which loss better sustains autonomous transport.
 
-Fixed training reset MSE was .005775 for MSE and .003801 for relative L2. Optimizer time was 31.089 and 31.047 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+Optimizer time was 34.544 GPU-hours for MSE and 34.499 for relative L2. On the separate fixed training monitor, reset MSE was .005024 and .003641 respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 27 December · first full validation at 400,000 targets
 

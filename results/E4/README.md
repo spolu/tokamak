@@ -16,7 +16,7 @@
 
 Both models minimized full validation reset MSE at **400k**. These are the actual endpoints, also the selected checkpoints. All head-to-head forecast errors use **the original nine fields only**, with equal weights over validation runs. Higher MSE is worse.
 
-[Proposed follow-up · C8/B8 XL](xl/PLAN.md) separates electron and ion third moments and adds a supervision-only control. No new fits yet.
+[E4-B2 · C8/B8 XL](../E4-B2/PLAN.md) separates electron and ion third moments and adds a supervision-only control.
 
 ## What changed
 

@@ -345,9 +345,9 @@ For B replace 9 by 13 in both the channel sum and normalization of the historica
 
 **E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). Four frames remain fixed. **E4-C parked.** No distribution inputs or additional runs. If resumed, compare a reduced electron/ion velocity snapshot at initialization on simultaneous 3D/5D origins with matched controls. A null result would apply to cell averages, not all 48 native DG coefficients.
 
-#### E4-B follow-up · Which species adds useful information?
+#### E4-B2 · Which species adds useful information?
 
-**[Proposal only · C8/B8 XL](results/E4/xl/PLAN.md).** Keep the completed nine-field XL C8 default control. Test electron M3, ion M3, both species and an auxiliary-only arm that learns all four additional targets but never consumes them. Use per-field relative L2, train220, the same uniform startup draws and common-nine evaluation. Compare joint versus auxiliary-only at reset before any feedback, then score terminal cold and warm physics. This does not reopen E4-A or E4-C. No compute authorized.
+**[E4-B2 · C8/B8 XL](results/E4-B2/PLAN.md).** Keep the completed nine-field XL C8 default control. Test electron M3, ion M3, both species and an auxiliary-only arm that learns all four additional targets but never consumes them. Use per-field relative L2, train220, the same uniform startup draws and common-nine evaluation. Compare joint versus auxiliary-only at reset before any feedback, then score terminal cold and warm physics. This does not reopen E4-A or E4-C. Production requires a successful concurrent preflight.
 
 ### E4b · Learning from frame zero
 

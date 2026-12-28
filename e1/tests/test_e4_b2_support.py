@@ -1,9 +1,13 @@
 """E4 counts check exact timestamps, not nearest kinetic neighbors."""
 
+from importlib import import_module
+
 import pytest
-from results.E4.xl.support import audit, count
 
 from forecast import moment13
+
+support = import_module("results.E4-B2.support")
+audit, count = support.audit, support.count
 
 
 def indices(n):

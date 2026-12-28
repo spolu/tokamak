@@ -99,6 +99,9 @@ class Host:
         require(self.frames.shape == (sum(self.sizes), 9, *data.GRID), "Cache shape")
         self.buffers = {}
 
+    def real(self, start):
+        return self.frames[start : start + self.history + 1]
+
     def batch(self, ids, t, horizon=1):
         positions, pad = offsets(self.sizes, ids, t, horizon, history=self.history)
         n = positions.size
@@ -115,16 +118,28 @@ class Host:
         return hist, self.geo[i], self.ctrl[i], x[:, self.history :]
 
 
+def make_host(path, device, plan, run):
+    if hasattr(e5, "host"):
+        return e5.host(path, device, run)
+    return Host(path, device, history=getattr(plan, "history", 4))
+
+
+def feedback(hist, pred):
+    """E4-B2 aux predicts M3 without ever consuming its predictions."""
+    require(pred.shape[1] >= hist.shape[2], "Missing feedback fields")
+    return torch.cat((hist[:, 1:], pred[:, None, : hist.shape[2]]), dim=1)
+
+
 def check_startup(host, rank, world, guard):
     """Check all initial histories for each training run against its real frames."""
     starts = np.cumsum([0, *host.sizes[:-1]])
     for i in range(rank, len(starts), world):
         guard()
-        real = host.frames[starts[i] : starts[i] + host.history + 1].to(host.device)
+        real = host.real(starts[i]).to(host.device)
         for t in range(1, host.history + 1):
             h, g, c, y = host.batch([i], [t])
             expected = torch.zeros_like(h[0])
-            expected[-t:] = real[:t]
+            expected[-t:] = real[:t, : h.shape[2]]
             require(
                 torch.equal(h[0], expected) and torch.equal(y[0, 0], real[t]), "Startup history"
             )
@@ -208,7 +223,7 @@ def score(model, host, rank, world, guard):
                         total += (pred.double() - truth[:, j]).square().mean()
                         count += len(ids)
                         if j + 1 < h:
-                            hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
+                            hist = feedback(hist, pred)
     dist.all_reduce(total)
     elapsed = slowest(begin, host.device)
     require(
@@ -228,6 +243,15 @@ def draw_hash(draws, device, world, batch_size):
     ordered = torch.cat(parts, dim=-1).cpu().numpy().astype("<i8")
     require(ordered.shape == (len(draws), 2, batch_size), "Global draw shape")
     return hashlib.sha256(ordered.tobytes()).hexdigest()
+
+
+def fingerprint(model):
+    if hasattr(e5, "fingerprint"):
+        return e5.fingerprint(model)
+    initial = hashlib.sha256()
+    for p in model.parameters():
+        initial.update(p.detach().cpu().numpy().tobytes())
+    return initial.hexdigest()
 
 
 def matches_device(run_id, name, world, capability):
@@ -269,15 +293,13 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "Device",
     )
     dist.init_process_group("nccl", timeout=timedelta(seconds=240), device_id=device)
-    host = Host(cache, device, history=getattr(plan, "history", 4))
+    host = make_host(cache, device, plan, run_id)
     check_startup(host, rank, world, guard)
     torch.manual_seed(plan.seed)
     model = e5.build(size).to(device)
     require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")
     if rank == 0:
-        initial = hashlib.sha256()
-        for p in model.parameters():
-            initial.update(p.detach().cpu().numpy().tobytes())
+        initial = fingerprint(model)
     ddp, check = parity(model, host, rank, world, device, plan.batch)
     opt = torch.optim.AdamW(ddp.parameters(), lr=plan.peak_lr, weight_decay=plan.decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(opt, plan.multiplier)
@@ -308,7 +330,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     for _ in range(steps):
         _, _, loss, norm = step()
     elapsed = slowest(begin, device)
-    fingerprint = draw_hash(draws, device, world, plan.batch)
+    draw_digest = draw_hash(draws, device, world, plan.batch)
     stats = {
         "run": run_id,
         "size": size,
@@ -320,11 +342,13 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "started": started,
         "seconds": elapsed,
         "targets_s": steps * plan.batch / elapsed,
-        "draw_sha256": fingerprint,
+        "draw_sha256": draw_digest,
         "parity": check,
         "final_batch_mse": loss,
         "gradient_norm": norm,
     }
+    if hasattr(host, "contract"):
+        stats["higher_moments"] = host.contract
     if hasattr(plan, "startup_mix"):
         stats.update(history=host.history, startup_mix=plan.startup_mix)
     if hasattr(e5, "OBJECTIVE"):
@@ -392,7 +416,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     stats["device_bytes"] = torch.cuda.get_device_properties(device).total_memory
     require(stats["peak_bytes"] < 0.9 * stats["device_bytes"], "Memory headroom")
     if rank == 0:
-        stats["initial_sha256"] = initial.hexdigest()
+        stats["initial_sha256"] = initial
         with (out / "metrics.json").open("x") as f:
             json.dump(stats, f, sort_keys=True, allow_nan=False)
         print(json.dumps(stats), flush=True)

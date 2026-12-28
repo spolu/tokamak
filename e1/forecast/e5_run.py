@@ -111,21 +111,33 @@ def evaluate(model, host, cases, root, scales, markers, guard, *, horizon, full)
             n = host.sizes[i] - startup.SUPPORT - horizon + 1
             t = startup.SUPPORT + (np.arange(n) if full else (2 * np.arange(16) + 1) * n // 32)
             total = torch.zeros(horizon, 9, device=host.device, dtype=torch.float64)
+            extra = None
+            if hasattr(host, "arm"):
+                extra = total.new_zeros(horizon, host.arm.count)
             preds = []
             for j in range(0, len(t), 8):
                 b = t[j : j + 8]
                 hist, geo, ctrl, truth = host.batch([i] * len(b), b, horizon)
                 for lead in range(horizon):
                     pred = model(hist, geo, ctrl).float()
+                    if extra is not None:
+                        diff = pred[:, 9:].double() - truth[:, lead, 9:]
+                        extra[lead] += diff.square().mean((2, 3, 4)).sum(0)
                     if full and horizon == 1:
-                        preds.append(pred)
+                        preds.append(pred[:, :9])
                     else:
                         total[lead] += (
-                            (pred.double() - truth[:, lead]).square().mean((2, 3, 4)).sum(0)
+                            (pred[:, :9].double() - truth[:, lead, :9])
+                            .square()
+                            .mean((2, 3, 4))
+                            .sum(0)
                         )
                     if lead + 1 < horizon:
-                        hist = torch.cat((hist[:, 1:], pred[:, None]), 1)
+                        hist = e5_probe.feedback(hist, pred)
             row = {"sid": cases[i].sid, "origins": len(t)}
+            if extra is not None:
+                require(torch.isfinite(extra).all(), "Nonfinite M3 score")
+                row["m3_errors"] = (extra / len(t)).cpu().tolist()
             if full and horizon == 1:
                 # Preserve the frozen full reset score: standardize truth in float64.
                 run = native(root, cases[i], markers[i])
@@ -221,8 +233,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         "Scale identity",
     )
     train_host, valid_host = [
-        e5_probe.Host(cache / k, device, history=getattr(plan, "history", 4))
-        for k in ("train220", "validation")
+        e5_probe.make_host(cache / k, device, plan, run) for k in ("train220", "validation")
     ]
     require(
         len(train_host.sizes) == 220
@@ -235,10 +246,8 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     model = e5.build(size).to(device)
     require(model.history == train_host.history == valid_host.history, "Context mismatch")
     require(sum(p.numel() for p in model.parameters()) == e5.PARAMETERS[size], "Size")
-    initial = hashlib.sha256()
-    for p in model.parameters():
-        initial.update(p.detach().cpu().numpy().tobytes())
-    require(initial.hexdigest() == pins["initial"][size], "Unexpected initial weights")
+    initial = e5_probe.fingerprint(model)
+    require(initial == pins["initial"][size], "Unexpected initial weights")
     settings = asdict(plan) | {
         "run": run,
         "devices": e5.DEVICES[run],
@@ -248,7 +257,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         "startup": startup.policy(
             sum(train_host.sizes) - len(train_cases), mix=getattr(plan, "startup_mix", False)
         ),
-        "initial_sha256": initial.hexdigest(),
+        "initial_sha256": initial,
         "train_ids": tuple(c.sid for c in train_cases),
         "validation_markers": valid_markers,
         "early_stop": asdict(e5.STOP),
@@ -265,6 +274,10 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
     }
     if hasattr(e5, "OBJECTIVE"):
         settings["objective"] = e5.OBJECTIVE
+    if hasattr(train_host, "contract"):
+        require(train_host.contract == valid_host.contract, "M3 scale drift")
+        settings["higher_moments"] = train_host.contract
+        model.m3_info = train_host.m3_info
     identity = training.contract(model, scales, revision=revision, settings=settings)
     ddp = DistributedDataParallel(
         model, device_ids=[rank], broadcast_buffers=False, gradient_as_bucket_view=True
@@ -303,6 +316,12 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
             "valid_lead_4": four["lead_mse"][-1],
             "checkpoint_sha256": sha,
         }
+        if step == 0 and hasattr(train_host, "contract"):
+            for key in ("train_loss", "valid_loss", "valid_h4_loss", "valid_lead_4"):
+                require(
+                    math.isclose(row[key], pins["zero"][key], rel_tol=1e-12),
+                    "Initial common-nine score mismatch",
+                )
         curves.append(row)
         label = "scores" if full else "monitor"
         record(
@@ -445,6 +464,7 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         rank,
         world,
         guard,
+        predict=getattr(e5, "predict", None),
     )
     reports = gather(reports, valid_cases)
     if rank == 0:

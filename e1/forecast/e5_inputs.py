@@ -131,7 +131,7 @@ def receipt(root, case, pins):
     return row, json.loads(marker)["objects"], [json.loads(b) for b in blobs]
 
 
-def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
+def pack(root, dest, pins, calibration, guard, *, workers=8, note=print, extras=None):
     """Read each run once. Rebuild training scales independently; never store padded frames."""
     train = e5_panel.training()
     valid = exports.cohort("validation")
@@ -153,6 +153,8 @@ def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
             folder / "frames.npy", mode="w+", dtype="<f4", shape=(sum(lengths), 9, *data.GRID)
         )
         starts = np.cumsum([0, *lengths[:-1]])
+        if extras is not None:
+            extras.begin(folder, lengths)
 
         def one(i, cases=cases, starts=starts, frames=frames, label=label):
             guard()
@@ -166,6 +168,8 @@ def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
                 exports.REFERENCE,
             ):
                 exports.verify_file(p / k, objects[k])
+            if extras is not None:
+                extras.add(p, b, starts[i], len(a["frame"]))
             geo = data.geometry(p / "core/geometry.npz")
             ctrl = np.array([c.kappa, c.delta, c.power], dtype=float)
             x = data.assemble(
@@ -234,6 +238,8 @@ def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
                     note("packed", label, n, "of", len(cases))
         frames.flush()
         del one, frames
+        if extras is not None:
+            extras.finish(label, cases, lengths, guard, workers)
         if label == "train220":
             new_mean = sum(r[2] for r in rows) / calibration["cells"]
             new_std = np.sqrt(sum(r[3] for r in rows) / calibration["cells"] - new_mean**2)
@@ -246,7 +252,8 @@ def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
                 stats.population((r[0] for r in rows), allow_constant=True),
                 stats.population((r[1][:, None] for r in rows), allow_constant=True),
             )
-            write_json(dest / "scales.json", asdict(scales))
+            if extras is None:
+                write_json(dest / "scales.json", asdict(scales))
         np.savez(
             folder / "static.npz",
             sizes=lengths,
@@ -258,5 +265,7 @@ def pack(root, dest, pins, calibration, guard, *, workers=8, note=print):
             "targets": sum(lengths) - 32 * len(cases),
             "per_run": {c.sid: r[4].tolist() for c, r in zip(cases, rows, strict=True)},
         }
+    if extras is not None:
+        write_json(dest / "scales.json", asdict(scales) | {"m3": extras.info})
     write_json(dest / "persistence.json", base)
     return base

@@ -141,7 +141,7 @@ def analyze(run, geo, records, scale, limits):
     return result, metrics
 
 
-def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guard):
+def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guard, *, predict=None):
     panel = inputs.Panel(scales, valid_markers, {})
     cases = exports.cohort("validation")
     results = []
@@ -149,10 +149,13 @@ def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guar
         guard()
         case = cases[i]
         run = panel.load(root, case)
-        records = {
-            "cold": cold(model, run, panel, guard),
-            "warm": warm(model, run, panel, guard),
-        }
+        if predict is None:
+            records = {
+                "cold": cold(model, run, panel, guard),
+                "warm": warm(model, run, panel, guard),
+            }
+        else:
+            records = predict(model, root, run, panel, guard)
         for name, rec in records.items():
             runner.save(dest / name / (case.sid + ".npz"), rec)
         with np.load(root / case.prefix / "core/geometry.npz", allow_pickle=False) as g:

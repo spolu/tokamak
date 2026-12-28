@@ -343,11 +343,15 @@ Run all 48 trajectories freely to 1 ms, then to 2 ms where the archive permits. 
 
 For B replace 9 by 13 in both the channel sum and normalization of the historical H=1 MSE objective. Fit the four extra scales on train32 only. Select by full validation reset MSE on the **original nine fields**, and compare actual endpoints separately. Report auxiliary M3 errors separately. Never supply future moments, distributions, fluxes or solver corrections. This tests the joint effect of extra inputs, targets and feedback, not initialization alone.
 
-**E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). Four frames remain fixed. **E4-C parked.** No distribution inputs or additional runs. If resumed, compare a reduced electron/ion velocity snapshot at initialization on simultaneous 3D/5D origins with matched controls. A null result would apply to cell averages, not all 48 native DG coefficients.
+**E4-A retired.** [E1 already compared context lengths](results/E1/context-scan.md). The original E4-B comparison used four frames.
 
 #### E4-B follow-up · Which species adds useful information?
 
 **[Proposal only · C8/B8 XL](results/E4/xl/PLAN.md).** Keep the completed nine-field XL C8 default control. Test electron M3, ion M3, both species and an auxiliary-only arm that learns all four additional targets but never consumes them. Use per-field relative L2, train220, the same uniform startup draws and common-nine evaluation. Compare joint versus auxiliary-only at reset before any feedback, then score terminal cold and warm physics. This does not reopen E4-A or E4-C. No compute authorized.
+
+#### E4-C · Kinetic information at the forecast origin
+
+**[Design only · no launch](results/E4/kinetic/PLAN.md).** Test whether the two reduced velocity distributions add predictive information beyond eight moment9 frames and beyond native third moments. Cross M3 present/absent with the kinetic snapshot present/absent at the last observed frame only. Train four matched XL B8 relative L2 models on simultaneous origins. All predict only the nine fields at +2 µs. No distribution or M3 prediction, refresh or compression. E4-B2 tests a different question on a denser panel. Keep E4-C execution and any recurrent latent-state study separately gated.
 
 ### E4b · Learning from frame zero
 
@@ -359,7 +363,7 @@ At evaluation, both models start from `[0,0,0,I]` and feed back predictions only
 
 **Adopt the [dataset preparation](#dataset-preparation-for-new-fits), not a claim of physical validity.** At 800–998 µs, median separatrix density RMS reached 27.01% versus 27.73% in Gkeyll and 5.77% for the original fit. Reset MSE rose 1.25%. Cold-start transport remained unreliable, especially at positive triangularity, and nonpositive densities increased. This comparison tested early transient coverage and padding together.
 
-#### Kinetic compression (parked with E4-C)
+#### Kinetic compression (conditional on E4-C)
 
 Only reconsider if a future C comparison consistently improves on both matched alternatives.
 

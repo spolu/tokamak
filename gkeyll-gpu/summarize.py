@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from score import group, report
-from trial import FIELDS, TIMERS, digest, relative, require, verify_step, verify_work
+from trial import FIELDS, TIMERS, digest, relative, require, verify_diffusion, verify_step, verify_work
 
 
 def load(root, name, reference, start, target):
@@ -25,7 +25,8 @@ def load(root, name, reference, start, target):
     now = window = start
     steps = caps = 0
     replay = []
-    counts = timers = None
+    counts = timers = diffusion = None
+    warm = 8 if r["limit"] and r["mode"] in (0, 1) else 0
     ready = done = False
     for line in (folder / "solver.log").read_text().splitlines():
         if not line.startswith("PILOT "):
@@ -44,15 +45,18 @@ def load(root, name, reference, start, target):
             steps += 1
             now, capped = verify_step(values, steps, now, start, target)
             caps += capped
-            if steps == 8 and r["limit"]:
+            if steps == warm:
                 window = now
         elif event == "counters":
             require(ready and counts is None, "counter sequence")
-            counts = verify_work(values, steps - (8 if r["limit"] else 0))
+            counts = verify_work(values, steps - warm)
         elif event == "timers":
             require(counts and timers is None, "timer sequence")
             timers = dict(zip(TIMERS, map(float, values), strict=True))
             require(all(0 < t < 3600 for t in timers.values()), "invalid timer")
+        elif event == "diffusion":
+            require(timers and diffusion is None, "dispatch sequence")
+            diffusion = verify_diffusion(values, r["mode"], counts["rhs"])
         elif event == "done":
             frame = 900000 + r["limit"] if r["limit"] else 506
             require(timers and list(map(float, values)) == [frame, now], "done")
@@ -60,6 +64,10 @@ def load(root, name, reference, start, target):
         else:
             raise ValueError(f"Unknown event: {event}")
     require(done and counts.items() <= r.items(), "work")
+    require(
+        (diffusion is not None) == (r["mode"] in (10, 11, 12)) and diffusion == r.get("diffusion"),
+        "dispatch",
+    )
     require(replay == r["replay"] and timers == r["timers"], "timings")
     require(
         now == r["final_s"] and (now - window) * 1e6 == r["elapsed_us"] and caps == r["caps"], "time"
@@ -67,7 +75,7 @@ def load(root, name, reference, start, target):
     require(steps == r["limit"] if r["limit"] else now == target, "wrong endpoint")
     row = {
         "trial": name,
-        "mode": ["stock", "grid"][r["mode"]],
+        "mode": {0: "stock", 1: "grid", 10: "stock", 11: "direct", 12: "audit"}[r["mode"]],
         **counts,
         "caps": caps,
         "us": r["elapsed_us"],
@@ -79,6 +87,8 @@ def load(root, name, reference, start, target):
         "start_max_rel_l2": max(r["initial_l2"]),
         **{k + "_s": timers[k] for k in TIMERS},
     }
+    if diffusion:
+        row.update(direct_calls=sum(diffusion[3:5]), audited_calls=sum(diffusion[5:]))
     return row, final
 
 

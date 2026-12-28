@@ -1,0 +1,18 @@
+# H100-02 · advance with mapped diffusion
+
+**Primary:** median synchronized loop seconds per simulated µs for direct diffusion, target **≤330**. Also report all eight same-GPU ratios `stock / direct`, their median and range, and both orders separately. Baseline for this test: the concurrent stock controls, not [391.59 from H100-01](h100/README.md). Decompose as ms/RHS × RHS/µs ÷ 1,000. Report wall time through the same diagnostic writes as H100-01 separately. The loop excludes startup but includes every update, including failed attempts. No profiler in measured runs.
+
+## Fixed design
+
+One 8× H100 SXM node, ≤60 minutes including teardown. Independent single-GPU FP64 processes, not a distributed solver. Same [pilot](PILOT.md) deck, E3 D0 `00225` restart at frame 505 and exact frame 506 clock (+1.998469 µs). Same flux/CFL replay and durable start readback gates. **Use stock flux grids during all solver updates**, including the audit. No timestep, boundary, source, drag or field changes. One executable and CUDA library across all modes. Gate every run on two flux calls and one diffusion call per species per RHS, including failed attempts. Reject any silent fallback.
+
+1. **Audit, not timed (mode 12).** On each GPU, evolve with the [128-thread kernel](diffusion.cuh) for 12 accepted updates. For each diffusion invocation, run the generic operator on copies of the same additive input arrays. Compare complete RHS and CFL arrays bitwise on device, including padding. Require finite values and nonzero changes. Continue with the actual candidate output. No timed trial if any audit fails.
+2. **Balanced crossover.** `c0-N` and `c1-N` are fresh runs on GPU slot N. Slots 0, 3, 5, 6 run direct (11) then stock (10); 1, 2, 4, 7 reverse order. Time every update to the exact target in both arms. No audit copies or extra diffusion calls. End the wall clock after writing the nine diagnostics. Write full distributions afterwards for comparison, outside timing.
+3. **Endpoint screen.** Compare all 120 pairs on 29 quantities: two 5D distributions, plus the same [nine fields × three views](h100/README.md#numerical-checks). Use symmetric relative L2 with direct FP64 subtraction. Report medians and maxima for 28 stock/stock, 64 cross-mode and 28 direct/direct pairs. Flag if any cross-mode or direct/direct **median** exceeds the corresponding within-stock maximum. Report maximum excursions too; pairs are not independent. Inspect electron M1 and potential separately. The audit tests exact operator equality, not long-horizon reproducibility. This single geometry cannot establish production equivalence.
+4. **Decision.** Advance to a second geometry only if all eight devices improve, the direct median meets target, and the audit, clock, work and endpoint screens pass. Otherwise report the blocker. Keep raw logs, inputs and diagnostics private. Compute full-distribution differences on worker scratch; persist those aggregates, not 16 GB of temporary 5D endpoints. Verify off-host receipts before deleting dedicated resources.
+
+## Reproduction
+
+Follow the [disposable build](DIFFUSION.md) through `build_diffusion.sh`, optionally `build_replay.sh`, then run `bash "$kit/build_evolution.sh"`. Use the separate `6362e2a19fa5/evolution/` pair. `trial.run` accepts `(mode, limit)` of `(12, 12)`, `(10, 0)`, `(11, 0)`. Supply the original pilot inputs, verified publish callback and `phase.py` in addition to `trial.py`. After both rounds, run `phase.comparisons(home, names, times)` with the 16 matched job names in round-major order. Publish `meta/phase.json` alongside the verified trial outputs.
+
+CPU tests from this directory: `PYTHONPATH=.. ../.venv/bin/python -B -m pytest -q -p no:cacheprovider test_pilot.py test_evolution.py`.

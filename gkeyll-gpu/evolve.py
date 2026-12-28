@@ -1,0 +1,84 @@
+"""Prepare the matched evolution build in a disposable, diffusion-enabled kit."""
+
+import argparse
+import hashlib
+from pathlib import Path
+
+from instrument import LBO, PINS, checked, driver, once
+
+CUDA = "gyrokinetic/zero/dg_lbo_gyrokinetic_diff_cu.cu"
+CUDA_PIN = "5e066866494824536afbb8108078d7763fbdefedf745348832122b16091fa971"
+
+
+def evolution_driver(deck):
+    src = driver(deck)
+    src = once(
+        src,
+        '#include "bench.h"',
+        """#include "bench.h"
+extern void miller_begin(int, const struct gkyl_dg_updater_collisions *,
+  const struct gkyl_dg_updater_collisions *);
+extern void miller_report(void);""",
+    )
+    src = once(
+        src,
+        "mode < 0 || mode > 1 || !(limit == 0 || limit == 12 || limit == 40)",
+        "!(((mode == 10 || mode == 11) && limit == 0) || (mode == 12 && limit == 12))",
+    )
+    src = once(
+        src,
+        "int warm = limit ? 8 : 0, count = 0;",
+        """int warm = 0, count = 0;
+  miller_begin(mode, app->species[0].lbo.coll_slvr, app->species[1].lbo.coll_slvr);""",
+    )
+    if src.count("snapshot(app, mode)") != 3:
+        raise ValueError("unexpected grid dispatch")
+    src = src.replace("snapshot(app, mode)", "snapshot(app, 0)")
+    src = once(src, "report(&first, &last);", "report(&first, &last);\n  miller_report();")
+    # The wall score ends at the same nine diagnostics as the launch pilot.
+    return once(
+        src,
+        '  printf("PILOT done %d %.17g\\n", output, t_curr);\n  fflush(stdout);',
+        """  printf("PILOT done %d %.17g\\n", output, t_curr);
+  fflush(stdout);
+  if (!limit) {
+    for (int i = 0; i < 2; ++i) gkyl_gyrokinetic_app_write_species(app, i, t_curr, output);
+  }""",
+    )
+
+
+def updater(src):
+    # Accept build_diffusion.sh alone or the same kit after build_replay.sh.
+    if '#include "replay.h"' in src:
+        src = once(src, '#include "replay.h"\n', "")
+        src = once(src, "  screen_diffusion(lbo, update_rng, fIn, cflrate, rhs);\n", "")
+    original = src.removeprefix("#include <nvtx3/nvToolsExt.h>\n")
+    for part in ("drag", "diff"):
+        original = once(original, f'  nvtxRangePushA("LBO {part}");\n', "")
+        original = original.replace("  nvtxRangePop();\n", "", 1)
+    if hashlib.sha256(original.encode()).hexdigest() != PINS[LBO]:
+        raise ValueError("unexpected LBO updater")
+    src = once(src, "#include <gkyl_util.h>", '#include <gkyl_util.h>\n#include "evolution.h"')
+    return once(src, "gkyl_hyper_dg_advance(lbo->diff,", "miller_advance(lbo,")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("deck", type=Path)
+    deck = checked(p.parse_args().deck, "bounded.c")
+    new = updater(Path(LBO).read_text())
+    cu = Path(CUDA).read_text()
+    suffix = '\n#include "diffusion.cuh"\n'
+    if (
+        not cu.endswith(suffix)
+        or hashlib.sha256(cu.removesuffix(suffix).encode()).hexdigest() != CUDA_PIN
+    ):
+        raise ValueError("expected a pinned diffusion-enabled CUDA unit")
+    with Path("evolution.c").open("x") as out:
+        out.write(evolution_driver(deck))
+    Path(CUDA).write_text(cu + '#include "audit.cuh"\n')
+    Path(LBO).write_text(new)
+
+
+if __name__ == "__main__":
+    main()

@@ -91,8 +91,20 @@ def verify_work(values, count):
     return {"steps": steps, "rhs": rhs, "stage2": two, "stage3": three, "flux_calls": flux}
 
 
+def verify_diffusion(values, mode, rhs):
+    require(mode in (10, 11, 12), "not an evolution trial")
+    direct = rhs if mode != 10 else 0
+    checked = rhs if mode == 12 else 0
+    counters = list(map(int, values))
+    require(counters == [mode, rhs, rhs, direct, direct, checked, checked], "diffusion dispatch")
+    return counters
+
+
 def run(home, job, gpu, mode, limit, times, publish, profiler=()):
-    require(mode in (0, 1) and limit in (0, 12, 40), "mode or step limit")
+    evolution = (mode, limit) in {(10, 0), (11, 0), (12, 12)}
+    require(evolution or (mode in (0, 1) and limit in (0, 12, 40)), "mode or step limit")
+    require(not (evolution and profiler), "no profiling in matched diffusion experiment")
+    warm = 8 if limit and not evolution else 0
     start, target = times
     folder = home / job
     require(folder.name == job and job not in ("", ".", ".."), "job directory")
@@ -166,11 +178,11 @@ def run(home, job, gpu, mode, limit, times, publish, profiler=()):
                     n += 1
                     now, capped = verify_step(v, n, now, start, target)
                     caps += capped
-                    if limit and n == 8:
+                    if n == warm:
                         window = now
                 elif event == "counters":
                     require("rhs" not in result, "duplicate counters")
-                    result.update(verify_work(v, n - (8 if limit else 0)))
+                    result.update(verify_work(v, n - warm))
                 elif event == "timers":
                     timers = dict(zip(TIMERS, map(float, v), strict=True))
                     require(
@@ -182,9 +194,17 @@ def run(home, job, gpu, mode, limit, times, publish, profiler=()):
                     split = sum(timers[k] for k in ("drag_e", "drag_i", "diff_e", "diff_i"))
                     require(split <= timers["coll"] * 1.00001 <= timers["loop"], "LBO time accounting")
                     result["timers"] = timers
+                elif event == "diffusion":
+                    require(evolution and "timers" in result and "diffusion" not in result, "dispatch")
+                    result["diffusion"] = verify_diffusion(v, mode, result["rhs"])
                 elif event == "done":
                     require(
-                        ready and not done and "rhs" in result and "timers" in result, "termination"
+                        ready
+                        and not done
+                        and "rhs" in result
+                        and "timers" in result
+                        and ("diffusion" in result) == evolution,
+                        "termination",
                     )
                     frame, t = v
                     require(
@@ -201,7 +221,10 @@ def run(home, job, gpu, mode, limit, times, publish, profiler=()):
                 else:
                     raise ValueError("unexpected pilot record")
                 out.flush()
-            require(proc.wait(timeout=45) == 0 and done, "solver failed or missing endpoint")
+            require(
+                proc.wait(timeout=180 if evolution else 45) == 0 and done,
+                "solver failed or missing endpoint",
+            )
         except BaseException:
             proc.kill()
             raise

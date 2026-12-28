@@ -70,6 +70,11 @@ def endpoints(rows):
     return groups
 
 
+def endpoint_flag(groups):
+    limit = max(groups[0])
+    return any(median(g) > limit for g in groups[1:])
+
+
 def reduce_readback(root, reference, times, out, combined=False):
     import numpy as np
     from summarize import discrepancies, export, load
@@ -140,7 +145,7 @@ def describe(root, combined=False):
     flags = tails = 0
     for key, groups in errors.items():
         limit = max(groups[0])
-        flag = any(median(g) > limit for g in groups[1:])
+        flag = endpoint_flag(groups)
         flags += flag
         tails += any(max(g) > limit for g in groups[1:])
         stats = "  ".join(f"{median(g):.5g}/{max(g):.5g}" for g in groups)

@@ -1,15 +1,16 @@
 # Gkeyll on H100 · TCV Miller optimization plan
 
-**Progress: 397.07 → 332.26 H100 loop seconds per simulated µs.** The [direct diffusion kernel](DIFFUSION.md) improved all eight same-GPU pairs. Median paired speedup **1.200×**. Target ≤330; stay on `00225` frames 505→506 until it passes.
+**Fastest measured: 322.40 H100 loop seconds per simulated µs.** Both fixes together beat the ≤330 target on all eight devices but failed one endpoint check. Keep [direct diffusion](DIFFUSION.md) as the fastest candidate that passed the numerical screen: **332.26 s/µs, 1.200× paired**. Stay on `00225` frames 505→506.
 
-![H100 solver time by run and median: right-sized grids 1.014×; direct diffusion 1.200× paired](gains.png)
+![H100 solver time: smaller grids 1.014×, direct diffusion 1.200×, adding smaller grids to direct diffusion 1.032×. Combined changes failed the numerical screen.](gains.png)
 
-| Test | Concurrent stock s/µs | Candidate s/µs | Decision |
+| Test | Control s/µs | Candidate s/µs | Decision |
 |---|---:|---:|---|
 | [H100-01 · flux grids](h100/README.md) | 391.59 | 386.10 | Timing overlap; endpoint spread increased |
 | [H100-02 · direct diffusion](h100-02/README.md) | 397.07 | 332.26 | Numerical screen passed; missed target by 0.69% |
+| [H100-03 · direct diffusion + grids](h100-03/README.md) | 332.83 (direct) | 322.40 | Speed target passed; electron M2∥ spread failed |
 
-Use the stock controls from each experiment, not the previous node. Reproduce with `python3 gkeyll-gpu/crossover.py` (H100-02) and `python3 gkeyll-gpu/score.py` (H100-01). Regenerate the graph from those public CSVs with `python3 gkeyll-gpu/gains.py` (Matplotlib). Next test: isolate the extra effect of the grid fix on direct diffusion.
+Use each experiment’s own controls. H100-03 measures the **incremental** grid gain, not a comparison with stock. From `gkeyll-gpu/`, run `python3 score.py`, `python3 crossover.py` and `python3 crossover.py --combined` for H100-01, 02 and 03 respectively. Regenerate the chart with `python3 gains.py` (Matplotlib).
 
 ## What the previous runs cost
 

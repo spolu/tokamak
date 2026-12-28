@@ -7,7 +7,7 @@ from unittest.mock import patch
 import msgpack
 import numpy as np
 import pytest
-from crossover import AUDIT, COMBINED, MODES, PLAN, VIEWS, endpoints, placement
+from crossover import AUDIT, COMBINED, MODES, PLAN, VIEWS, endpoint_flag, endpoints, placement
 from phase import squared, state
 from summarize import load
 from test_pilot import FakeSolver
@@ -139,6 +139,15 @@ def test_combined_crossover_holds_diffusion_fixed():
         with pytest.raises(ValueError):
             placement(trials, True)
         trials["c0-0"][key] -= 1
+
+
+def test_chart_and_score_use_median_gate_not_maximum_excursions():
+    controls = [0.01, 0.02, 0.03]
+    tail_only = [0.01, 0.03, 0.08]
+    flagged = [0.01, 0.04, 0.05]
+    assert not endpoint_flag([controls, tail_only, tail_only])
+    assert endpoint_flag([controls, flagged, tail_only])
+    assert endpoint_flag([controls, tail_only, flagged])
 
 
 def test_endpoint_coverage():

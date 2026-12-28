@@ -1,11 +1,12 @@
 """Draw measured H100 solver gains from public aggregates, never projections."""
 
 import argparse
+import csv
 import math
 from pathlib import Path
 from statistics import median
 
-from crossover import read_pairs
+from crossover import endpoint_flag, endpoints, read_pairs
 from score import group, read_trials
 
 ROOT = Path(__file__).parent
@@ -21,22 +22,23 @@ def timing(row):
 def experiments():
     pilot = group(read_trials(ROOT / "h100/trials.csv"), True)
     stock, grid = [[timing(row) for row in pilot[k]] for k in ("stock", "grid")]
-    yield "Flux grids", "Stock", "Smaller grids", stock, grid, False
+    # The unpaired pilot preceded the formal 29-quantity crossover gate.
+    yield "Flux grids", "Stock", "Smaller grids", stock, grid, None
     for combined, name, control, candidate in [
         (False, "Diffusion", "Stock", "Direct kernel"),
         (True, "Combined", "Direct kernel", "Direct + grids"),
     ]:
         folder = ROOT / ("h100-03" if combined else "h100-02")
-        if combined and not (folder / "pairs.csv").is_file():
-            continue
         _, pairs = read_pairs(folder, combined)
+        with (folder / "pairs.csv").open() as stream:
+            errors = endpoints(csv.DictReader(stream))
         yield (
             name,
             control,
             candidate,
             [timing(a) for a, _ in pairs],
             [timing(b) for _, b in pairs],
-            True,
+            not any(map(endpoint_flag, errors.values())),
         )
 
 
@@ -90,13 +92,21 @@ def draw(tests, output):
             x, (0.89 + (y + 0.5) / (n + 0.15) * (height - 2.22)) / height, s, va="center", **kwargs
         )
 
-    for i, (name, control, candidate, a, b, paired) in enumerate(tests):
+    for i, (name, control, candidate, a, b, passed) in enumerate(tests):
         y = n - 1 - i
+        paired = passed is not None
         ratio = median(x / z for x, z in zip(a, b, strict=True)) if paired else median(a) / median(b)
         design = f"{len(a)} same-GPU pairs" if paired else f"{len(a)} per arm · unpaired"
         label(0.026, y + 0.355, f"{i + 1:02d}   {name}", fontsize=13.5, color=INK, weight="bold")
         label(0.974, y + 0.09, f"{ratio:.3f}×", fontsize=19, ha="right", color=INK, weight="bold")
         label(0.974, y - 0.095, design, fontsize=9.5, ha="right", color=MUTED)
+        # Outcome of each study's published endpoint checks, separate from speed.
+        status = {
+            None: "Wider endpoint spread",
+            True: "Endpoint screen passed",
+            False: "Endpoint screen failed",
+        }[passed]
+        label(0.974, y - 0.255, status, fontsize=9.5, ha="right", color=CANDIDATE if passed else TARGET)
         for dy, arm, values, color in [(0.08, control, a, CONTROL), (-0.225, candidate, b, CANDIDATE)]:
             center = median(values)
             label(0.026, y + dy, arm, fontsize=11, color=color)
@@ -105,16 +115,21 @@ def draw(tests, output):
             # Stack nearby observations vertically without changing their x values.
             points = []
             dx = 72 * 11.6 * (right - left) / (high - low)
-            for x in sorted(values):
-                offset = 11 if abs(x - center) * dx < 11 else 0
-                for other, level in points:
-                    if (x - other) * dx < 8:
-                        offset = max(offset, level + 8)
-                points.append((x, offset))
+            for x in sorted(values, key=lambda x: abs(x - center)):
+                for offset in (0, 11, -11, 19, -19, 27, -27, 35, -35):
+                    if offset == 0 and abs(x - center) * dx < 11:
+                        continue
+                    if all(
+                        math.hypot((x - other) * dx, offset - level) >= 8 for other, level in points
+                    ):
+                        points.append((x, offset))
+                        break
+                else:
+                    raise ValueError(f"Cannot fit all observations for {name}: {arm}")
             scale = (n + 0.15) / (72 * (height - 2.22))
             ax.scatter(
                 [x for x, _ in points],
-                [y + dy + math.copysign(level * scale, dy) for _, level in points],
+                [y + dy + level * math.copysign(scale, dy) for _, level in points],
                 s=31,
                 edgecolors=color,
                 facecolors="white",

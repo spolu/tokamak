@@ -45,7 +45,7 @@ Spatial phase errors are not additive by mode. For an exact accounting we separa
 
 The [I/R preference for electrons on levels and ions on changes](../identification/README.md) is not uniform here. Across the 16 closed-region modal rotations, the half rule beats the signed ion proxy by 2.5–2.7% in negative A and 14.9% in positive A. It loses by 8.1% and 27.3% in B. For differences between rotations, the advantage is small and mixed, from −2.3% to +0.6% across arms. [All 120 time pairs per arm](changes.csv)
 
-This is one start per sign at κ=1.8, |δ|=0.60, 0.5 MW. A sudden change of connection can produce a transient. The result establishes sensitivity of this diagnostic, not a universal boundary effect, the cause of the original pressure relationship or a steady-state transport law. For X0, **keep the original connection fixed**. A later pressure experiment should retain the full-grid score and separate modes 3, 4 and 5 rather than attributing a combined response solely to pressure.
+This is one start per sign at κ=1.8, |δ|=0.60, 0.5 MW. A sudden change of connection can produce a transient. The result establishes sensitivity of this diagnostic, not a universal boundary effect, the cause of the original pressure relationship or a steady-state transport law. [X0](../x0/README.md) keeps the original connection fixed. A later pressure experiment should retain the full-grid score and separate modes 3, 4 and 5 rather than attributing a combined response solely to pressure.
 
 ## Verification
 

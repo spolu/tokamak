@@ -1,10 +1,12 @@
 # E10-C8 · How does FAFT forecast without evolving the full distribution?
 
-[Campaign in the protocol](../../../PROTOCOL.md#e10--extract-a-rule) · [Temporal heads](heads/README.md) · [Two-token rule](stencil/README.md) · [E10-C8-V · What the values encode](values/README.md) · [E10-C8-P · Phase dynamics](phase/README.md) · [E10-C8-D · Diamagnetic drift](diamagnetic/README.md) · [E10-C8-T · Theory](theory/README.md) · [E10-C8-I · Identification](identification/README.md) · [E10-C8-R · 220-run replication](replication/README.md) · [E10-C8-B · Boundary control](boundary/README.md)
+[Campaign in the protocol](../../../PROTOCOL.md#e10--extract-a-rule) · [Temporal heads](heads/README.md) · [Two-token rule](stencil/README.md) · [E10-C8-V · What the values encode](values/README.md) · [E10-C8-P · Phase dynamics](phase/README.md) · [E10-C8-D · Diamagnetic drift](diamagnetic/README.md) · [E10-C8-T · Theory](theory/README.md) · [E10-C8-I · Identification](identification/README.md) · [E10-C8-R · 220-run replication](replication/README.md) · [E10-C8-B · Boundary control](boundary/README.md) · [E10-C8-X0 · Kinetic inputs](x0/README.md)
 
 **The frozen XL uses potential differences to move density fluctuations in the direction of electric drift. It also distinguishes electron–ion density imbalance from a common density change, and uses older observations to correct the next step.** These are measured properties of this network. They are consistent with a reduced model with memory, not proof that the nine fields close the gyrokinetic equations.
 
 **[Pressure-rule replication](replication/README.md).** Adding half the electron pressure drift to mean E×B reduced density phase error in all 212 non-calibration simulations on the whole grid. The gain comes from closed surfaces. Outside, ½ is too large; a smaller coefficient (0.2) led the descriptive sweep. For changes in rotation inside, the signed ion proxy beats the electron proxy in 193/212. [Theory](theory/README.md) · [Identification](identification/README.md) · [Figure](replication/replication.png).
+
+**[Controlled inputs](x0/README.md).** The [half-period boundary change](boundary/README.md) weakened the half-electron rule, especially at mode 5. We kept the original connection and verified eight kinetic inputs that change either species’ mean perpendicular pressure gradient by ±5%. These are initial states, not measured responses. [Figure](x0/x0.png).
 
 [Weight matrices](weights.png) · [Interventions](mechanism.png) · [Aggregate measurements](summary.json) · [Probe plan](PLAN.md) · [Code](../../../e10/c8.py) · [Reproduction](#reproduction)
 

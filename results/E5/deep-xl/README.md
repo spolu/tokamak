@@ -7,21 +7,21 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 2.08M targets
+## 28 December · fixed monitor at 2.16M targets
 
-**Relative L2 regained the four-step lead on the fixed monitor.** At 260,000 updates (65% of budget), it beat MSE on the four-step mean in all 16 simulations. These 256 fixed validation origins are a smaller sample than the full scan at 2M.
+**Relative L2 still won 13 of 16 simulations at +8 µs, but its mean advantage narrowed from 26.21% to 3.84%.** Both fits reached their lowest monitored reset errors so far at 270,000 updates (67.5% of budget). This monitor covers 256 fixed validation origins, not another full scan.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .003041 | .002916 | −4.11% | 12/16 |
-| Four-step mean | .009042 | .007000 | −22.58% | 16/16 |
-| Fourth step, +8 µs | .017647 | .013021 | −26.21% | 15/16 |
+| Reset, +2 µs | .002980 | .002786 | −6.49% | 14/16 |
+| Four-step mean | .008748 | .007873 | −10.00% | 14/16 |
+| Fourth step, +8 µs | .016845 | .016199 | −3.84% | 13/16 |
 
-On the same fixed origins from 2M to 2.08M, relative L2’s +8 µs error fell 38.15%, improving in all 16 simulations. MSE’s changed by just +0.04%. For κ=1.8, δ=+0.60, relative L2 went from 92.88% higher error than MSE to 31.00% lower, winning all four powers. The electron first parallel velocity moment (`elc_M1`) accounted for 88.62% of the relative fit’s overall improvement.
+Since 2.08M, relative L2’s reset error fell 4.46% but its +8 µs error rose 24.41%, worsening in 12 simulations. The electron first parallel velocity moment (`elc_M1`) accounted for 96.43% of that increase. MSE’s +8 µs error fell 4.54%.
 
-The 2M spike did not persist on the monitor. The next full scan is at 2.4M. Neither panel measures autonomous transport.
+This time, the four κ=1.8, δ=+0.60 runs accounted for only 1.00% of the relative fit’s +8 µs increase. Its error rose 1.18% in that group and 30.50% across the other 12 runs. The next full scan is at 2.4M. Neither panel measures autonomous transport.
 
-Fixed training reset MSE was .002545 for MSE and .002164 for relative L2. Optimizer time was 89.851 and 89.738 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+Fixed training reset MSE was .002448 for MSE and .002079 for relative L2. Optimizer time was 93.310 and 93.190 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 28 December · full validation at 2M targets
 

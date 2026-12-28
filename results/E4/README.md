@@ -16,6 +16,8 @@
 
 Both models minimized full validation reset MSE at **400k**. These are the actual endpoints, also the selected checkpoints. All head-to-head forecast errors use **the original nine fields only**, with equal weights over validation runs. Higher MSE is worse.
 
+[Proposed follow-up · C8/B8 XL](xl/PLAN.md) separates electron and ion third moments and adds a supervision-only control. No new fits yet.
+
 ## What changed
 
 We trained one FAFT zero-shift XL model from scratch. Each of four input frames carries the original eight species moments and potential, plus electron and ion `M3par` and `M3perp`. The model predicts all 13 fields, trains on their equally weighted standardized squared errors and feeds back all 13 predictions. At +10 µs all four input frames are model outputs. No solver corrections, distribution inputs or future observations.

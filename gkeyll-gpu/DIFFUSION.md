@@ -1,6 +1,6 @@
 # Mapped LBO diffusion · isolated operator screen
 
-**47.67 → 28.16 ms/species (1.692×)** on a fixed first-RHS input, with bitwise RHS and CFL parity. [Results](h100/README.md#custom-diffusion-kernel--isolated-not-in-the-primary-score) · [measurements](h100/diffusion.csv). This is not a solver speedup. The matched score includes only stock diffusion.
+**47.67 → 28.16 ms/species (1.692×)** on a fixed first-RHS input, with bitwise RHS and CFL parity. [Results](h100/README.md#custom-diffusion-kernel--isolated-not-in-the-primary-score) · [measurements](h100/diffusion.csv). The later [matched evolution test](h100-02/README.md) measured **1.200×** median paired solver speedup with this kernel.
 
 ## Candidate
 

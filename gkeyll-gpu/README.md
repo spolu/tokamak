@@ -1,6 +1,13 @@
 # Gkeyll on H100 · TCV Miller optimization plan
 
-[**H100 scorecard**](h100/README.md) · `python3 gkeyll-gpu/score.py`. Track **loop seconds per simulated µs** at `00225` frames 505→506. Stock **391.59**; right-sized grids **386.10** (1.014×). Timing ranges overlap and endpoint spread increased. Keep stock as the reference. The [first custom kernel](DIFFUSION.md) accelerated mapped Lenard–Bernstein (LBO) diffusion **1.692×** with bitwise operator parity. This covers 39.26% of stock loop time. Its solver score is unmeasured.
+**Progress: 397.07 → 332.26 H100 loop seconds per simulated µs.** The [direct diffusion kernel](DIFFUSION.md) improved all eight same-GPU pairs. Median paired speedup **1.200×**. Target ≤330; stay on `00225` frames 505→506 until it passes.
+
+| Test | Concurrent stock s/µs | Candidate s/µs | Decision |
+|---|---:|---:|---|
+| [H100-01 · flux grids](h100/README.md) | 391.59 | 386.10 | Timing overlap; endpoint spread increased |
+| [H100-02 · direct diffusion](h100-02/README.md) | 397.07 | 332.26 | Numerical screen passed; missed target by 0.69% |
+
+Use the stock controls from each experiment, not the previous node. Reproduce with `python3 gkeyll-gpu/crossover.py` (H100-02) and `python3 gkeyll-gpu/score.py` (H100-01). Next test: isolate the extra effect of the grid fix on direct diffusion.
 
 ## What the previous runs cost
 

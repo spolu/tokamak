@@ -46,7 +46,7 @@ All eight runs reached exactly frame 506. At frame 505 all nine fields matched E
 
 All 12 final comparisons matched every RHS and CFL bit. Relative to the pre-diffusion inputs, 63,691,776 electron and 63,470,592 ion RHS coefficients changed; 1,326,912 electron and 1,322,304 ion CFL values changed. No solver update consumed the experimental output.
 
-128 and 256 threads are effectively tied. Test **128 threads with stock flux grids** next. If 1.692× holds across the 39.26% diffusion share and all other costs and work stay fixed, Amdahl gives **1.19×, ~329 loop s/µs**. This is a projection, not a result. Validate over the same physical interval before testing the combined changes.
+128 and 256 threads were effectively tied. At this run’s 39.26% diffusion share, Amdahl projected **1.19×, ~329 loop s/µs** holding all else fixed. [H100-02](../h100-02/README.md) subsequently measured **1.200× paired, 332.26 loop s/µs** with 128 threads and stock flux grids.
 
 ## Launch-grid screening result
 

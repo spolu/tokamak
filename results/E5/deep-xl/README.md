@@ -7,6 +7,20 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
+## 28 December · fixed monitor at 1.28M targets
+
+**Relative L2 had lower +8 µs error for all nine fields in each of the 16 simulations.** Both fits completed 160,000 updates (40% of budget). This comparison uses 256 fixed validation origins, not another full scan.
+
+| Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .003995 | .003308 | −17.19% | 16/16 |
+| Four-step mean | .015508 | .010184 | −34.33% | 16/16 |
+| Fourth step, +8 µs | .033005 | .020478 | −37.95% | 16/16 |
+
+Since the 1.2M fixed monitor, +8 µs error fell 18.81% for relative L2 and rose 4.72% for MSE. The MSE fit’s higher electron first-moment error outweighed a 9.79% improvement across its other eight fields. Relative L2’s +8 µs advantage over MSE was 24.14% at κ=1.2 and 49.78% at κ=1.8. These are short forecasts, not autonomous transport measurements.
+
+Fixed training reset MSE was .003605 for MSE and .002845 for relative L2. Optimizer time was 55.278 and 55.209 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+
 ## 28 December · full validation at 1.2M targets
 
 **Relative L2 still led on all three metrics, but its +8 µs advantage narrowed from 42.21% to 22.62%.** Both fits completed 150,000 updates (37.5% of budget). The third full evaluation covers 12,144 reset and 12,096 four-step origins across the same 16 simulations.

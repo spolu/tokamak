@@ -7,21 +7,28 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 28 December · fixed monitor at 2.32M targets
+## 28 December · full validation at 2.4M targets
 
-**Relative L2 beat MSE on all 16 simulations at +8 µs for two consecutive monitors.** Its mean advantage was 26.95% at 2.24M targets and 23.78% at 2.32M. Both fits completed 290,000 updates (72.5% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+**Relative L2 regained the four-step lead in full validation, winning all 16 simulations.** At +8 µs it went from 20.66% higher error than MSE at 2M to 23.02% lower at 2.4M. Both fits reached their best full-validation scores so far at 300,000 updates (75% of budget). This sixth scan covers 12,144 reset and 12,096 four-step origins.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .002856 | .002723 | −4.66% | 12/16 |
-| Four-step mean | .008048 | .006356 | −21.03% | 16/16 |
-| Fourth step, +8 µs | .015349 | .011699 | −23.78% | 16/16 |
+| Reset, +2 µs | .002669 | .002576 | −3.50% | 9/16 |
+| Four-step mean | .007863 | .006349 | −19.26% | 16/16 |
+| Fourth step, +8 µs | .015167 | .011675 | −23.02% | 15/16 |
 
-At 2.32M, MSE won at reset in all four κ=1.8, δ=+0.60 simulations. Relative L2 won those same four at +8 µs, with 15.14% lower mean error. Across all 16 simulations, it had lower error at each of +4, +6 and +8 µs.
+Since the 2M full scan, +8 µs error fell 43.90% for relative L2 and 12.06% for MSE. Both improved on all 16 simulations. At κ=1.8, δ=+0.60, relative L2’s error fell 64.40%, reversing its 98.45% deficit to a 6.27% advantage. Only `00255` still favored MSE at +8 µs, by 1.64% relative to the MSE fit.
 
-Since 2.16M, +8 µs error fell 8.88% for MSE and 27.78% for relative L2. Both fits reached their best monitored reset and four-step means so far. The next full scan is at 2.4M. Neither panel measures autonomous transport.
+| Geometry (κ, δ) | +8 µs MSE fit | +8 µs relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| 1.2, −0.15 | .016703 | .011935 | −28.55% | 4/4 |
+| 1.2, +0.15 | .019305 | .014243 | −26.22% | 4/4 |
+| 1.8, −0.60 | .014051 | .010579 | −24.71% | 4/4 |
+| 1.8, +0.60 | .010607 | .009942 | −6.27% | 3/4 |
 
-Fixed training reset MSE was .002299 for MSE and .001960 for relative L2. Optimizer time was 100.224 and 100.096 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+MSE won at reset in seven of the eight κ=1.8 simulations. By +4 µs, relative L2 won all 16 simulations. At +8 µs, relative L2 reduced mean error on all eight moment fields, but its potential error was 11.34% higher. The electron first parallel velocity moment (`elc_M1`) accounted for 83.85% of the net +8 µs gap. Autonomous transport remains untested.
+
+On the separate fixed training monitor, reset MSE was .002224 for MSE and .001883 for relative L2. Optimizer time was 103.681 and 103.548 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
 ## 28 December · full validation at 2M targets
 

@@ -2,7 +2,7 @@
 
 **28 December 2026 · Passed before GPU allocation.** The native DG boundary operator agrees with an independent translation using twice the published callback. This is a fixed-state check, **not a result about evolving plasma**.
 
-[Plan](PLAN.md) · [CPU measurements](operator.csv) · [Native harness](../../../../e10/sep_twist.c) · [Direct comparison](../../../../e10/sep_turn_operator.py) · [Kinetic driver](../../../../e10/sep_turn.py)
+[Plan](PLAN.md) · [CPU measurements](operator.csv) · [Native harness](../../../../e10/sep_twist.c) · [Direct comparison](../../../../e10/sep_turn_operator.py) · [Kinetic driver](../../../../e10/sep_turn.py) · [Full-turn readout](../../../../e10/TURN.md)
 
 | Maximum relative discrepancy or error | A · published | C · full turn |
 |---|---:|---:|

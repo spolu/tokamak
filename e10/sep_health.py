@@ -1,4 +1,4 @@
-"""E10-SEP-B: publish run-level health and clock summaries, not native frame histories."""
+"""E10-SEP-B/C: publish run-level health and clock summaries, not native frame histories."""
 
 import argparse
 import csv
@@ -26,9 +26,10 @@ def summarize(arm, directory, pin, times, rows):
     report = json.loads(path.read_bytes())
     side, branch = arm.split("-")
     sid = {"nt": phase.NT, "pt": phase.PT}[side]
-    job = "high-" + branch if side == "nt" and branch != "phase" else arm
+    job = "high-" + branch if side == "nt" and branch in ("d0", "d1") else arm
     if (
-        report["sid"] != sid
+        branch not in (*SCENARIOS, "turn")
+        or report["sid"] != sid
         or report["branch"] != branch
         or obj["job"] != job
         or report["job"] != job

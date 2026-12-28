@@ -1,4 +1,4 @@
-"""E10-SEP-B: analyze complete, verified native branches on their exact clocks."""
+"""E10-SEP-B and shared diagnostics for C: verified branches on their exact clocks."""
 
 import argparse
 import json
@@ -31,25 +31,34 @@ def load(folder, sid, branch, clock, pin):
         raise ValueError("Changed branch marker")
     receipt = json.loads(marker.read_bytes())
     key = ("nt-" if sid == phase.NT else "pt-") + branch
-    if sid == phase.NT and branch != "phase":
+    if sid == phase.NT and branch in ("d0", "d1"):
         key = "high-" + branch
     if (
-        branch not in SCENARIOS
+        branch not in (*SCENARIOS, "turn")
         or sid not in phase.SHAPES
         or (receipt["status"], receipt["frames"], receipt["count"], receipt["job"])
         != ("complete", 17, 37, key)
     ):
         raise ValueError("Unfinished or incorrect branch")
-    for name in [
+    expected = {
         "report.json",
         "runtime.json",
         branch + "/solver.log",
-        *[f"{branch}/{i:02}.{ext}" for i in range(17) for ext in ("npz", "log")],
-    ]:
+        *(f"{branch}/{i:02}.{ext}" for i in range(17) for ext in ("npz", "log")),
+    }
+    if set(receipt["files"]) != expected:
+        raise ValueError("Unexpected branch inventory")
+    for name in sorted(expected):
         info = receipt["files"][name]
         exports.verify_file(folder / name, {"sha256": info["sha256"], "bytes": info["size"]})
     report = json.loads((folder / "report.json").read_bytes())
-    if report["sid"] != sid or report["branch"] != branch or len(report["records"]) != 17:
+    if (
+        report["sid"] != sid
+        or report["branch"] != branch
+        or report["job"] != key
+        or report["status"] != "complete"
+        or len(report["records"]) != 17
+    ):
         raise ValueError("Mislabeled trajectory")
     np.testing.assert_array_equal(report["times_s"], clock)
     frames = []
@@ -59,6 +68,7 @@ def load(folder, sid, branch, clock, pin):
                 str(rec["sid"]) != sid
                 or str(rec["branch"]) != branch
                 or json.loads(str(rec["info"])) != record
+                or record["lead"] != i
                 or record["time_s"] != clock[i]
                 or record["frame"] != phase.ORIGIN + i
             ):
@@ -72,20 +82,25 @@ def load(folder, sid, branch, clock, pin):
 
 def face_check(phi, geo, delta, branch):
     # Fit nothing: use signed deck values at radial edges, projected through the P1 trace.
-    offset = 0.5 if branch == "phase" else 0.0
+    if branch not in (*SCENARIOS, "turn"):
+        raise ValueError("Unknown connection")
     s = trace.deck_winding(1.8, delta, geo["x"][:13], geo["z"])[:, -1] / (2 * np.pi / 3)
     lower = trace.face(phi[:, :12, :, 0], -1)
     upper = trace.face(phi[:, :12, :, -1], 1)
 
-    def residual(extra):
-        diff = trace.fluctuation(lower - trace.project(upper, s + extra))
+    def residual(shifts):
+        diff = trace.fluctuation(lower - trace.project(upper, shifts))
 
         def norm(y):
             return np.linalg.norm(y.reshape(len(y), -1), axis=1)
 
         return norm(diff) / norm(trace.fluctuation(lower))
 
-    actual, alternative = residual(offset), residual(0.5 - offset)
+    a, b = residual(s), residual(s + 0.5)
+    if branch == "turn":
+        actual, alternative = residual(2 * s), np.minimum(a, b)
+    else:
+        actual, alternative = (b, a) if branch == "phase" else (a, b)
     if not np.all((actual < 1e-6) & (alternative > actual)):
         raise ValueError("Inspect boundary mismatch before scoring")
     return actual, alternative
@@ -128,7 +143,7 @@ def reduce_case(dg, geo, sid, branch):
     def modes(a):
         return np.fft.rfft(a, norm="forward")[..., 1:]
 
-    velocity = drift(phi, st)[0]
+    velocity = drift(phi, st, mode="turn" if branch == "turn" else "deck")[0]
     den, voltage, speed = map(modes, (n, phi, velocity))
     rate = (den.conj() * speed).real * g["measure"][..., None]
     rate[..., :-1] *= 2

@@ -1,6 +1,6 @@
 # E10-SEP · A discriminating boundary control
 
-**Original proposal.** [E10-SEP-B](phase/PLAN.md) now tests A versus B, reusing two verified NT controls. C, a wider sector and long equilibrated runs remain proposals. The [face reconstruction](TRACE.md) establishes the applied translation. The [even–odd result](README.md#a-prediction-from-that-shift) suggests a way to distinguish a boundary response from a radial pattern that merely coincides with it.
+**Original proposal.** [E10-SEP-B](phase/README.md) tested A versus B in one matched pair, reusing two verified NT controls. C, a wider sector and long equilibrated runs remain proposals. The [face reconstruction](TRACE.md) establishes the applied translation. The [even–odd result](README.md#a-prediction-from-that-shift) suggests a way to distinguish a boundary response from a radial pattern that merely coincides with it.
 
 ## Ask first
 

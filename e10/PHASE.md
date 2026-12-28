@@ -1,6 +1,6 @@
 # E10-SEP-B · Reproduce the parallel phase test
 
-[Experiment plan](../results/E10/sep/phase/PLAN.md) · [Boundary diagnosis](../results/E10/sep/TRACE.md) · [Parity definition](../results/E10/sep/PARITY.md) · [E3 control clocks](../results/E3/restart-errors.md)
+[Results](../results/E10/sep/phase/README.md) · [Experiment plan](../results/E10/sep/phase/PLAN.md) · [Boundary diagnosis](../results/E10/sep/TRACE.md) · [Parity definition](../results/E10/sep/PARITY.md) · [E3 control clocks](../results/E3/restart-errors.md)
 
 ## Operator
 
@@ -23,6 +23,16 @@ A uses the retained E3 executable. B changes only the two callback expressions. 
 - Compare B’s NT − PT difference with all four A pairings. Average over closed or open radii within each arm and show x=11 and 12 separately. Record the rate, two bands, D, 20 mm covariance and smooth 80 mm split. Repeat over z=2…13. Correlated repeats and neighboring samples are not independent error bars.
 - Estimate particle inventory and kinetic energy with cell-mean J and the moments $M_0$ and $m_s(M_{2\parallel}+M_{2\perp})/2$, summed over all cells with three-sector weighting. At the two open ends estimate the field-parallel outward particle rate from the P1 trace of $M_1$ times $\pm J B^3/B$ at the nearest geometry cell, times $3\Delta x\Delta y$. These are streaming proxies, not the numerical sheath flux. The E3 outputs omit time-integrated sources, complete loss budgets and field energy. Count every nonpositive density and every nonpositive directional temperature at positive density. No replacement, masking, clipping or energy-confinement inference.
 
+## Published tables
+
+The [results directory](../results/E10/sep/phase/) contains only summaries, not native fields. Arm names combine `nt` or `pt` with `d0` and `d1` for the unchanged repeats or `phase` for B. `origin` precedes evolution; `early`, `late` and `all` cover leads 1–8, 9–16 and 1–16. Compute coherence from the power sums for each window, not the average of shorter-window ratios.
+
+- `records.csv`: four windows × six arms × three quantities × two regions. The parity comparison uses x1–11 and x12–22, z2–13. Coherences are fractions; multiply contrasts by 100 for percentage points. Rate unit: 10²⁰ ions/s.
+- `contrasts.csv`: U, each mode and the odd-mode average. The primary test uses only `late,closed,U`; `decline` includes the full absolute repeat gap and the frozen tolerance. The sign reversal of interest is `reversed` for `odd`, not U.
+- `radial.csv`: shell or interior z sum at x1–34 for each arm. G is the turbulent ion rate; low and mid sum k1–2 and k3–5; D is low minus mid. See [scale definitions](SEP.md#signed-scale-diagnostics) for lag and smooth.
+- `shaping.csv`: compare regional NT − PT means over x1–11 and x12–34, plus x11 and x12 individually. `outside` is a strict, unrounded comparison with four control pairings. At zero time, a repeat range at floating-point precision does not establish a physical difference.
+- [sep_health.py](sep_health.py) reduces private clock reports and `checks.csv` to `audit.csv` (maximum assigned and minimum alternative face residual, accepted steps, capped proposals, RK retries, time to last observation) and `inventories.csv` (all-time bounds, change from origin to end, evolved mean outward streaming proxies and invalid counts). Counts ending in `_max` give the worst single observation including the origin; `_evolved` sums all 16 later observations.
+
 ## Local verification
 
 Use the E1 environment from the repository root. Tests require no cloud access or native trajectories.
@@ -31,6 +41,9 @@ Use the E1 environment from the repository root. Tests require no cloud access o
 export PYTHONPATH="$PWD/e1:$PWD" OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=1
 py=e1/.venv/bin/python
 $py -B -m pytest -q -c e1/pyproject.toml e10/test_sep*.py e1/tests/test_twins.py
+out=$(mktemp -d)
+(cd e1 && uv run --offline --locked --no-sync --with matplotlib==3.11.2 \
+  python -B ../results/E10/sep/phase/plot.py --out "$out")
 ```
 
 Authorized input holders only. Use the original solver tar SHA-256 `ce049532aec96287660fd6d32d068781b2429cc8f24a4417520b5c56c964f3a0`, a fresh scratch directory, the pilot manifest and a private root containing `origins.json` and the six independently verified branch paths and marker digests in `verified.json`. The macOS build uses Accelerate. The following commands run no gyrokinetic evolutions:
@@ -41,4 +54,5 @@ umask 077
 bash e10/sep_twist.sh "$SOURCE" "$TMP/build"
 $py -B -m e10.sep_operator "$TMP/build/twist" "$NATIVE_STAGE" "$TMP/operator" --pin "$NATIVE_PIN"
 $py -B -m e10.sep_readout "$VERIFIED_ROOT" "$RECEIPTS" "$TMP/readout"
+$py -B -m e10.sep_health "$VERIFIED_ROOT" "$TMP/readout" "$TMP/health"
 ```

@@ -2,7 +2,7 @@
 
 **[FAFT XL C8 · 27 December](c8/README.md)** · [Weights](c8/weights.png) · [Interventions](c8/mechanism.png). The startup-reweighted eight-frame model uses perpendicular potential differences and history. Removing two patch contrasts increased median next-step MSE 33.4× across three validation histories per simulation.
 
-**[E10-SEP · Triangularity and the separatrix scale crossover](sep/README.md)** · [Projected distances](sep/scales.png) · [Boundary check](sep/TRACE.md) · [Even–odd prediction](sep/parity.png). The crossover survives without fixed Fourier bands. The imposed shift also predicts an alternating transport pattern in all 232 simulations. The link between these findings needs a controlled test.
+**[E10-SEP · Triangularity and the separatrix scale crossover](sep/README.md)** · [Projected distances](sep/scales.png) · [Boundary check](sep/TRACE.md) · [Even–odd prediction](sep/parity.png). The crossover survives without fixed Fourier bands. The imposed shift also predicts an alternating transport pattern in all 232 simulations. In [E10-SEP-B](sep/phase/README.md), shifting the boundary reversed the mean odd-mode coherence preference in both shapes while the regional crossover survived. One matched pair, 32 µs.
 
 **[Radial crossover replicated · 27 December](replication/README.md)** · [Profiles and pairs](replication/crossover.png) · [Robustness and mechanism](replication/checks.png). Modes 3–5 account for more of the mean NT − PT difference inside the separatrix and modes 1–2 outside. Both regional signs hold in 93/104 further pairs and 102/116 overall.
 

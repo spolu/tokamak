@@ -1,0 +1,109 @@
+# E10 · Can nine fields replace the distribution?
+
+**A short step is much easier than radial transport.** A gyrofluid rule with
+one previous observation cut the squared error of the next ion-density
+fluctuation by **82% on closed lines and 55% on open lines** vs persistence.
+For changes in the radial profile, the reductions were **38% and 47%**.
+The same rule describes much of Deep XL's motion. It does not generate
+turbulence from initial conditions.
+
+[Plan](PLAN.md) · [Frozen tests](TRANSFER.md) · [Equations and literature](METHOD.md) ·
+[Coefficients](fits.csv) · [Aggregate errors](scores.csv) · [Paired cases](steps.csv)
+
+## Motion vs evolution
+
+Fit on eight Gkeyll training simulations, then freeze. At each origin,
+read nine fields at t and t−2 µs and the static geometry. No neural
+network or distribution function is used in the forecast. Compare the
+result to the next frame, 2 µs later. Repeat within each of 16 Gkeyll
+validation tails, and separately within 16 stored **warm** Deep XL MSE
+rollouts. Scores are ratios of squared errors to persistence, median over
+runs. **Lower is better, 1 means no improvement.**
+
+| Ion density fluctuation | Gkeyll closed | Gkeyll open | Deep XL closed | Deep XL open |
+|---|---:|---:|---:|---:|
+| Rotate at the mean E×B speed | .335 | .629 | .328 | .645 |
+| Rotation + instantaneous moment equation | .245 | .499 | .259 | .498 |
+| Same + history shifted by half a period | .245 | .499 | .260 | .498 |
+| Same + aligned history | **.182** | **.450** | **.186** | **.446** |
+| One rounded rule across regions and species | .185 | .454 | .190 | .452 |
+
+The aligned rule beat the instantaneous one on **16/16** Gkeyll simulations
+in **each** region. It also beat a same-size instantaneous fit with separate
+electric, streaming and magnetic coefficients in all 16. With second-order
+rather than fourth-order differences the first comparison still held in
+16/16 per region. On Deep XL, wins were 16/16 closed and 14/16 open.
+Similar numbers on neural trajectories mean similar predictability, not
+that the neural fields match the simulation.
+
+**What did history buy?** Move each ring at its own mean E×B velocity.
+Let R be the predicted change left over from continuity in that frame,
+L the last observed change in that frame, and R₋ the preceding predicted
+change, transported to the current frame. The pilot fit on closed lines
+gave **0.714 R − 0.299 L − 0.267 R₋**. R alone left 24.5% error,
+R + L left 20.5%, R + R₋ left 19.4%, all three left 18.2%.
+A single rounded correction **⅔ R − ¼ (L + R₋)** worked nearly as well.
+None of this requires an unobserved heat flux: even the density equation,
+whose leading-order drift fluxes are available, benefits from history.
+Time integration and unresolved spatial structure are alternatives to
+kinetic memory. A fixed-position Euler step of the same PDE at the archive
+cadence left **266%** error. That is not a test of a subcycled solver.
+
+## Does this also recover radial profiles?
+
+Not to the same extent. Rotation alone moves an eddy without changing
+the ring average. Fit coefficients separately for profile changes; integrate
+over all y and the **interior** field-line segment, not a whole flux surface.
+These are not the midplane profiles in the shaping atlas.
+
+| Field · Gkeyll | Fluctuation closed / open | Profile closed / open |
+|---|---:|---:|
+| Electron density | .196 / .413 | .691 / .512 |
+| Ion density | .182 / .450 | .619 / .526 |
+| Electron magnetic-moment density | .262 / .409 | .635 / .527 |
+| Ion magnetic-moment density | .180 / .432 | .610 / .533 |
+| Electron perpendicular change beyond density | .345 / .526 | .640 / .559 |
+| Ion perpendicular change beyond density | .246 / .510 | .699 / .532 |
+
+## Where does the missing kinetic moment matter?
+
+On the **four** validation runs with full third-moment labels (1 MW),
+give the instantaneous equation the *true present* parallel flux of
+perpendicular energy as an extra regressor. Compare the same four runs,
+not the 16-run medians above. Each entry is closed / open fluctuation error.
+
+| Field | Instantaneous | + measured M3⊥ | + history only | + both |
+|---|---:|---:|---:|---:|
+| Electron magnetic-moment density | .343 / .499 | .336 / .488 | .292 / .430 | .291 / .425 |
+| Ion magnetic-moment density | .269 / .501 | .268 / .496 | .207 / .448 | .206 / .446 |
+| Electron perpendicular change beyond density | .475 / .622 | .428 / .576 | .397 / .552 | **.362 / .510** |
+| Ion perpendicular change beyond density | .336 / .592 | .329 / .590 | .283 / .538 | .278 / .535 |
+
+**History beat adding M3⊥ alone in all four cases for all four rows in
+both regions.** But after removing the part proportional to density, the
+electron channel clearly benefits from both. This is a linear test of one
+moment in one term, not proof that all higher moments are redundant.
+
+For that missing parallel electron energy flow itself, gradient + field-line
+transform left .503 error on closed lines and .754 on open lines. Adding
+the electron–ion relative particle flow changed those to **.498 and .610**.
+The same three terms left **.950 and .844** for ions. Try an electron
+current term specifically in the open region before assuming that one
+temperature-gradient closure fits both species. The labels here are
+residuals about a linearized bulk flow, not pure kinetic heat.
+
+## Limits
+
+One training shape pair, two validation shape pairs, correlated time
+samples. No sealed tests. The 2 µs rule uses the observed potential at
+each step. It does not solve polarization, parallel momentum, parallel
+energy, recycling or sheaths. No autonomous stability, conservation or
+speedup claim. A decisive test would compare subcycled and two-frame
+closures with self-consistent potential on the same initial conditions,
+including radial fluxes and the temperature response to power.
+
+Gkeyll TCV scan: Antoine C. D. Hoffmann, Manaure Francisquez, Tess N.
+Bernard, Ammar Hakim, Gregory W. Hammett and the Gkeyll team.
+[Data](https://doi.org/10.5281/zenodo.20146930) ·
+[Paper](https://doi.org/10.1088/1741-4326/ae4eff). Numerical diagnostic,
+not experimental validation.

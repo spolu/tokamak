@@ -45,12 +45,15 @@ def check(path):
             modes.extend(["matched", "fixed"])
         if page.evaluate("!!data.dense"):
             modes.append("dense")
+        legends = {}
         for mode in modes:
             layers = ["ref", "model", "diff"] if mode in ("matched", "fixed") else [None]
             for i in range(6):
                 scales = [page.evaluate(SWEEP, [mode, layer, i]) for layer in layers]
-                if len(scales) == 3 and scales[0] != scales[1]:
-                    raise ValueError(f"Different source scales: {mode}, metric {i}")
+                for layer, scale in zip(layers, scales, strict=True):
+                    key = (i, layer == "diff")
+                    if scale != legends.setdefault(key, scale):
+                        raise ValueError(f"Different scales: {mode}, {layer}, metric {i}")
             print(mode, len(layers) * 6 * 34, "slider positions verified")
         if errors:
             raise ValueError(errors)

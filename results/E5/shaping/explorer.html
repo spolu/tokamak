@@ -32,7 +32,7 @@
 <section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
 <div class="hint">Each quantity keeps the same vertical scale across all cases and views. Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
-<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. Each map keeps one color scale across all 34 radii and four powers. Matched and fixed-time views share limits between Gkeyll and Deep XL. Differences use a separate symmetric scale. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. For each quantity, the same color means the same value in the Gkeyll archive, matched, fixed 2 ms and dense maps, across all radii and powers. Model − Gkeyll maps share a separate symmetric scale using only paired measurements. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
 <script>
@@ -129,26 +129,32 @@ function blend(colors,t){
  const rgb=color=>color.slice(1).match(/../g).map(s=>parseInt(s,16));
  return 'rgb('+rgb(colors[i]).map((v,j)=>Math.round(v+(z-i)*(rgb(colors[i+1])[j]-v))).join(',')+')';
 }
-// Immutable data: compute each domain once. The radial cursor changes values, not colors' meaning.
-const ranges=new Map();
-function mapRange(){
- const difference=layer==='diff',key=`${mode}:${metric}:${difference}`;
- if(ranges.has(key))return ranges.get(key);
- let lo=Infinity,hi=-Infinity;
- function include(r){if(r){lo=Math.min(lo,r[0]);hi=Math.max(hi,r[0]);}}
- for(const c of cases){
-  const ref=truth(c),model=windowID();
-  for(let x=1;x<=34;x++){
-   if(difference)include(offset(c,x,metric));
-   else{
-    include(read(c,ref,x,metric));
-    if(comparing())include(read(c,model,x,metric));
+// One domain per quantity, independent of the current view, source and radius.
+function sharedRanges(){
+ const ranges=metrics.map(()=>({lo:Infinity,hi:-Infinity,error:null}));
+ for(const c of [...data.cases,...(data.dense?.cases||[])]){
+  // A is a comparison curve only. B is archive truth or the dense neural endpoint.
+  for(const w of ['B','G','M','F']){
+   const paired=w==='M'||(w==='F'&&c.stop===1000);
+   for(const [x,[,,row]] of Object.entries(c[w]||{})){
+    row.forEach((v,i)=>{
+     if(!v)return;
+     const r=ranges[i];
+     r.lo=Math.min(r.lo,v[0]);r.hi=Math.max(r.hi,v[0]);
+     const ref=paired&&read(c,'G',x,i);
+     if(ref)r.error=Math.max(r.error??0,Math.abs(v[0]-ref[0]));
+    });
    }
   }
  }
- const available=lo<=hi;
- if(available&&difference){hi=Math.max(1e-7,-lo,hi);lo=-hi;}
- const range={lo,hi,available};ranges.set(key,range);return range;
+ return ranges;
+}
+const colorRanges=sharedRanges();
+function mapRange(){
+ const {lo,hi,error}=colorRanges[metric];
+ if(layer!=='diff')return {lo,hi,available:lo<=hi};
+ const limit=Math.max(1e-7,error??0);
+ return {lo:-limit,hi:limit,available:error!==null};
 }
 // Keep tile nodes in place while the radius moves. Only the dense grid changes the layout.
 let layout=null,tiles,counts;
@@ -186,7 +192,7 @@ function maps(){
  const scale=v=>hi===lo?.5:split?.5+.5*v/(v>0?hi:-lo):(v-lo)/(hi-lo);
  $('low').textContent=available?fmt(lo):'—';$('high').textContent=available?fmt(hi):'—';
  $('ramp').style.background=available?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
- $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   Fixed scale across radii and powers${comparing()&&layer!=='diff'?' · Both sources':''}${split?'   ·   Zero at center':''}`;
+ $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   ${layer==='diff'?'Shared difference scale · Matched and fixed':pilot?'One scale for Gkeyll and Deep XL · All views':'One scale across all radii and powers'}${split?'   ·   Zero at center':''}`;
  const [other]=comparison(),markBase=dense()&&$('basePoints').checked;
  powers.forEach((p,i)=>{counts[i].textContent=`${values.filter(c=>c.p===p).length} / ${cases.filter(c=>c.p===p).length}`;});
  for(const c of cases){

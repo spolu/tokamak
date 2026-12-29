@@ -21,12 +21,14 @@ BLUE, TEAL, ORANGE, INK, SLATE = "#006397", "#0a816a", "#bf5015", "#122d42", "#4
 FOCUS, LOW = "00254", "00252"
 XL, ORIGINAL, LARGE = "faft-zero-xl-400k", "faft-zero-xl-1m", "faft-zero-l-400k"
 E5 = HERE.parents[1] / "E5/physics"
-NEW_XL, XXL = "xl-1.6m", "xxl-1.6m"
+NEW_XL, XXL, DEEP = "xl-1.6m", "xxl-1.6m", "dxl-mse"
+DEEP_INPUT = "eight-inputs"
 LINES = (
     ("B", "Gkeyll", BLUE, "-"),
     (ORIGINAL, "XL 1M · Fig. 2", "#717682", ":"),
     (NEW_XL, "XL 1.6M", TEAL, "--"),
     (XXL, "XXL 1.6M", ORANGE, "-."),
+    (DEEP, "Deep XL MSE 3.2M", "#853789", "-"),
 )
 
 
@@ -71,15 +73,19 @@ def measurements():
 
 
 def add_e5(data, curves, ids):
-    """Use the two independent 1.6M endpoints. Never pool cold and warm starts."""
-    models = (NEW_XL, XXL)
+    """Match target windows, not the four- and eight-frame warm histories."""
+    sources = ((E5, {NEW_XL: "xl", XXL: "xxl"}), (HERE / "deep", {DEEP: "mse"}))
+    models = (NEW_XL, XXL, DEEP)
     records = [
-        r for r in rows(E5 / "holes.csv") if r["model"] in models and r["window"] in ("warm", "tail")
+        r
+        for folder, columns in sources
+        for r in rows(folder / "holes.csv")
+        if r["model"] in columns and r["window"] in ("warm", "tail")
     ]
     panel = {(r["run"], r["model"], r["window"], r["source"]): r for r in records}
     if (
         len(records) != len(panel)
-        or len(panel) != len(ids) * 2 * 2 * 4
+        or len(panel) != len(ids) * len(models) * 2 * 4
         or any(r["missing"] for r in records)
     ):
         raise ValueError("Missing or duplicate E5 hole observations")
@@ -89,8 +95,14 @@ def add_e5(data, curves, ids):
             for window, dest in (("warm", data), ("tail", cold)):
                 for src in ("A", "B", "I"):
                     record = panel[sid, model, window, src]
+                    if src == "I" and window == "warm" and model == DEEP:
+                        # The eight real inputs have a different mean from the four-frame reference.
+                        if record["first_frame"] != panel[sid, model, window, "B"]["first_frame"]:
+                            raise ValueError("Mismatched Deep XL input window")
+                        data[sid, DEEP_INPUT] = record
+                        continue
                     if src == "I" and window == "tail":
-                        # Only the initial state, not the four observed turbulent frames.
+                        # Cold models hold only the initial state.
                         if record["H"] != panel[sid, NEW_XL, "tail", "I"]["H"]:
                             raise ValueError("Mismatched cold inputs")
                         cold[sid, "input"] = record
@@ -125,19 +137,26 @@ def add_e5(data, curves, ids):
                     atol=2e-6,
                 )
                 dest[sid, model] = pred
-    for r in rows(E5 / "profiles.csv"):
-        sid, i = r["run"], int(r["cell"])
-        if r["window"] != "warm" or r["metric"] != "Ti" or sid not in (FOCUS, LOW) or not 5 <= i <= 23:
-            continue
-        ref = curves[sid, "B", i]
-        for k in ("B", "x_cm"):
-            np.testing.assert_allclose(float(r[k]), float(ref["Ti" if k == "B" else k]), atol=2e-6)
-        for model, column in ((NEW_XL, "xl"), (XXL, "xxl")):
-            if (sid, model, i) in curves or not np.isfinite(float(r[column])):
-                raise ValueError("Duplicate or missing Ti")
-            curves[sid, model, i] = {"x_cm": r["x_cm"], "Ti": r[column]}
+    for folder, columns in sources:
+        plots = columns | ({DEEP_INPUT: "input"} if DEEP in columns else {})
+        for r in rows(folder / "profiles.csv"):
+            sid, i = r["run"], int(r["cell"])
+            if (
+                r["window"] != "warm"
+                or r["metric"] != "Ti"
+                or sid not in (FOCUS, LOW)
+                or not 5 <= i <= 23
+            ):
+                continue
+            ref = curves[sid, "B", i]
+            for k in ("B", "x_cm"):
+                np.testing.assert_allclose(float(r[k]), float(ref["Ti" if k == "B" else k]), atol=2e-6)
+            for model, column in plots.items():
+                if (sid, model, i) in curves or not np.isfinite(float(r[column])):
+                    raise ValueError("Duplicate or missing Ti")
+                curves[sid, model, i] = {"x_cm": r["x_cm"], "Ti": r[column]}
     for sid in (FOCUS, LOW):
-        for model in models:
+        for model in (*models, DEEP_INPUT):
             a, b, c = [float(curves[sid, model, i]["Ti"]) for i in (5, 10, 15)]
             np.testing.assert_allclose(
                 [a - b, b, c],
@@ -162,7 +181,7 @@ def summary(data, curves, ids, cold):
         return f"{float(v):+.1f}".replace("-", "−")
 
     table = []
-    for m in ("B", "input", LARGE, XL, ORIGINAL, NEW_XL, XXL):
+    for m in ("B", "input", LARGE, XL, ORIGINAL, NEW_XL, XXL, DEEP_INPUT, DEEP):
         a, b = [float(curves[FOCUS, m, j]["Ti"]) for j in (10, 15)]
         row = data[FOCUS, m]
         table.append([f"{a:.1f}", f"{b:.1f}", *[signed(row[k]) for k in ("Hpar", "Hperp", "H")]])
@@ -172,14 +191,18 @@ def summary(data, curves, ids, cold):
         or any(state(data[LOW, m]) != "present" for m in ("B", NEW_XL, XXL))
         or state(cold[LOW, XXL]) != "present"
         or state(cold[LOW, NEW_XL]) != "inconclusive"
+        or any(
+            panel[LOW, DEEP]["H_sign"] != "positive" or panel[LOW, DEEP]["D_drift_flag"] != "True"
+            for panel in (data, cold)
+        )
     ):
         raise ValueError("Revisit the interpretation of the window flags")
     return {
         "table": table,
-        "low": [f"{float(data[LOW, m]['H']):.2f}" for m in ("B", NEW_XL, XXL)],
-        "initial": signed(cold[LOW, "input"]["H"]),
+        "low": [f"{float(data[LOW, m]['H']):.2f}" for m in ("B", NEW_XL, XXL, DEEP)],
+        "deep_cold": f"{float(cold[LOW, DEEP]['H']):.2f}",
         "cold": f"{float(cold[LOW, XXL]['H']):.2f}",
-        "median": [f"{np.median(errors(m)):.2f}" for m in (NEW_XL, XXL, "input", "A")],
+        "median": [f"{np.median(errors(m)):.2f}" for m in (NEW_XL, XXL, DEEP, DEEP_INPUT)],
     }
 
 
@@ -209,7 +232,13 @@ def figure(data, curves, tmp):
         for m, label, col, style in LINES:
             points = [curves[sid, m, j] for j in range(5, 24)]
             x, y = [[float(r[key]) for r in points] for key in ("x_cm", "Ti")]
-            opts = {"color": col, "ls": style, "lw": 1.55, "marker": "o", "ms": 3.4}
+            opts = {
+                "color": col,
+                "ls": style,
+                "lw": 1.5,
+                "marker": "D" if m == DEEP else "o",
+                "ms": 3.4,
+            }
             profile.plot(x, y, label=label, markevery=[5, 10], **opts)
             values = [float(data[sid, m][f"H_block_{i}"]) for i in range(1, 6)]
             blocks.plot(np.arange(20, 200, 40), values, **opts)
@@ -223,10 +252,10 @@ def figure(data, curves, tmp):
     fig.legend(
         *grid[0, 0].get_legend_handles_labels(),
         loc="upper center",
-        ncols=4,
+        ncols=5,
         frameon=False,
-        handlelength=2.7,
-        columnspacing=1.9,
+        handlelength=2.35,
+        columnspacing=1.25,
     )
     fig.savefig(tmp / "hole.svg", metadata={"Date": None})
     fig.savefig(HERE / "hole.png", dpi=240)

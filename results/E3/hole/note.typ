@@ -1,4 +1,4 @@
-#set document(title: "The ion-temperature dip at the separatrix", date: datetime(year: 2026, month: 12, day: 24))
+#set document(title: "The ion-temperature dip at the separatrix", date: datetime(year: 2026, month: 12, day: 29))
 #let ink = rgb("#122d42")
 #let slate = rgb("#405c70")
 #let blue = rgb("#006397")
@@ -10,7 +10,7 @@
 #let label(body) = text(font: sans, size: 8pt, fill: slate, body)
 #let sub(body) = block(above: 12pt, below: 6pt, inset: (top: 2pt, bottom: 1pt), text(font: sans, weight: "bold", size: 10.5pt, fill: blue, body))
 #set page(paper: "a4", margin: (x: 17mm, top: 20mm, bottom: 18mm),
-  header: [#label[*GKEYLL*  /  TCV MILLER SCAN] #h(1fr) #label[FIGURE 2 FOLLOW-UP   ·   24 DEC 2026]
+  header: [#label[*GKEYLL*  /  TCV MILLER SCAN] #h(1fr) #label[FIGURE 2 FOLLOW-UP   ·   29 DEC 2026]
     #v(3pt)#line(length: 100%, stroke: 0.7pt + rule)],
   footer: [#line(length: 100%, stroke: 0.6pt + rule)
     #v(3pt)#label[Discussion draft  ·  Scientific review, not for publication] #h(1fr) #label[#ref(repo + "results/E3/hole/README.md")[Data and methods]]],
@@ -19,34 +19,34 @@
 #set par(leading: 0.51em, spacing: 0.7em)
 #text(size: 24pt, weight: "bold")[The ion-temperature dip at the separatrix]
 
-Antoine Hoffmann pointed out the ion-temperature “hole” missing from the neural forecast in #ref(repo + "results/E3/report/FAFT-TCV.pdf#page=2")[Figure 2]. *Both 1.6M fits recover the rise across the separatrix.* At 1 MW, XL predicts 10.7 eV and XXL 15.5 eV, bracketing Gkeyll’s 13.1 eV. XXL rises earlier than Gkeyll but finishes close: 20.0 vs 20.6 eV in the last block.
+Antoine Hoffmann noticed that the original forecast in #ref(repo + "results/E3/report/FAFT-TCV.pdf#page=2")[Figure 2] missed the ion-temperature “hole.” At 1 MW, *FAFT Deep XL MSE 3.2M predicts a 16.2 eV rebound*, versus 13.1 eV in Gkeyll. The largest rebound comes one 40 µs block early.
 
-#block(above: 5pt, below: 1pt, image("hole.svg", width: 100%, alt: "Mean ion temperature and rebound by 40 µs block at 1 MW and 0.1 MW. Both 1.6M fits show a rise at both powers; at low power XL matches the rebound more closely."))
-#block(above: 0pt, below: 4pt, [#set par(leading: 3pt);#text(font: sans, size: 8.2pt, fill: slate)[Outboard midplane · κ = 1.8, δ = +0.60. Warm starts: four observed frames, then 200 µs without correction. Left: mean profiles; dots mark 0.50 cm inside and 1.17 cm outside the separatrix. Right: outside minus inside, in five consecutive 40 µs blocks.]])
+#block(above: 5pt, below: 1pt, image("hole.svg", width: 100%, alt: "Warm profiles and five 40 µs rebounds at 1 and 0.1 MW. Deep XL MSE peaks in block three, Gkeyll in block four at 1 MW. At 0.1 MW the two mean profiles nearly overlap."))
+#block(above: 0pt, below: 4pt, [#set par(leading: 3pt);#text(font: sans, size: 8.2pt, fill: slate)[Outboard midplane · κ = 1.8, δ = +0.60. Warm starts: eight observed frames for Deep XL, four otherwise, then 200 µs of free prediction. Rebound = temperature 1.17 cm outside the separatrix minus temperature 0.50 cm inside.]])
 
-#sub[The difference is in perpendicular ion temperature]
-The rebound is $(Delta T_(parallel)+2Delta T_(perp))/3$. The original XL 1M captures the parallel drop but predicts too little perpendicular warming. Both new fits reduce that error despite predicting temperatures below Gkeyll’s at both radii.
+#sub[Why the temperature turns upward]
+The rebound is $(Delta T_(parallel)+2Delta T_(perp))/3$. The original XL 1M predicts too little perpendicular warming to offset the parallel drop. Deep XL predicts too much, even though its outer temperature is within 1 eV of Gkeyll’s.
 
-#let names = ([Gkeyll], [Repeat four inputs], [FAFT L 400k], [FAFT XL 400k], [FAFT XL 1M · Fig. 2], [*FAFT XL 1.6M*], [*FAFT XXL 1.6M*])
+#let names = ([Gkeyll], [Repeat four inputs], [FAFT L 400k], [FAFT XL 400k], [FAFT XL 1M · Fig. 2], [*FAFT XL 1.6M*], [*FAFT XXL 1.6M*], [Repeat eight inputs], [*FAFT Deep XL MSE 3.2M*])
 #let cells = ()
 #for (i, row) in vals.table.enumerate() {cells.push(names.at(i)); for n in row {cells.push(n)}}
 #block(above: 8pt, below: 9pt, [
   #set text(font: sans, size: 8.8pt)
   #set par(leading: 2pt)
   #table(columns: (1fr, auto, auto, auto, auto, auto), align: (x,y) => if x == 0 {left} else {right},
-    inset: (x: 7pt, y: 3.5pt), stroke: none,
-    fill: (x,y) => if y == 0 {ink} else if y == 6 {rgb("#e1f4ef")} else if y == 7 {rgb("#fcecdf")} else if calc.even(y) {rgb("#f1f5f8")},
+    inset: (x: 7pt, y: 3pt), stroke: none,
+    fill: (x,y) => if y == 0 {ink} else if y == 9 {rgb("#f2e6f4")} else if y == 6 {rgb("#e1f4ef")} else if y == 7 {rgb("#fcecdf")} else if calc.even(y) {rgb("#f1f5f8")},
     table.header(..([1 MW · all in eV], [Inside], [Outside], [ΔT∥], [ΔT⊥], [Rebound]).map(h => text(fill: white, weight: "bold", h))), ..cells)
 ])
 
-Gkeyll’s rebound grows from 3.8 to 22.5 eV between blocks two and four. This drift makes the 1 MW result *inconclusive* under our #ref(repo + "PROTOCOL.md#ion-temperature-hole-test")[block test]. The #ref(repo + "results/E5/physics/README.md")[1.6M fits] share 220 training runs and 1.6 million targets. Earlier fits used 32 runs and different schedules, so their comparison cannot isolate the effect of more data.
+Gkeyll’s 1 MW rebound drifts, so the #ref(repo + "PROTOCOL.md#ion-temperature-hole-test")[block test] is *inconclusive*. The #ref("https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/README.md")[12-block Deep XL] and the six-block 1.6M fits used 220 runs. History, sampling and training budgets differ; this does not isolate depth.
 
-#sub[Can the dip develop without a turbulent starting profile?]
-*Yes, in one case.* At 0.1 MW, the initial profile falls across the two radii (ΔT = #vals.initial eV). With no further observations, XXL predicts a resolved rise of #vals.cold eV in the final 200 µs against Gkeyll’s #vals.low.at(0) eV. XL’s cold result is inconclusive. Both warm starts resolve the dip: XL gives #vals.low.at(1) eV and XXL #vals.low.at(2) eV.
+#sub[A close mean profile does not guarantee a resolved dip]
+At *0.1 MW*, warm Deep XL gives #vals.low.at(3) eV against Gkeyll’s #vals.low.at(0) eV. From frame zero it gives #vals.deep_cold eV. Both rebounds are positive, but the drop on the inner side drifts in both forecasts. XXL 1.6M does resolve the dip from frame zero (#vals.cold eV), without later observations.
 
-Across 16 runs, median absolute rebound errors for warm XL (#vals.median.at(0) eV) and XXL (#vals.median.at(1) eV) exceed input repetition (#vals.median.at(2) eV) and adjacent Gkeyll variation (#vals.median.at(3) eV). Neither model passes whole-grid stability checks.
+Across 16 runs, *Deep XL’s median absolute rebound error is #vals.median.at(2) eV* versus #vals.median.at(3) eV for repeating its eight inputs, #vals.median.at(0) eV for XL 1.6M and #vals.median.at(1) eV for XXL 1.6M. All three fail whole-grid stability checks.
 
 #block(fill: rgb("#edf5f8"), stroke: (left: 2pt + blue), inset: (x: 10pt, y: 9pt), above: 12pt, below: 9pt)[
-  *What could keep the outer ions hot?* Hoffmann et al. describe #ref("https://arxiv.org/pdf/2510.11874v2#page=10")[hot eddies] arriving along field lines. In the #ref("https://arxiv.org/pdf/2605.01117v3#page=11")[Miller scan] they propose that at low power, positive triangularity puts trapped ions farther along the field from cold recycled ions, reducing cooling. The temperature split tells us where the forecast errs, not which process caused the dip.
+  *What keeps the outer ions hot?* Hoffmann et al. describe #ref("https://arxiv.org/pdf/2510.11874v2#page=10")[hot eddies] arriving along field lines. In the #ref("https://arxiv.org/pdf/2605.01117v3#page=11")[Miller scan] they propose that positive triangularity separates trapped ions from cold recycled ions, reducing cooling at low power. The profiles alone cannot distinguish these mechanisms.
 ]
 #label[Hoffmann et al. · #ref("https://doi.org/10.5281/zenodo.20146930")[TCV Miller Geometry Parameter Scan]  ·  #ref("https://doi.org/10.1088/1741-4326/ae4eff")[Nuclear Fusion 66, 046022 (2026)]  ·  #ref("https://arxiv.org/abs/2605.01117v3")[arXiv:2605.01117v3, §VI]]

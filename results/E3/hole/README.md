@@ -1,14 +1,14 @@
 # The ion-temperature dip at the separatrix
 
-[**One-page PDF**](ion-temperature-hole.pdf) · [Original Figure 2](../report/FAFT-TCV.pdf#page=2) · [Plot](hole.png) · [1.6M results](../../E5/physics/README.md#ion-temperature-hole) · [Protocol](../../../PROTOCOL.md#ion-temperature-hole-test)
+[**One-page PDF**](ion-temperature-hole.pdf) · [Original Figure 2](../report/FAFT-TCV.pdf#page=2) · [Plot](hole.png) · [Deep XL MSE 3.2M](https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/physics/README.md#shaping-and-ion-temperature-hole) · [1.6M results](../../E5/physics/README.md#ion-temperature-hole) · [Protocol](../../../PROTOCOL.md#ion-temperature-hole-test)
 
-**24 December 2026 · Both 1.6M models recover the rise that Antoine Hoffmann noticed was missing in Figure 2.** In the bottom-right panel (κ = 1.8, δ = +0.60, 1 MW), Gkeyll’s ion temperature falls toward the separatrix, then rises by 13.1 eV. The original XL 1M forecast gives −0.2 eV. Starting from the same four frames, XL 1.6M gives **+10.7 eV** and XXL 1.6M **+15.5 eV**. The clearest evidence that a dip can develop without inheriting it comes from a different case: XXL at 0.1 MW.
+**29 December 2026 · FAFT Deep XL MSE 3.2M predicts a +16.2 eV rebound where Gkeyll gives +13.1 eV.** Antoine Hoffmann pointed out the missing ion-temperature “hole” in the bottom-right panel of Figure 2 (κ = 1.8, δ = +0.60, 1 MW). The original XL 1M forecast gives −0.2 eV. Deep XL reproduces the upward turn but overestimates its strength. At 0.1 MW it comes within 1.2 eV of Gkeyll at both measurement radii, yet the inner drop drifts too much to classify the result as a hit.
 
-![Warm forecasts at 1 MW and 0.1 MW. Left: Gkeyll and FAFT profiles. Right: rebound over five 40 µs blocks. At 1 MW, XXL reaches the late rebound earlier than Gkeyll.](hole.png)
+![Warm forecasts at 1 MW and 0.1 MW. Left: Gkeyll and FAFT ion temperatures. Right: rebound over five 40 µs blocks. Deep XL MSE (purple diamonds) peaks one block before Gkeyll at 1 MW.](hole.png)
 
 ## What the original forecast missed
 
-At the outboard midplane, measure the rise `H` from 0.50 cm inside to 1.17 cm outside the separatrix. The two directional changes contribute unequally: `H = (ΔT∥ + 2ΔT⊥) / 3`. All values below are in eV for run `00254`. Warm forecasts use four observed frames, followed by 100 predictions without resets over the same final 200 µs.
+At the outboard midplane, measure the rise `H` from 0.50 cm inside to 1.17 cm outside the separatrix. The two directional changes contribute unequally: `H = (ΔT∥ + 2ΔT⊥) / 3`. All values below are in eV for run `00254`. Deep XL observes eight preceding frames; the other warm forecasts observe four. All predict the same final 100 frames (200 µs) without resets. Repetition uses each model’s actual history.
 
 | Source | ΔT∥ | ΔT⊥ | Rebound H |
 |---|---:|---:|---:|
@@ -19,12 +19,14 @@ At the outboard midplane, measure the rise `H` from 0.50 cm inside to 1.17 cm ou
 | FAFT XL 1M, original report | −65.5 | +32.4 | **−0.2** |
 | FAFT XL 1.6M | −67.1 | +49.6 | **+10.7** |
 | FAFT XXL 1.6M | −66.6 | +56.6 | **+15.5** |
+| Repeat the eight Deep XL inputs | −74.4 | +40.5 | +2.2 |
+| **FAFT Deep XL MSE 3.2M** | **−71.9** | **+60.3** | **+16.2** |
 
-**The difference is mainly perpendicular warming.** Its contribution to the rebound rises from +21.6 eV in XL 1M to +33.0 eV in XL 1.6M and +37.7 eV in XXL 1.6M, against +35.7 eV in Gkeyll. The two new models still underestimate absolute temperature at both radii by 4.9–7.6 eV.
+**The difference is mainly perpendicular warming.** Its contribution to the rebound is +21.6 eV for the original XL 1M, +33.0 eV for XL 1.6M, +37.7 eV for XXL 1.6M and +40.2 eV for Deep XL, against +35.7 eV for Gkeyll. Deep XL predicts 198.6 eV inside and 214.8 eV outside, respectively 3.9 and 0.7 eV below Gkeyll. The larger inner error makes the rebound too strong.
 
-**The rebound changes during the forecast.** In five consecutive 40 µs blocks, Gkeyll gives 4.7, 3.8, 13.8, 22.5 and 20.6 eV. XXL rises earlier and finishes at 20.0 eV; XL finishes at 13.0 eV. The Gkeyll target drifts and lacks independent temporal support, so this example is **inconclusive** under the block test. A close 200 µs mean is not a resolved hit.
+**The rebound changes during the forecast.** In five consecutive 40 µs blocks, Gkeyll gives 4.7, 3.8, 13.8, 22.5 and 20.6 eV. Deep XL gives 12.0, 20.2, 23.5, 9.6 and 15.8 eV. Its peak comes one block early. The Gkeyll target drifts and lacks independent temporal support, so this example is **inconclusive** under the block test. A close 200 µs mean is not a resolved hit.
 
-The [new XL and XXL fits](../../E5/PLAN.md) have 28.05M and 95.96M parameters. They share the same 220 training runs, seed 17 and 1.6 million ordered next-frame targets. These are independent endpoints, not intermediate checkpoints of the longer XL schedule. The older 32-run fits used different schedules and excluded early startup targets. A nearby training shape (κ = 1.7, δ = +0.60) already showed a +9.5 eV rebound at 1 MW. We cannot attribute the improvement to more data alone.
+The [Deep XL MSE fit](https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/README.md) is `dxl-mse`: 12 blocks, 96.01M parameters, batch eight, startup-reweighted sampling and standardized MSE. We use its **3.2M-target endpoint** (400,000 updates), not the 2.4M minimum-reset checkpoint, the relative-L2 fit or six-block XL 3.2M. The [six-block XL and XXL 1.6M fits](../../E5/PLAN.md) have 28.05M and 95.96M parameters. All three used the same 220 training runs and seed 17, but history, sampling, batch and training exposure differ. This is not a depth-only comparison. The older fits used 32 runs, including a nearby shape (κ = 1.7, δ = +0.60) with a +9.5 eV rise at 1 MW.
 
 ## A stronger example at lower power
 
@@ -32,12 +34,14 @@ At **0.1 MW** with the same geometry (`00252`), both new warm forecasts resolve 
 
 **Does the dip develop from frame zero?** In the cold runs the initial state has a 48.39 eV *drop* between the two radii. No further observations enter the model. In the final 200 µs, XXL produces a resolved **+10.59 eV rise** at 0.1 MW. Both temperatures are still 16–19 eV too high. XL’s cold result is inconclusive. The [cold profiles](../../E5/physics/holes.png) compare the same target frames as the warm forecasts, separately from the common-age window.
 
-| Final rebound H, eV | Gkeyll | Warm XL 1.6M | Warm XXL 1.6M | Cold XL 1.6M | Cold XXL 1.6M |
-|---|---:|---:|---:|---:|---:|
-| 0.1 MW | +7.94 | **+7.99** | **+12.68** | +9.61 | **+10.59** |
-| 1 MW | +13.07 | +10.68 | +15.54 | +5.92 | +11.28 |
+| Final rebound H, eV | Warm · 0.1 MW | Cold · 0.1 MW | Warm · 1 MW | Cold · 1 MW |
+|---|---:|---:|---:|---:|
+| Gkeyll target | +7.94 | +7.94 | +13.07 | +13.07 |
+| XL 1.6M | **+7.99** | +9.61 | +10.68 | +5.92 |
+| XXL 1.6M | **+12.68** | **+10.59** | +15.54 | +11.28 |
+| Deep XL MSE 3.2M | +9.20 | +17.90 | +16.24 | +19.40 |
 
-Bold indicates a resolved hit, not a tolerance on magnitude. At 1 MW, cold XXL’s +11.28 eV rise hides absolute temperatures about 65 eV too low at both radii.
+Bold indicates a resolved hit, not a tolerance on magnitude. At 0.1 MW, Deep XL’s warm temperatures are 122.37 and 131.58 eV, versus 122.52 and 130.46 eV in Gkeyll. In both Deep XL starts, the outer rise is resolved but the **inner drop fails the drift check**. At 1 MW, cold Deep XL predicts 121.7 and 141.1 eV, about 81 and 74 eV too low. Capturing an upward turn does not imply accurate absolute temperatures.
 
 ## Across all 16 validation runs
 
@@ -45,10 +49,12 @@ Bold indicates a resolved hit, not a tolerance on magnitude. At 1 MW, cold XXL�
 |---|---:|---:|---:|---:|---:|---:|
 | Warm XL 1.6M | 3.53 / 9.87 | 1 | 0 | 0 | 3 | 12 |
 | Warm XXL 1.6M | 3.98 / 10.83 | 1 | 0 | 0 | 2 | 13 |
+| Warm Deep XL MSE 3.2M | 4.56 / 13.31 | 0 | 0 | 0 | 1 | 15 |
 | Cold final XL 1.6M | 8.15 / 14.99 | 0 | 0 | 3 | 0 | 13 |
 | Cold final XXL 1.6M | 5.40 / 8.76 | 1 | 0 | 0 | 2 | 13 |
+| Cold final Deep XL MSE 3.2M | 9.87 / 14.31 | 0 | 0 | 1 | 0 | 15 |
 
-Both warm medians improve on XL 400k (5.29 eV) and XL 1M (5.16 eV), but neither beats repeating the inputs (3.11 eV) or the preceding Gkeyll window (2.67 eV). The new models beat both references on the **parallel** contribution, not the perpendicular one. All 16 warm runs per new model fail the [whole-grid stability checks](../../E5/physics/README.md#physical-checks). The local successes do not establish reliable simulation or change the [E3 decision](../README.md).
+Deep XL beats repeating its eight inputs in 5/16 runs. Its median warm error is **4.56 eV versus 2.49 eV** for repetition. The 1.6M models also trail their own four-frame baseline (3.11 eV). All three improve on the XL 400k and XL 1M median errors (5.29 and 5.16 eV) but exceed the preceding Gkeyll window’s 2.67 eV. All 16 warm runs per model fail whole-grid stability checks. See [1.6M checks](../../E5/physics/README.md#physical-checks) and [Deep XL checks](https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/physics/README.md#radial-transport-and-physical-admissibility). The [E3 decision](../README.md) is unchanged.
 
 ## Physical interpretation
 
@@ -56,11 +62,11 @@ Hoffmann et al. describe a [local minimum in earlier TCV simulations](https://ar
 
 ## Data and reproduction
 
-No new inference, training or sealed tests. The build joins the original E3 [profiles](profiles.csv) and [recovery measurements](recovery.csv) to the E5 [1.6M profiles](../../E5/physics/profiles.csv) and [per-run observations and blocks](../../E5/physics/holes.csv). It checks the Gkeyll references and warm inputs against E3. `A` and `B` are the penultimate and final 100 Gkeyll frames. The warm baseline averages four observed frames; the cold baseline holds frame zero. [All E5 windows and errors](../../E5/physics/hole-errors.csv) · [Previous one-page version](https://github.com/spolu/tokamak/blob/7a1fb4d9aee3d6d3e22eb618140db7d65f20670b/results/E3/hole/ion-temperature-hole.pdf).
+No new inference, training or sealed tests. The build combines the E3 [profiles](profiles.csv) and [recovery measurements](recovery.csv), E5 [1.6M profiles](../../E5/physics/profiles.csv) and [blocks](../../E5/physics/holes.csv), and Deep XL MSE [profiles](deep/profiles.csv) and [blocks](deep/holes.csv). It matches each Gkeyll reference to E3. `A` and `B` are the penultimate and final 100 Gkeyll frames. Warm `I` averages four or eight observed frames as appropriate; cold `I` holds frame zero. [1.6M errors](../../E5/physics/hole-errors.csv) · [Deep XL errors](https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/physics/hole-errors.csv) · [Previous one-page version](https://github.com/spolu/tokamak/blob/ee29e135decd9000130fb34d6ad4e33b105022c2/results/E3/hole/ion-temperature-hole.pdf).
 
-Use the [original weights](../fig11.md#what-the-plots-measure) on temperatures reconstructed from cell-averaged moments. The [hole test](../../../PROTOCOL.md#ion-temperature-hole-test) requires a resolved inner drop `D` (cells 5 → 10) and outer rise `H` (10 → 15). Evaluate uncertainty on the paired differences, not independent radii. Keep all finite estimates in the error summaries. A blank block SE means unresolved sampling or the four-frame baseline. The test followed inspection of Figure 2; the counts are exploratory.
+Use the [original weights](../fig11.md#what-the-plots-measure) on temperatures reconstructed from cell-averaged moments. The [hole test](../../../PROTOCOL.md#ion-temperature-hole-test) requires a resolved inner drop `D` (cells 5 → 10) and outer rise `H` (10 → 15). Evaluate uncertainty on the paired differences, not independent radii. Keep all finite estimates in the error summaries. A blank block SE means unresolved sampling or a held-input baseline. The test followed inspection of Figure 2; the counts are exploratory.
 
-From `results/E3/hole/`, run `uv run --offline --no-project build.py` to redraw the figure and PDF from the aggregates (omit `--offline` for a first install). For the 1.6M tables, follow the [E5 reproduction instructions](../../E5/physics/README.md#tables-and-reproduction). To regenerate only the original E3 CSVs, use the [E3 input layout](../fidelity/README.md#reproduction) plus the original train8 pilot exports. From `e1/`:
+From `results/E3/hole/`, run `uv run --offline --no-project build.py` to redraw the figure and PDF from the aggregates (omit `--offline` for a first install). For the Deep XL extracts, run `python extract_deep.py OUT` with the verified output of the [pinned terminal reducer](https://github.com/spolu/tokamak/blob/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/physics/README.md#reproduction). The [extractor](extract_deep.py) checks both source hashes and keeps only MSE results. For the 1.6M tables, follow the [E5 reproduction instructions](../../E5/physics/README.md#tables-and-reproduction). To regenerate only the original E3 CSVs, use the [E3 input layout](../fidelity/README.md#reproduction) plus the original train8 pilot exports. From `e1/`:
 
 ```sh
 PYTHONPATH=.. uv run --locked python -B -m results.E3.hole.measure RECEIPTS FULL PANEL EVIDENCE PILOT

@@ -32,7 +32,7 @@
 <section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
 <div class="hint">Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
-<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. Color scales use all available powers at the selected radius. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. Each map keeps one color scale across all 34 radii and four powers. Matched and fixed-time views share limits between Gkeyll and Deep XL. Differences use a separate symmetric scale. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
 <script>
@@ -129,40 +129,79 @@ function blend(colors,t){
  const rgb=color=>color.slice(1).match(/../g).map(s=>parseInt(s,16));
  return 'rgb('+rgb(colors[i]).map((v,j)=>Math.round(v+(z-i)*(rgb(colors[i+1])[j]-v))).join(',')+')';
 }
-function maps(){
- tip.hidden=true;updateControls();
- $('radius').value=cell;$('radialValue').textContent=signedText(cm(cell))+' cm';
- for(const el of document.querySelectorAll('[data-cell]'))el.setAttribute('aria-pressed',+el.dataset.cell===cell);
- for(const el of document.querySelectorAll('[data-i]'))el.setAttribute('aria-pressed',+el.dataset.i===metric);
- const [name,unit]=metrics[metric]; $('metric').textContent=name;$('unit').textContent=unit;
- const values=cases.map(sample).filter(Boolean).map(r=>r[0]);
- const pool=comparing()&&layer!=='diff'?cases.flatMap(c=>[read(c,truth(c),cell,metric),read(c,windowID(),cell,metric)]).filter(Boolean).map(r=>r[0]):values;
- const maxAbs=Math.max(.0000001,...pool.map(Math.abs)),lo=layer==='diff'?-maxAbs:Math.min(...pool),hi=layer==='diff'?maxAbs:Math.max(...pool);
- const split=lo<0&&hi>0,scheme=split?signed:colors;
- const scale=v=>hi===lo?.5:split?.5+.5*v/(v>0?hi:-lo):(v-lo)/(hi-lo);
- $('low').textContent=values.length?fmt(lo):'—';$('high').textContent=values.length?fmt(hi):'—';
- $('ramp').style.background=values.length?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
- $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   Shared scale across powers${comparing()&&layer!=='diff'?' and sources':''}${split?'   ·   Zero at center':''}`;
- let html='';const [other]=comparison();
+// Immutable data: compute each domain once. The radial cursor changes values, not colors' meaning.
+const ranges=new Map();
+function mapRange(){
+ const difference=layer==='diff',key=`${mode}:${metric}:${difference}`;
+ if(ranges.has(key))return ranges.get(key);
+ let lo=Infinity,hi=-Infinity;
+ function include(r){if(r){lo=Math.min(lo,r[0]);hi=Math.max(hi,r[0]);}}
+ for(const c of cases){
+  const ref=truth(c),model=windowID();
+  for(let x=1;x<=34;x++){
+   if(difference)include(offset(c,x,metric));
+   else{
+    include(read(c,ref,x,metric));
+    if(comparing())include(read(c,model,x,metric));
+   }
+  }
+ }
+ const available=lo<=hi;
+ if(available&&difference){hi=Math.max(1e-7,-lo,hi);lo=-hi;}
+ const range={lo,hi,available};ranges.set(key,range);return range;
+}
+// Keep tile nodes in place while the radius moves. Only the dense grid changes the layout.
+let layout=null,tiles,counts;
+function makeLayout(){
+ let html='';
  for(const p of powers){
-  const n=cases.filter(c=>c.p===p&&sample(c)).length;
-  html+=`<div class="power"><h3>${p} MW <small>${n} / ${cases.filter(c=>c.p===p).length}</small></h3><div class="matrix">`;
+  html+=`<div class="power"><h3>${p} MW <small></small></h3><div class="matrix">`;
   for(const k of [...kappas].reverse()){
    html+=`<span class="k">${k.toFixed(dense()?2:1)}</span>`;
    for(const d of deltas){
     const c=get(k,d,p);
-    if(!c){const missing=powers.some(q=>get(k,d,q));html+=`<span class="tile ${missing?'':'hole'}" title="${missing?'Unavailable archive':'Held out'}">${missing?'×':''}</span>`;continue;}
-    const r=sample(c),focus=c===selected?'on':c===other?'paired':c.k===selected.k&&c.d===selected.d?'same':'';
-    const noRef=mode==='fixed'&&c.stop!==1000&&layer!=='model';
-    const stopped=(dense()||layer!=='ref')&&c.reason&&!Object.keys(c[dense()?'B':windowID()]).length;
-    const mark=r?'':noRef?'–':stopped?'×!':r===null?'!':'·';
-    const cls=r?'':noRef?'off':stopped?'stop':r===null?'bad':'pending';
-    html+=`<button data-id="${c.run}" class="tile ${focus} ${cls} ${dense()&&c.original&&$('basePoints').checked?'basepoint':''}" style="background-color:${r?blend(scheme,scale(r[0])):''}" aria-label="${c.run} ${desc(c)} ${tileInfo(c)}" aria-pressed="${c===selected}">${mark}</button>`;
+    if(c)html+=`<button data-id="${c.run}"></button>`;
+    else{
+     const missing=powers.some(q=>get(k,d,q));
+     html+=`<span class="tile ${missing?'':'hole'}" title="${missing?'Unavailable archive':'Held out'}">${missing?'×':''}</span>`;
+    }
    }
   }
   html+='<span></span>'+deltas.filter((_,i)=>!dense()||i%2===0).map(d=>`<span class="tick ${d===0?'zero':''}">${deltaText(d).replace('0.','.')}</span>`).join('')+'</div></div>';
  }
  $('maps').innerHTML=html;
+ tiles=new Map(Array.from($('maps').querySelectorAll('button'),b=>[b.dataset.id,b]));
+ counts=$('maps').querySelectorAll('small');layout=cases;
+}
+function maps(){
+ tip.hidden=true;updateControls();
+ if(layout!==cases)makeLayout();
+ $('radius').value=cell;$('radialValue').textContent=signedText(cm(cell))+' cm';
+ for(const el of document.querySelectorAll('[data-cell]'))el.setAttribute('aria-pressed',+el.dataset.cell===cell);
+ for(const el of document.querySelectorAll('[data-i]'))el.setAttribute('aria-pressed',+el.dataset.i===metric);
+ const [name,unit]=metrics[metric]; $('metric').textContent=name;$('unit').textContent=unit;
+ const values=cases.filter(sample);
+ const {lo,hi,available}=mapRange();
+ const split=lo<0&&hi>0,scheme=split?signed:colors;
+ const scale=v=>hi===lo?.5:split?.5+.5*v/(v>0?hi:-lo):(v-lo)/(hi-lo);
+ $('low').textContent=available?fmt(lo):'—';$('high').textContent=available?fmt(hi):'—';
+ $('ramp').style.background=available?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
+ $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   Fixed scale across radii and powers${comparing()&&layer!=='diff'?' · Both sources':''}${split?'   ·   Zero at center':''}`;
+ const [other]=comparison(),markBase=dense()&&$('basePoints').checked;
+ powers.forEach((p,i)=>{counts[i].textContent=`${values.filter(c=>c.p===p).length} / ${cases.filter(c=>c.p===p).length}`;});
+ for(const c of cases){
+  const tile=tiles.get(c.run),r=sample(c);
+  const focus=c===selected?'on':c===other?'paired':c.k===selected.k&&c.d===selected.d?'same':'';
+  const noRef=mode==='fixed'&&c.stop!==1000&&layer!=='model';
+  const stopped=(dense()||layer!=='ref')&&c.reason&&!Object.keys(c[dense()?'B':windowID()]).length;
+  const mark=r?'':noRef?'–':stopped?'×!':r===null?'!':'·';
+  const cls=r?'':noRef?'off':stopped?'stop':r===null?'bad':'pending';
+  tile.className=`tile ${focus} ${cls} ${markBase&&c.original?'basepoint':''}`;
+  tile.style.backgroundColor=r?blend(scheme,scale(r[0])):'';
+  tile.setAttribute('aria-label',`${c.run} ${desc(c)} ${tileInfo(c)}`);
+  tile.setAttribute('aria-pressed',c===selected);
+  if(tile.textContent!==mark)tile.textContent=mark;
+ }
  $('info').textContent=`${selected.run}   ·   ${desc(selected)}   ·   ${symbols[metric]}   ${tileInfo(selected)}`;
 }
 function chart(i,other,window){

@@ -13,6 +13,7 @@
 .dense .matrix{grid-template-columns:30px repeat(17,minmax(0,1fr));gap:1px}.dense .tile{min-height:14px;aspect-ratio:1.04;font-size:10px}.dense .matrix>.k{font-size:10px}.dense .matrix>.tick{grid-column:span 2;font-size:10px;justify-self:start;transform:translateX(-20%)}.dense .matrix>.tick:last-child{grid-column:span 1}.dense .matrix>.zero{font-weight:700;color:#163450}.dense .tile.on,.dense .tile.paired{box-shadow:inset 0 0 0 1px white}.dense #legend>span:nth-child(-n+2){display:none}.dense .power h3{margin-left:31px}.dense .tile.same:before{width:4px;height:4px}.dense .tile.same.bad:before,.dense .tile.same.pending:before{display:none}.dense #run{max-width:100%}.dense .controls{max-width:100%}.dense .tile.basepoint:after{content:'';position:absolute;inset:1px auto auto 1px;border-top:4px solid #fff;border-right:4px solid transparent;filter:drop-shadow(.3px .3px .3px #294967)}
 @media(max-width:1150px) and (min-width:591px){.dense #maps{grid-template-columns:repeat(2,minmax(0,1fr))}.dense .tile{aspect-ratio:1.45}}
 @media(max-width:590px){.dense .tile{aspect-ratio:1.1}.dense .matrix>.tick{font-size:9px}}
+.matrix .tile.outlier{background:#fff3dc;color:#8f3707;font-weight:700}.tile.outlier.same:before{display:none}
 </style>
 <main>
 <header><div><p>TCV MILLER SCAN &nbsp; / &nbsp; GKEYLL</p><h1>Shaping atlas</h1></div><div class="counter" id="status"></div></header>
@@ -26,13 +27,13 @@
 <div class="barline"><h2 id="metric"></h2><div class="scale"><span id="low"></span><span id="ramp"></span><span id="high"></span><span id="unit"></span></div></div>
 <div class="hint" id="support"></div><div id="maps"></div>
 <div class="row" style="margin-top:8px"><div class="axis"><b>↑ κ</b> Elongation &nbsp; <b>→ δ</b> Signed triangularity</div><div class="hint">Hover to preview all six profiles. Click to pin.</div></div>
-<div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span><span id="absence" hidden>– &nbsp;Gkeyll ended earlier</span><span id="failure" hidden>×! &nbsp;Model stopped before window end</span></div>
+<div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span><span id="offscale" hidden>↓ ↑ &nbsp;Outside the color scale</span><span id="absence" hidden>– &nbsp;Gkeyll ended earlier</span><span id="failure" hidden>×! &nbsp;Model stopped before window end</span></div>
 <div id="info" aria-live="polite"></div>
 </section>
 <section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
-<div class="hint">Each quantity keeps the same vertical scale across all cases and views. Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
-<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. For each quantity, the same color means the same value in the Gkeyll archive, matched, fixed 2 ms and dense maps, across all radii and powers. Model − Gkeyll maps share a separate symmetric scale using only paired measurements. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<div class="hint">Each quantity keeps the same vertical scale across all cases and views. Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. Arrows mark off-scale values; hover or select the radius for the raw value. The shaded region is the scrape-off layer (SOL).</div>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. For each quantity, the same color means the same value in the Gkeyll archive, matched, fixed 2 ms and dense maps, across all radii and powers. Model − Gkeyll maps share a separate symmetric scale using only paired measurements. On signed scales, white marks zero. Negative mean ion temperatures are unphysical. Neither those temperatures nor their paired ion heat fluxes set the map or profile limits. Values are not changed, and inward heat flux is allowed.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
 <script>
@@ -129,6 +130,13 @@ function blend(colors,t){
  const rgb=color=>color.slice(1).match(/../g).map(s=>parseInt(s,16));
  return 'rgb('+rgb(colors[i]).map((v,j)=>Math.round(v+(z-i)*(rgb(colors[i+1])[j]-v))).join(',')+')';
 }
+// An unphysical Tᵢ also enters the conductive Qᵢ estimator at the same radius.
+// Exclude this pair only when choosing display limits, never from the data.
+const ionT=symbols.indexOf('Tᵢ'),ionQ=symbols.indexOf('Qᵢ');
+function setsScale(row,i){
+ return row[i] && !((i===ionT||i===ionQ) && row[ionT]?.[0]<0);
+}
+const outside=(v,lo,hi)=>v<lo?'↓':v>hi?'↑':'';
 // One domain per quantity, independent of the current view, source and radius.
 function sharedRanges(){
  const ranges=metrics.map(()=>({lo:Infinity,hi:-Infinity,error:null}));
@@ -140,7 +148,9 @@ function sharedRanges(){
     row.forEach((v,i)=>{
      if(!v)return;
      const r=ranges[i];
-     r.lo=Math.min(r.lo,v[0]);r.hi=Math.max(r.hi,v[0]);
+     if(setsScale(row,i)){
+      r.lo=Math.min(r.lo,v[0]);r.hi=Math.max(r.hi,v[0]);
+     }
      const ref=paired&&read(c,'G',x,i);
      if(ref)r.error=Math.max(r.error??0,Math.abs(v[0]-ref[0]));
     });
@@ -193,6 +203,7 @@ function maps(){
  $('low').textContent=available?fmt(lo):'—';$('high').textContent=available?fmt(hi):'—';
  $('ramp').style.background=available?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
  $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   ${layer==='diff'?'Shared difference scale · Matched and fixed':pilot?'One scale for Gkeyll and Deep XL · All views':'One scale across all radii and powers'}${split?'   ·   Zero at center':''}`;
+ $('offscale').hidden=!values.some(c=>outside(sample(c)[0],lo,hi));
  const [other]=comparison(),markBase=dense()&&$('basePoints').checked;
  powers.forEach((p,i)=>{counts[i].textContent=`${values.filter(c=>c.p===p).length} / ${cases.filter(c=>c.p===p).length}`;});
  for(const c of cases){
@@ -200,10 +211,11 @@ function maps(){
   const focus=c===selected?'on':c===other?'paired':c.k===selected.k&&c.d===selected.d?'same':'';
   const noRef=mode==='fixed'&&c.stop!==1000&&layer!=='model';
   const stopped=(dense()||layer!=='ref')&&c.reason&&!Object.keys(c[dense()?'B':windowID()]).length;
-  const mark=r?'':noRef?'–':stopped?'×!':r===null?'!':'·';
-  const cls=r?'':noRef?'off':stopped?'stop':r===null?'bad':'pending';
+  const arrow=r?outside(r[0],lo,hi):'';
+  const mark=r?arrow:noRef?'–':stopped?'×!':r===null?'!':'·';
+  const cls=arrow?'outlier':r?'':noRef?'off':stopped?'stop':r===null?'bad':'pending';
   tile.className=`tile ${focus} ${cls} ${markBase&&c.original?'basepoint':''}`;
-  tile.style.backgroundColor=r?blend(scheme,scale(r[0])):'';
+  tile.style.backgroundColor=r&&!arrow?blend(scheme,scale(r[0])):'';
   tile.setAttribute('aria-label',`${c.run} ${desc(c)} ${tileInfo(c)}`);
   tile.setAttribute('aria-pressed',c===selected);
   if(tile.textContent!==mark)tile.textContent=mark;
@@ -217,7 +229,7 @@ function profileRanges(){
   for(const w of ['A','B','G','M','F']){
    for(const [,,row] of Object.values(c[w]||{})){
     row.forEach((v,i)=>{
-     if(!v)return;
+     if(!setsScale(row,i))return;
      const bounds=limits[i];
      bounds[0]=Math.min(bounds[0],v[0]);bounds[1]=Math.max(bounds[1],v[0]);
     });
@@ -248,7 +260,14 @@ function chart(i,a,b,window){
   let path='',dots='',previous=0;
   for(const key of Object.keys(c[w])){
    const x=+key,m=read(c,w,x,i);if(!m){dots+=`<text x="${X(x)}" y="${color==='#126578'?115:125}" text-anchor="middle" style="fill:${color}">×</text>`;continue;}
-   const px=X(x),py=Y(m[0]);
+   const px=X(x),arrow=outside(m[0],lo,hi);
+   if(arrow){
+    const label=`${arrow} ${fmt(m[0])} ${unit} · off scale`;
+    dots+=`<text class="outlier" x="${px}" y="${arrow==='↓'?123:19}" text-anchor="middle" style="fill:${color};font-size:16px;font-weight:bold" aria-label="${label}">${arrow}</text>`;
+    previous=0;
+    continue;
+   }
+   const py=Y(m[0]);
    path+=`${previous&&previous+1===x?'L':'M'}${px} ${py}`;previous=x;
    dots+=`<circle cx="${px}" cy="${py}" r="${x===cell?4.8:Object.keys(c[w]).length===34?1.9:3.2}" fill="${color}" stroke="white" stroke-width="${x===cell?1.5:0}"/>`;
   }
@@ -256,7 +275,7 @@ function chart(i,a,b,window){
  }
  const delta=comparing()?offset(a,cell,i):null;
  const diff=delta?`<div class="resid">Model − Gkeyll &nbsp; ${signedText(delta[0])} ${unit}</div>`:'';
- const value=(t,c,w)=>t?`<strong class="number">${fmt(t[0])}</strong> ${t[2]?'':`± ${fmt(t[1])}`}<span class="warn">${t[2]?' · short':''}${t[3]?' · drift':''}</span>`:`<small>${valueAt(c,w,cell,i)}</small>`;
+ const value=(t,c,w)=>t?`<strong class="number">${outside(t[0],lo,hi)}${fmt(t[0])}</strong> ${t[2]?'':`± ${fmt(t[1])}`}<span class="warn">${t[2]?' · short':''}${t[3]?' · drift':''}</span>`:`<small>${valueAt(c,w,cell,i)}</small>`;
  return `<div class="card"><div class="row"><h3>${name}</h3><small>${unit}</small></div><div class="row"><span class="main">${value(r,a,truth(a))}</span>${b?`<span class="alt">${value(s,b,window)}</span>`:''}</div>${svg}</svg>${diff}</div>`;
 }
 let preview=null;

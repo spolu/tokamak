@@ -1,0 +1,22 @@
+
+/* Journal figure layout. Numerical data and palettes are unchanged. */
+:root{--ink:#1d2b37;--rule:#c5ced4;--accent:#116564;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;--serif:Georgia,"Times New Roman",serif}
+body{color:var(--ink);background:#fcfcfa;font-family:Arial,Helvetica,sans-serif}
+main{max-width:1450px;padding-top:22px}
+header{border-top:2px solid var(--ink);padding-top:13px;align-items:end}
+header p, .counter{font:11px/1.5 var(--mono);letter-spacing:.065em;color:var(--accent)}
+header p a,footer a{color:inherit;text-underline-offset:3px}header p a{text-decoration:none}header p a:hover{text-decoration:underline}
+h1,h2,.power h3,.card h3{font-family:var(--serif);font-weight:normal;letter-spacing:0}
+h1{font-size:clamp(29px,2.7vw,39px);line-height:1.13}h2{font-size:22px}
+.counter{background:none;border-radius:0;padding:0 0 4px;color:#425969;letter-spacing:0;font-size:12px}
+section{background:none;border-radius:0;border:0;border-top:1px solid var(--rule);padding:14px 0 0;margin-top:14px}
+.switch{border-color:#dbe0e3;padding-bottom:10px;margin-bottom:10px}
+button,select{border-radius:2px;border-color:#c1cbd2}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}.group button,.switch .group button{font-weight:500}
+#symbols button{font:italic 18px var(--serif)}.tile,#ramp{border-radius:0}
+#maps{counter-reset:panel}.power{counter-increment:panel}.power h3{font-size:17px;gap:6px}.power h3::before{content:'(' counter(panel,lower-alpha) ')';font:italic 15px var(--serif);color:#445766}
+.power small,.scale,#radialValue,.card small,.number,.matrix>span{font-family:var(--mono);font-variant-numeric:tabular-nums}.power small,.card small{font-size:11px}
+.number{font-size:17px;font-weight:500;letter-spacing:0}.card h3{font-size:17px}
+.hint,small,footer{color:#486071}.card{padding:10px 6px;border:0;border-top:1px solid var(--rule);border-radius:0}.cards{column-gap:24px;row-gap:12px}
+.plot text{font:10.5px Arial,Helvetica,sans-serif}.plot .base{stroke:#dbe1e6}.plot rect{fill:#f1f4f6}
+#info{font-size:13px}#legend{border-color:#dbe0e3}#run{font-variant-numeric:tabular-nums}footer{border-top:1px solid var(--rule);padding:12px 0}
+@media(max-width:590px){main{padding:12px}header{gap:4px}header p,.counter{font-size:10px}.counter{padding:0}section{margin-top:11px;padding-top:12px}.card{padding:8px 0}.scale{font-size:11px}.matrix>span{font-family:Arial,sans-serif}}

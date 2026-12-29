@@ -1,0 +1,3 @@
+model,stable,power_pass,power_resolved,eligible,reasons,score
+e4-b2-e,10,19,21,False,stability,
+e4-b2-i,0,21,21,False,stability,

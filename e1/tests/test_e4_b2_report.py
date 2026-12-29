@@ -53,6 +53,31 @@ def test_terminal_tables_separate_reset_and_lead_and_preserve_paired_cases(monke
         endpoint.terminal_forecasts(tmp_path, tmp_path, cases)
 
 
+def test_flux_comparison_keeps_negative_and_missing_values(monkeypatch, tmp_path):
+    cases = endpoint.exports.cohort("validation")[:1]
+    rows = {
+        folder: [
+            {"window": w, "run": cases[0].sid, "model": model, "ratio": v, "exb_turb": v}
+            for w in endpoint.endpoints.WINDOWS
+            for model, v in values
+        ]
+        for folder, values in {
+            "c8": [("Gkeyll", "1"), (report.BASE, "1.5")],
+            "species": [("Gkeyll", "1"), (report.E, "-0.01"), (report.I, "0")],
+            "history": [("Gkeyll", "1"), (report.AUX, ""), (report.EI, "1.1")],
+        }.items()
+    }
+    monkeypatch.setattr(endpoint.endpoints, "load", lambda p, name: rows[p.name])
+    actual = endpoint.flux_ratios(tmp_path, cases)
+    np.testing.assert_array_equal(actual[:, 0], [[1.5, -0.01, 0.0, 1.1, np.nan]] * 3)
+    rows["species"][0]["exb_turb"] = "2"
+    with pytest.raises(ValueError, match="Different Gkeyll"):
+        endpoint.flux_ratios(tmp_path, cases)
+    rows["species"].pop(0)
+    with pytest.raises(ValueError, match="Incomplete flux"):
+        endpoint.flux_ratios(tmp_path, cases)
+
+
 def test_warm_verification_checks_m3_even_for_supervision_only():
     arm = endpoint.e4_fields.ARMS[report.AUX]
     x = np.broadcast_to(np.float32(0), (100, 9, 36, 24, 16))

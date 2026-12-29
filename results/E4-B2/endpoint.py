@@ -167,7 +167,18 @@ def export(source, fields, receipts, ledger, control, dest):
                 "profiles",
                 "separatrix-checks",
                 {"separatrix"},
-                {"ne", "ne_rel", "vr_rms", "exb_corr", "exb_turb", "Ti", "Qe", "Qi"},
+                {
+                    "ne",
+                    "ne_rel",
+                    "vr_rms",
+                    "exb_corr",
+                    "exb_turb",
+                    "Ti",
+                    "Gammae",
+                    "Gammai",
+                    "Qe",
+                    "Qi",
+                },
             ),
         ):
             rows = [
@@ -187,7 +198,103 @@ def export(source, fields, receipts, ledger, control, dest):
         endpoints.write(dest / f"{name}.csv", rows)
 
 
+def flux_ratios(dest, cases):
+    """Align the two pairs with the archived control, including missing estimates."""
+    panels = [(CONTROL / "c8", (compare.BASE,))]
+    panels.extend((dest / k, tuple(physics.M3_PAIRS[v].values())) for k, v in PAIRS.items())
+    ratios, reference = {}, {}
+    for folder, models in panels:
+        rows = endpoints.load(folder, "separatrix")
+        keys = {(w, c.sid, k) for w in endpoints.WINDOWS for c in cases for k in ("Gkeyll", *models)}
+        seen = set()
+        for row in sorted(rows, key=lambda r: r["model"] != "Gkeyll"):
+            w, sid, k = row["window"], row["run"], row["model"]
+            key = w, sid, k
+            if k not in ("Gkeyll", *models):
+                continue
+            if key in seen or key not in keys:
+                raise ValueError("Unexpected or duplicate flux record")
+            seen.add(key)
+            if k == "Gkeyll":
+                value = float(row["exb_turb"])
+                if not 0 < value < np.inf or reference.setdefault((w, sid), value) != value:
+                    raise ValueError("Different Gkeyll reference")
+            elif row["ratio"] == row["exb_turb"] == "":
+                ratios[key] = np.nan
+            else:
+                value = float(row["ratio"])
+                if not np.isfinite(value) or not np.isclose(
+                    value * reference[w, sid], float(row["exb_turb"]), rtol=1e-10, atol=0
+                ):
+                    raise ValueError("Invalid signed flux ratio")
+                ratios[key] = value
+        if seen != keys:
+            raise ValueError("Incomplete flux panel")
+    return np.array(
+        [[[ratios[w, c.sid, k] for k in compare.LABELS] for c in cases] for w in endpoints.WINDOWS]
+    )
+
+
+def overview(dest):
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LinearSegmentedColormap
+
+    cases = exports.cohort("validation")
+    values = flux_ratios(dest, cases)
+    ink = "#152e49"
+    cmap = LinearSegmentedColormap.from_list("flux", ["#a6cef2", "#fcfbf7", "#f5b27d"])
+    cmap.set_bad("#e6e9ed")
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 8.6), sharey=True)
+    fig.subplots_adjust(left=0.2, right=0.98, top=0.77, bottom=0.105, wspace=0.12)
+    titles = ("Cold · 800–998 µs", "Cold · final 200 µs", "Warm · final 200 µs")
+    for ax, title, panel in zip(axes, titles, values, strict=True):
+        ax.imshow(panel, vmin=0, vmax=2, cmap=cmap, aspect="auto", interpolation="nearest")
+        ax.set_title(title, color=ink, loc="left", fontsize=13, weight="bold", pad=12)
+        ax.set_xticks(range(5), ("Nine", "Electron", "Ion", "Both", "Aux"))
+        ax.xaxis.tick_top()
+        ax.set_yticks(
+            range(16),
+            [f"{c.sid}   {c.kappa:.1f}   {c.delta:+.2f}   {c.power:.1f}" for c in cases],
+            family="monospace",
+        )
+        ax.spines[:].set_visible(False)
+        ax.tick_params(length=0, pad=6, colors=ink)
+        for i in range(1, 16):
+            ax.axhline(i - 0.5, color="#889bae" if i % 4 == 0 else "white", lw=1)
+        for j in range(1, 5):
+            ax.axvline(j - 0.5, color="white", lw=1)
+        for (i, j), v in np.ndenumerate(panel):
+            if np.isnan(v):
+                label = "n/a"
+            elif 0 < abs(v) < 0.01:
+                label = "−tiny" if v < 0 else "+tiny"
+            else:
+                label = f"{v:.2f}".replace("-", "−")
+            ax.text(j, i, label, va="center", ha="center", fontsize=10, color=ink)
+    fig.text(
+        0.03, 0.93, "E4-B2  ·  Particle transport at the separatrix", size=19, weight="bold", color=ink
+    )
+    fig.text(
+        0.03,
+        0.88,
+        "Signed turbulent flux / Gkeyll     ·     Blue: too low     ·     White: reference (1)     ·     Orange: too high     ·     Negative: inward",
+        size=12,
+        color=ink,
+    )
+    fig.text(0.19, 0.784, "Run       κ       δ      MW", ha="right", weight="bold", color=ink)
+    fig.text(
+        0.03,
+        0.04,
+        "Nine: control   ·   Aux: supervision only   ·   tiny: magnitude < 0.01   ·   n/a: nonpositive density   ·   Colors saturate outside [0, 2]. Values are rounded.",
+        size=10,
+        color=ink,
+    )
+    fig.savefig(dest / "flux.png", dpi=155)
+    plt.close(fig)
+
+
 def plot(dest):
+    overview(dest)
     for name, alt in PAIRS.items():
         models = {k: compare.LABELS[k] for k in physics.M3_PAIRS[alt].values()}
         interim.plot_pair(

@@ -1,8 +1,28 @@
 # E4-B2 · Do higher moments help an eight-frame XL forecast?
 
-**The key comparison is both species vs supervision only.** Both networks predict the same 13 fields. Only the first gets to observe and feed back the four third moments. At reset, any difference precedes the first predicted feedback. Later leads also test the cost of carrying that state forward.
+**Complete · 29 December 2026.** The nine-field control won the short forecasts. Ion third moments (M3) sustained cold particle transport best, but failed every warm full-grid check. **No model qualified physically or met the criteria for replication.**
 
 [Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
+
+## What changed in autonomous rollouts?
+
+**Ion M3 lowered median absolute error in final cold separatrix flux by 72%** versus the control, improving 12/16 simulations. It also raised +8 µs forecast error by 7.48%. Only four final flux estimates fell within 20% of Gkeyll. The ion-temperature rise from 0.1 to 1 MW at common age was just +4.7 eV, versus +59.3 eV in Gkeyll.
+
+| Model | +8 µs MSE vs control | Cold tail ≥½ flux | Cold tail absolute error | Warm grid | Warm power |
+|---|---:|---:|---:|---:|---:|
+| Nine fields | — | 9/16 | 9.41 | 1/16 | 20/21 |
+| Electron M3 | +19.68% | 9/16 | 3.91 | **10/16** | 19/21 |
+| Ion M3 | +7.48% | **14/16** | **2.62** | 0/16 | **21/21** |
+| Both M3 | +18.85% | 11/16 | 3.45 | 3/16 | **21/21** |
+| Supervision only | +16.05% | 3/14 | — | 0/16 | 19/21 |
+
+Flux = signed turbulent particle flux at the outboard separatrix. Errors are 16-case medians in 10²⁰ m⁻² s⁻¹. Nonpositive density blocks two supervision-only estimates. No partial median. The half-flux count includes overshoots. Every model passed 0/16 whole cold grid checks.
+
+[![Signed particle transport by model and simulation](flux.png)](flux.png)
+
+[Full physics report](PHYSICS.md) · [Electron vs ion](species/flux.png) · [Both vs supervision only](history/flux.png) · [Summary](summary.csv) · [Heating](heating.csv)
+
+**Decision.** M3 history met the predeclared information criterion, not the deployment criterion. Both species and supervision only predict the same 13 fields. Only the first observes and feeds back M3. Its reset advantage precedes any predicted feedback. At common age it sustained ≥half flux in 15/16 cases vs 5/16. Later differences combine starting history and feedback. The control needs neither the extra fields nor their supervision. One seed, 16 validation simulations, no sealed tests. These results do not establish kinetic closure or a fidelity-qualified speedup.
 
 ## Final forecasts · 3.2M targets
 
@@ -199,7 +219,7 @@ Rates cover each two-H100 group, not each GPU. Timed training used 100 updates a
 | `e4-b2-ei` | All four M3 | 13 | 13 | 13 |
 | `e4-b2-aux` | All four M3 as targets only | 9 | 13 | 9 |
 
-Every fit uses the six-block FAFT zero-shift XL, eight history slots, global physical batch eight, seed 17 and a budget of 400,000 AdamW updates (3.2M examples). Uniform sampling from frame 1. No startup reweighting, kinetic snapshots, future observations or sealed tests. The four new fits share one node, two H100s per fit. Only the extra patch projections differ from the 28,049,704-parameter control.
+Every fit uses the six-block FAFT zero-shift XL, eight history slots, global physical batch eight, seed 17 and a budget of 400,000 AdamW updates (3.2M examples). Uniform sampling from frame 1. No startup reweighting, kinetic snapshots, future observations or sealed tests. The four new fits shared one node, two H100s per fit. Only the extra patch projections differ from the 28,049,704-parameter control.
 
 **Scores use the original nine fields only.** Training minimizes mean spatial relative L2 over all supervised outputs. Compare standardized MSE on identical forecast origins, weighting simulations equally. A negative change favors the alternative. Count wins separately. The auxiliary table reports each M3 field separately; only full reset and full reset persistence use the same origin set.
 
@@ -217,6 +237,12 @@ The worker verified 440,000,094,157 bytes across the 220 training and 16 validat
 | `ion_M3perp` | 1.92774e2 | 6.49099e3 | .112325 | .109484 |
 
 Mean and SD use E0 units of 10³⁰ s⁻³. Persistence copies the preceding field and measures standardized +2 µs MSE over the full reset support. Electron M3 changes more between frames relative to its own scale. This does not measure how well a network predicts it.
+
+## Completion and archive
+
+Four independent fits, 64 cold and 64 warm rollouts, 56,960 autonomous predictions. No numerical stops. The private archive `e4/b2-xl-01/` contains 3,844 objects (93,356,735,521 bytes). The audit reconciled the complete ledger and object versions, 3,549 smaller artifacts, 160 recovery links, 64 cold reports and all 64 warm prediction files. Two independent builds reproduced the same tables and plots. The reducer remeasured warm validity and correction from saved predictions. No cold prediction bodies were needed for the local reduction.
+
+The worker and independent shutdown guardian were removed, including their disks, IPs, security groups and temporary watchdog IAM. Independent verification finished after 23.44 hours, within the 36-hour scope. Estimated leases €597.40 + €1.26 = **€598.66** against a €1,200 campaign cap. This is not an invoice and excludes retained storage and tax.
 
 ## Reproduction
 

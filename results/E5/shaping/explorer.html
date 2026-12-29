@@ -31,7 +31,7 @@
 </section>
 <section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
-<div class="hint">Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
+<div class="hint">Each quantity keeps the same vertical scale across all cases and views. Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
 <details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. Each map keeps one color scale across all 34 radii and four powers. Matched and fixed-time views share limits between Gkeyll and Deep XL. Differences use a separate symmetric scale. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
@@ -204,13 +204,34 @@ function maps(){
  }
  $('info').textContent=`${selected.run}   ·   ${desc(selected)}   ·   ${symbols[metric]}   ${tileInfo(selected)}`;
 }
+// Include every curve we can display, including earlier comparison windows.
+function profileRanges(){
+ const limits=metrics.map(()=>[Infinity,-Infinity]);
+ for(const c of [...data.cases,...(data.dense?.cases||[])]){
+  for(const w of ['A','B','G','M','F']){
+   for(const [,,row] of Object.values(c[w]||{})){
+    row.forEach((v,i)=>{
+     if(!v)return;
+     const bounds=limits[i];
+     bounds[0]=Math.min(bounds[0],v[0]);bounds[1]=Math.max(bounds[1],v[0]);
+    });
+   }
+  }
+ }
+ return limits.map(([lo,hi])=>{
+  if(lo>hi)return null;
+  if(lo===hi)return [lo-1,hi+1];
+  const step=10**Math.floor(Math.log10((hi-lo)/2));
+  return [Math.floor(lo/step)*step,Math.ceil(hi/step)*step];
+ });
+}
+const profileLimits=profileRanges();
 function chart(i,a,b,window){
  const [name,unit]=metrics[i];
  const r=read(a,truth(a),cell,i),s=read(b,window,cell,i);
  const list=[[a,truth(a),'#126578'],[b,window,'#c76624']].filter(([c,w])=>c?.[w]);
- const samples=list.flatMap(([c,w])=>Object.keys(c[w]).map(x=>read(c,w,x,i))).filter(Boolean);
- if(!samples.length)return `<div class="card"><h3>${name}</h3><div class="empty">${valueAt(a,truth(a),cell,i)}${b?`<br>${comparing()?'Deep XL':b.run}: ${valueAt(b,window,cell,i)}`:''}</div></div>`;
- const lo=Math.min(...samples.map(t=>t[0])),hi=Math.max(...samples.map(t=>t[0]));
+ if(!profileLimits[i])return `<div class="card"><h3>${name}</h3><div class="empty">No supported profiles</div></div>`;
+ const [lo,hi]=profileLimits[i];
  const X=x=>50+(cm(x)+3.5)/11*315,Y=v=>18+101*(hi-v)/(hi-lo||1);
  let svg=`<svg data-metric="${i}" viewBox="0 0 378 146" class="plot" role="img" aria-label="${name} versus radius"><rect x="${X(11.5)}" y="9" width="205" height="115" fill="#f0f5f8"/>`;
  for(const value of [hi,(hi+lo)/2,lo])svg+=`<path class="base" d="M50 ${Y(value)}H365"/><text x="44" y="${Y(value)+4}" text-anchor="end">${fmt(value)}</text>`;

@@ -16,10 +16,14 @@ SWEEP = """([target,source,i])=>{
    const el=document.getElementById(id);return el.textContent+el.style.background;
  }).join('|');
  const expected=legend();
+ const axes=()=>Array.from(document.querySelectorAll('#cards svg'),svg=>
+   Array.from(svg.querySelectorAll('text[text-anchor=end]'),t=>t.textContent).join('|')).join(';');
+ window.fixedAxes??=axes();
  const palette=new Set();
  for(let x=1;x<=34;x++){
    slider.value=x;slider.dispatchEvent(new Event('input',{bubbles:true}));
    if(cell!==x || !first.isConnected || legend()!==expected)throw Error(`Scale or layout changed at ${x}`);
+   if(axes()!==window.fixedAxes)throw Error(`Profile axes changed at ${x}`);
    palette.add(Array.from(document.querySelectorAll('[data-id]'),b=>b.style.backgroundColor).join('|'));
  }
  if(palette.size<2)throw Error('Maps did not update');

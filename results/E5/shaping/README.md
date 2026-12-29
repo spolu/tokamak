@@ -44,7 +44,7 @@ The plot bounds the **signed median at each radius**. The table instead bounds t
 
 In the static Gkeyll maps, each colored tile is one of the **220 training runs**. Move horizontally in a panel to change δ, vertically to change κ, and across panels to change P. The axes show discrete scan levels, not uniform physical distances: there is no δ = 0 sample. Each PNG row has one color scale across powers, specific to that site. On a two-sided scale, white is zero. Slashes are held-out shapes; crosses are the four unavailable training archives. No interpolation or extra simulation.
 
-**In the interactive viewer, moving the radius leaves the color scale fixed.** For each quantity and time view, limits span all available radii and powers. Matched and fixed-time Gkeyll and model layers share limits. Difference maps use equal limits either side of zero, computed only from valid pairs. Unsupported cells do not set limits.
+**In the interactive viewer, moving the radius leaves the color scale fixed.** For each quantity and time view, limits span all available radii and powers. Matched and fixed-time Gkeyll and model layers share limits. Difference maps use equal limits either side of zero, computed only from valid pairs. Unsupported cells do not set limits. Each of the six lower charts has a fixed y-axis across all cases, sources and time windows in the viewer, including the preceding window. Hover to preview another case, click to pin it, and move off the maps to restore the pin.
 
 The PNGs show three independently stored E0 sites. The complete dataset covers all 220 runs at 34 interior radial cells from −3.50 to +7.50 cm. Every independent site was checked against the full cut. Missing values are never plotted as zeros.
 

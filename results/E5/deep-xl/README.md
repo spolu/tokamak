@@ -1,11 +1,35 @@
 # E5 · Deep XL: MSE vs relative L2
 
-**Design fixed before preflight.** Does changing the objective improve sustained turbulent transport without sacrificing short forecasts or physical admissibility? Compare two freshly initialized FAFT zero-shift models on the same ordered training examples. No transfer from prior fits.
+**Completed 29 December 2026. Relative L2 won short forecasts and improved warm transport. MSE sustained cold particle flux in more simulations. Neither fit passed the physical screen.**
+
+[Autonomous physics](physics/README.md) · [Signed flux by run](physics/flux.png) · [5 MW histories](physics/five-mw.png) · [Final forecast comparison](final.png) · [Training curves](progress.png) · [Compute comparison](compute.png)
+
+**Design fixed before preflight.** Two freshly initialized FAFT zero-shift models trained on the same ordered examples. Only the loss differed. No transfer from prior fits.
 
 | Fit | Training loss | History | Physical batch | GPUs | Targets |
 |---|---|---:|---:|---:|---:|
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
+
+## What changed when the models ran without resets?
+
+Both fits completed 16 cold and 16 warm trajectories, **64 total**, using the terminal checkpoints. At 800–998 µs both retained at least half the archived turbulent particle flux at the separatrix in every simulation. In the final 200 µs, MSE still met that threshold in 16/16 and relative L2 in 14/16. Both were within 20% in just 8/16. Half-flux retention is not a test of accuracy.
+
+[![Cold and warm separatrix flux compared with Gkeyll](physics/flux.png)](physics/README.md)
+
+**The two 5 MW cases at κ=1.2 explain the difference.** Relative L2’s cold flux went from 148% and 159% of Gkeyll to about −2% in both. Mean electron density rose above seven times the reference. At the same final timestamps, warm forecasts retained 108% and 76%. [See when the flux collapsed](physics/five-mw.png).
+
+| Terminal physics | MSE | Relative L2 |
+|---|---:|---:|
+| Complete final cold radial profiles | 10/16 | 7/16 |
+| Whole cold trajectories passing grid limits | 0/16 | 0/16 |
+| Warm median radial particle-flux error | 17.9% | 13.0% |
+| Warm median radial ion heat-flux error | 50.6% | 36.7% |
+| Warm fluctuation power checks | 18/21 | 21/21 |
+| Warm physical passes | 0/16 | 1/16 |
+| Mean cold Tᵢ response to 0.1 → 1 MW (Gkeyll +59.35 eV) | +9.44 eV | +21.95 eV |
+
+Both fits underestimated the mean heating response. Neither resolved the observed ion-temperature hole in `00252`. Nonpositive density blocks too many final cold radial profiles to rank the fits on radial error. [Physical checks, shaping, heating and missing support](physics/README.md) · [Summary table](physics/terminal.csv)
 
 ## 29 December · final full validation at 3.2M targets
 
@@ -21,7 +45,7 @@
 
 [Per-run leads](final.csv) · [Figure source](first.py) (`--final`) · [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
-**Best reset and best fourth step came at different checkpoints.** Both fits reached their minimum full reset error at 2.4M targets (.002669 for MSE, .002576 for relative L2). By 3.2M, reset error had risen 9.10% and 1.02%, respectively, while +8 µs error fell 16.62% and 18.73%. Both reached their lowest full +8 µs errors at 3.2M. The protocol uses those terminal checkpoints for autonomous evaluation.
+**Best reset and best fourth step came at different checkpoints.** Both fits reached their minimum full reset error at 2.4M targets (.002669 for MSE, .002576 for relative L2). By 3.2M, reset error had risen 9.10% and 1.02%, respectively, while +8 µs error fell 16.62% and 18.73%. Both reached their lowest full +8 µs errors at 3.2M. Both fits stopped at the update budget and replayed those terminal checkpoints.
 
 The reset change since 2.4M came from the binormal mean. Its error rose 30.55% for MSE and 14.51% for relative L2, while fluctuation error fell 8.71% and 14.24%. Reset error improved at κ=1.2 in both fits but worsened at κ=1.8. Elongation and absolute triangularity vary together.
 
@@ -34,7 +58,9 @@ The reset change since 2.4M came from the binormal mean. Its error rose 30.55% f
 
 **Compute.** The MSE and relative L2 fits used 138.252 and 138.076 optimizer GPU-hours at 25.72 and 25.75 targets/s. Against the [six-block XL C8 startup fit](../startup/README.md#final-forecasts--32m-targets) with the same draws and objective, Deep XL relative L2 cut reset error by 1.09% and +8 µs error by 23.26% at 3.36× the optimizer GPU-hours. That historical comparison also changes width, topology and numerical policy; it does not isolate depth.
 
-Full training scans and autonomous physics checks are pending. The fixed training monitors at 3.2M scored .001503 for MSE and .001157 for relative L2.
+**Full training scans.** Across 173,963 training reset origins, MSE scored .001493 and relative L2 scored .001160. Full validation / training ratios were 1.95× and 2.24× respectively. The electron first parallel velocity moment and electrostatic potential together accounted for 98.9% and 98.8% of the respective gaps. These full scans differ from the fixed training monitors in the plot. [All scores](progress.csv)
+
+**Closeout.** The private archive `e5/deep-xl-01` retains 1,926 objects (108,818,127,984 bytes). The audit checked the complete inventory, 80 recovery links, 1,777 smaller artifacts and 32 warm prediction files. It verified the stored versions and sizes of checkpoint and cold prediction files against the ledger without downloading all those bodies again. Two builds produced byte-identical tables and plots. A separate check reconciled the tables with the archived diagnostics. The worker and guardian, their dedicated disks, IPs, security groups and temporary watchdog access were independently verified absent. Estimated combined leases: €964.82, excluding shared storage and tax.
 
 ## 29 December · full validation at 2.8M targets
 

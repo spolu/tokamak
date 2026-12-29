@@ -152,6 +152,26 @@ def test_final_leads_use_matched_full_origins_and_checkpoint(tmp_path):
         list(first.lead_rows(tmp_path, ids, final=True))
 
 
+def test_cold_history_keeps_signed_flux_and_partial_last_bin():
+    report_5mw = import_module("results.E5.deep-xl.five_mw")
+    case = next(c for c in exports.cohort("validation") if c.sid == "00047")
+    frame = np.arange(512)
+    traces = {k: np.column_stack((frame[1:], -frame[1:])) for k in report_5mw.MODELS}
+    rows = list(report_5mw.intervals(case, frame, frame >= 500, traces))
+    assert len(rows) == 3 * 26
+    for model in report_5mw.MODELS:
+        bins = [r for r in rows if r["model"] == model]
+        assert (bins[0]["first_frame"], bins[0]["last_frame"], bins[0]["ne"]) == (1, 20, 10.5)
+        last = bins[-1]
+        assert (last["first_frame"], last["last_frame"], last["exb_turb"]) == (501, 511, -506)
+        assert last["revision_frame"] == 500
+    traces[dx.MSE] = traces[dx.MSE][:-1]
+    with pytest.raises(ValueError, match="Missing density"):
+        list(report_5mw.intervals(case, frame, frame >= 500, traces))
+    with pytest.raises(ValueError, match="revision"):
+        list(report_5mw.intervals(case, frame, frame >= 0, traces))
+
+
 def test_relative_changes_are_against_mse_at_matched_updates_only():
     p = np.ones((3, 16))
     scores = {

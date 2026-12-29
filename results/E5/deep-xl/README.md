@@ -7,21 +7,34 @@
 | `dxl-mse` | Standardized MSE | 8 | 8 | 0–3 | 3.2M |
 | `dxl-relative` | Per-field relative L2 | 8 | 8 | 4–7 | 3.2M |
 
-## 29 December · fixed monitor at 2.96M targets
+## 29 December · final full validation at 3.2M targets
 
-**Relative L2 had 30.42% lower +8 µs error and won all 16 simulations.** Both fits completed 370,000 updates (92.5% of budget). This monitor covers 256 fixed validation origins, not another full scan.
+**Relative L2 beat MSE in all 16 simulations at every forecast lead.** It reduced +8 µs error by 24.97% and won all 144 field-by-simulation comparisons at that lead. Both fits completed 400,000 updates on the same ordered draws. This eighth full scan covers 12,144 reset and 12,096 four-step origins. These are paired validation results from one seed, not blind tests or evidence of sustained transport.
 
 | Standardized MSE | MSE fit | Relative L2 fit | Change | Relative L2 wins |
 |---|---:|---:|---:|---:|
-| Reset, +2 µs | .002914 | .002660 | −8.72% | 14/16 |
-| Four-step mean | .007492 | .005564 | −25.73% | 16/16 |
-| Fourth step, +8 µs | .014253 | .009917 | −30.42% | 16/16 |
+| Reset, +2 µs | .002912 | .002602 | −10.65% | 16/16 |
+| Four-step mean | .007053 | .005496 | −22.07% | 16/16 |
+| Fourth step, +8 µs | .012646 | .009488 | −24.97% | 16/16 |
 
-Relative L2’s +8 µs error rose 25.00% from 2.8M to 2.88M, then fell 18.71% at 2.96M. It remains 1.61% above its 2.8M monitor value. MSE’s +8 µs error rose 7.30% over the same two intervals.
+[![Final Deep XL validation error and paired wins at each lead](final.png)](final.png)
 
-Since 2.8M, the MSE fit’s training reset error fell 9.12% while its validation reset error rose 4.62%. For relative L2, training reset fell 11.52% and validation reset fell 1.48%. These are fixed monitors; the final full scan and autonomous transport tests are still pending.
+[Per-run leads](final.csv) · [Figure source](first.py) (`--final`) · [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
 
-Fixed training reset MSE was .001713 for MSE and .001314 for relative L2. Optimizer time was 127.882 and 127.717 GPU-hours respectively. [Training curves](progress.png) · [Compute comparison](compute.png) · [Paired changes](matched.csv)
+**Best reset and best fourth step came at different checkpoints.** Both fits reached their minimum full reset error at 2.4M targets (.002669 for MSE, .002576 for relative L2). By 3.2M, reset error had risen 9.10% and 1.02%, respectively, while +8 µs error fell 16.62% and 18.73%. Both reached their lowest full +8 µs errors at 3.2M. The protocol uses those terminal checkpoints for autonomous evaluation.
+
+The reset change since 2.4M came from the binormal mean. Its error rose 30.55% for MSE and 14.51% for relative L2, while fluctuation error fell 8.71% and 14.24%. Reset error improved at κ=1.2 in both fits but worsened at κ=1.8. Elongation and absolute triangularity vary together.
+
+| Geometry (κ, δ) | +8 µs MSE fit | +8 µs relative L2 fit | Change | Relative L2 wins |
+|---|---:|---:|---:|---:|
+| 1.2, −0.15 | .013350 | .009586 | −28.20% | 4/4 |
+| 1.2, +0.15 | .015079 | .011709 | −22.35% | 4/4 |
+| 1.8, −0.60 | .012808 | .009499 | −25.84% | 4/4 |
+| 1.8, +0.60 | .009349 | .007159 | −23.42% | 4/4 |
+
+**Compute.** The MSE and relative L2 fits used 138.252 and 138.076 optimizer GPU-hours at 25.72 and 25.75 targets/s. Against the [six-block XL C8 startup fit](../startup/README.md#final-forecasts--32m-targets) with the same draws and objective, Deep XL relative L2 cut reset error by 1.09% and +8 µs error by 23.26% at 3.36× the optimizer GPU-hours. That historical comparison also changes width, topology and numerical policy; it does not isolate depth.
+
+Full training scans and autonomous physics checks are pending. The fixed training monitors at 3.2M scored .001503 for MSE and .001157 for relative L2.
 
 ## 29 December · full validation at 2.8M targets
 

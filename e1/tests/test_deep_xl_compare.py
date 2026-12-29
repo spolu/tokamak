@@ -4,9 +4,10 @@ import json
 from dataclasses import asdict
 from importlib import import_module
 
-import deep_xl as dx
 import numpy as np
 import pytest
+
+import deep_xl as dx
 from forecast import e5_repeat, exports, startup
 
 report = import_module("results.E5.deep-xl.compare")
@@ -104,6 +105,51 @@ def test_first_monitor_is_paired_by_run_not_row_order():
     np.testing.assert_array_equal(wins, [8] * 4)
     with pytest.raises(ValueError, match="duplicate"):
         first.paired([rows[1], *rows[1:]])
+
+
+def test_final_leads_use_matched_full_origins_and_checkpoint(tmp_path):
+    first = import_module("results.E5.deep-xl.first")
+    ids = [str(i) for i in range(16)]
+
+    def panel(n, leads):
+        rows = [{"sid": sid, "origins": n // 16, "errors": [[v] * 9 for v in leads]} for sid in ids]
+        return {"by_run": rows, "origins": n, "lead_mse": leads}
+
+    for run in dx.RUNS:
+        for name in ("scores", "monitor"):
+            (tmp_path / run / name).mkdir(parents=True)
+        digest = ("a" if run == dx.MSE else "b") * 64
+        curve = {
+            "scope": "full",
+            "step": 400000,
+            "examples": 3200000,
+            "checkpoint_sha256": digest,
+            "valid_loss": 7,
+            "valid_h4_loss": 2.5,
+            "valid_lead_4": 4,
+        }
+        record = {
+            "curve": curve,
+            "validation": panel(12144, [7]),
+            "four": panel(12096, [1, 2, 3, 4]),
+        }
+        path = tmp_path / run / "scores/400000.json"
+        path.write_text(json.dumps(record))
+        (tmp_path / run / "monitor/400000.json").write_text(
+            json.dumps({"curve": {"checkpoint_sha256": digest}})
+        )
+    rows = list(first.lead_rows(tmp_path, ids, final=True))
+    assert len(rows) == 128
+    np.testing.assert_array_equal(first.paired(rows)[0], [1, 2, 3, 4])
+    record["four"]["by_run"][0]["origins"] -= 1
+    record["four"]["by_run"][1]["origins"] += 1
+    path.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="four-step support"):
+        list(first.lead_rows(tmp_path, ids, final=True))
+    curve["checkpoint_sha256"] = "c" * 64
+    path.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="final checkpoint"):
+        list(first.lead_rows(tmp_path, ids, final=True))
 
 
 def test_relative_changes_are_against_mse_at_matched_updates_only():

@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -6,6 +7,32 @@ import torch
 
 import shaping_pilot as pilot
 from forecast import e5_panel
+
+
+def test_json_identity_round_trip_and_strict_metadata():
+    checkpoint = {
+        "identity": {
+            "static": (("bmag", 1), ("gij", 6)),
+            "settings": {"devices": (0, 1, 2, 3), "bf16": True},
+            "model": {"grid": (36, 24, 16)},
+        },
+        "scheduler": {"last_epoch": 400000},
+        "step": 400000,
+    }
+    manifest = json.loads(json.dumps(checkpoint["identity"], sort_keys=True))
+    assert manifest != checkpoint["identity"]
+    pilot.check_state(checkpoint, manifest)
+    for wrong in (
+        manifest | {"model": {"grid": [36, 16, 24]}},
+        manifest | {"settings": manifest["settings"] | {"bf16": 1}},
+        manifest | {"static": list(reversed(manifest["static"]))},
+        manifest | {"extra": 0},
+    ):
+        with pytest.raises(ValueError, match="Terminal identity"):
+            pilot.check_state(checkpoint, wrong)
+    for change in ({"step": 300000}, {"scheduler": {"last_epoch": 399999}}):
+        with pytest.raises(ValueError, match="Terminal identity"):
+            pilot.check_state(checkpoint | change, manifest)
 
 
 def test_training_only_schedule():

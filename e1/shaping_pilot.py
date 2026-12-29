@@ -96,14 +96,29 @@ def restore(folder, identity):
     torch.set_float32_matmul_precision("highest")
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
-    path = folder / "terminal.pt"
-    require(exports.digest(path) == WEIGHTS, "Terminal checkpoint hash")
-    state = torch.load(path, weights_only=True, map_location="cpu")
+    return restore_cpu(folder, identity).to("cuda")
+
+
+def check_state(state, identity):
+    # The checkpoint stores tuples (e.g. grid, fields, devices). The paired JSON
+    # manifest represents all sequences as arrays. Compare complete serialized
+    # contracts, including value types, independently of dictionary insertion order.
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
+
     require(
-        state["identity"] == identity
+        canonical(state["identity"]) == canonical(identity)
         and state["step"] == state["scheduler"]["last_epoch"] == 400000,
         "Terminal identity",
     )
+
+
+def restore_cpu(folder, identity):
+    """Use the same full checkpoint checks on the controller and every inference rank."""
+    path = folder / "terminal.pt"
+    require(exports.digest(path) == WEIGHTS, "Terminal checkpoint hash")
+    state = torch.load(path, weights_only=True, map_location="cpu")
+    check_state(state, identity)
     net = deep_xl.build(deep_xl.SIZE)
     net.load_state_dict(state["model"], strict=True)
     require(
@@ -111,7 +126,7 @@ def restore(folder, identity):
         and all(p.dtype == torch.float32 and torch.isfinite(p).all() for p in net.parameters()),
         "Unexpected network",
     )
-    return net.to("cuda").eval()
+    return net.eval()
 
 
 def rollout(net, scales, raw, steps, guard):

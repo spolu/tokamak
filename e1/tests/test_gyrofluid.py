@@ -93,6 +93,28 @@ def test_causality_and_rotation():
     assert np.any(correct["target"] != changed["target"])
 
 
+def test_unconnected_corner_cannot_affect_any_scored_component():
+    chart = b.Chart(slab(), 4)
+    state = np.random.default_rng(413).normal(size=(3, 9, 36, 24, 16))
+    state[:, :2] += 5
+    electric = chart.electric(state[:, 8])
+
+    def design():
+        speed = b.avg(electric[0][1])
+        factor = ex.phase(b.DT * speed, 24 * chart.step[1])
+        return list(ex.designs(state, chart, 1, electric, speed, factor, None))
+
+    before = design()
+    state[:, 1, 35, :, 15] = -1e-4
+    after = design()
+    for (_, _, a), (_, _, c) in zip(before, after, strict=True):
+        for k in a:
+            np.testing.assert_array_equal(a[k][:, 2:-2, :, 2:-2], c[k][:, 2:-2, :, 2:-2])
+    state[:, 1, 33, :, 15] = -1e-4
+    with pytest.raises(ValueError, match="denominator"):
+        design()
+
+
 def test_normal_equations_and_no_oracle_in_baseline():
     x = np.random.default_rng(9).normal(size=(4, 512))
     x[0] = x[1] - 0.3 * x[2] + 0.2 * x[3]

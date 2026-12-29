@@ -134,8 +134,10 @@ def species(fields, chart, s, electric, measured=None):
     # Linearize products and division around instantaneous y means at each x,z.
     # Fluctuations include every cell. Not a density floor or an inferred DG division.
     n0 = avg(n)
-    if np.any(n0 <= 0):
-        raise ValueError("Nonpositive ring density")
+    # Each stencil differentiates along x OR z. An x,z corner outside both
+    # interior strips cannot reach a score. Keep signed arithmetic there.
+    if np.any(n0 == 0) or np.any(n0[:, 2:-2] <= 0) or np.any(n0[..., 2:-2] <= 0):
+        raise ValueError("Invalid denominator in the ring expansion")
     t0 = avg(perp) / n0
     u0 = avg(m1) / n0
     dt = (perp - t0 * n) / n0

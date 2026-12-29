@@ -46,3 +46,13 @@ into a mixed Gkeyll/neural trajectory. Neural self-prediction measures
 consistency with the equations, not accuracy against Gkeyll. Include
 centered two-sided diagnostics separately. None of these one-step rules
 solve for potential or independently drive turbulence.
+
+**Execution note (before aggregating validation).** The first reduction
+stopped at the input check on Deep XL 00252. Neural predictions for 00252
+and 00253 have 21 and 38 nonpositive ion ring means respectively, all at
+(x,z)=(35,15). This corner lies outside both stencil strips. Validate
+positive ring denominators throughout the two strips and keep signed
+arithmetic outside them, rejecting exact zero anywhere. A test changes that
+corner's density sign and checks bitwise identity in every scored channel.
+No change to the fit, score support, rules, or forecasts. Do not interpret
+the negative densities as physical.

@@ -204,25 +204,30 @@ def draw(cases, cell, dest):
     plt.close(fig)
 
 
+def build_html(cases, *, pilot=False):
+    packed = {
+        "cases": cases,
+        "metrics": [[name, unit] for name, unit, _ in METRICS.values()],
+        "symbols": SYMBOLS,
+        "colors": COLORS,
+        "signed": SIGNED,
+        "kappas": KAPPAS,
+        "deltas": DELTAS,
+        "powers": POWERS,
+        "pilot": pilot,
+    }
+    template = Path(__file__).with_name("explorer.html").read_text()
+    content = json.dumps(packed, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    require(template.count("/*DATA*/") == 1 and "<" not in content, "Bad payload")
+    return template.replace("/*DATA*/", content)
+
+
 def render(source, dest, viewer=False):
     guard(source, dest)
     cases = load(source)
     dest.mkdir(parents=True, exist_ok=True)
     if viewer:
-        packed = {
-            "cases": cases,
-            "metrics": [[name, unit] for name, unit, _ in METRICS.values()],
-            "symbols": SYMBOLS,
-            "colors": COLORS,
-            "signed": SIGNED,
-            "kappas": KAPPAS,
-            "deltas": DELTAS,
-            "powers": POWERS,
-        }
-        template = Path(__file__).with_name("explorer.html").read_text()
-        content = json.dumps(packed, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-        require(template.count("/*DATA*/") == 1 and "<" not in content, "Bad payload")
-        (dest / "index.html").write_text(template.replace("/*DATA*/", content))
+        (dest / "index.html").write_text(build_html(cases))
     for cell, name in zip(SITES, ("edge", "separatrix", "sol"), strict=True):
         draw(cases, cell, dest / (name + ".png"))
 

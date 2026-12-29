@@ -12,6 +12,18 @@ Each colored tile is one of the **220 training runs**. Move horizontally in a pa
 
 These three maps cover all 220 runs at three independently stored E0 sites. **They are not 220 complete radial profiles yet.** The full target uses 34 interior radial cells from −3.50 to +7.50 cm. A radius not yet read is distinct from a failed density check. Neither is zero.
 
+## Comparing Deep XL MSE with Gkeyll
+
+The [pilot](https://github.com/spolu/tokamak/tree/5213627d97449248095ce47683021c28d19cada1/results/E5/shaping) starts the model from each training case’s own first frame, then requests 1,000 steps without further observations. These are **in-sample cold rollouts**, not a generalization test. The [comparison viewer](comparison.py) separates three clocks:
+
+| View | Gkeyll | Deep XL MSE |
+|---|---|---|
+| Matched time | Last 100 frames ending at min(archive end, frame 1,000) | Same frame numbers |
+| Fixed 2 ms | Frames 901–1,000, only 10 eligible runs | Frames 901–1,000 (1.802–2.000 ms) |
+| Gkeyll archive | Original last 100 frames, ending at 1.040–2.094 ms | Not shown |
+
+Only one run ends at frame 1,000. For the nine longer Gkeyll trajectories, the reducer recomputes the window from the saved frames; it does not relabel the terminal estimates. For 210 shorter trajectories, the fixed-age reference and difference stay blank. The maps let you switch between Gkeyll and the model on the same color scale or show **model minus Gkeyll** in physical units. Select a case to overlay the six profiles. Missing density support, incomplete reads, numerical stops and early archive ends are distinct.
+
 ## What changes with power?
 
 At **all 52 geometries with all four powers**, the final-window ion temperature increased at every power step at all three sites. The same ordering holds in the preceding window. At the separatrix sample, turbulent particle flux increased at every step in only 2/52 geometries, and 1/52 in the previous window. Matching temperatures alone will not test transport.
@@ -44,5 +56,7 @@ python -m results.E5.shaping.atlas "$OUT/shaping.csv" "$OUT" --viewer
 ```
 
 The plotter uses Matplotlib 3.11.2. Open `OUT/index.html` locally. Choose a tile, then compare opposite triangularity, another power or the previous window. `--cuts CUTS --geometry GEOMETRY` on the reducer adds full midplane cuts. Only `--partial` allows interim coverage; the maps always require the three sites in all 220 runs. Unread radii have no connecting line. No server, field files or remote libraries are needed to view the generated HTML.
+
+Generate the offline comparison from the authenticated per-case reports with `python -m results.E5.shaping.comparison --source "$OUT/shaping.csv" --index "$INDEX" --cuts "$CUTS" --geometry "$GEOMETRY" --stats "$STATS" --dest "$COMPARE"`. Use `--partial` only for an explicitly incomplete preview. This writes a single local `index.html`; no connection to the GPU worker is needed.
 
 [Antoine C. D. Hoffmann et al. · TCV Miller scan](https://doi.org/10.5281/zenodo.20146930) · [Paper](https://doi.org/10.1088/1741-4326/ae4eff). Scientific, non-commercial use. Keep the per-run shaping dataset and populated viewer private. Author approval and co-authorship for publication remain unconfirmed.

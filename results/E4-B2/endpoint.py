@@ -5,7 +5,7 @@ from pathlib import Path
 
 import e4_b2 as exp
 import numpy as np
-from forecast import e4_fields, exports
+from forecast import data, e4_fields, exports
 from freerun import runner
 from freerun import startup_metrics as sm
 
@@ -106,10 +106,49 @@ def heating(source, control, cases):
     return list(endpoint.response(cases, traces, runs=tuple(compare.LABELS)))
 
 
+def terminal_forecasts(source, control, cases):
+    """Same terminal step, with separate reset origins and four-step first leads."""
+    by_field, by_case, paired = [], [], []
+    ids = [c.sid for c in cases]
+    columns = ("reset", "lead1", "lead2", "lead3", "lead4", "four")
+    scores = {}
+    for model in compare.LABELS:
+        folder = (control if model == compare.BASE else source) / model
+        selection = endpoints.read(folder / "selection.json")
+        physics.verify_terminal(model, folder, selection)
+        step = selection["terminal"]["step"]
+        if step != exp.schedule(compare.E).updates:
+            raise ValueError("Unequal terminal budget: report matched steps separately")
+        record = endpoints.read(folder / f"scores/{step:06}.json")
+        expected = compare.reduce_record(record, ids, True)
+        reset, four = (
+            np.array([row["errors"] for row in record[panel]["by_run"]])
+            for panel in ("validation", "four")
+        )
+        values = np.concatenate((reset, four, four.mean(axis=1, keepdims=True)), axis=1)
+        scores[model] = values.mean(axis=2)
+        np.testing.assert_allclose(scores[model][:, [0, 5, 4]].T, expected, rtol=1e-12)
+        for field, means in zip(data.FIELDS, values.mean(axis=0).T, strict=True):
+            by_field.append(dict(model=model, field=field, **dict(zip(columns, means, strict=True))))
+    for j, case in enumerate(cases):
+        meta = {"sid": case.sid, "kappa": case.kappa, "delta": case.delta, "power_MW": case.power}
+        for model, panel in scores.items():
+            by_case.append(dict(**meta, model=model, **dict(zip(columns, panel[j], strict=True))))
+        for base, alt in compare.PAIRS:
+            if np.any(scores[base][j] <= 0):
+                raise ValueError("Undefined per-run change")
+            change = scores[alt][j] / scores[base][j] - 1
+            paired.append(
+                dict(**meta, baseline=base, alternative=alt, **dict(zip(columns, change, strict=True)))
+            )
+    return {"fields": by_field, "cases": by_case, "changes": paired}
+
+
 def export(source, fields, receipts, ledger, control, dest):
     cases = exports.cohort("validation")
     verify(source, fields, ledger, cases)
     compare.check(source, control)
+    forecasts = terminal_forecasts(source, control, cases)
     response = heating(source, control, cases)
     summary = [r for r in endpoints.load(CONTROL, "summary") if r["model"] == compare.BASE]
     if [r["window"] for r in summary] != list(endpoints.WINDOWS):
@@ -144,6 +183,8 @@ def export(source, fields, receipts, ledger, control, dest):
         raise ValueError("Missing terminal measurements")
     endpoints.write(dest / "summary.csv", summary)
     endpoints.write(dest / "heating.csv", response)
+    for name, rows in forecasts.items():
+        endpoints.write(dest / f"{name}.csv", rows)
 
 
 def plot(dest):

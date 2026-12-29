@@ -19,6 +19,40 @@ def test_physical_pair_names_use_their_own_c8_schedule():
         assert plan.updates == 400000 and not plan.startup_mix
 
 
+def test_terminal_tables_separate_reset_and_lead_and_preserve_paired_cases(monkeypatch, tmp_path):
+    cases = endpoint.exports.cohort("validation")
+    models = list(report.LABELS)
+    step = 400000
+
+    def fake_read(path):
+        if path.name == "selection.json":
+            return {"terminal": {"step": step}}
+        scale = 1 + models.index(path.parents[1].name)
+        record = {"curve": {"valid_loss": scale, "valid_h4_loss": 3.5, "valid_lead_4": 5}}
+        for name, leads, n in (("validation", [scale], 759), ("four", [2, 3, 4, 5], 756)):
+            record[name] = {
+                "origins": n * 16,
+                "lead_mse": leads,
+                "by_run": [
+                    {"sid": c.sid, "origins": n, "errors": [[v] * 9 for v in leads]} for c in cases
+                ],
+            }
+        return record
+
+    monkeypatch.setattr(endpoint.endpoints, "read", fake_read)
+    monkeypatch.setattr(endpoint.physics, "verify_terminal", lambda *_: None)
+    tables = endpoint.terminal_forecasts(tmp_path, tmp_path, cases)
+    assert [len(tables[k]) for k in ("fields", "cases", "changes")] == [45, 80, 112]
+    assert tables["fields"][0]["reset"] == 1
+    assert tables["cases"][0]["lead1"] == 2
+    assert tables["cases"][0]["four"] == 3.5
+    assert tables["changes"][0]["reset"] == pytest.approx(4 / 5 - 1)
+    assert tables["changes"][0]["lead4"] == 0
+    step = 350000
+    with pytest.raises(ValueError, match="Unequal terminal"):
+        endpoint.terminal_forecasts(tmp_path, tmp_path, cases)
+
+
 def test_warm_verification_checks_m3_even_for_supervision_only():
     arm = endpoint.e4_fields.ARMS[report.AUX]
     x = np.broadcast_to(np.float32(0), (100, 9, 36, 24, 16))

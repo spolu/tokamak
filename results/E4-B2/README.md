@@ -4,6 +4,60 @@
 
 [Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
 
+## Final forecasts · 3.2M targets
+
+**M3 history helps a model trained to predict M3. The nine-field model still forecasts the plasma state more accurately.** The control beat each variant on all 16 simulations at reset and on the four-step mean. At +8 µs it won 63 of 64 paired comparisons. Those comparisons share the same 16 simulations, not 64 independent trials.
+
+All models reached 400,000 updates. For each, the minimum full validation reset error occurred at the actual terminal checkpoint. The four new fits used 165.92 optimizer GPU-hours combined. No extra fit or checkpoint selection based on transport.
+
+| Common-nine standardized MSE | Train reset | Valid reset | +2 µs | +4 µs | +6 µs | +8 µs | Four-step mean | GPU-hours |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Nine fields | .002296 | **.002566** | .002566 | .004366 | .007220 | **.011772** | **.006481** | 41.01 |
+| Electron M3 | .002506 | .002804 | .002805 | .004959 | .008438 | .014089 | .007573 | 41.52 |
+| Ion M3 | .002476 | .002728 | .002728 | .004697 | .007805 | .012653 | .006971 | 41.66 |
+| Both M3 | .002568 | .002850 | .002850 | .005051 | .008529 | .013992 | .007605 | 41.56 |
+| Supervision only | .002599 | .002879 | .002880 | .005108 | .008520 | .013662 | .007543 | 41.19 |
+
+Train reset covers 173,963 origins, validation reset 12,144. The four leads share 12,096 validation origins; +2 µs omits the last three reset origins per simulation. Compute counts both GPUs per fit, not evaluation or staging. The control is archived.
+
+- **Primary comparison, both vs supervision only.** Observing M3 reduced reset MSE 1.03% (15/16 simulations, 134/144 field–simulation pairs). Only `00255` lost. All eight full scans favored M3 history at reset, each with ≥12 wins. This meets the [predeclared information criterion](PLAN.md#readout-and-decision). The effect changed from −1.04% at +2 µs to −1.12%, +0.10% and +2.42% at the next three leads. At +8 µs, electron M1 rose 3.55% while the other eight fields together fell 0.97%. This does not isolate a causal feedback effect.
+- **Auxiliary supervision alone** raised reset MSE 12.22% and +8 µs MSE 16.05% versus the control. Observing both species recovered little of the reset deficit: still +11.07% at reset and +18.85% at +8 µs. No variant meets the forecast requirements for replication.
+- **Ion M3 came closest** at +6.32% reset and +7.48% at +8 µs. It improved ion M1 reset error 11.35%, but electron M1 worsened 9.89%. Electron M3 raised common-nine reset error 9.28% and +8 µs error 19.68%. The species effects were not additive: `both − electron − ion + control` averaged −.000116 at reset and −.000978 at +8 µs. The combined penalty was smaller than the sum, not a net improvement.
+
+[![E4-B2 common-nine forecasts and paired M3 history effect](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Interaction per simulation](interaction.csv) · [Terminal fields](fields.csv) · [Terminal cases](cases.csv) · [Per-case changes](changes.csv)
+
+### Where M3 history helped
+
+Both vs supervision only, percent change in mean common-nine MSE. Each row averages four simulations. Geometry and power rows reuse cases. Negative favors observing M3. `changes.csv` gives each simulation’s fractional change; these group estimates use ratios of group means instead.
+
+| Group | Reset | +8 µs |
+|---|---:|---:|
+| κ 1.2, δ −.15 | −1.82% | +1.40% |
+| κ 1.2, δ +.15 | −1.09% | +1.07% |
+| κ 1.8, δ −.60 | −0.97% | −0.92% |
+| κ 1.8, δ +.60 | −0.43% | +10.30% |
+| 0.1 MW | −1.34% | −1.46% |
+| 0.5 MW | −1.25% | +4.03% |
+| 1 MW | −1.38% | +1.08% |
+| 5 MW | −0.48% | +3.76% |
+
+Predicting **M3 itself** gives a different result. Observing the extra fields cut ion M3 reset MSE by 28.12% and 32.61% relative to supervision only, but changed both electron M3 errors by less than 0.4%. This does not establish a transport closure. M3 fields never enter the common-nine score.
+
+| M3 reset MSE | Persistence | Single species | Both M3 | Supervision only |
+|---|---:|---:|---:|---:|
+| Electron parallel | .988560 | .009929 | .010466 | .010466 |
+| Electron perpendicular | 1.112447 | .009658 | .010155 | .010193 |
+| Ion parallel | .134954 | .001418 | .001870 | .002601 |
+| Ion perpendicular | .109484 | .001419 | .001848 | .002742 |
+
+[All M3 scores](m3.csv) · [Forecast reducer](compare.py) · [Per-case reducer](endpoint.py)
+
+## Checkpoint history · not terminal decisions
+
+**2.8M full validation.** The nine-field control won reset and every individual lead against all four variants in all 16 simulations. At +8 µs it scored .012181 vs .014038 (electron), .014593 (ion), .014359 (both) and .014457 (supervision only). Both beat supervision only by 0.93% at reset (16/16) and 0.68% at +8 µs (7/16).
+
 ## 29 December · full validation at 2.4M targets
 
 **The nine-field control won reset in all 16 simulations and had the lowest four-step mean.** Electron M3 edged it by 1.17% at +8 µs, but improved only 5/16 simulations. This sixth full scan covers 12,144 reset and 12,096 four-step origins at 300,000 updates (75% of budget).
@@ -21,10 +75,6 @@
 **Both vs supervision only:** observing M3 reduced common-nine reset error by 0.75% (15/16 improved). The reset advantage has held across all six full scans, but the +8 µs effect has changed sign: −18.09% at 2M, +0.85% at 2.4M. These are repeated checkpoints of one seed. Even with M3 history, reset error remained 10.23% above the nine-field control at 2.4M.
 
 **Later fixed monitor · 2.72M.** The control led all three metrics on the 256 fixed origins. At +8 µs, electron M3 trailed by 10.28%, ion by 13.85%, both by 11.13% and supervision only by 8.18%. These short forecasts do not measure autonomous transport.
-
-[![E4-B2 common-nine forecasts and paired M3 history effect](progress.png)](progress.png)
-
-[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Species interaction](interaction.csv) · [M3 errors](m3.csv)
 
 ## 29 December · full validation at 2M targets
 

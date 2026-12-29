@@ -25,7 +25,7 @@
 <div class="tools"><div id="symbols" class="group" aria-label="Profile"></div><div class="site" id="sites"><button data-cell="5">Edge</button><button data-cell="12">Separatrix</button><button data-cell="26">SOL</button><input id="radius" aria-label="Radial cell" type="range" min="1" max="34" value="12"><strong id="radialValue"></strong></div></div>
 <div class="barline"><h2 id="metric"></h2><div class="scale"><span id="low"></span><span id="ramp"></span><span id="high"></span><span id="unit"></span></div></div>
 <div class="hint" id="support"></div><div id="maps"></div>
-<div class="row" style="margin-top:8px"><div class="axis"><b>↑ κ</b> Elongation &nbsp; <b>→ δ</b> Signed triangularity</div><div class="hint">Select a tile to inspect all six profiles.</div></div>
+<div class="row" style="margin-top:8px"><div class="axis"><b>↑ κ</b> Elongation &nbsp; <b>→ δ</b> Signed triangularity</div><div class="hint">Hover to preview all six profiles. Click to pin.</div></div>
 <div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span><span id="absence" hidden>– &nbsp;Gkeyll ended earlier</span><span id="failure" hidden>×! &nbsp;Model stopped before window end</span></div>
 <div id="info" aria-live="polite"></div>
 </section>
@@ -111,9 +111,9 @@ const denseChoice=data.dense?.cases.find(c=>c.run===params.get('run'));
 if(data.dense&&!cases.some(c=>c.run===params.get('run'))){switchMode('dense');selected=denseChoice||selected;}
 else switchMode(mode);
 for(const p of powers)$('comparison').add(new Option(`${p} MW · same shape`,String(p)));
-function comparison(){
- if(comparing())return [selected,windowID(),'Deep XL MSE'];
- const mode=$('comparison').value,c=selected;
+function comparison(c=selected){
+ if(comparing())return [c,windowID(),'Deep XL MSE'];
+ const mode=$('comparison').value;
  if(mode==='none')return [null,'B',''];
  if(mode==='A')return [c,'A','Previous 200 µs'];
  if(mode==='pair')return c.d===0?[null,'B','No opposite at δ = 0']:[get(c.k,-c.d,c.p),'B',`δ ${deltaText(-c.d)}`];
@@ -204,8 +204,8 @@ function maps(){
  }
  $('info').textContent=`${selected.run}   ·   ${desc(selected)}   ·   ${symbols[metric]}   ${tileInfo(selected)}`;
 }
-function chart(i,other,window){
- const a=selected,b=other,[name,unit]=metrics[i];
+function chart(i,a,b,window){
+ const [name,unit]=metrics[i];
  const r=read(a,truth(a),cell,i),s=read(b,window,cell,i);
  const list=[[a,truth(a),'#126578'],[b,window,'#c76624']].filter(([c,w])=>c?.[w]);
  const samples=list.flatMap(([c,w])=>Object.keys(c[w]).map(x=>read(c,w,x,i))).filter(Boolean);
@@ -232,8 +232,12 @@ function chart(i,other,window){
  const value=(t,c,w)=>t?`<strong class="number">${fmt(t[0])}</strong> ${t[2]?'':`± ${fmt(t[1])}`}<span class="warn">${t[2]?' · short':''}${t[3]?' · drift':''}</span>`:`<small>${valueAt(c,w,cell,i)}</small>`;
  return `<div class="card"><div class="row"><h3>${name}</h3><small>${unit}</small></div><div class="row"><span class="main">${value(r,a,truth(a))}</span>${b?`<span class="alt">${value(s,b,window)}</span>`:''}</div>${svg}</svg>${diff}</div>`;
 }
+let preview=null;
 function render(){
- maps();const c=selected,[other,win,label]=comparison();$('run').value=c.run;
+ preview=null;maps();profiles(selected);
+}
+function profiles(c){
+ const [other,win,label]=comparison(c);$('run').value=c.run;
  const timing=(a,w)=>`${Math.round(a[w][12][0])}–${Math.round(a[w][12][1])} µs`;
  const support=a=>full(a)?'34 radii read':'3 sites only';
  if(dense()){
@@ -248,11 +252,22 @@ function render(){
   const warning=c.reason?` · stopped at ${(c.valid+1)*2} µs (${c.reason})`:'';
   $('detail').innerHTML=`${desc(c)} · ${2*(ts-99)}–${2*ts} µs &nbsp; <span class="main"><i class="key"></i>Gkeyll · ${r?coverage(r):'ended earlier'}</span> &nbsp; <span class="alt"><i class="key b"></i>Deep XL MSE · ${state}${warning}</span>`;
  }
- $('cards').innerHTML=metrics.map((_,i)=>chart(i,other,win)).join('');
+ $('cards').innerHTML=metrics.map((_,i)=>chart(i,c,other,win)).join('');
 }
 $('maps').onclick=e=>{const id=e.target.dataset.id;if(id){selected=cases.find(c=>c.run===id);render();if(e.detail===0)$('maps').querySelector(`[data-id="${id}"]`).focus({preventScroll:true});}};
-$('maps').onpointermove=e=>{const c=cases.find(c=>c.run===e.target.dataset.id);if(!c){tip.hidden=true;return;}show(`${c.run}   ·   ${desc(c)}\n${symbols[metric]}   ${tileInfo(c)}`,e.clientX,e.clientY);};
-$('maps').onpointerleave=$('cards').onpointerleave=()=>tip.hidden=true;
+function endPreview(){
+ tip.hidden=true;
+ if(preview){preview=null;profiles(selected);}
+}
+$('maps').onpointermove=e=>{
+ if(e.pointerType==='touch')return;
+ const c=cases.find(c=>c.run===e.target.dataset.id);
+ if(!c){tip.hidden=true;if(!e.target.matches('.matrix'))endPreview();return;}
+ if((preview||selected)!==c){preview=c===selected?null:c;profiles(c);}
+ show(`${c.run}   ·   ${desc(c)}\n${symbols[metric]}   ${tileInfo(c)}`,e.clientX,e.clientY);
+};
+$('maps').onpointerleave=$('maps').onpointercancel=endPreview;
+$('cards').onpointerleave=()=>tip.hidden=true;
 $('run').onchange=e=>{selected=cases.find(c=>c.run===e.target.value);render();};
 $('comparison').onchange=render;
 $('symbols').onclick=e=>{if(e.target.dataset.i){metric=+e.target.dataset.i;render();}};

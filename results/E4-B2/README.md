@@ -4,6 +4,40 @@
 
 [Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
 
+## 29 December · fixed monitor at 1.12M targets
+
+**The nine-field control now leads on all three metrics.** Ion M3 was the closest challenger at 140,000 updates. Its small +8 µs advantage at 800k did not persist: it trailed the control on the last three fixed monitors (960k, 1.04M and 1.12M). The 256 monitor origins are not a full scan.
+
+| Common-nine MSE | Reset | Four-step mean | +8 µs | +8 µs vs control | +8 µs wins |
+|---|---:|---:|---:|---:|---:|
+| Nine fields | **.004168** | **.012794** | **.024802** | — | — |
+| Electron M3 | .004463 | .014599 | .028937 | +16.67% | 3/16 |
+| Ion M3 | .004399 | .013485 | .025912 | +4.48% | 6/16 |
+| Both M3 | .004533 | .014268 | .027519 | +10.95% | 6/16 |
+| Supervision only | .004564 | .014310 | .028024 | +12.99% | 3/16 |
+
+With the same 13 targets, observing M3 reduced reset error by 0.67% (12/16 wins). At +8 µs, both M3 beat supervision only by 1.80% on average but split wins 8/8. Neither beat the control. Autonomous transport remains untested.
+
+[![E4-B2 common-nine forecasts and paired M3 history effect](progress.png)](progress.png)
+
+## 28 December · full validation at 800,000 targets
+
+**Ion M3 narrowly led the four-step mean and +8 µs forecast.** The nine-field control still led at reset. This second full scan covers 12,144 reset and 12,096 four-step origins across 16 simulations at 100,000 updates (25% of budget).
+
+| Common-nine MSE | Reset | Four-step mean | +8 µs | +8 µs vs control | +8 µs wins |
+|---|---:|---:|---:|---:|---:|
+| Nine fields | **.004710** | .016102 | .031408 | — | — |
+| Electron M3 | .005012 | .017587 | .034627 | +10.25% | 2/16 |
+| Ion M3 | .004823 | **.016001** | **.030840** | −1.81% | 12/16 |
+| Both M3 | .005057 | .017114 | .032931 | +4.85% | 3/16 |
+| Supervision only | .005100 | .017784 | .034593 | +10.14% | 1/16 |
+
+Since 400k, ion M3 reduced +8 µs error in all 16 simulations, down 30.44% overall versus 25.64% for the control. At 800k, ion M3 reduced ion M1 error by 34.79% at this lead, while electron M1 error rose 2.35% relative to the control. Electron M3 went from 7.46% ahead at 400k to 10.25% behind, despite improving its own score.
+
+**Both vs supervision only:** observing M3 reduced reset error by 0.84% (13/16 improved). With feedback, the four-step mean fell 3.77% and +8 µs error fell 4.80% (9/16 improved on each). M3 inputs helped on this matched comparison, but adding the four M3 targets and inputs together still raised reset error 7.38% versus the nine-field control.
+
+[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Species interaction](interaction.csv) · [M3 errors](m3.csv)
+
 ## 28 December · first full validation at 400,000 targets
 
 **Electron M3 leads the four-step mean and +8 µs forecast. The nine-field control still leads at reset.** Each fit completed 50,000 updates (12.5% of budget). This scan covers 12,144 reset and 12,096 four-step origins across the same 16 validation simulations.

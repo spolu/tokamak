@@ -17,7 +17,7 @@
 Both models minimized full validation reset MSE at **400k**. These are the actual endpoints, also the selected checkpoints. All head-to-head forecast errors use **the original nine fields only**, with equal weights over validation runs. Higher MSE is worse.
 
 - [E4-B2 · Third moments](xl/PLAN.md) separates electron and ion M3 and includes a supervision-only control. No velocity distributions.
-- [E4-C · Kinetic information](kinetic/PLAN.md) tests a single velocity snapshot against matched moment-only controls. Design and index counts only.
+- [E4-C · Kinetic information](kinetic/README.md). One velocity snapshot cut reset MSE 2.59% versus history alone and 1.40% beyond M3. Neither met the 5% criterion. [Transport and stability](kinetic/PHYSICS.md).
 
 ## What changed
 

@@ -74,7 +74,7 @@ def joined(dest, name):
     return rows
 
 
-def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=joined):
+def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=joined, stride=1):
     """Remeasure archived warm trajectories with the retrospective metric."""
     from forecast import data, exports, stats
     from grid_path import CELLS, metrics, physical, reference_scale
@@ -115,6 +115,10 @@ def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=j
             frame, clock, _ = data.clock(
                 read(root / "core/index.json"), read(root / "extended/index.json")
             )
+            if stride not in (1, 5) or (stride == 5) != model.startswith("e4c-"):
+                raise ValueError("Wrong warm origin policy")
+            start = (len(frame) - 101) // stride * stride
+            selection = slice(start + 1, start + 101)
             with (
                 np.load(fields / path, allow_pickle=False) as rec,
                 np.load(root / "core/geometry.npz", allow_pickle=False) as geo,
@@ -124,10 +128,10 @@ def correction(source, fields, receipts, ledger, dest, *, models=MODELS, table=j
                     or str(rec["sha256"]) != ck
                     or str(rec["sid"]) != case.sid
                     or str(rec["marker"]) != marker
-                    or rec["origin"] != frame[-101]
-                    or rec["origin_s"] != clock[-101]
-                    or not np.array_equal(rec["frame"], frame[-100:])
-                    or not np.array_equal(rec["time_s"], clock[-100:])
+                    or rec["origin"] != frame[start]
+                    or rec["origin_s"] != clock[start]
+                    or not np.array_equal(rec["frame"], frame[selection])
+                    or not np.array_equal(rec["time_s"], clock[selection])
                     or str(rec["failure"])
                     or rec["failed_lead"] != 0
                 ):

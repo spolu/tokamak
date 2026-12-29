@@ -30,7 +30,7 @@ def names(row, alternative="xxl", baseline="xl"):
     return {label(k): label(v) if k == "model" else v for k, v in row.items()}
 
 
-def combine(records):
+def combine(records, *, warm_shift=0):
     """Bind the matching A, B and input windows, preserving cases with undefined channels."""
     x, y = records
     for k in x:
@@ -39,7 +39,8 @@ def combine(records):
         np.testing.assert_array_equal(x[k], y[k])
     for tag in ("A", "B"):
         for suffix in ("values", "se", "flags", "invalid"):
-            np.testing.assert_array_equal(x[f"tail_{tag}_{suffix}"], x[f"warm_{tag}_{suffix}"])
+            if not warm_shift:
+                np.testing.assert_array_equal(x[f"tail_{tag}_{suffix}"], x[f"warm_{tag}_{suffix}"])
             np.testing.assert_array_equal(x[f"age_{tag}_{suffix}"], x[f"{tag}_{suffix}"])
     np.testing.assert_array_equal(x["age_I_values"], x["tail_I_values"])
     np.testing.assert_array_equal(x["initial_input"], x["age_I_values"])
@@ -156,6 +157,10 @@ def profile_scores(rows):
 
 
 def schedule(model):
+    if model.startswith("e4c-"):
+        import e4_kinetic
+
+        return e4_kinetic.schedule(model)
     if model in xl_start.RUNS:
         return xl_start.schedule(model)
     if model in xl_batch.RUNS:
@@ -175,7 +180,12 @@ def verify_terminal(model, folder, selection):
     t = selection["terminal"]["step"]
     if t not in plan.select_at:
         raise ValueError("Invalid terminal step")
-    if model not in NORMS and model not in xl_batch.RUNS and model not in xl_start.RUNS:
+    if (
+        not model.startswith("e4c-")
+        and model not in NORMS
+        and model not in xl_batch.RUNS
+        and model not in xl_start.RUNS
+    ):
         if (
             t != plan.updates
             or selection["reason"] != "budget"
@@ -204,6 +214,8 @@ def short_scores(model, folder, cases, step):
     ):
         if reset["sid"] != case.sid or four["sid"] != case.sid:
             raise ValueError("Forecast roster")
+        # Sparse E4-C records store total errors, not a binormal decomposition.
+        details = None if model.startswith("e4c-") else reset["details"]
         for j, field in enumerate(fidelity.FIELDS):
             yield {
                 "model": model,
@@ -211,14 +223,32 @@ def short_scores(model, folder, cases, step):
                 "group": case.group,
                 "field": field,
                 "reset": reset["errors"][0][j],
-                "mean_component": reset["details"]["mean_mse"][j],
-                "fluctuation_component": reset["details"]["fluctuation_mse"][j],
+                "mean_component": details["mean_mse"][j] if details is not None else None,
+                "fluctuation_component": details["fluctuation_mse"][j] if details is not None else None,
                 **{f"lead_{i + 1}": v[j] for i, v in enumerate(four["errors"])},
             }
 
 
+def profile_view(merged, window, shift):
+    """Match the warm forecast to its own A/B pair, leaving the cold tail intact."""
+    if not 0 <= shift < 5:
+        raise ValueError("Unexpected warm offset")
+    if window != "warm" or not shift:
+        return merged
+    return merged | {
+        "tail_" + key[5:]: value
+        for key, value in merged.items()
+        if key.startswith(("warm_A_", "warm_B_"))
+    }
+
+
 def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
-    if (alternative == "xxl-1m" or alternative in NORMS) and control_source is not None:
+    sparse = alternative in ("e4c-k", "e4c-mk")
+    if sparse and control_source is None:
+        baseline, tag = ("n", "k") if alternative == "e4c-k" else ("m", "mk")
+        pair = ("e4c-" + baseline, alternative)
+        control_source = source
+    elif (alternative == "xxl-1m" or alternative in NORMS) and control_source is not None:
         pair = (MODELS[1], alternative)
         baseline, tag = "xxl", "short" if alternative == "xxl-1m" else alternative
         for name in ("calibration.json", "persistence.json", "scales.json"):
@@ -244,7 +274,11 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
     folders = {pair[0]: control_source / pair[0], pair[1]: source / pair[1]}
     cases = exports.cohort("validation")
     limits = read(source / "panel/calibration.json")
-    persistence = read(source / "panel/persistence.json")["validation"]["mse"]
+    persistence = (
+        read(source / "panel/origin.json")["validation"]["persistence"]
+        if sparse
+        else read(source / "panel/persistence.json")["validation"]["mse"]
+    )
     models, indices, reports = {}, {}, {}
     out = defaultdict(list)
     for model in pair:
@@ -300,7 +334,7 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
                 )
     for i, case in enumerate(cases):
         sid = case.sid
-        arrays, cold = [], {}
+        arrays, cold, shift = [], {}, 0
         for model, view in zip(pair, ("original", "trained"), strict=True):
             folder = folders[model]
             ident, terminal = models[model]
@@ -316,6 +350,15 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
                 or not np.array_equal(z["cells"], sm.INTERIOR)
             ):
                 raise ValueError("Mismatched metrics")
+            if sparse:
+                shift = (len(z["frame"]) - 101) % 5
+                if (
+                    info["warm_tail_shift"] != shift
+                    or info["windows"]["warm"]["start"] != len(z["frame"]) - 100 - shift
+                    or info["windows"]["tail"]["start"] != len(z["frame"]) - 100
+                    or info["windows"]["age"]["start"] != 400
+                ):
+                    raise ValueError("Kinetic warm origin or cold window changed")
             cold[view] = info["cold"]
             if cold[view]["failure"] or len(z["cold_grid"]) != len(z["frame"]) - 1:
                 raise ValueError("Incomplete cold trajectory: review before aggregation")
@@ -370,9 +413,10 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
                 "reference": info["reference"],
                 "failures": indices[model]["warm_failures"][sid],
             }
-        merged = combine(arrays)
+        merged = combine(arrays, warm_shift=shift)
         for window in compare.WINDOWS:
-            out["profiles"].extend(compare.profiles(case, merged, window))
+            view_data = profile_view(merged, window, shift)
+            out["profiles"].extend(compare.profiles(case, view_data, window))
         for key, rows in zip(
             ("traces", "growth", "cold-validity"),
             compare.startup(case, merged, cold, limits),

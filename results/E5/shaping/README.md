@@ -2,7 +2,35 @@
 
 **Given elongation κ, signed triangularity δ and prescribed heating power P, predict six radial profiles:** mean electron density, electron and ion temperature, turbulent electron particle flux, and conductive electron and ion heat flux. **Shaping data** means these Gkeyll measurements with their input coordinates, windows, uncertainty and validity flags. It does not include surrogate predictions.
 
-[Edge · −2.17 cm](edge.png) · [Separatrix sample · +0.17 cm](separatrix.png) · [Scrape-off layer · +4.83 cm](sol.png) · [Reduction](profiles.py) · [Plotter](atlas.py)
+**[Matched radial profiles](radial.png) · [Profile errors](summary.csv) · [Heating response](power.csv)** · [Edge](edge.png) · [Separatrix](separatrix.png) · [Scrape-off layer](sol.png)
+
+## Deep XL MSE · 220/220 cold starts completed
+
+**The median particle-flux curve tracks Gkeyll, but the model misses much of the ion heat transport and heating response.** The model ran 1,000 steps (2 ms) from each training case’s own initial state. No numerical stops. These are training cases, not a test of unseen shapes. No additional grid points were generated.
+
+[![Matched-time median profiles across all 220 training cases](radial.png)](radial.png)
+
+At matched ages, **212/220** forecasts retain at least half the positive Gkeyll turbulent electron flux at the separatrix sample; **123/220** are within 20%. The median signed ratio is 1.073. Seven become weakly inward (−1.0% to −3.8% of reference), all at 5 MW: six at κ ≤ 1.3 and negative δ, one at κ = 1.8 and δ = +0.30. One further case retains 48.9%. No missing separatrix values.
+
+| Matched-time median radial error | Lower bound | Upper bound |
+|---|---:|---:|
+| Electron density | 4.1% | 4.9% |
+| Electron temperature | 15.9% | 23.1% |
+| Ion temperature | 14.3% | 20.1% |
+| Turbulent particle flux | 20.2% | 24.5% |
+| Electron conductive heat flux | 26.5% | 35.2% |
+| Ion conductive heat flux | 60.8% | 69.9% |
+
+The plot bounds the **signed median at each radius**. The table instead bounds the **median of per-run errors**, each a sum of absolute differences over 34 radii divided by the sum of absolute reference values. The lower and upper extremes place missing errors at zero and infinity. This is not a confidence interval. A small difference between aggregate curves can conceal substantial errors on individual shapes.
+
+- **Coverage.** Gkeyll supplies all 7,480 matched radius-windows. Deep XL supplies 7,384, with 195/220 complete profiles. At fixed 2 ms the model supplies 7,317, with 176/220 complete. Only 10 Gkeyll cases reach that age; seven of the ten have a complete model profile. Do not compare the other 210 fixed-age forecasts with earlier reference windows.
+- **Validity.** No trajectory passed the full 3D grid limits over all 1,000 predictions. Both electron temperature components exceeded their respective nonpositivity limits in all 220 rollouts. This is a separate check from the density requirement for a midplane profile.
+- **Heating.** At the 52 geometries with all four powers, Gkeyll’s matched separatrix ion temperature rose at every step in 52/52; the model did so in 30/52. The median paired increase from 0.1 to 5 MW was 107.9 versus 74.3 eV. For electron temperature, 51/52 versus 20/52 rose at every step. The matched ages agree within each simulation pair but can differ across powers. The archive-only maps below use uncapped terminal windows.
+- **Cost and integrity.** The completed sweep took about 56 minutes including scoring and upload. Billing for the dedicated resources across both attempts was €27.83 net, excluding storage, transfers and tax. All worker and watchdog instances, disks, IPs, security groups and temporary watchdog identities were retired. The successful run retained 444 private objects (109,508,478,250 bytes), including 220 prediction arrays and 220 reports. The guest read back every upload. The controller verified the inventory and retrieved every report. The initial attempt stopped before inference on a [metadata representation mismatch](https://github.com/spolu/tokamak/commit/5213627d97449248095ce47683021c28d19cada1).
+
+[Radial values and coverage](radial.csv) · [Plot code](overview.py) · [Error bounds](scores.py) · [Source reduction](profiles.py) · [Map code](atlas.py)
+
+## Original Gkeyll archive · three radial slices
 
 [![Six quantities across all 220 training cases at the separatrix sample](separatrix.png)](separatrix.png)
 
@@ -10,7 +38,7 @@
 
 Each colored tile is one of the **220 training runs**. Move horizontally in a panel to change δ, vertically to change κ, and across panels to change P. The axes show discrete scan levels, not uniform physical distances: there is no δ = 0 sample. Each row has one color scale across powers. Scales change between radii. On a two-sided scale, white is zero. Slashes are held-out shapes; crosses are the four unavailable training archives. No interpolation or extra simulation.
 
-These three maps cover all 220 runs at three independently stored E0 sites. **They are not 220 complete radial profiles yet.** The full target uses 34 interior radial cells from −3.50 to +7.50 cm. A radius not yet read is distinct from a failed density check. Neither is zero.
+These maps show three independently stored E0 sites. The complete dataset covers all 220 runs at 34 interior radial cells from −3.50 to +7.50 cm. Every independent site was checked against the full cut. Missing values are never plotted as zeros.
 
 ## Comparing Deep XL MSE with Gkeyll
 
@@ -44,7 +72,7 @@ Across all 220 final windows, **Qᵢ points inward in 149 cases near the separat
 - Use the frozen [train220 roster](../../E0/train220.md) only. No validation or test trajectories. Coordinates are outboard midplane cell centers at parallel index 8. The separatrix sample is the first open cell, not a value interpolated onto the boundary.
 - Window B is the final 100 frames (nominal 200 µs); A is the preceding 100. Require contiguous native frames and one solver revision. Use the same [moment9](../../../e0/moment9.py) and [radial conventions](../../../e1/freerun/radial.py) as the [Deep XL comparison](https://github.com/spolu/tokamak/tree/88ea1e109aaa23e9b815e35cc059136cb5be11b4/results/E5/deep-xl/fig11). Each average spans time and binormal position with normalized Jacobian and trapezoidal weights.
 - Γ is cov(nₑ, vᵣ) with vᵣ from E×B drift. Qₛ = (3/2)e cov(Tₛ, Γₛ) uses the **species** particle flux including grad-B drift, not the plotted Γ. Positive is outward. No clipping, smoothing or removal of drifting estimates. A nonpositive density in either species anywhere in a radius-window blocks that radius-window.
-- Estimate uncertainty by deleting each of five 40 µs blocks and recentering. Withhold the displayed standard error if undersampled. At the separatrix sample, 397 of 1,320 final estimates carry a drift flag and 68 a short-sampling flag; these may overlap. All three sites have complete support. An independent calculation reproduced all 7,920 estimates and jackknife errors across A and B. The first 12 full cuts reproduced the same input moments, drifts, weights and site estimates.
+- Estimate uncertainty by deleting each of five 40 µs blocks and recentering. Withhold the displayed standard error if undersampled. At the separatrix sample, 397 of 1,320 final estimates carry a drift flag and 68 a short-sampling flag; these may overlap. All three sites have complete support. An independent calculation reproduced all 7,920 estimates and jackknife errors across A and B. All 220 full cuts reproduced the same input moments, drifts, weights and site estimates. The eight native G₀ moment fields also matched the full-object reductions in all 220 cases.
 
 ## Reproduction
 
@@ -57,6 +85,6 @@ python -m results.E5.shaping.atlas "$OUT/shaping.csv" "$OUT" --viewer
 
 The plotter uses Matplotlib 3.11.2. Open `OUT/index.html` locally. Choose a tile, then compare opposite triangularity, another power or the previous window. `--cuts CUTS --geometry GEOMETRY` on the reducer adds full midplane cuts. Only `--partial` allows interim coverage; the maps always require the three sites in all 220 runs. Unread radii have no connecting line. No server, field files or remote libraries are needed to view the generated HTML.
 
-Generate the offline comparison from the authenticated per-case reports with `python -m results.E5.shaping.comparison --source "$OUT/shaping.csv" --index "$INDEX" --cuts "$CUTS" --geometry "$GEOMETRY" --stats "$STATS" --dest "$COMPARE"`. Use `--partial` only for an explicitly incomplete preview. This writes a single local `index.html`; no connection to the GPU worker is needed.
+Generate the offline comparison from the authenticated per-case reports with `python -m results.E5.shaping.comparison --source "$OUT/shaping.csv" --index "$INDEX" --cuts "$CUTS" --geometry "$GEOMETRY" --stats "$STATS" --dest "$COMPARE"`. Use `--partial` only for an explicitly incomplete preview. This writes a single local `index.html`; no connection to the GPU worker is needed. The `scores` and `overview` modules take the same five inputs and a destination CSV file or directory respectively. To render the public chart from `radial.csv` alone, run `python -m results.E5.shaping.overview --dest results/E5/shaping`.
 
 [Antoine C. D. Hoffmann et al. · TCV Miller scan](https://doi.org/10.5281/zenodo.20146930) · [Paper](https://doi.org/10.1088/1741-4326/ae4eff). Scientific, non-commercial use. Keep the per-run shaping dataset and populated viewer private. Author approval and co-authorship for publication remain unconfirmed.

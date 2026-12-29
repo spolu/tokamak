@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from results.E5.shaping import comparison as compare
-from results.E5.shaping import profiles, scores
+from results.E5.shaping import overview, profiles, scores
 
 
 @pytest.mark.parametrize("end", [520, 999, 1000, 1001, 1047])
@@ -11,6 +11,17 @@ def test_match_by_frame_not_final_window(end):
     t = np.arange(start, end + 1)
     np.testing.assert_array_equal(t[sl], np.arange(target - 99, target + 1))
     assert target == min(end, 1000)
+
+
+def test_radial_median_keeps_negative_flux_and_missing_support():
+    x = np.broadcast_to(np.arange(-150.0, 70.0)[:, None], (220, 34)).copy()
+    x[0, 1] = np.nan
+    a, b = overview.median_range(x)
+    assert a[0] == b[0] == -40.5
+    assert a[1] == -40.5 and b[1] == -39.5
+    x[:110, 1] = np.nan
+    with pytest.raises(ValueError, match="Unbounded"):
+        overview.median_range(x)
 
 
 def test_radial_bounds_include_all_missing_cases():

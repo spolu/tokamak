@@ -6,7 +6,7 @@ from e0 import floor, moment9
 from e0.physics import EV, MASS
 
 from forecast.exports import cohort
-from gyrofluid import channels, contrasts, heat
+from gyrofluid import channels, contrasts, heat, transfer
 
 
 def windows():
@@ -19,6 +19,55 @@ def windows():
     x[1, 2, 2] = -9
     x[2, 3, 0] = 9
     return heat.Window(("a", "b", "c"), np.ones(3), np.ones(3), x, np.zeros((*x.shape, 2), bool))
+
+
+def test_inserted_grid_excludes_all_old_shapes():
+    rows = []
+    for i in range(15):
+        for j in range(17):
+            new = i % 2 == 1 or j % 2 == 1 or j == 8
+            for p in (0.1, 0.5, 1, 5):
+                rows.append(
+                    {
+                        "run": str(len(rows)),
+                        "k": 1.1 + i * 0.05,
+                        "d": (j - 8) * 0.075,
+                        "p": p,
+                        "original": None if new else "old",
+                        "kind": "new" if new else "pilot",
+                    }
+                )
+    data = {"dense": {"cases": rows}}
+    ids = tuple(r["run"] for r in rows)
+    keep = transfer.inserted(data, ids)
+    assert keep.sum() == 764
+    assert keep[32] and not keep[0] and not keep[-1]
+    rows[32]["original"] = "old"
+    with pytest.raises(ValueError, match="new coordinates"):
+        transfer.inserted(data, ids)
+
+
+def test_reverse_fit_does_not_read_scored_group_for_coefficients(monkeypatch):
+    cases = cohort("validation")
+    keys = ["target", "R", "lag", "old", "rotate"]
+    label = "step/i/n/closed/fluct"
+
+    def mock(_, source, order):
+        result = {}
+        for c in cases:
+            a = np.eye(5)
+            a[0, 1] = (c.kappa if source == "deep" else 99) * order
+            result[c.sid] = {label: (keys, a @ a.T)}
+        return result
+
+    monkeypatch.setattr(transfer.scores, "load", mock)
+    rows = list(transfer.motion_transfer(None))
+    assert len(rows) == 32
+    for row in rows:
+        other = next(c.kappa for c in cases if c.group != row["held"])
+        assert row["R"] == pytest.approx(other * row["order"])
+    with pytest.raises(ValueError, match="Incomplete"):
+        list(transfer.summarize(rows[:-1]))
 
 
 def test_signed_ion_heat_and_units():

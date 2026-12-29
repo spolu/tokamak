@@ -70,13 +70,18 @@ class Window:
         np.testing.assert_array_equal(self.delta, other.delta)
 
 
-def atlas(root):
+def payload(root):
     path = root / "shaping/colors/final/index.html"
     inputs.guard(path)
     text = path.read_text().split("const data=", 1)[1]
     data, end = json.JSONDecoder().raw_decode(text)
     if hashlib.sha256(text[:end].encode()).hexdigest() != PAYLOAD:
         raise ValueError("Wrong scientific payload")
+    return data
+
+
+def atlas(root):
+    data = payload(root)
     archive, dense = data["cases"], data["dense"]["cases"]
     cases = e5_panel.training()
     if (

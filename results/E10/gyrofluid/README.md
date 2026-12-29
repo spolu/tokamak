@@ -7,7 +7,8 @@ For changes in the radial profile, the reductions were **38% and 47%**.
 The same rule describes much of Deep XL's motion. It does not generate
 turbulence from initial conditions.
 
-**[Ion heat follow-up: the same heat flux can look uphill or downhill](HEAT.md)** ·
+**[Reverse transfer: fit on neural output, score on Gkeyll](REVERSE.md)** ·
+[Ion heat: the same heat flux can look uphill or downhill](HEAT.md) ·
 [1,020-point Deep XL map](dense.png) · [Validation and matched errors](heat.png)
 
 [Plan](PLAN.md) · [Frozen tests](TRANSFER.md) · [Equations and literature](METHOD.md) ·

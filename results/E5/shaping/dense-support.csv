@@ -1,0 +1,8 @@
+group,runs,complete_profiles,supported_radii,total_radii,supported_sep,inward_sep_particle,inward_sep_ion_heat,negative_Te_radii,negative_Ti_radii,whole_grid_passes,fail_ne,fail_ni,fail_Tpar_e,fail_Tpar_i,fail_Tperp_e,fail_Tperp_i
+all,1020,822,33866,34680,1020,36,977,9,4,0,56,119,1020,13,1020,28
+reused,220,176,7317,7480,220,9,205,3,1,0,12,28,220,5,220,7
+new_replays,800,646,26549,27200,800,27,772,6,3,0,44,91,800,8,800,21
+0.1MW,255,181,8416,8670,255,2,250,1,1,0,8,41,255,0,255,2
+0.5MW,255,208,8478,8670,255,3,242,1,3,0,6,28,255,0,255,1
+1MW,255,207,8459,8670,255,10,250,5,0,0,19,26,255,2,255,7
+5MW,255,226,8513,8670,255,21,235,2,0,0,23,24,255,11,255,18

@@ -4,9 +4,23 @@
 
 **[Matched radial profiles](radial.png) · [Profile errors](summary.csv) · [Heating response](power.csv)** · [Edge](edge.png) · [Separatrix](separatrix.png) · [Scrape-off layer](sol.png)
 
-## Dense 2 ms · neural map
+## Dense 2 ms · 1,020/1,020 complete
 
-The [extension](https://github.com/spolu/tokamak/blob/b1b7ee1aa8a089279ba0be03a3c9347217731625/results/E5/shaping/DENSE.md) adds a model-only view: 15 elongations × 17 triangularities × four powers. The 1,020 positions include the original 256, with a toggle to mark them. The 220 pilot predictions stay unchanged. Every new prediction requires a native frame-zero initialization; no interpolation. Validation and test **coordinates** are not held-out **measurements**.
+**All 800 new rollouts reached 2 ms without a numerical stop.** Combined with the frozen pilot, the map has 1,020 model trajectories at 255 shapes. It describes the network, not simulation accuracy on unseen shapes. No held-out fields or targets were opened.
+
+[![Deep XL fixed-time separatrix predictions across powers](dense.png)](dense.png)
+
+- **Heating response:** median separatrix ion temperature rises from 129 to 205 eV between 0.1 and 5 MW. But only 97/255 shapes rise at every power step; 53/255 do for electron temperature. The median within-shape ion-temperature change is +68.4 eV, not the difference of ensemble medians. These are fixed-age model responses, distinct from the matched-age comparisons below.
+- **Transport:** 36/1,020 separatrix turbulent particle fluxes point inward, including 21/255 at 5 MW. Conductive ion heat points inward in 977/1,020; this is not net energy flow. All 1,020 separatrix samples have density support.
+- **Physical limits:** 822/1,020 complete radial profiles (646/800 new); 33,866/34,680 supported radius-windows. Negative mean electron and ion temperatures remain visible at 9 and 4 supported positions respectively. No clipping, imputation or extra smoothing. None of the 1,020 trajectories passed the whole-grid screen: both electron temperature components exceeded their respective nonpositivity limits over 1,000 frames in every trajectory.
+
+[Coverage and failures](dense-support.csv) · [Power ordering](dense-power.csv) · [Separatrix percentiles](dense-quantiles.csv) · [Reducer](dense_summary.py). `new_replays` includes all 800 non-pilot points. The by-power rows include both reused and new predictions. `fail_*` counts runs exceeding the corresponding calibrated fraction, not cells. Quantiles and paired changes use the viewer units: 10¹⁸ m⁻³, eV, 10²⁰ m⁻² s⁻¹ and kW m⁻².
+
+**Execution.** Four retained native starts plus 251 from 16 CPU workers matched all 220 available training anchors. Worst standardized per-channel RMS discrepancy 6.16 × 10⁻⁹ or less; maximum absolute discrepancy below 2.49 × 10⁻⁷. The 800 new trajectories used one eight-H100 node. Verified 1,604 new inference objects (398,193,480,165 bytes) including all predictions and reports. The guest read back each upload; the controller checked the inventory, versions, sizes and report digests. All dedicated compute, disks, IPs, security groups and watchdog credentials retired. Dedicated resource charges at closeout: €85.40 net including CPU preparation and retries, excluding prior pilot, storage, transfer and tax. Private logical IDs: `e5/shaping-native-01`, `e5/shaping-native-03`, `e5/shaping-dense-01`.
+
+### Reading the dense map
+
+The [extension](https://github.com/spolu/tokamak/blob/b1b7ee1aa8a089279ba0be03a3c9347217731625/results/E5/shaping/DENSE.md) adds a model-only view: 15 elongations × 17 triangularities × four powers. The 1,020 positions include the original 256, with a toggle to mark them. The 220 pilot predictions stay unchanged. Every new prediction used a native frame-zero initialization; no interpolation. Validation and test **coordinates** are not held-out **measurements**.
 
 [Viewer builder](dense.py) checks the frozen pilot, shows pending coordinates explicitly during acquisition, rejects missing reports in the final build and keeps the archive and matched comparisons separate. Select a tile to compare all six profiles against the opposite triangularity, another power or the previous window. At δ = 0 there is no opposite. The dense map uses frames 901–1,000 (1.802–2.000 ms); the preceding window uses 801–900. A missing window is not a zero. The populated viewer and per-coordinate tables stay private.
 

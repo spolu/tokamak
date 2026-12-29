@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Shaping atlas · Gkeyll TCV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#132b42;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1450px;margin:auto;padding:24px 3.2% 36px}header,.row,.tools,.site,.barline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row,.barline{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.2}h2{font-size:19px;letter-spacing:-.4px}h3{font-size:15px}small,.hint,footer{font-size:12px;color:#52697d}header p{font-size:11px;font-weight:700;color:#116e71;letter-spacing:1.6px;margin-bottom:3px}.counter{background:#e2eeee;padding:7px 12px;color:#105e60;border-radius:6px;font-weight:600}section{margin-top:17px;background:white;border:1px solid #dfe5e9;border-radius:12px;padding:18px 22px}.tools{justify-content:space-between}.group{display:flex;gap:4px;flex-wrap:wrap}button,select{cursor:pointer;background:white;font:inherit;color:inherit;padding:5px 10px;border:1px solid #cbd6df;border-radius:6px}button:hover,select:hover{border-color:#116e71}button[aria-pressed=true]{background:#163450;border-color:#163450;color:white}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ee883b;outline-offset:2px}.site{gap:7px}.site button{font-size:13px}.group button{font-size:16px;min-width:52px;font-weight:600}input{accent-color:#196975}input[type=range]{width:118px;margin:0 6px}#maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:8px}.matrix{display:grid;grid-template-columns:25px repeat(8,1fr);gap:2px}.matrix>span{display:grid;place-items:center;color:#5e7385;font-size:11px}.matrix>.k{justify-content:start}.tile{display:grid;place-items:center;position:relative;min-width:0;min-height:17px;aspect-ratio:1.32;width:100%;border-radius:1px;padding:0;border:0;background:#e6ebf0;color:#526b80;font-size:12px;line-height:1}.tile:hover,.tile:focus-visible{z-index:5;outline:2px solid #122a43;outline-offset:0}.tile.on{outline:2px solid #0b1c2a;box-shadow:inset 0 0 0 2px white;z-index:3}.tile.paired{outline:2px solid #ab5020;box-shadow:inset 0 0 0 2px white;z-index:2}.tile.same:before{content:'';border-radius:50%;border:1px solid #233d56;background:#fff;position:absolute;inset:auto;width:6px;height:6px}.matrix>.hole{background:linear-gradient(to bottom right,#e5eaef 47%,#98a8b7 48% 52%,#e5eaef 53%)}.matrix>.pending{background:#f4f6f9;color:#68839a}.matrix>.bad{background:#ffead6;color:#982e06}.power h3{display:flex;align-items:baseline;gap:8px;margin:5px 0 7px 25px}.power small{font-weight:400}.barline{margin:14px 0 4px;gap:7px}.axis{display:flex;align-items:center;gap:10px;font-size:12px}.scale{display:flex;align-items:center;gap:6px;font-size:12px}#ramp{width:182px;height:9px;display:inline-block;border-radius:2px}#info{min-height:28px;padding-top:8px;color:#1a5262;font-size:13px}#legend{margin-top:8px;padding-top:9px;border-top:1px solid #e5ebee;display:flex;flex-wrap:wrap;gap:8px 18px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:13px 0}.card{border:1px solid #dbe3e7;padding:12px;border-radius:8px;min-width:0}.card h3{font-size:13px}.card small{font-weight:400}.number{font-size:20px;letter-spacing:-.45px;font-weight:650;line-height:1.7}.key{display:inline-block;width:10px;height:10px;border-radius:50%;background:#126578;margin-right:5px}.b{background:#c76624}.main{color:#126578}.alt{color:#aa5015}.card .row{gap:4px}#detail{padding-top:6px}.warn{color:#9e4d14;font-size:12px}.plot{display:block;width:100%;overflow:visible;cursor:crosshair;margin-top:4px}.plot text{fill:#4c6578;font:11px system-ui}.plot .base{stroke:#dbe3ea;stroke-width:1}.nowrap{white-space:nowrap}footer{margin-top:16px}#tip{position:fixed;pointer-events:none;z-index:10;background:#10293e;color:white;border-radius:6px;font-size:12px;padding:9px 13px;white-space:pre-line;box-shadow:0 3px 13px #122a4326;max-width:255px}.controls{gap:6px;display:flex;align-items:center;flex-wrap:wrap}summary{cursor:pointer;font-weight:600}details{margin-top:10px}details p{max-width:1000px;margin:8px 0 0}#radialValue{min-width:79px;text-align:right}#comparison{font-size:13px}.compare{font-size:13px}#symbols{margin-right:8px}#run{font-size:14px}label,button{touch-action:manipulation}
+@media(max-width:1080px){#maps{gap:13px}.matrix>span{font-size:10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:16px}main{padding:20px 2%}.group button{min-width:42px}}
+@media(max-width:910px){#maps{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{aspect-ratio:1.6}.matrix>span{font-size:11px}}
+@media(max-width:590px){main{padding:14px 9px}h1{font-size:25px}section{padding:12px}.cards,#maps{grid-template-columns:minmax(0,1fr)}.tile{aspect-ratio:1.55}.site{gap:5px}.group button{min-width:36px;padding:5px 8px}#ramp{width:130px}#maps{gap:8px}.counter{font-size:12px}input[type=range]{width:114px}.scale{flex-wrap:wrap}.axis{flex-wrap:wrap}}
+</style>
+<main>
+<header><div><p>TCV MILLER SCAN &nbsp; / &nbsp; GKEYLL</p><h1>Shaping atlas</h1></div><div class="counter" id="status"></div></header>
+<section>
+<div class="tools"><div id="symbols" class="group" aria-label="Profile"></div><div class="site" id="sites"><button data-cell="5">Edge</button><button data-cell="12">Separatrix</button><button data-cell="26">SOL</button><input id="radius" aria-label="Radial cell" type="range" min="1" max="34" value="12"><strong id="radialValue"></strong></div></div>
+<div class="barline"><h2 id="metric"></h2><div class="scale"><span id="low"></span><span id="ramp"></span><span id="high"></span><span id="unit"></span></div></div>
+<div class="hint" id="support"></div><div id="maps"></div>
+<div class="row" style="margin-top:8px"><div class="axis"><b>↑ κ</b> Elongation &nbsp; <b>→ δ</b> Signed triangularity</div><div class="hint">Select a tile to inspect all six profiles.</div></div>
+<div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span></div>
+<div id="info" aria-live="polite"></div>
+</section>
+<section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Training run"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
+<div id="detail"></div><div class="cards" id="cards"></div>
+<div class="hint">Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Each tile is one Gkeyll training simulation. Maps use the final 100 frames (nominal 200 µs). The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Elongation and signed triangularity are discrete levels; no sample at δ = 0. Color scales use all available powers at the selected radius. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No neural predictions or held-out measurements.</footer>
+</main><div id="tip" hidden></div>
+<script>
+'use strict';
+const data=/*DATA*/;
+const {cases,metrics,symbols,colors,signed,kappas,deltas,powers}=data;
+const $=id=>document.getElementById(id), tip=$('tip');
+const byKey=new Map(cases.map(c=>[[c.k,c.d,c.p].join(),c]));
+const get=(k,d,p)=>byKey.get([k,d,p].join());
+const full=c=>Object.keys(c.B).length===34;
+const count=cases.filter(full).length;
+const signedText=(n,d=2)=>(n<0?'−':'+')+Math.abs(n).toFixed(d);
+const cm=x=>(Number(x)+.5)/3-4;
+const fmt=v=>v.toFixed(Math.abs(v)>=100?1:2).replace('-','−');
+const desc=c=>`κ ${c.k.toFixed(1)}   δ ${signedText(c.d)}   ·   ${c.p} MW`;
+const tag=(r,unit)=>r?`${fmt(r[0])}${r[2]?'':` ± ${fmt(r[1])}`} ${unit}${r[2]?' · short sample':''}${r[3]?' · drift':''}`:r===null?'Nonpositive density':'Not yet read';
+const read=(c,w,x,i)=>c?.[w][x]?.[2][i];
+let metric=2,cell=12,selected=cases.find(c=>c.p===1&&full(c)&&get(c.k,-c.d,c.p)&&full(get(c.k,-c.d,c.p)))||cases.find(c=>c.p===1&&full(c))||cases[0];
+const params=new URLSearchParams(location.search);
+selected=cases.find(c=>c.run===params.get('run'))||selected;
+if (+params.get('cell')>=1 && +params.get('cell')<=34 && Number.isInteger(+params.get('cell'))) cell=+params.get('cell');
+$('status').textContent=`${cases.length} training cases   ·   ${count} / 220 read at all 34 radii`;
+$('symbols').innerHTML=metrics.map(([name],i)=>`<button title="${name}" aria-label="${name}" data-i="${i}">${symbols[i]}</button>`).join('');
+$('run').innerHTML=cases.map(c=>`<option value="${c.run}">${c.run} · ${c.p} MW${full(c)?'  ▰':''}</option>`).join('');
+for(const p of powers)$('comparison').add(new Option(`${p} MW · same shape`,String(p)));
+function comparison(){
+ const mode=$('comparison').value,c=selected;
+ if(mode==='none')return [null,'B',''];
+ if(mode==='A')return [c,'A','Previous 200 µs'];
+ if(mode==='pair')return [get(c.k,-c.d,c.p),'B',`δ ${signedText(-c.d)}`];
+ return [get(c.k,c.d,+mode),'B',`${mode} MW`];
+}
+function show(text,x,y){
+ tip.textContent=text;tip.hidden=false;
+ tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-7,x+12))+'px';
+ tip.style.top=Math.max(5,y+18+tip.offsetHeight<innerHeight?y+18:y-tip.offsetHeight-10)+'px';
+}
+function blend(colors,t){
+ const z=Math.min(1,Math.max(0,t))*(colors.length-1),i=Math.min(Math.floor(z),colors.length-2);
+ const rgb=color=>color.slice(1).match(/../g).map(s=>parseInt(s,16));
+ return 'rgb('+rgb(colors[i]).map((v,j)=>Math.round(v+(z-i)*(rgb(colors[i+1])[j]-v))).join(',')+')';
+}
+function maps(){
+ tip.hidden=true;
+ $('radius').value=cell;$('radialValue').textContent=signedText(cm(cell))+' cm';
+ for(const el of document.querySelectorAll('[data-cell]'))el.setAttribute('aria-pressed',+el.dataset.cell===cell);
+ for(const el of document.querySelectorAll('[data-i]'))el.setAttribute('aria-pressed',+el.dataset.i===metric);
+ const [name,unit]=metrics[metric]; $('metric').textContent=name;$('unit').textContent=unit;
+ const sample=c=>read(c,'B',cell,metric),values=cases.map(sample).filter(Boolean).map(r=>r[0]);
+ const lo=Math.min(...values),hi=Math.max(...values),split=lo<0&&hi>0,scheme=split?signed:colors;
+ const scale=v=>hi===lo?.5:split?.5+.5*v/(v>0?hi:-lo):(v-lo)/(hi-lo);
+ $('low').textContent=values.length?fmt(lo):'—';$('high').textContent=values.length?fmt(hi):'—';
+ $('ramp').style.background=values.length?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
+ $('support').textContent=`Final 200 µs   ·   ${values.length} / 220 cases measured here   ·   Shared scale across powers${split?'   ·   Zero at center':''}`;
+ let html='';const [other]=comparison();
+ for(const p of powers){
+  const n=cases.filter(c=>c.p===p&&sample(c)).length;
+  html+=`<div class="power"><h3>${p} MW <small>${n} measured</small></h3><div class="matrix">`;
+  for(const k of [...kappas].reverse()){
+   html+=`<span class="k">${k.toFixed(1)}</span>`;
+   for(const d of deltas){
+    const c=get(k,d,p);
+    if(!c){const missing=powers.some(q=>get(k,d,q));html+=`<span class="tile ${missing?'':'hole'}" title="${missing?'Unavailable archive':'Held out'}">${missing?'×':''}</span>`;continue;}
+    const r=sample(c),focus=c===selected?'on':c===other?'paired':c.k===selected.k&&c.d===selected.d?'same':'';
+    html+=`<button data-id="${c.run}" class="tile ${focus} ${r?'':r===null?'bad':'pending'}" style="background-color:${r?blend(scheme,scale(r[0])):''}" aria-label="${c.run} ${desc(c)} ${tag(r,unit)}" aria-pressed="${c===selected}">${r?'':r===null?'!':'·'}</button>`;
+   }
+  }
+  html+='<span></span>'+deltas.map(d=>`<span>${signedText(d).replace('0.','.')}</span>`).join('')+'</div></div>';
+ }
+ $('maps').innerHTML=html;
+ $('info').textContent=`${selected.run}   ·   ${desc(selected)}   ·   ${symbols[metric]}   ${tag(sample(selected),unit)}`;
+}
+function chart(i,other,window){
+ const a=selected,b=other,[name,unit]=metrics[i];
+ const r=read(a,'B',cell,i),s=read(b,window,cell,i);
+ const list=[[a,'B','#126578'],[b,window,'#c76624']].filter(([c])=>c);
+ const samples=list.flatMap(([c,w])=>Object.keys(c[w]).map(x=>read(c,w,x,i))).filter(Boolean);
+ const lo=Math.min(...samples.map(t=>t[0])),hi=Math.max(...samples.map(t=>t[0]));
+ const X=x=>50+(cm(x)+3.5)/11*315,Y=v=>18+101*(hi-v)/(hi-lo||1);
+ let svg=`<svg data-metric="${i}" viewBox="0 0 378 146" class="plot" role="img" aria-label="${name} versus radius"><rect x="${X(11.5)}" y="9" width="205" height="115" fill="#f0f5f8"/>`;
+ for(const value of [hi,(hi+lo)/2,lo])svg+=`<path class="base" d="M50 ${Y(value)}H365"/><text x="44" y="${Y(value)+4}" text-anchor="end">${fmt(value)}</text>`;
+ if(lo<0&&hi>0)svg+=`<path d="M50 ${Y(0)}H365" stroke="#90a1ac"/>`;
+ svg+=`<path d="M${X(11.5)} 8V124" stroke="#5d7385" stroke-dasharray="3 3"/>`;
+ for(const z of [-3,0,3,6])svg+=`<text x="${X(11.5+3*z)}" y="140" text-anchor="middle">${z>0?'+':''}${z}</text>`;
+ for(const [c,w,color] of list.reverse()){
+  let path='',dots='',previous=0;
+  for(const key of Object.keys(c[w])){
+   const x=+key,m=read(c,w,x,i);if(!m){dots+=`<text x="${X(x)}" y="124" text-anchor="middle">×</text>`;continue;}
+   const px=X(x),py=Y(m[0]);
+   path+=`${previous&&previous+1===x?'L':'M'}${px} ${py}`;previous=x;
+   dots+=`<circle cx="${px}" cy="${py}" r="${x===cell?4.8:full(c)?1.9:3.2}" fill="${color}" stroke="white" stroke-width="${x===cell?1.5:0}"/>`;
+  }
+  svg+=`<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>${dots}`;
+ }
+ const value=t=>t?`<strong class="number">${fmt(t[0])}</strong> ${t[2]?'':`± ${fmt(t[1])}`}<span class="warn">${t[2]?' · short':''}${t[3]?' · drift':''}</span>`:`<small>${tag(t,unit)}</small>`;
+ return `<div class="card"><div class="row"><h3>${name}</h3><small>${unit}</small></div><div class="row"><span class="main">${value(r)}</span>${b?`<span class="alt">${value(s)}</span>`:''}</div>${svg}</svg></div>`;
+}
+function render(){
+ maps();const c=selected,[other,win,label]=comparison();$('run').value=c.run;
+ const timing=(a,w)=>`${Math.round(a[w][12][0])}–${Math.round(a[w][12][1])} µs`;
+ const support=a=>full(a)?'34 radii read':'3 sites only';
+ $('detail').innerHTML=`<span class="main"><i class="key"></i>${desc(c)} · ${timing(c,'B')} · ${support(c)}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${timing(other,win)} · ${support(other)}`:' · unavailable'}</span>`:'');
+ $('cards').innerHTML=metrics.map((_,i)=>chart(i,other,win)).join('');
+}
+$('maps').onclick=e=>{const id=e.target.dataset.id;if(id){selected=cases.find(c=>c.run===id);render();if(e.detail===0)$('maps').querySelector(`[data-id="${id}"]`).focus({preventScroll:true});}};
+$('maps').onpointermove=e=>{const c=cases.find(c=>c.run===e.target.dataset.id);if(!c){tip.hidden=true;return;}show(`${c.run}   ·   ${desc(c)}\n${symbols[metric]}   ${tag(read(c,'B',cell,metric),metrics[metric][1])}`,e.clientX,e.clientY);};
+$('maps').onpointerleave=$('cards').onpointerleave=()=>tip.hidden=true;
+$('run').onchange=e=>{selected=cases.find(c=>c.run===e.target.value);render();};
+$('comparison').onchange=render;
+$('symbols').onclick=e=>{if(e.target.dataset.i){metric=+e.target.dataset.i;render();}};
+$('sites').onclick=e=>{if(e.target.dataset.cell){cell=+e.target.dataset.cell;render();}};
+$('radius').oninput=e=>{cell=+e.target.value;render();};
+function probe(e,pick){
+ const svg=e.target.closest('svg');if(!svg){tip.hidden=true;return;}
+ const box=svg.getBoundingClientRect(),t=((e.clientX-box.left)*378/box.width-50)/315;
+ const x=Math.min(34,Math.max(1,Math.round(1+33*t))),i=+svg.dataset.metric;
+ if(pick){cell=x;metric=i;render();return;}
+ const [b,w,title]=comparison();const info=(a,win)=>tag(read(a,win,x,i),metrics[i][1]);
+ show(`${symbols[i]}   ·   ${signedText(cm(x))} cm\n${selected.run}   ${info(selected,'B')}`+(b?`\n${title}   ${info(b,w)}`:''),e.clientX,e.clientY);
+}
+$('cards').onpointermove=e=>probe(e,false);$('cards').onclick=e=>probe(e,true);render();
+</script></html>

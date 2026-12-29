@@ -873,10 +873,12 @@
             in orange. <span id="modelDifference"></span>
           </p>
           <p>
-            <b>Free rollout</b> starts with Gkeyll frames 347–350 and feeds back the model’s own nine
-            fields. At +10 µs all four input frames are synthetic. <b>Reset</b> predicts the same target
-            from its four true predecessors; its horizon is always 2 µs. The first prediction is shared.
-            Labels show nominal elapsed time and the recorded Gkeyll clock.
+            <b>Free rollout</b> starts with Gkeyll frames <span id="seedFrames"></span> and feeds back
+            the model’s own nine fields. At <span id="syntheticLead"></span> the model first uses only
+            predicted frames. <b>Reset</b> predicts the same target from its
+            <span id="inputCount"></span>
+            real predecessors; its horizon is always 2 µs. The first prediction is shared. Labels show
+            nominal elapsed time and the recorded Gkeyll clock.
           </p>
           <p>
             <b>Scores</b> use native cells, never interpolated pixels. Correlation is the normalized dot

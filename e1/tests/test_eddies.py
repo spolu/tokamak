@@ -22,7 +22,7 @@ from eddies.predict import (
     require_training,
     window,
 )
-from eddies.profiles import DEEP, PRIVATE, PROFILES, XL, XL_1M, XXL, M
+from eddies.profiles import DEEP, DXL, PRIVATE, PROFILES, XL, XL_1M, XXL, M
 from eddies.render import LABELS, arrays, build, combine, encode
 from forecast import e5, e5_panel, startup
 from forecast.data import FIELDS, GRID
@@ -47,6 +47,8 @@ def test_match_schedule_not_just_update_number(model):
     settings = {"batch": model.batch, "updates": n, "warmup": n // 50, "seed": 17}
     if model == DEEP:
         settings["objective"] = "relative"
+    if model == DXL:
+        settings.update(objective="mse", mlp_width=2656)
     architecture = {
         "depth": model.depth,
         "width": model.width,
@@ -70,6 +72,14 @@ def test_match_schedule_not_just_update_number(model):
             bad = {**identity, "settings": {**settings, **wrong}}
             with pytest.raises(ValueError):
                 require_endpoint({"step": bad["settings"]["updates"], "identity": bad}, model)
+    if model == DXL:
+        for wrong in ({"objective": "relative"}, {"mlp_width": 2944}):
+            with pytest.raises(ValueError):
+                require_endpoint(
+                    {**state, "identity": {**identity, "settings": {**settings, **wrong}}}, DXL
+                )
+        with pytest.raises(ValueError):
+            require_endpoint({**state, "step": 300_000}, DXL)
     # A milestone on a longer training schedule is not the selected endpoint.
     settings.update(updates=2 * n, warmup=2 * n // 50)
     with pytest.raises(ValueError):
@@ -83,6 +93,18 @@ def test_deep_architecture_and_cache_identity():
         model = build_model(DEEP)
     assert model.variant == "faft-zero" and len(model.blocks) == 12
     assert sum(p.numel() for p in model.parameters()) == DEEP.parameters == 191_632_456
+
+
+def test_dxl_mse_c8_has_distinct_model_and_history():
+    assert DXL.label == "Deep XL MSE C8 · 3.2M"
+    assert DXL.key == "dxl-mse-c8-3.2m" and DXL.folder != DEEP.folder
+    with torch.device("meta"):
+        net = build_model(DXL)
+    assert net.history == 8 and len(net.blocks) == 12
+    assert net.blocks[0].mlp[0].weight.shape == (2656, 736)
+    assert sum(p.numel() for p in net.parameters()) == DXL.parameters == 96_005_032
+    with pytest.raises(ValueError, match="same number of input frames"):
+        build(CASES, DXL, compare=DEEP)
 
 
 def test_xxl_uses_train220_scales_and_startup_contract():
@@ -111,6 +133,29 @@ def test_xxl_uses_train220_scales_and_startup_contract():
         "world": 8,
     }
     require_training(deep, DEEP)
+    dxl_settings = {
+        **settings,
+        "run": "dxl-mse",
+        "objective": "mse",
+        "startup_mix": True,
+        "history": 8,
+        "startup": {
+            **settings["startup"],
+            "sampling": "uniform_run_then_85pct_all_10pct_first100_5pct_first20",
+        },
+    }
+    dxl = {**state, "run": "dxl-mse", "identity": {**ident, "settings": dxl_settings}}
+    require_training(dxl, DXL)
+    for wrong in (
+        {"run": "dxl-relative"},
+        {"history": 4},
+        {"startup_mix": False},
+        {"startup": settings["startup"]},
+    ):
+        with pytest.raises(ValueError):
+            require_training(
+                {**dxl, "identity": {**ident, "settings": {**dxl_settings, **wrong}}}, DXL
+            )
     for wrong in (state, {**deep, "world": 4}, {**deep, "run": XXL.key}):
         with pytest.raises(ValueError):
             require_training(wrong, DEEP)
@@ -152,6 +197,35 @@ def test_xl_replays_cannot_swap_weights_or_trajectories():
         arrays(stale, case, "selected", XL_1M)
     with pytest.raises(ValueError, match="different checkpoints"):
         build(CASES, XL_1M, compare=XL_1M)
+
+
+def test_c8_payload_has_eight_inputs_then_the_same_100_targets(monkeypatch):
+    monkeypatch.setattr(render, "GRID", (1, 1, 1))
+    frame = np.arange(343, 451)
+    obs = np.broadcast_to(frame[:, None, None, None, None], (108, len(FIELDS), 1, 1, 1))
+    data = {
+        "case": CASES[0].sid,
+        "checkpoint": DXL.key,
+        "variant": "faft-zero",
+        "fields": FIELDS,
+        "width": DXL.width,
+        "targets": DXL.targets,
+        "history": DXL.history,
+        "frame": frame,
+        "time_s": frame * 2e-6,
+        "obs": obs,
+        "free": obs[8:],
+        "reset": obs[8:],
+        "mean": np.zeros(len(FIELDS)),
+        "std": np.ones(len(FIELDS)),
+    }
+    values, times = arrays(data, CASES[0], DXL.key, DXL)
+    np.testing.assert_allclose(times, frame * 2)
+    raw = np.frombuffer(base64.b64decode(encode(values, 0, 0)), dtype="<f4")
+    np.testing.assert_array_equal(raw, np.concatenate((frame, frame[8:], frame[8:])))
+    del data["history"]
+    with pytest.raises(ValueError, match="Wrong run"):
+        arrays(data, CASES[0], DXL.key, DXL)
 
 
 def test_eddy_alignment_removes_profiles_not_amplitude_or_sign():
@@ -214,34 +288,36 @@ def test_comparison_requires_identical_observations_and_clock():
             combine(a, wrong)
 
 
-def test_window_retains_history_and_checks_eligibility():
+@pytest.mark.parametrize("count", [HISTORY, DXL.history])
+def test_window_retains_history_and_checks_eligibility(count):
     f = np.arange(START - 31, START + STEPS + 1)
-    sl = window(f)
-    np.testing.assert_array_equal(f[sl], np.arange(START - 3, START + STEPS + 1))
+    sl = window(f, history=count)
+    np.testing.assert_array_equal(f[sl], np.arange(START - count + 1, START + STEPS + 1))
     for i in [0, 7, 32, len(f) - 1]:
         with pytest.raises(ValueError):
-            window(np.delete(f, i))
+            window(np.delete(f, i), history=count)
 
 
-def test_rollout_never_reads_targets_and_reset_only_reads_past():
+@pytest.mark.parametrize("count", [HISTORY, DXL.history])
+def test_rollout_never_reads_targets_and_reset_only_reads_past(count):
     geo = torch.tensor([2.0])
     ctrl = torch.tensor([1.0])
-    frames = torch.arange(HISTORY + 9, dtype=torch.float32)[:, None]
+    frames = torch.arange(count + 9, dtype=torch.float32)[:, None]
     seen = []
 
     def model(history, geometry, controls):
-        assert history.shape == (1, 4, 1) and not torch.is_grad_enabled()
+        assert history.shape == (1, count, 1) and not torch.is_grad_enabled()
         seen.append(history[0].clone())
         return history[:, -1] + geometry + controls
 
-    free, resets = predict(model, frames, geo, ctrl)
-    assert torch.equal(free[:, 0], torch.arange(6.0, 33.0, 3.0))
-    assert torch.equal(resets[:, 0], torch.arange(6.0, 15.0))
-    assert torch.equal(seen[4], free[:4])
-    assert torch.equal(seen[-1], frames[-5:-1])
+    free, resets = predict(model, frames, geo, ctrl, history=count)
+    assert torch.equal(free[:, 0], count + 2 + 3 * torch.arange(9.0))
+    assert torch.equal(resets[:, 0], count + 2 + torch.arange(9.0))
+    assert torch.equal(seen[count], free[:count])
+    assert torch.equal(seen[-1], frames[-count - 1 : -1])
     altered = frames.clone()
-    altered[HISTORY + 1 :] += 1000
-    alt_free, alt_reset = predict(model, altered, geo, ctrl)
+    altered[count + 1 :] += 1000
+    alt_free, alt_reset = predict(model, altered, geo, ctrl, history=count)
     assert torch.equal(alt_free, free)
     assert torch.equal(alt_reset[:2], resets[:2])
     assert not torch.equal(alt_reset[2:], resets[2:])

@@ -14,7 +14,7 @@ if __package__:
 else:
     from profiles import PRIVATE, PROFILES
 SIZE = {"width": 1600, "height": 900}
-# Keep both forecasts on screen at once. No label, data or colormap changes within a clip.
+# Use the same viewer data and color scale for every frame of a clip.
 STYLE = """
 main{max-width:none;padding:26px 52px}
 #selectors,.timeline,.keys,.status,#probe,#outlines,details,.tabs,#explanation{display:none}
@@ -26,6 +26,7 @@ header>div:last-child{text-align:right;font-size:19px;color:var(--sub)}
 #brief{margin:2px 0 25px;display:flex;justify-content:space-between;font-size:18px;color:var(--sub)}
 .map-title{font-size:24px;margin-bottom:12px}
 .map-title small{font-size:18px;color:var(--sub)}
+#outlineKey{font-size:16px}
 .map:nth-child(2) small{color:var(--a)} .map:nth-child(3) small{color:var(--b)}
 .tics,.ylabels{font-size:14px}.ylabels{width:46px;left:-51px}
 .legend,.legend .sub,.caption,.caption b{font-size:17px}
@@ -42,32 +43,34 @@ def select(page, sid):
     page.locator(f'body[data-ready="{sid}-elc_M0-8"]:not(.loading)').wait_for(timeout=6000)
 
 
-def layout(page, profile, compare):
-    if page.evaluate("primary.label") != profile.label:
+def layout(page, profile, right):
+    if page.evaluate("[primary.label, H]") != [profile.label, profile.history]:
         raise ValueError("Viewer and movie model differ")
-    if compare and not page.evaluate("Boolean(baseline)"):
+    if right == "model" and not page.evaluate("Boolean(baseline)"):
         raise ValueError("Render with --compare first")
     page.add_style_tag(content=STYLE)
-    page.select_option("#third", "model" if compare else "other")
+    page.select_option("#third", right)
     page.evaluate(
-        """compare => {
+        """rightMap => {
+      const compare=rightMap==='model', outlines=rightMap==='outlines';
       document.querySelector('h1').textContent='Electron density fluctuations';
       document.querySelector('header>div:last-child').insertAdjacentHTML('beforeend','<div id="stamp"></div><div id="run"></div>');
       const brief=document.createElement('div');brief.id='brief';
       const modelTitle = compare ? 'FAFT zero-shift · Free rollouts' : 'FAFT zero-shift ' + primary.label + ' targets';
-      brief.innerHTML=`<span>${modelTitle} · Four input frames · 2 µs per step</span><span>Plane 9 / 16 · 36 × 24 cells · Bilinear display</span>`;
+      brief.innerHTML=`<span>${modelTitle} · ${H} input frames · 2 µs per step</span><span>Plane 9 / 16 · 36 × 24 cells · Bilinear display</span>`;
       $('maps').before(brief);
-      document.querySelector('footer').insertAdjacentHTML('beforebegin','<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last four solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>');
+      document.querySelector('footer').insertAdjacentHTML('beforebegin',`<div id="guide"><span>Free rollout: seed once, then use predictions. &nbsp; One-step reset: use the last ${H} solver frames at every step.</span><span>First 16 µs shown at ¼ speed</span></div>`);
+      if (outlines) $('guide').firstElementChild.textContent='White: Gkeyll.  Dashed lime: free rollout.  Same levels: ±1.5 × Gkeyll fluctuation RMS over this clip.';
       if (compare) {
         const training = m => `${m.depth} blocks, ${m.loss}, B${m.batch}`;
         const details = primary.depth !== baseline.depth ?
           ` ${training(primary)} vs ${training(baseline)}.` :
           primary.trainingRuns !== baseline.trainingRuns ? ` Training: ${primary.trainingRuns} vs ${baseline.trainingRuns} runs.` : '';
-        $('guide').firstElementChild.textContent='Same four Gkeyll inputs, then predictions only.'+details;
+        $('guide').firstElementChild.textContent=`Same ${H} Gkeyll inputs, then predictions only.`+details;
       }
       $('forecastName').textContent=compare ? primary.label+' targets' : 'Free rollout';
       $('third').style.display='none';
-      $('third').before(compare ? baseline.label+' targets' : 'One-step reset');
+      $('third').before(compare ? baseline.label+' targets' : outlines ? 'Outlines' : 'One-step reset');
       window.movieFrame = k => {
         jump(k);
         const run=current.run;
@@ -80,7 +83,7 @@ def layout(page, profile, compare):
       };
       window.movieFrame(0);
     }""",
-        compare,
+        right,
     )
     if page.evaluate(
         "document.documentElement.scrollHeight > innerHeight || document.body.scrollWidth > innerWidth"
@@ -153,11 +156,9 @@ def main():
         "--preview", action="store_true", help="Render one still, without encoding a movie"
     )
     parser.add_argument("--model", choices=PROFILES, default="m-200k")
-    parser.add_argument(
-        "--compare-models",
-        action="store_true",
-        help="Show both free rollouts instead of the reset forecast",
-    )
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--compare-models", action="store_true", help="Compare two free rollouts")
+    views.add_argument("--outlines", action="store_true", help="Compare solver and free contours")
     args = parser.parse_args()
     os.umask(0o077)
     profile = PROFILES[args.model]
@@ -184,16 +185,18 @@ def main():
             page.goto(viewer.as_uri())
             page.locator("body[data-ready]").wait_for(timeout=6000)
             runs = page.eval_on_selector_all("#case option", "options => options.map(o=>o.value)")
-            layout(page, profile, args.compare_models)
+            right = "model" if args.compare_models else "outlines" if args.outlines else "other"
+            stem = {"model": "comparison", "outlines": "outlines", "other": "eddies"}[right]
+            layout(page, profile, right)
             with TemporaryDirectory(dir=root) as folder:
                 frame(page, 4)
-                png = Path(folder) / ("comparison.png" if args.compare_models else "preview.png")
+                png = Path(folder) / ("preview.png" if right == "other" else f"{stem}.png")
                 page.screenshot(path=png)
                 if errors:
                     raise RuntimeError("Page error")
                 os.replace(png, root / png.name)
                 if not args.preview:
-                    dest = root / ("comparison.mp4" if args.compare_models else "eddies.mp4")
+                    dest = root / f"{stem}.mp4"
                     film(page, Path(folder), runs, errors, dest)
         finally:
             browser.close()

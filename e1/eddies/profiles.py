@@ -19,6 +19,9 @@ class Profile:
     batch: int = 4
     objective: str = "mse"
     run: str | None = None
+    history: int = 4
+    mlp_width: int | None = None
+    world: int | None = None
 
     @property
     def budget(self):
@@ -32,6 +35,8 @@ class Profile:
 
     @property
     def name(self):
+        if self.size == "dxl-mse-c8":
+            return "Deep XL MSE C8"
         return "Deep XXL" if self.size == "xxl-d12" else self.size.upper()
 
     @property
@@ -61,5 +66,20 @@ DEEP = Profile(
     batch=8,
     objective="relative",
     run="xxl-d12-relative-b8",
+    world=8,
 )
-PROFILES = {p.key: p for p in (M, XL, XL_1M, XXL, DEEP)}
+DXL = Profile(
+    "dxl-mse-c8",
+    3_200_000,
+    736,
+    96_005_032,
+    "ebbaa3f0242a689e303987511f07820060db0086",
+    panel="train220",
+    depth=12,
+    batch=8,
+    run="dxl-mse",
+    history=8,
+    mlp_width=2656,
+    world=4,
+)
+PROFILES = {p.key: p for p in (M, XL, XL_1M, XXL, DEEP, DXL)}

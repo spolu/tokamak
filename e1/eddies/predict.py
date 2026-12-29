@@ -17,7 +17,7 @@ from forecast.model import AxialT
 from forecast.panels import SCALE_FILE, SCALE_PIN
 from forecast.stats import Transform
 
-from .profiles import DEEP, PRIVATE, PROFILES, ROOT, XXL, M
+from .profiles import DXL, PRIVATE, PROFILES, ROOT, XXL, M
 
 CASES = tuple(c for c in cohort("validation") if c.power == 1.0)
 START, STEPS, HISTORY = 350, 100, 4
@@ -36,6 +36,7 @@ def guard():
         PRIVATE.parent / "bigxl",
         PRIVATE.parent / "e5run",
         PRIVATE.parent / "deep5fast",
+        PRIVATE.parent / "dxl5",
         *(profile.folder for profile in PROFILES.values() if profile != M),
         ROOT.parent / ".e0",
     ):
@@ -51,6 +52,7 @@ def require_endpoint(state, profile):
         or settings["batch"] != profile.batch
         or state["step"] * profile.batch != profile.targets
         or settings.get("objective", "mse") != profile.objective
+        or settings.get("mlp_width") != profile.mlp_width
         or ident["revision"] != profile.revision
         or ident["model"]
         != {
@@ -74,7 +76,16 @@ def require_training(state, profile):
         raise ValueError("Wrong training panel")
     if profile.panel == "train220":
         run = profile.run or profile.key
-        world = 8 if profile == DEEP else len(e5.DEVICES[run])
+        world = profile.world or len(e5.DEVICES[run])
+        policy = startup.policy(180_783)
+        if profile == DXL:
+            if (
+                settings.get("history") != 8
+                or settings.get("startup_mix") is not True
+                or settings.get("objective") != "mse"
+            ):
+                raise ValueError("Expected the Deep XL MSE C8 training contract")
+            policy["sampling"] = "uniform_run_then_85pct_all_10pct_first100_5pct_first20"
         # E5 writes its complete scales.json with fit.write_json. Rebuild that exact
         # record from the authenticated checkpoint; no train220 data needed locally.
         record = {"panel": ident["panel"], "markers": ident["inputs"], **ident["transforms"]}
@@ -84,7 +95,7 @@ def require_training(state, profile):
             or settings["run"] != run
             or state["world"] != world
             or settings["world"] != state["world"]
-            or settings["startup"] != startup.policy(180_783)
+            or settings["startup"] != policy
             or tuple(settings["train_ids"]) != tuple(c.sid for c in e5_panel.training())
             or len(ident["inputs"]) != e5_panel.TRAIN
             or hashlib.sha256(raw).hexdigest() != settings["proofs"]["cache/scales.json"]
@@ -103,12 +114,21 @@ def require_training(state, profile):
 
 
 def build_model(profile):
-    if profile == DEEP:
-        # Match the saved 12-block FAFT without binding a distributed training objective.
+    if profile.depth == 12:
+        # Restore the training architecture without binding the distributed trainer.
         model = AxialT(
-            width=profile.width, heads=profile.width // 32, depth=profile.depth, history=HISTORY
+            width=profile.width,
+            heads=profile.width // 32,
+            depth=profile.depth,
+            history=profile.history,
         )
         for i, block in enumerate(model.blocks):
+            if profile.mlp_width is not None:
+                block.mlp = torch.nn.Sequential(
+                    torch.nn.Linear(profile.width, profile.mlp_width),
+                    torch.nn.GELU(),
+                    torch.nn.Linear(profile.mlp_width, profile.width),
+                )
             model.blocks[i] = SpatialAblation(block, VARIANT)
         model.variant = VARIANT
         return model
@@ -126,7 +146,7 @@ def checkpoint(path, expected, profile=M):
     settings = ident["settings"]
     if (
         ident["split"] != PIN
-        or ident["history"] != HISTORY
+        or ident["history"] != profile.history
         or tuple(ident["field_order"]) != FIELDS
         or tuple(ident["controls"]) != CONTROLS
         or tuple(ident["static"]) != tuple(STATIC.items())
@@ -148,9 +168,9 @@ def checkpoint(path, expected, profile=M):
 
 
 @torch.inference_mode()
-def predict(model, frames, geometry, controls):
-    """The first four snapshots are real. Do not mix the two feedback policies."""
-    if len(frames) <= HISTORY:
+def predict(model, frames, geometry, controls, *, history=HISTORY):
+    """Only the seed is observed in free rollout. Reset uses a fresh solver history."""
+    if len(frames) <= history:
         raise ValueError("No targets")
 
     def step(hist):
@@ -159,9 +179,9 @@ def predict(model, frames, geometry, controls):
             raise ValueError("Invalid prediction")
         return y
 
-    hist = frames[:HISTORY].clone()
+    hist = frames[:history].clone()
     rollout = []
-    for _ in range(len(frames) - HISTORY):
+    for _ in range(len(frames) - history):
         guard()
         y = step(hist)
         rollout.append(y)
@@ -170,16 +190,16 @@ def predict(model, frames, geometry, controls):
     resets = []
     for i in range(len(rollout)):
         guard()
-        resets.append(step(frames[i : i + HISTORY]))
+        resets.append(step(frames[i : i + history]))
     torch.testing.assert_close(rollout[0], resets[0])
     return torch.stack(rollout), torch.stack(resets)
 
 
-def window(frame):
+def window(frame, *, history=HISTORY):
     (origin,) = np.flatnonzero(frame == START)
     if origin not in origins(frame, STEPS, history=32):
         raise ValueError("No contiguous history/targets at the requested origin")
-    return slice(origin - HISTORY + 1, origin + STEPS + 1)
+    return slice(origin - history + 1, origin + STEPS + 1)
 
 
 def infer(case, model, transforms, pins, expected, profile=M):
@@ -196,7 +216,7 @@ def infer(case, model, transforms, pins, expected, profile=M):
     run = load(PRIVATE / "inputs", case)
     if run.marker_sha256 != pins[case]:
         raise ValueError("Validation export differs from the training record")
-    sl = window(run.frame)
+    sl = window(run.frame, history=profile.history)
     with np.load(PRIVATE / "inputs" / case.prefix / "core/geometry.npz", allow_pickle=False) as g:
         for k, n, bounds in zip(
             "xyz",
@@ -209,7 +229,7 @@ def infer(case, model, transforms, pins, expected, profile=M):
     x = torch.from_numpy(transforms["fields"].apply(obs, 1))
     g = torch.from_numpy(transforms["geometry"].apply(run.geometry, 0))
     c = torch.from_numpy(transforms["controls"].apply(run.controls, 0))
-    free, reset = predict(model, x, g, c)
+    free, reset = predict(model, x, g, c, history=profile.history)
     # Store model outputs in standardized space. The viewer converts them back to physical units.
     with NamedTemporaryFile(dir=folder) as tmp:
         np.savez(
@@ -224,6 +244,7 @@ def infer(case, model, transforms, pins, expected, profile=M):
             case=case.sid,
             fields=FIELDS,
             variant=VARIANT,
+            history=profile.history,
             targets=profile.targets,
             width=profile.width,
             checkpoint=expected,
@@ -237,7 +258,7 @@ def infer(case, model, transforms, pins, expected, profile=M):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sha256", required=True, help="Trusted selected checkpoint SHA-256")
+    parser.add_argument("--sha256", required=True, help="Trusted terminal checkpoint SHA-256")
     parser.add_argument("--case", choices=[c.sid for c in CASES])
     parser.add_argument("--model", choices=PROFILES, default="m-200k")
     args = parser.parse_args()

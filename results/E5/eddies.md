@@ -1,5 +1,7 @@
 # E5 · Gkeyll vs FAFT XXL 1.6M
 
+**[Deep XL MSE C8](dxl-mse-c8-eddies.md)** shows the eight-frame model’s free rollout, one-step reset and eddy outlines against Gkeyll.
+
 **[Deep XXL 3.2M replay](deep-eddies.md)** compares the 12-block model with the six-block XXL below on these same four clips.
 
 [Replay code](../../e1/eddies/) · [Earlier viewers and method](../E2/eddies.md) · [Aggregate CSV](eddy-alignment.csv) · [Plot code](eddy_alignment.py) · [Matched E5 physics results](physics/README.md)

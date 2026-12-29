@@ -47,11 +47,12 @@ def arrays(data, case, expected, profile=M):
         # Original M replays predate the size/target tags. Their checkpoint pin still applies.
         or int(data.get("width", M.width)) != profile.width
         or int(data.get("targets", M.targets)) != profile.targets
+        or int(data.get("history", HISTORY)) != profile.history
     ):
         raise ValueError("Wrong run, model or checkpoint")
     ids = data["frame"]
     times = data["time_s"]
-    np.testing.assert_array_equal(ids, np.arange(START - HISTORY + 1, START + STEPS + 1))
+    np.testing.assert_array_equal(ids, np.arange(START - profile.history + 1, START + STEPS + 1))
     np.testing.assert_allclose(times, ids * 2e-6, rtol=0, atol=1e-7)
     mean = data["mean"].reshape(1, len(FIELDS), 1, 1, 1)
     std = data["std"].reshape(mean.shape)
@@ -63,7 +64,7 @@ def arrays(data, case, expected, profile=M):
         if pred.shape != (STEPS, len(FIELDS), *GRID):
             raise ValueError("Invalid prediction shape")
         values.append((pred * std + mean).astype("<f4"))
-    if values[0].shape != (STEPS + HISTORY, len(FIELDS), *GRID) or not all(
+    if values[0].shape != (STEPS + profile.history, len(FIELDS), *GRID) or not all(
         np.isfinite(v).all() for v in values
     ):
         raise ValueError("Missing frame or nonfinite value")
@@ -103,6 +104,8 @@ def build(cases, profile, *, compare=None):
         raise ValueError("Expected validation examples")
     if compare == profile:
         raise ValueError("Choose two different checkpoints")
+    if compare and compare.history != profile.history:
+        raise ValueError("Comparison requires the same number of input frames")
     models = [profile, compare] if compare else [profile]
     pins = {m: digest(m.folder / "faft-zero.pt") for m in models}
     folder = profile.folder / "viewer"
@@ -130,7 +133,7 @@ def build(cases, profile, *, compare=None):
         "fields": LABELS,
         "steps": STEPS,
         "start": START,
-        "history": HISTORY,
+        "history": profile.history,
         "middle": MID,
         "dims": GRID,
     }

@@ -15,14 +15,17 @@ const sup = (n) =>
     .split("")
     .map((v) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(v)])
     .join("");
-// Payload: four inputs + 100 solver targets, then free/reset pairs per model.
+// Payload: H inputs + solver targets, then free/reset pairs per model.
 const offset = (k, mode, model = 0) =>
   mode === "obs" || k <= 0 ? H - 1 + k : H + (model * 2 + (mode === "free" ? 1 : 2)) * steps + k - 1;
 const [primary, baseline] = config.models;
 const frameCount = H + (1 + 2 * config.models.length) * steps;
 document.title = `Gkeyll vs FAFT ${primary.label}`;
 $("modelName").textContent = primary.label;
-$("forecastName").textContent = primary.label;
+$("forecastName").textContent = baseline ? primary.label : primary.size;
+$("seedFrames").textContent = `${config.start - H + 1}–${config.start}`;
+$("syntheticLead").textContent = `+${2 * (H + 1)} µs`;
+$("inputCount").textContent = H;
 maps[1].setAttribute("aria-label", `FAFT zero-shift ${primary.label} forecast`);
 $("modelInfo").textContent = config.models
   .map(
@@ -88,12 +91,11 @@ for (const map of document.querySelectorAll(".map")) {
   map.querySelector(".plane").append(svg);
 }
 function selectComparison() {
-  $("third").value =
-    location.hash === "#models" && baseline
-      ? "model"
-      : location.hash === "#outlines"
-        ? "outlines"
-        : "error";
+  let right = "error";
+  if (location.hash === "#models" && baseline) right = "model";
+  if (location.hash === "#forecasts") right = "other";
+  if (location.hash === "#outlines") right = "outlines";
+  $("third").value = right;
   if (current) draw();
 }
 selectComparison();
@@ -419,17 +421,19 @@ function inspect() {
     if (frame <= 0) {
       labels[1].textContent = "Input";
       labels[2].textContent = "No forecast";
-    } else if ($("third").value === "model") {
-      const correlation = (scores) => {
-        const r = scores[mode][frame].cor;
+    } else if (["model", "other"].includes($("third").value)) {
+      const correlation = (curve) => {
+        const r = curve[frame].cor;
         return Number.isFinite(r) ? `r = ${r.toFixed(3)}` : "r = —";
       };
-      labels[1].textContent = correlation(current.scores);
-      labels[2].textContent = correlation(current.baseline);
+      const other = mode === "free" ? "reset" : "free";
+      labels[1].textContent = correlation(current.scores[mode]);
+      labels[2].textContent = correlation(
+        $("third").value === "model" ? current.baseline[mode] : current.scores[other],
+      );
     } else {
       labels[1].textContent = mode === "free" ? `Step ${frame}` : "One step";
-      labels[2].textContent =
-        $("third").value === "error" ? "Forecast − solver" : `FAFT ${primary.size}`;
+      labels[2].textContent = "Forecast − solver";
     }
     $("probe").textContent = "Hover to compare the same cell. Click the trace to jump in time.";
     return;
@@ -461,14 +465,14 @@ function draw() {
     frame <= 0
       ? "Observed input · not a forecast"
       : mode === "reset"
-        ? "2 µs forecast from four solver frames"
-        : frame <= 4
-          ? `Inputs: ${5 - frame} observed + ${frame - 1} predicted`
-          : "All four inputs are predictions";
+        ? `2 µs forecast from ${H} solver frames`
+        : frame <= H
+          ? `Inputs: ${H + 1 - frame} observed + ${frame - 1} predicted`
+          : `All ${H} inputs are predictions`;
   $("explanation").textContent =
     mode === "free"
-      ? "Four initial frames. No further observations."
-      : "Use the four real frames before every target.";
+      ? `${H} initial frames. No further observations.`
+      : `Use the ${H} real frames before every target.`;
   $("prev").disabled = frame === 1 - H;
   $("next").disabled = frame === steps;
   for (const k of ["free", "reset"]) $(k).setAttribute("aria-pressed", mode === k);

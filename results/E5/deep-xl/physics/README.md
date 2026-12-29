@@ -2,7 +2,7 @@
 
 **Relative L2 improved warm transport, but MSE sustained cold particle flux in more cases. Neither fit passed the physical screen.** Relative L2 cut +8 µs forecast error by 24.97% in [full validation](../README.md). Yet its cold forecasts lost nearly all outward transport in both 5 MW runs at κ=1.2. The MSE fit avoided those collapses but substantially underestimated the response to heating.
 
-[Summary](terminal.csv) · [Flux by run](separatrix.csv) · [Uncertainty and drift](separatrix-checks.csv) · [Heating](heating.csv) · [Physical screen](screen.csv) · [Reducer](../endpoint.py)
+[Figure 11 radial comparisons](../fig11/README.md) · [Summary](terminal.csv) · [Flux by run](separatrix.csv) · [Uncertainty and drift](separatrix-checks.csv) · [Heating](heating.csv) · [Physical screen](screen.csv) · [Reducer](../endpoint.py)
 
 [![Signed separatrix particle flux in the 16 validation simulations](flux.png)](flux.png)
 
@@ -37,7 +37,7 @@ Errors in 10²⁰ m⁻² s⁻¹. All 16 separatrix values were measurable in eve
 
 [![Signed flux and mean electron density over all four 5 MW cold simulations](five-mw.png)](five-mw.png)
 
-The relative L2 fit initially overshot the reference, then lost almost all transport. The final flux was weakly inward, not a large sustained inward flow. Mean density climbed above seven times the reference while the fluctuations that carry flux shrank.
+The relative L2 fit initially overshot the reference, then lost almost all transport near the separatrix. The [5 MW radial curves](../fig11/tail-5MW.png) show that the loss of transport did not extend across the entire scrape-off layer. The final flux was weakly inward, not a large sustained inward flow. Mean density climbed above seven times the reference while the fluctuations that carry flux shrank.
 
 | Relative L2 at κ=1.2 | `00047` · δ=−0.15 | `00051` · δ=+0.15 |
 |---|---:|---:|

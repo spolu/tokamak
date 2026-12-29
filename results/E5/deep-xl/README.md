@@ -2,7 +2,7 @@
 
 **Completed 29 December 2026. Relative L2 won short forecasts and improved warm transport. MSE sustained cold particle flux in more simulations. Neither fit passed the physical screen.**
 
-[Autonomous physics](physics/README.md) · [Signed flux by run](physics/flux.png) · [5 MW histories](physics/five-mw.png) · [Final forecast comparison](final.png) · [Training curves](progress.png) · [Compute comparison](compute.png)
+[Figure 11 radial curves](fig11/README.md) · [All 12 panels (PDF)](fig11/fig11.pdf) · [Autonomous physics](physics/README.md) · [Signed flux by run](physics/flux.png) · [5 MW histories](physics/five-mw.png) · [Final forecast comparison](final.png) · [Training curves](progress.png) · [Compute comparison](compute.png)
 
 **Design fixed before preflight.** Two freshly initialized FAFT zero-shift models trained on the same ordered examples. Only the loss differed. No transfer from prior fits.
 

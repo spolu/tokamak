@@ -4,6 +4,42 @@
 
 [Design and decision rule](PLAN.md) · [Original E4-B](../E4/README.md) · [Nine-field control](../E5/startup/c8/README.md) · [Training implementation](../../e1/e4_b2.py) · [Deployment](https://github.com/spolu/tokamak/commit/31dd9c648d01145638061c0ec3bfc07cd5d14d95)
 
+## 29 December · full validation at 2.4M targets
+
+**The nine-field control won reset in all 16 simulations and had the lowest four-step mean.** Electron M3 edged it by 1.17% at +8 µs, but improved only 5/16 simulations. This sixth full scan covers 12,144 reset and 12,096 four-step origins at 300,000 updates (75% of budget).
+
+| Common-nine MSE | Reset | Four-step mean | +8 µs | +8 µs vs control | +8 µs wins |
+|---|---:|---:|---:|---:|---:|
+| Nine fields | **.002835** | **.008268** | .016024 | — | — |
+| Electron M3 | .003074 | .008543 | **.015836** | −1.17% | 5/16 |
+| Ion M3 | .003001 | .008596 | .016438 | +2.59% | 3/16 |
+| Both M3 | .003125 | .008881 | .016636 | +3.82% | 3/16 |
+| Supervision only | .003149 | .008886 | .016496 | +2.95% | 2/16 |
+
+**One field explains the +8 µs lead.** Electron M3 reduced electron M1 error by 5.63% versus the control. Every other field had higher mean error. Together those eight fields were 15.30% worse, with higher error in all 16 simulations. The official score includes all nine fields.
+
+**Both vs supervision only:** observing M3 reduced common-nine reset error by 0.75% (15/16 improved). The reset advantage has held across all six full scans, but the +8 µs effect has changed sign: −18.09% at 2M, +0.85% at 2.4M. These are repeated checkpoints of one seed. Even with M3 history, reset error remained 10.23% above the nine-field control at 2.4M.
+
+**Later fixed monitor · 2.72M.** The control led all three metrics on the 256 fixed origins. At +8 µs, electron M3 trailed by 10.28%, ion by 13.85%, both by 11.13% and supervision only by 8.18%. These short forecasts do not measure autonomous transport.
+
+[![E4-B2 common-nine forecasts and paired M3 history effect](progress.png)](progress.png)
+
+[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Species interaction](interaction.csv) · [M3 errors](m3.csv)
+
+## 29 December · full validation at 2M targets
+
+**The control led all three metrics.** The two single-species fits narrowed their +8 µs deficits from 56.88% and 28.08% at 1.6M to 1.86% and 2.50% at 2M, respectively.
+
+| Common-nine MSE | Reset | Four-step mean | +8 µs | +8 µs vs control | +8 µs wins |
+|---|---:|---:|---:|---:|---:|
+| Nine fields | **.003198** | **.009514** | **.018132** | — | — |
+| Electron M3 | .003409 | .009902 | .018469 | +1.86% | 2/16 |
+| Ion M3 | .003345 | .009830 | .018586 | +2.50% | 3/16 |
+| Both M3 | .003481 | .010542 | .020006 | +10.33% | 1/16 |
+| Supervision only | .003508 | .012088 | .024424 | +34.70% | 0/16 |
+
+With the same 13 targets, observing M3 reduced reset error by 0.77% (14/16 improved). With feedback, the four-step mean fell 12.79% and +8 µs error fell 18.09% (16/16 improved on both). Supervision only then reduced its own +8 µs error by 32.46% between 2M and 2.4M.
+
 ## 29 December · full validation at 1.6M targets
 
 **The nine-field control beat every M3 variant in all 16 simulations at reset and every forecast lead.** This fourth full scan covers 12,144 reset and 12,096 four-step origins. All fits reached 200,000 updates, half the training budget. Positive changes mean higher error than the control.
@@ -21,8 +57,6 @@
 Since 1.2M, the control reduced +8 µs MSE by 18.22% across all 16 simulations. Electron M3 and ion M3 both improved reset error by more than 11%, but their mean +8 µs errors rose 5.42% and 1.78%, respectively.
 
 **Later fixed monitor · 1.68M.** The control still led all three aggregate metrics on the 256 fixed origins. The +8 µs gaps narrowed to 15.81% (electron), 16.76% (ion), 18.77% (both) and 17.65% (supervision only). Electron M3’s +8 µs error fell 26.68% from its own 1.6M fixed monitor. The size of the halfway deficit is not stable. Autonomous transport remains untested.
-
-[![E4-B2 common-nine forecasts and paired M3 history effect](progress.png)](progress.png)
 
 ## 29 December · full validation at 1.2M targets
 

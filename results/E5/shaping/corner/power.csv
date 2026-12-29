@@ -1,0 +1,5 @@
+power_MW,shapes,sustained_events,dark_cell_1,same_shapes,same_shapes_events,same_shapes_median_ne1_1e18,same_shapes_inward_sep
+0.1,255,3,2,21,0,38.66550260104585,0
+0.5,255,5,2,21,0,38.75999656934339,0
+1.0,255,15,10,21,4,39.01485298566556,3
+5.0,255,22,22,21,21,3.6108398678947826,20

@@ -18,6 +18,10 @@
 
 **Execution.** Four retained native starts plus 251 from 16 CPU workers matched all 220 available training anchors. Worst standardized per-channel RMS discrepancy 6.16 × 10⁻⁹ or less; maximum absolute discrepancy below 2.49 × 10⁻⁷. The 800 new trajectories used one eight-H100 node. Verified 1,604 new inference objects (398,193,480,165 bytes) including all predictions and reports. The guest read back each upload; the controller checked the inventory, versions, sizes and report digests. All dedicated compute, disks, IPs, security groups and watchdog credentials retired. Dedicated resource charges at closeout: €85.40 net including CPU preparation and retries, excluding prior pilot, storage, transfer and tax. Private logical IDs: `e5/shaping-native-01`, `e5/shaping-native-03`, `e5/shaping-dense-01`.
 
+### Why is the lower-left corner dark at 5 MW?
+
+[Failure timing, matched references and transport](corner/README.md) · [Figure](corner/onset.png). This is in the saved neural predictions. At 5 MW every dark inner-density tile coincides with a sustained failure of density positivity elsewhere in the 3D grid. Numerical completion is not physical validity.
+
 ### Reading the dense map
 
 The [extension](https://github.com/spolu/tokamak/blob/b1b7ee1aa8a089279ba0be03a3c9347217731625/results/E5/shaping/DENSE.md) adds a model-only view: 15 elongations × 17 triangularities × four powers. The 1,020 positions include the original 256, with a toggle to mark them. The 220 pilot predictions stay unchanged. Every new prediction used a native frame-zero initialization; no interpolation. Validation and test **coordinates** are not held-out **measurements**.

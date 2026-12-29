@@ -1,0 +1,5 @@
+fraction,runs,both_electron_components_earlier,min_lead_us,median_lead_us,max_lead_us
+0.03,21,21,8.0,18.0,26.0
+0.05,21,21,4.0,14.0,28.0
+0.07,21,21,4.0,10.0,30.0
+0.08,21,21,4.0,8.0,28.0

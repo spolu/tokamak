@@ -4,9 +4,15 @@
 
 **[Matched radial profiles](radial.png) · [Profile errors](summary.csv) · [Heating response](power.csv)** · [Edge](edge.png) · [Separatrix](separatrix.png) · [Scrape-off layer](sol.png)
 
-## Deep XL MSE · 220/220 cold starts completed
+## Dense 2 ms · neural map
 
-**The median particle-flux curve tracks Gkeyll, but the model misses much of the ion heat transport and heating response.** The model ran 1,000 steps (2 ms) from each training case’s own initial state. No numerical stops. These are training cases, not a test of unseen shapes. No additional grid points were generated.
+The [extension](https://github.com/spolu/tokamak/blob/b1b7ee1aa8a089279ba0be03a3c9347217731625/results/E5/shaping/DENSE.md) adds a model-only view: 15 elongations × 17 triangularities × four powers. The 1,020 positions include the original 256, with a toggle to mark them. The 220 pilot predictions stay unchanged. Every new prediction requires a native frame-zero initialization; no interpolation. Validation and test **coordinates** are not held-out **measurements**.
+
+[Viewer builder](dense.py) checks the frozen pilot, shows pending coordinates explicitly during acquisition, rejects missing reports in the final build and keeps the archive and matched comparisons separate. Select a tile to compare all six profiles against the opposite triangularity, another power or the previous window. At δ = 0 there is no opposite. The dense map uses frames 901–1,000 (1.802–2.000 ms); the preceding window uses 801–900. A missing window is not a zero. The populated viewer and per-coordinate tables stay private.
+
+## Deep XL MSE pilot · 220/220 cold starts completed
+
+**The median particle-flux curve tracks Gkeyll, but the model misses much of the ion heat transport and heating response.** The model ran 1,000 steps (2 ms) from each training case’s own initial state. No numerical stops. These are training cases, not a test of unseen shapes. These numbers describe the pilot alone.
 
 [![Matched-time median profiles across all 220 training cases](radial.png)](radial.png)
 

@@ -10,13 +10,17 @@
 @media(max-width:910px){#maps{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{aspect-ratio:1.6}.matrix>span{font-size:11px}}
 @media(max-width:590px){main{padding:14px 9px}h1{font-size:25px}section{padding:12px}.cards,#maps{grid-template-columns:minmax(0,1fr)}.tile{aspect-ratio:1.55}.site{gap:5px}.group button{min-width:36px;padding:5px 8px}#ramp{width:130px}#maps{gap:8px}.counter{font-size:12px}input[type=range]{width:114px}.scale{flex-wrap:wrap}.axis{flex-wrap:wrap}}
 [hidden]{display:none!important}.switch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dae3e9;padding-bottom:12px;margin-bottom:12px}.switch .group button{font-size:13px;font-weight:600}.switch div{align-items:center}.switch .hint{width:100%}.tile.off{background:#edf1f3;color:#768796}.tile.stop{background:#fae3e1;color:#ab3333}.card .empty{color:#586f82;padding:35px 0;text-align:center}.pilotKey{color:#983f10}.resid{font-weight:550;margin-top:3px;color:#425870;font-size:12px}
+.dense .matrix{grid-template-columns:30px repeat(17,minmax(0,1fr));gap:1px}.dense .tile{min-height:14px;aspect-ratio:1.04;font-size:10px}.dense .matrix>.k{font-size:10px}.dense .matrix>.tick{grid-column:span 2;font-size:10px;justify-self:start;transform:translateX(-20%)}.dense .matrix>.tick:last-child{grid-column:span 1}.dense .matrix>.zero{font-weight:700;color:#163450}.dense .tile.on,.dense .tile.paired{box-shadow:inset 0 0 0 1px white}.dense #legend>span:nth-child(-n+2){display:none}.dense .power h3{margin-left:31px}.dense .tile.same:before{width:4px;height:4px}.dense .tile.same.bad:before,.dense .tile.same.pending:before{display:none}.dense #run{max-width:100%}.dense .controls{max-width:100%}.dense .tile.basepoint:after{content:'';position:absolute;inset:1px auto auto 1px;border-top:4px solid #fff;border-right:4px solid transparent;filter:drop-shadow(.3px .3px .3px #294967)}
+@media(max-width:1150px) and (min-width:591px){.dense #maps{grid-template-columns:repeat(2,minmax(0,1fr))}.dense .tile{aspect-ratio:1.45}}
+@media(max-width:590px){.dense .tile{aspect-ratio:1.1}.dense .matrix>.tick{font-size:9px}}
 </style>
 <main>
 <header><div><p>TCV MILLER SCAN &nbsp; / &nbsp; GKEYLL</p><h1>Shaping atlas</h1></div><div class="counter" id="status"></div></header>
 <section>
 <div class="switch" id="switch" hidden>
-<div class="group" id="time"><button data-mode="matched">Matched time</button><button data-mode="fixed">Fixed 2 ms</button><button data-mode="archive">Gkeyll archive</button></div>
+<div class="group" id="time"><button data-mode="dense" hidden>Dense 2 ms</button><button data-mode="matched">Matched time</button><button data-mode="fixed">Fixed 2 ms</button><button data-mode="archive">Gkeyll archive</button></div>
 <div class="group" id="sources"><button data-value="ref">Gkeyll</button><button data-value="model">Deep XL MSE</button><button data-value="diff">Model − Gkeyll</button></div>
+<label id="baseLabel" hidden><input type="checkbox" id="basePoints"> Mark original 256 coordinates</label>
 <div id="clock" class="hint"></div></div>
 <div class="tools"><div id="symbols" class="group" aria-label="Profile"></div><div class="site" id="sites"><button data-cell="5">Edge</button><button data-cell="12">Separatrix</button><button data-cell="26">SOL</button><input id="radius" aria-label="Radial cell" type="range" min="1" max="34" value="12"><strong id="radialValue"></strong></div></div>
 <div class="barline"><h2 id="metric"></h2><div class="scale"><span id="low"></span><span id="ramp"></span><span id="high"></span><span id="unit"></span></div></div>
@@ -25,25 +29,30 @@
 <div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span><span id="absence" hidden>– &nbsp;Gkeyll ended earlier</span><span id="failure" hidden>×! &nbsp;Model stopped before window end</span></div>
 <div id="info" aria-live="polite"></div>
 </section>
-<section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Training run"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
+<section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
 <div class="hint">Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. The shaded region is the scrape-off layer (SOL).</div>
-<details class="hint"><summary>Measurements and uncertainty</summary><p>Each tile corresponds to one Gkeyll training simulation. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Elongation and signed triangularity are discrete levels; no sample at δ = 0. Color scales use all available powers at the selected radius. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. Color scales use all available powers at the selected radius. On signed scales, white marks zero.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
 <script>
 'use strict';
 const data=/*DATA*/;
-const {cases,metrics,symbols,colors,signed,kappas,deltas,powers}=data;
+const {metrics,symbols,colors,signed,powers}=data;
+let {cases,kappas,deltas}=data;
 const $=id=>document.getElementById(id), tip=$('tip');
-const byKey=new Map(cases.map(c=>[[c.k,c.d,c.p].join(),c]));
+const index=()=>new Map(cases.map(c=>[[c.k,c.d,c.p].join(),c]));
+let byKey=index();
 const get=(k,d,p)=>byKey.get([k,d,p].join());
 const full=c=>Object.keys(c.B).length===34;
 const count=cases.filter(full).length;
 const signedText=(n,d=2)=>(n<0?'−':'+')+Math.abs(n).toFixed(d);
 const cm=x=>(Number(x)+.5)/3-4;
 const fmt=v=>v.toFixed(Math.abs(v)>=100?1:2).replace('-','−');
-const desc=c=>`κ ${c.k.toFixed(1)}   δ ${signedText(c.d)}   ·   ${c.p} MW`;
+const origin={pilot:'Training · reused',new:'Intermediate',unavailable:'Missing archive',validation:'Validation coordinate',test:'Test coordinate'};
+const describe=c=>c.kind?`${origin[c.kind]}${c.original?' '+c.original:''}`:'';
+const deltaText=d=>d===0?'0':signedText(d,Math.abs(d*100-Math.round(d*100))>1e-8?3:2);
+const desc=c=>`κ ${c.k.toFixed(c.kind?2:1)}   δ ${deltaText(c.d)}   ·   ${c.p} MW`;
 const tag=(r,unit)=>r?`${fmt(r[0])}${r[2]?'':` ± ${fmt(r[1])}`} ${unit}${r[2]?' · short sample':''}${r[3]?' · drift':''}`:r===null?'Nonpositive density':'Not yet read';
 const read=(c,w,x,i)=>c?.[w]?.[x]?.[2][i];
 let metric=2,cell=12,selected=cases.find(c=>c.p===1&&full(c)&&get(c.k,-c.d,c.p)&&full(get(c.k,-c.d,c.p)))||cases.find(c=>c.p===1&&full(c))||cases[0];
@@ -51,9 +60,9 @@ const params=new URLSearchParams(location.search);
 const pilot=!!data.pilot;
 let mode=pilot?'matched':'archive',layer='ref';
 if(pilot)selected=cases.find(c=>c.p===1&&full(c)&&c.M[12])||cases.find(c=>full(c)&&c.M[12])||cases.find(c=>c.M[12])||selected;
-const comparing=()=>mode!=='archive',windowID=()=>mode==='fixed'?'F':'M';
+const dense=()=>mode==='dense',comparing=()=>mode==='fixed'||mode==='matched',windowID=()=>mode==='fixed'?'F':'M';
 const truth=c=>mode==='fixed'&&c.stop!==1000?'absent':comparing()?'G':'B';
-const missing=(c,w)=>w==='absent'?'Gkeyll ended earlier':c?.reason&&(w==='M'||w==='F')&&!Object.keys(c[w]).length?'Model stopped':'Not yet read';
+const missing=(c,w)=>w==='absent'?'Gkeyll ended earlier':c?.reason&&!Object.keys(c[w]||{}).length?'Model stopped':c?.kind?'Pending':'Not yet read';
 const valueAt=(c,w,x,i)=>{const r=read(c,w,x,i);return r===undefined?missing(c,w):tag(r,metrics[i][1]);};
 const offset=(c,x,i)=>{
  const r=read(c,truth(c),x,i),s=read(c,windowID(),x,i);
@@ -63,33 +72,51 @@ const offset=(c,x,i)=>{
 const sample=c=>layer==='diff'?offset(c,cell,metric):read(c,layer==='model'?windowID():truth(c),cell,metric);
 function tileInfo(c){
  const unit=metrics[metric][1];
+ if(dense())return `${describe(c)}   |   Deep XL: ${valueAt(c,'B',cell,metric)}`;
  if(!comparing())return tag(sample(c),unit);
  const d=offset(c,cell,metric);
  return 'Gkeyll: '+valueAt(c,truth(c),cell,metric)+'   |   Deep XL: '+valueAt(c,windowID(),cell,metric)+(d?'   |   Δ '+signedText(d[0])+' '+unit:'');
 }
 function updateControls(){
  $('switch').hidden=!pilot;
+ document.body.classList.toggle('dense',dense());
+ $('baseLabel').hidden=!dense();
+ document.querySelector('[data-mode="dense"]').hidden=!data.dense;
  $('sources').hidden=!comparing();$('comparison').parentNode.hidden=comparing();
- $('absence').hidden=mode!=='fixed';$('failure').hidden=!comparing()||!cases.some(c=>c.reason);
+ $('absence').hidden=mode!=='fixed';$('failure').hidden=mode==='archive'||!cases.some(c=>c.reason);
  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',mode===b.dataset.mode);
  for(const b of document.querySelectorAll('[data-value]'))b.setAttribute('aria-pressed',layer===b.dataset.value);
  $('clock').textContent=mode==='matched'?'Same 100 frames per pair. End = earlier of the Gkeyll endpoint and 2 ms. End times vary by run.':mode==='fixed'?'1.802–2.000 ms for every case. Only 10 Gkeyll runs reach this age. No extrapolation.':'Each Gkeyll run’s last 200 µs. Endpoints span 1.040–2.094 ms.';
- if(pilot)$('status').textContent='220 training cases   ·   '+count+' full Gkeyll cuts   ·   '+cases.filter(c=>c.valid!==null).length+' Deep XL reports';
+ if(dense()){
+  $('clock').textContent='Deep XL MSE only · 1.802–2.000 ms · 15 × 17 shapes, four powers. No interpolation. For Gkeyll comparisons use Matched time or Fixed 2 ms.';
+  $('status').textContent=`${cases.filter(c=>c.valid!==null).length} / 1,020 model reports   ·   220 reused`;
+ }else if(pilot)$('status').textContent='220 training cases   ·   '+count+' full Gkeyll cuts   ·   '+cases.filter(c=>c.valid!==null).length+' Deep XL reports';
 }
-$('time').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;layer=mode==='fixed'?'model':'ref';render();}};
+let lastPilot=selected;
+function switchMode(next){
+ if(!dense())lastPilot=selected;
+ mode=next;layer=mode==='fixed'?'model':'ref';
+ ({cases,kappas,deltas}=dense()?data.dense:data);byKey=index();
+ selected=get(selected.k,selected.d,selected.p)||lastPilot;
+ $('run').innerHTML=cases.map(c=>`<option value="${c.run}">${c.run} · ${dense()?desc(c):`${c.p} MW${full(c)?'  ▰':''}`}</option>`).join('');
+}
+$('time').onclick=e=>{if(e.target.dataset.mode){switchMode(e.target.dataset.mode);render();}};
+$('basePoints').onchange=maps;
 $('sources').onclick=e=>{if(e.target.dataset.value){layer=e.target.dataset.value;maps();}};
 selected=cases.find(c=>c.run===params.get('run'))||selected;
 if (+params.get('cell')>=1 && +params.get('cell')<=34 && Number.isInteger(+params.get('cell'))) cell=+params.get('cell');
 $('status').textContent=`${cases.length} training cases   ·   ${count} / 220 read at all 34 radii · Gkeyll only`;
 $('symbols').innerHTML=metrics.map(([name],i)=>`<button title="${name}" aria-label="${name}" data-i="${i}">${symbols[i]}</button>`).join('');
-$('run').innerHTML=cases.map(c=>`<option value="${c.run}">${c.run} · ${c.p} MW${full(c)?'  ▰':''}</option>`).join('');
+const denseChoice=data.dense?.cases.find(c=>c.run===params.get('run'));
+if(data.dense&&!cases.some(c=>c.run===params.get('run'))){switchMode('dense');selected=denseChoice||selected;}
+else switchMode(mode);
 for(const p of powers)$('comparison').add(new Option(`${p} MW · same shape`,String(p)));
 function comparison(){
  if(comparing())return [selected,windowID(),'Deep XL MSE'];
  const mode=$('comparison').value,c=selected;
  if(mode==='none')return [null,'B',''];
  if(mode==='A')return [c,'A','Previous 200 µs'];
- if(mode==='pair')return [get(c.k,-c.d,c.p),'B',`δ ${signedText(-c.d)}`];
+ if(mode==='pair')return c.d===0?[null,'B','No opposite at δ = 0']:[get(c.k,-c.d,c.p),'B',`δ ${deltaText(-c.d)}`];
  return [get(c.k,c.d,+mode),'B',`${mode} MW`];
 }
 function show(text,x,y){
@@ -115,25 +142,25 @@ function maps(){
  const scale=v=>hi===lo?.5:split?.5+.5*v/(v>0?hi:-lo):(v-lo)/(hi-lo);
  $('low').textContent=values.length?fmt(lo):'—';$('high').textContent=values.length?fmt(hi):'—';
  $('ramp').style.background=values.length?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
- $('support').textContent=`${comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / 220 values here   ·   Shared scale across powers${comparing()&&layer!=='diff'?' and sources':''}${split?'   ·   Zero at center':''}`;
+ $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   Shared scale across powers${comparing()&&layer!=='diff'?' and sources':''}${split?'   ·   Zero at center':''}`;
  let html='';const [other]=comparison();
  for(const p of powers){
   const n=cases.filter(c=>c.p===p&&sample(c)).length;
   html+=`<div class="power"><h3>${p} MW <small>${n} / ${cases.filter(c=>c.p===p).length}</small></h3><div class="matrix">`;
   for(const k of [...kappas].reverse()){
-   html+=`<span class="k">${k.toFixed(1)}</span>`;
+   html+=`<span class="k">${k.toFixed(dense()?2:1)}</span>`;
    for(const d of deltas){
     const c=get(k,d,p);
     if(!c){const missing=powers.some(q=>get(k,d,q));html+=`<span class="tile ${missing?'':'hole'}" title="${missing?'Unavailable archive':'Held out'}">${missing?'×':''}</span>`;continue;}
     const r=sample(c),focus=c===selected?'on':c===other?'paired':c.k===selected.k&&c.d===selected.d?'same':'';
     const noRef=mode==='fixed'&&c.stop!==1000&&layer!=='model';
-    const stopped=layer!=='ref'&&c.reason&&!Object.keys(c[windowID()]).length;
+    const stopped=(dense()||layer!=='ref')&&c.reason&&!Object.keys(c[dense()?'B':windowID()]).length;
     const mark=r?'':noRef?'–':stopped?'×!':r===null?'!':'·';
     const cls=r?'':noRef?'off':stopped?'stop':r===null?'bad':'pending';
-    html+=`<button data-id="${c.run}" class="tile ${focus} ${cls}" style="background-color:${r?blend(scheme,scale(r[0])):''}" aria-label="${c.run} ${desc(c)} ${tileInfo(c)}" aria-pressed="${c===selected}">${mark}</button>`;
+    html+=`<button data-id="${c.run}" class="tile ${focus} ${cls} ${dense()&&c.original&&$('basePoints').checked?'basepoint':''}" style="background-color:${r?blend(scheme,scale(r[0])):''}" aria-label="${c.run} ${desc(c)} ${tileInfo(c)}" aria-pressed="${c===selected}">${mark}</button>`;
    }
   }
-  html+='<span></span>'+deltas.map(d=>`<span>${signedText(d).replace('0.','.')}</span>`).join('')+'</div></div>';
+  html+='<span></span>'+deltas.filter((_,i)=>!dense()||i%2===0).map(d=>`<span class="tick ${d===0?'zero':''}">${deltaText(d).replace('0.','.')}</span>`).join('')+'</div></div>';
  }
  $('maps').innerHTML=html;
  $('info').textContent=`${selected.run}   ·   ${desc(selected)}   ·   ${symbols[metric]}   ${tileInfo(selected)}`;
@@ -143,7 +170,7 @@ function chart(i,other,window){
  const r=read(a,truth(a),cell,i),s=read(b,window,cell,i);
  const list=[[a,truth(a),'#126578'],[b,window,'#c76624']].filter(([c,w])=>c?.[w]);
  const samples=list.flatMap(([c,w])=>Object.keys(c[w]).map(x=>read(c,w,x,i))).filter(Boolean);
- if(!samples.length)return `<div class="card"><h3>${name}</h3><div class="empty">${valueAt(a,truth(a),cell,i)}<br>Deep XL: ${valueAt(a,window,cell,i)}</div></div>`;
+ if(!samples.length)return `<div class="card"><h3>${name}</h3><div class="empty">${valueAt(a,truth(a),cell,i)}${b?`<br>${comparing()?'Deep XL':b.run}: ${valueAt(b,window,cell,i)}`:''}</div></div>`;
  const lo=Math.min(...samples.map(t=>t[0])),hi=Math.max(...samples.map(t=>t[0]));
  const X=x=>50+(cm(x)+3.5)/11*315,Y=v=>18+101*(hi-v)/(hi-lo||1);
  let svg=`<svg data-metric="${i}" viewBox="0 0 378 146" class="plot" role="img" aria-label="${name} versus radius"><rect x="${X(11.5)}" y="9" width="205" height="115" fill="#f0f5f8"/>`;
@@ -170,7 +197,10 @@ function render(){
  maps();const c=selected,[other,win,label]=comparison();$('run').value=c.run;
  const timing=(a,w)=>`${Math.round(a[w][12][0])}–${Math.round(a[w][12][1])} µs`;
  const support=a=>full(a)?'34 radii read':'3 sites only';
- if(!comparing())$('detail').innerHTML=`<span class="main"><i class="key"></i>${desc(c)} · ${timing(c,'B')} · ${support(c)}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${timing(other,win)} · ${support(other)}`:' · unavailable'}</span>`:'');
+ if(dense()){
+  const state=(a,w)=>a[w][12]?`${timing(a,w)} · ${Object.values(a[w]).filter(r=>r[2][metric]).length}/34 radii usable`:missing(a,w);
+  $('detail').innerHTML=`<span class="main"><i class="key"></i>${describe(c)} · ${state(c,'B')}${c.reason?` · ${c.reason} at ${2*(c.valid+1)} µs`:''}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${state(other,win)}`:''}</span>`:'');
+ }else if(!comparing())$('detail').innerHTML=`<span class="main"><i class="key"></i>${desc(c)} · ${timing(c,'B')} · ${support(c)}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${timing(other,win)} · ${support(other)}`:' · unavailable'}</span>`:'');
  if(comparing()){
   const w=truth(c),r=c[w],model=c[win];
   const ts=mode==='fixed'?1000:c.stop;

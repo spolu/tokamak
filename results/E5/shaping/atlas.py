@@ -204,7 +204,7 @@ def draw(cases, cell, dest):
     plt.close(fig)
 
 
-def build_html(cases, *, pilot=False):
+def build_html(cases, *, pilot=False, dense=None):
     packed = {
         "cases": cases,
         "metrics": [[name, unit] for name, unit, _ in METRICS.values()],
@@ -216,6 +216,9 @@ def build_html(cases, *, pilot=False):
         "powers": POWERS,
         "pilot": pilot,
     }
+    if dense is not None:
+        require(pilot and len(dense["cases"]) == 1020, "Dense grid needs the pilot")
+        packed["dense"] = dense
     template = Path(__file__).with_name("explorer.html").read_text()
     content = json.dumps(packed, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     require(template.count("/*DATA*/") == 1 and "<" not in content, "Bad payload")

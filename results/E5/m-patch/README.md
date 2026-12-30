@@ -18,6 +18,14 @@ The radial change captures 77% of the absolute mean +8 µs improvement from 222 
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Reducer](compare.py)
 
+### Training versus validation
+
+![One-step training and validation MSE and relative gap by patch size](train-valid.png)
+
+At the latest shared monitor (800k targets), validation MSE exceeds training MSE by 3.68% for 222, 1.60% for 122 and 2.51% for 111. Both curves have fallen substantially. At 960k, native validation ticks up 0.53% from 880k while training drops 0.98%. One such interval does not establish overfitting.
+
+[Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
+
 All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: 100,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. No terminal stripe or transport results yet.
 
 ## 30 December · Concurrent 4+4 admission

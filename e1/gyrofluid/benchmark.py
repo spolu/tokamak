@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import re
+import tarfile
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ END = dict(zip(PANEL, (659, 534, 999, 972, 607, 558), strict=True))
 KEYS = ("ne", "Te", "Ti", "exb_turb", "Qe", "Qi")
 CELLS = startup_metrics.INTERIOR
 FROZEN = "79eb339607dd100498888cabdf91db63645b0776"
+SHARED = "32ee0c101d4a555a77e4980762a7298dcb8eb6a5"
 
 
 def plane(raw, geo):
@@ -289,21 +291,75 @@ def compare(sid, native_data, solution, tables):
                 tables["profiles"].append(row)
 
 
+def work_budget(t):
+    out = {}
+    for tag in ("e", "i"):
+        signed = t["exchange_" + tag]
+        total = t["absolute_" + tag]
+        if abs(signed[0]) + abs(total[0]) != 0 or np.any(
+            np.abs(np.diff(signed)) > np.diff(total) + 2e-13
+        ):
+            raise ValueError("Invalid work budget")
+        out["exchange_" + tag] = signed[-1]
+        out["absolute_" + tag] = total[-1]
+    return out
+
+
+def refinement(sid, primary, fine):
+    a, b = primary[0].fields, fine[0].fields
+    n = min(len(a), len(b))
+    np.testing.assert_array_equal(a[0], b[0])
+    rows = []
+    for last in sorted({i for i in (22, 62, 80, 125, n - 1) if 0 < i < n}):
+        part = slice(0, last + 1)
+        estimates = []
+        for p in (primary[0], fine[0]):
+            d = moment9.diagnostics(p.fields[part], p.exb[part], p.grad_b)
+            estimates.append(d)
+        for key in ("ne", "ni", "Te", "Ti", "ue", "ui", "phi"):
+            x, y = (v[key] for v in estimates)
+            norm = np.linalg.norm(y.ravel())
+            diff = np.linalg.norm((x - y).ravel())
+            rows.append(
+                {
+                    "run": sid,
+                    "end_us": last * 2,
+                    "field": key,
+                    "relative": diff / norm if norm else None,
+                    "rms_difference": np.sqrt(np.mean((x - y) ** 2)),
+                }
+            )
+    return rows
+
+
 def run(root, job, out):
     inputs.guard(root, job, out, Path(__file__).parent)
     plan = json.loads((job / "plan.json").read_bytes())
     verified = json.loads((job / "verified.json").read_bytes())
     if (
-        plan["revision"] != FROZEN
+        plan["revision"] not in (FROZEN, SHARED)
         or verified["plan"] != exports.digest(job / "plan.json")
         or verified["sha256"] != exports.digest(job / "result.tgz")
     ):
         raise ValueError("Wrong baseline record")
     cases = job / "fetched/out"
-    if {p.name for p in cases.iterdir()} != {sid + "-250-0.5" for sid in PANEL}:
+    sharing = plan["revision"] == SHARED
+    expected = {sid + "-250-0.5" for sid in PANEL}
+    if sharing:
+        expected.update(sid + "-500-0.5" for sid in start.PILOT)
+    if {p.name for p in cases.iterdir()} != expected:
         raise ValueError("Incomplete or unexpected panel")
+    # Bind each receipt to the off-host archive, not just the extracted copies.
+    with tarfile.open(job / "result.tgz", "r:gz") as tar:
+        for name in sorted(expected):
+            key = "out/" + name + "/receipt.json"
+            if tar.extractfile(key).read() != (job / "fetched" / key).read_bytes():
+                raise ValueError("Changed extracted receipt")
     tables = {k: [] for k in ("runs", "errors", "profiles", "onset")}
+    if sharing:
+        tables.update(refinement=[], fine=[])
     binaries = set()
+    failed = False
     for sid in PANEL:
         inputs.guard(job, root, out)
         ref = native(root, sid)
@@ -311,12 +367,36 @@ def run(root, job, out):
             raise ValueError("Input mismatch")
         result = fluid(cases / (sid + "-250-0.5"), sid, *ref[:2])
         binaries.add(result[2]["binary"])
+        if result[2].get("work", "face") != ("share" if sharing else "face"):
+            raise ValueError("Unexpected work method")
+        failed |= bool(result[3])
         compare(sid, ref, result, tables)
-    if len(binaries) != 1 or int(any(r["failure"] for r in tables["runs"])) != verified["exit"]:
+        if sharing:
+            tables["runs"][-1].update(work_budget(result[1]))
+            if sid in start.PILOT:
+                fine = fluid(cases / (sid + "-500-0.5"), sid, *ref[:2], frames=125, substeps=500)
+                if fine[2]["work"] != "share":
+                    raise ValueError("Refinement method mismatch")
+                binaries.add(fine[2]["binary"])
+                failed |= bool(fine[3])
+                tables["refinement"].extend(refinement(sid, result, fine))
+                tables["fine"].append(
+                    {
+                        "run": sid,
+                        "frames": len(fine[1]) - 1,
+                        "failure": fine[3],
+                        "elapsed_s": fine[2]["elapsed_s"],
+                        "worst_energy": np.max(np.abs(fine[1]["energy_error"])),
+                        **work_budget(fine[1]),
+                    }
+                )
+    if len(binaries) != 1 or int(failed) != verified["exit"]:
         raise ValueError("Inconsistent panel exit")
     inputs.guard(out)
     out.mkdir(parents=True, exist_ok=False)
     for name, rows in tables.items():
+        if not rows:
+            continue
         with (out / (name + ".csv")).open("x", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=rows[0], lineterminator="\n")
             writer.writeheader()

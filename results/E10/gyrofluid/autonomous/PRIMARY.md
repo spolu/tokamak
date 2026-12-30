@@ -24,6 +24,13 @@ The 6 jobs took 371–450 s each concurrently on a CPU worker. Maximum
 relative number defect <1.2e−13, energy defect <4.9e−7 through accepted
 outputs. These are **global** checks; they miss local overcooling.
 
+![Binormal fluctuations and first-stage energy audit](diagnosis.png)
+
+Left: full-grid RMS about the instantaneous ring means, first nonzero output
+onward, normalized to 2 × 10¹⁹ m⁻³. Right: derivative at the first failing
+cell, measured **before** its failed step. [Plot code](diagnosis.py) ·
+[complete model and deviations from the reference](METHOD.md).
+
 ## Why a conservative scheme failed
 
 In solver units write M = nu, H = n(u² + T∥)/2 + P, P = nT⊥. The parallel

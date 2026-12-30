@@ -54,7 +54,35 @@ def test_laminar_time_drift_is_not_binormal_transport():
         b.window(p, 98)
 
 
-def test_shared_work_gate_cannot_admit_future_data():
+def test_net_work_is_not_a_bound_on_exchange():
+    t = {
+        "absolute_e": np.array([0.0, 0.3, 0.7]),
+        "exchange_e": np.array([0.0, -0.2, 0.15]),
+        "absolute_i": np.array([0.0, 0.2, 0.2]),
+        "exchange_i": np.array([0.0, 0.1, 0.1]),
+    }
+    result = b.work_budget(t)
+    assert result["absolute_e"] == 0.7 and result["exchange_e"] == 0.15
+    t["exchange_i"][-1] = -0.1
+    with pytest.raises(ValueError, match="Invalid work"):
+        b.work_budget(t)
+
+
+def test_refinement_stops_on_common_support():
+    rng = np.random.default_rng(411)
+    f = rng.uniform(0.25, 2, (85, 9, 3, 24))
+    f[:, 2:4] = 0
+    f[:, 4:8] *= 1e22
+
+    def output(n):
+        return (radial.Plane(f[:n], np.ones((n, 3, 24)), np.ones((3, 24)), np.ones((3, 24)) / 24),)
+
+    rows = b.refinement("case", output(85), output(70))
+    assert {r["end_us"] for r in rows} == {44, 124, 138}
+    assert all(r["rms_difference"] == 0 for r in rows)
+
+
+def test_benchmark_gate_cannot_admit_sealed_data():
     assert not set(start.PILOT).intersection(start.VALID)
     with pytest.raises(ValueError, match="Not a benchmark"):
         b.native(None, "test")

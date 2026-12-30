@@ -52,7 +52,7 @@ pressures have unit background plus a Gaussian of amplitude 0.1, width
 flux. The two controls change only amplitude to 0. No external source.
 Fixed wall, insulating sheath, flutemode, FCI. Release cylindrical TCV
 equilibrium. The coarse 24 × 40 × 8 grid resolves one toroidal standard
-deviation with one plane spacing. No claim of spatial convergence.
+deviation with one plane spacing.
 
 TVB-3-3 steps 1/16 and 1/32 in code time, samples 0, 5, 10, 15, 20.
 The global potential gap relative to pulse response changes from 0.940% to
@@ -75,6 +75,26 @@ setup attempts: no-sheath initialization, an elliptic failure and nonintegral
 output intervals. Wall times are concurrent single-process runs, not a
 performance ranking.
 
+### Doubling all three spatial resolutions
+
+Repeated all four thermal/flag × pulse/background runs at **48 × 80 × 16**,
+same 1/32 step. All four reached time 20 in 423–425 s each. The potential
+gap still shrank by **238×** after subtraction (0.03191 → 0.000134).
+Relative to the thermal pulse signal:
+
+| Field | Original grid | Doubled grid | Doubled, interior |
+|---|---:|---:|---:|
+| Electron density | 0.045% | 0.152% | 5.95% |
+| Ion density | 0.005% | 0.005% | 0.34% |
+| Electron parallel flow | 5.34% | 9.65% | 13.67% |
+| Ion parallel flow | 0.145% | 0.165% | 0.160% |
+| Potential | 0.94% | 1.20% | 1.12% |
+| Vector potential diagnostic | 0.63% | 0.87% | 0.88% |
+
+Background dominance survives refinement. **The response magnitudes are
+not spatially converged**, especially electron flow and density. These
+are within-grid contrasts; we do not interpolate one grid onto the other.
+
 ## BOUT++ v5.2.0 · gyro-GEM, Cyclone
 
 The [shipped example](https://github.com/boutproject/BOUT-dev/tree/650bfc6d0b952dc567fca625b2721b7ee543a608/examples/gyro-gem)
@@ -89,7 +109,7 @@ above. This is a short execution and refinement check, not validation of the
 modified discretization. In particular, the initial ion density perturbation
 peaks near 0.001; its RMS change over the run is only 2.86e−8.
 
-**The first apparent 2.44% density discrepancy was a clock mismatch.**
+**The first apparent 2.44% ion density discrepancy was a clock mismatch.**
 At nominal time 2 × 10⁻⁵ the 5 × 10⁻⁷ run took 20 + 21 steps, not 20 + 20.
 The [fixed-step SplitRK branch](https://github.com/boutproject/BOUT-dev/blob/650bfc6d0b952dc567fca625b2721b7ee543a608/src/solver/impls/split-rk/split-rk.cxx#L161-L185)
 shortens the last clock increment but calls `take_step` with the full
@@ -119,11 +139,13 @@ then run `collocate.py` in `bout/build/examples/gyro-gem`. From the E1
 environment use `python -m gyrofluid.upstream.run BUILD DEST MODES ...`.
 For FELTOR use `thermal isothermal feltor --outputs 4 --end 20`, both
 `--dt 0.0625` and `--dt 0.03125`, both `--amplitude 0.1` and
-`--amplitude 0`. For GEM use `gem --outputs 2 --gem-dt D` for
+`--amplitude 0`. For spatial refinement use `thermal isothermal --size 2
+--outputs 4 --end 20 --dt 0.03125` at each amplitude. For GEM use `gem --outputs 2 --gem-dt D` for
 D = 2.00002e−6, 1.00001e−6, 5.00005e−7. The small excess avoids rounding
 across a ceiling in SplitRK initialization; the actual steps are the values
 in the table. The postprocessor verifies output hashes, clocks, binary
 identity and controls. It uses netCDF4 1.7.2. Private output groups
 `pulse04` and `pulse05` contain pulse and background (`coarse`, `fine`);
 `pulse06/step5` and `pulse03/{coarse,fine}` supply the three GEM runs.
-No Gkeyll data or neural inference in this test.
+`pulse07/{pulse,control}` supplies the doubled grid; use `--refined` in
+the analysis. No Gkeyll data or neural inference in this test.

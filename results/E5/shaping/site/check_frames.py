@@ -34,6 +34,14 @@ def ready(page, keys):
     )
 
 
+def check_defaults(page):
+    assert page.locator("#frameView").input_value() == "full"
+    assert page.locator("#frameSampling").input_value() == "native"
+    assert page.locator("#frameMaps canvas").evaluate_all(
+        "maps => maps.every(c => c.width === 36 && c.height === 24)"
+    )
+
+
 def close(page, sid):
     page.keyboard.press("Escape")
     page.locator("#frames").wait_for(state="hidden")
@@ -75,6 +83,7 @@ def check(target, shots=None):
         page.locator("[data-id=d0004]").dblclick()
         ready(page, "d0004-1000")
         assert "G901" in page.locator("#frameTime").text_content()
+        check_defaults(page)
         shot(page, "single")
         page.locator("#framePlay").click()
         page.locator("#framePlay").filter(has_text="Pause").wait_for()
@@ -98,10 +107,10 @@ def check(target, shots=None):
         for f in range(9):
             page.locator("#frameField").select_option(str(f))
             assert "ρ" in page.locator("#frameScores").text_content()
-        page.locator("#frameView").select_option("full")
-        page.locator("#frameSampling").select_option("native")
+        page.locator("#frameView").select_option("fluct")
+        page.locator("#frameSampling").select_option("smooth")
         page.locator("#frameLines").check()
-        assert page.locator("#frameMaps canvas").first.get_attribute("width") == "36"
+        assert page.locator("#frameMaps canvas").first.get_attribute("width") == "288"
         assert page.locator("#frameMaps .lines").first.get_attribute("d")
         close(page, "00000")
         page.locator("[data-mode=archive]").click()
@@ -130,6 +139,7 @@ def check(target, shots=None):
         assert not page.locator("#frames").is_visible()
         page.locator("#openFrames").tap()
         ready(page, "00000-949,d0000-949")
+        check_defaults(page)
         shot(page, "phone")
         page.locator("#frameClose").tap()
         assert page.locator("#run").input_value() == "00000"

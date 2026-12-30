@@ -1,5 +1,8 @@
 # Four moments · primary result: 0/6 reached 2 ms
 
+**Subsequent correction:** the fluid's core target was one sixth of the
+deck value. [Source-stream check](POWER.md). Not power-matched.
+
 All [six frozen cases](BASELINE.md) stopped between **168 and 204 µs**. In each
 case the first invalid stage produced negative ion parallel temperature on
 an open field line. No density floor, clipping, state replacement or retry.

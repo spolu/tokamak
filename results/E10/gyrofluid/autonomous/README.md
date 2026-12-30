@@ -1,5 +1,9 @@
 # Autonomous gyrofluid benchmark · TCV Miller scan
 
+**Correction:** the fluid used 1/6 of the deck's per-species heating target.
+[Direct source audit](POWER.md). It was not a power-matched benchmark.
+[Earlier than radial onset: a signal at the periodic seam](SEED.md).
+
 **The first four-moment solver did not reproduce Gkeyll.** It missed the
 early growth of density fluctuations and lost positive ion parallel
 temperature in all six cases before 0.21 ms. It never reached the planned
@@ -31,7 +35,7 @@ The matched problem starts each code from the same **macroscopic** frame-zero
 state. The fluid has no access to the kinetic distribution, DG coefficients
 or subsequent measurements. No network, fit, resets, temperature repair,
 random seed or imposed potential. The six cases cover three pairs of
-triangularities at 1 MW. Target: 1,000 outputs at 2 µs intervals. Kinetic
+triangularities at the 1 MW **scan label**. Target: 1,000 outputs at 2 µs intervals. Kinetic
 references end at 1.068–1.998 ms. Do not compare a 2 ms fluid state to an
 earlier kinetic endpoint, and do not infer a speedup from an incomplete run.
 

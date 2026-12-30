@@ -129,7 +129,9 @@ positivity clipping. [Tests](../../../../e1/gyrofluid/check.cpp).
   does not integrate a velocity-dependent combined radial cutoff.
 * Inject each species' inner radial losses at x = 0 with z centres +π/2
   for electrons and −π/2 for ions. Target lost kinetic power plus one sixth
-  of 1 MW per species in the 120° sector. Use the deck's **source**
+  of 1 MW per species in the 120° sector. **Correction: the benchmark
+  used this value, but the [actual deck target](POWER.md) is six times
+  larger.** Use the deck's **source**
   temperature interval 10–5,000 eV and log actual heating. No adjustment of
   evolved temperatures. Recycle the outgoing ion count from the outer wall
   and both sheaths into both species at 10 eV, centred at x = 0.02 m, z = π.

@@ -1,10 +1,16 @@
 # Autonomous gyrofluid benchmark · TCV Miller scan
 
+**[Native Gkeyll first step](FIRST.md):** changing only the periodic
+geometry stencil reduces electron density fluctuations by 740–917×.
+This isolates the seed, not what amplifies it. [Plot](first.png).
+[Corrected fluid heating](TARGET.md) changes mode ranking on the fine
+grid but does not restore net growth by 14 µs.
+
 **[First 2 ms completion, but not a physical match](VARIANTS.md).**
 One of six cases survived. All six needed at least 5–15× as long as
 Gkeyll to amplify a visible signal 100-fold. [Plot](starts.png).
 
-**Correction:** the fluid used 1/6 of the deck's per-species heating target.
+**Correction:** the three 2 ms variants used 1/6 of the deck's per-species heating target.
 [Direct source audit](POWER.md). It was not a power-matched benchmark.
 [Earlier than radial onset: a signal at the periodic seam](SEED.md).
 

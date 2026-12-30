@@ -1,5 +1,6 @@
 """Paired fluid mode response. No future Gkeyll data or fitted perturbations."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -45,7 +46,7 @@ def name(case):
     return f"{case[0]}-k{case[1]:02d}-{case[2]}"
 
 
-def run(case):
+def run(case, target):
     sid, k, _, ny, sub, amp, mode = case
     folder = Path(os.environ["OUT"]) / name(case)
     folder.mkdir(exist_ok=False)
@@ -54,7 +55,7 @@ def run(case):
     before = time.monotonic()
     with (folder / "run.log").open("xb") as log:
         proc = subprocess.run(
-            [exe, initial, str(k or 2), str(sub), str(amp), mode],
+            [exe, initial, str(k or 2), str(sub), str(amp), mode, target],
             cwd=folder,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -63,6 +64,7 @@ def run(case):
     elapsed = time.monotonic() - before
     info = {
         "settings": case,
+        "target": target,
         "input": digest(initial),
         "binary": digest(exe),
         "elapsed": elapsed,
@@ -74,7 +76,7 @@ def run(case):
     return proc.returncode == 0
 
 
-def main():
+def main(target):
     build = Path(__file__).parent
     flags = ["g++", "-std=c++17", "-O3", "-march=native", "-Wall", "-Wextra", "-Werror", "-DFFTW"]
     for ny in GRIDS:
@@ -87,8 +89,12 @@ def main():
             if unit == "check":
                 subprocess.run(["./" + exe], check=True)
     with ThreadPoolExecutor(8) as pool:
-        return all(list(pool.map(run, roster())))
+        jobs = [pool.submit(run, case, target) for case in roster()]
+        outcomes = [job.result() for job in jobs]
+        return all(outcomes)
 
 
 if __name__ == "__main__":
-    raise SystemExit(0 if main() else 1)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", choices=("sector", "deck"))
+    raise SystemExit(0 if main(parser.parse_args().target) else 1)

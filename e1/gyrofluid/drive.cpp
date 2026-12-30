@@ -91,7 +91,10 @@ struct Projection {
 } // namespace
 #ifndef GF_DRIVE_TEST
 int main(int argc, char **argv) {
-    if (argc != 6)
+    if (argc != 7)
+        return 2;
+    const std::string target = argv[6];
+    if (target != "sector" && target != "deck")
         return 2;
     int k = std::stoi(argv[2]), sub = std::stoi(argv[3]);
     double eps = std::stod(argv[4]);
@@ -105,6 +108,9 @@ int main(int argc, char **argv) {
     if (mode == "shift")
         shift(g);
     Model m(g, .5, 1., true, true);
+    // Control the requested power, not the measured kinetic source history.
+    if (target == "deck")
+        m.input = 1.e6 / (p0 * cs);
     if (mode == "sealed")
         m.sealed_inner = true;
     else if (mode == "weak-x")

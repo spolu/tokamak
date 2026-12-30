@@ -15,7 +15,7 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def solve(binary, source, dest, sid, substeps, frames, cap):
+def solve(binary, source, dest, sid, substeps, frames, cap, work):
     folder = dest / f"{sid}-{substeps}-{cap:g}"
     folder.mkdir(exist_ok=False)
     initial = (source / (sid + ".bin")).resolve()
@@ -23,7 +23,7 @@ def solve(binary, source, dest, sid, substeps, frames, cap):
     t = time.monotonic()
     with (folder / "run.log").open("xb") as log:
         proc = subprocess.run(
-            [binary, initial, str(substeps), str(frames), str(cap), "1.0"],
+            [binary, initial, str(substeps), str(frames), str(cap), "1.0", work],
             cwd=folder,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -35,6 +35,7 @@ def solve(binary, source, dest, sid, substeps, frames, cap):
         "frames": frames,
         "cap_m": cap,
         "power_MW": 1.0,
+        "work": work,
         "input": sha(initial),
         "binary": sha(binary),
         "elapsed_s": time.monotonic() - t,
@@ -52,8 +53,22 @@ def main(args):
     for entry in ("check", "four"):
         subprocess.run([*flags, build / (entry + ".cpp"), "-lfftw3", "-o", entry], check=True)
     subprocess.run(["./check"], check=True)
-    rows = [(sid, step, cap) for sid in args.cases for step in args.substeps for cap in args.cap]
-    if not 1 <= len(rows) <= 8 or len(set(rows)) != len(rows):
+    rows = [
+        (sid, step, cap, args.frames)
+        for sid in args.cases
+        for step in args.substeps
+        for cap in args.cap
+    ]
+    if args.refine:
+        if (
+            args.substeps != [250]
+            or args.frames != 1000
+            or args.cap != [0.5]
+            or not {"00194", "00222"} <= set(args.cases)
+        ):
+            raise ValueError("Wrong pilot refinement")
+        rows.extend((sid, 500, 0.5, 125) for sid in ("00194", "00222"))
+    if not 1 <= len(rows) <= 8 or len({row[:3] for row in rows}) != len(rows):
         raise ValueError("Invalid lanes")
     with ThreadPoolExecutor(len(rows)) as pool:
         jobs = [
@@ -64,10 +79,11 @@ def main(args):
                 Path(os.environ["OUT"]),
                 sid,
                 step,
-                args.frames,
+                frames,
                 cap,
+                args.work,
             )
-            for sid, step, cap in rows
+            for sid, step, cap, frames in rows
         ]
         outcomes = [job.result() for job in jobs]
         return all(outcomes)
@@ -82,6 +98,8 @@ if __name__ == "__main__":
         choices=["00194", "00222", "00046", "00050", "00226", "00254"],
     )
     p.add_argument("--frames", type=int, required=True)
+    p.add_argument("--work", choices=("face", "share"), required=True)
     p.add_argument("--substeps", type=int, nargs="+", required=True)
+    p.add_argument("--refine", action="store_true")
     p.add_argument("--cap", type=float, nargs="+", default=[0.5])
     raise SystemExit(0 if main(p.parse_args()) else 1)

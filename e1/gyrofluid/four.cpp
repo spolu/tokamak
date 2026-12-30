@@ -8,10 +8,13 @@ namespace gf {
 using Clock = std::chrono::steady_clock;
 struct Budget {
     double n[2] = {}, energy = 0, heating[2] = {}, recycled = 0;
+    double exchange[2] = {}, absolute[2] = {};
     void add(const Budget &a, double w) {
         for (int s = 0; s < 2; s++) {
             n[s] += w * a.n[s];
             heating[s] += w * a.heating[s];
+            exchange[s] += w * a.exchange[s];
+            absolute[s] += w * a.absolute[s];
         }
         energy += w * a.energy;
         recycled += w * a.recycled;
@@ -51,6 +54,13 @@ Geo surfaces(const Geo &g) {
         }
     return planes;
 }
+// Face work and the moment forces cancel analytically in the cold parallel
+// limit. Track the discrete residual BEFORE any change to the pressure split.
+struct Work {
+    double electric = 0, magnetic = 0, acceleration = 0, physical = 0;
+    double defect() const { return electric + magnetic + acceleration - physical; }
+    double exchange(V a) const { return defect() * a.p / (a.p + .5 * a.h); }
+};
 struct Model {
     Geo g;
     Polarization<Z + 1> planes;
@@ -62,9 +72,11 @@ struct Model {
     std::array<Field, 3> slope0;
     Vec dzphi;
     double heat_length, input;
-    explicit Model(const Geo &geo, double cap, double mw)
+    bool share;
+    std::vector<Work> work;
+    explicit Model(const Geo &geo, double cap, double mw, bool compatible = false)
         : g(geo), planes(surfaces(g)), phi(N), drift(N), heat(N), prim(2 * N), dzphi(N),
-          heat_length(cap), input(mw * 1.e6 / (6 * p0 * cs)) {
+          heat_length(cap), input(mw * 1.e6 / (6 * p0 * cs)), share(compatible), work(2 * N) {
         for (auto &d : slope0)
             d.resize(N);
         for (int x = 0; x < X; x++)
@@ -192,14 +204,19 @@ struct Model {
             V flux = (left.f + right.f - (conserved(vb) - conserved(va)) * wave) * (.5 * ed.area);
             // Conservative total energy; distribute work of the numerical charge flux
             // to both cells. Sum cancels the time derivative of field energy.
-            double work = -.5 * sign * flux.n * (phi[b] - phi[a]);
+            double power = -.5 * sign * flux.n * (phi[b] - phi[a]);
             const double u = 2 * flux.p / (ga.b + gb.b);
+            double ma = flux.p - ga.b * u, mb = gb.b * u - flux.p;
             rate[a] -= flux;
             rate[b] += flux;
-            rate[a].h += work;
-            rate[b].h += work;
-            rate[a].p += flux.p - ga.b * u;
-            rate[b].p += gb.b * u - flux.p;
+            rate[a].h += power;
+            rate[b].h += power;
+            rate[a].p += ma;
+            rate[b].p += mb;
+            work[s * N + a].electric += power;
+            work[s * N + b].electric += power;
+            work[s * N + a].magnetic -= ma;
+            work[s * N + b].magnetic -= mb;
         }
     }
     Budget rhs(const Field &f, Field &rhs) {
@@ -212,6 +229,7 @@ struct Model {
         project(f);
         electric();
         std::fill(rhs.begin(), rhs.end(), V{});
+        std::fill(work.begin(), work.end(), Work{});
         Loss core[2], wall[2];
         Budget budget;
         for (int s = 0; s < 2; s++) {
@@ -225,8 +243,16 @@ struct Model {
                 V v = prim[i + s * N];
                 const double m = v.n * v.m, p = v.n * v.p;
                 // Parallel electric and mirror acceleration, including B* correction.
-                rate[i].m -= sign * r * h.line * v.n * dzphi[i] + m * d.electric +
-                             r * h.line * p * h.lz + sign * (v.m * p + heat[i].qt) * d.magnetic;
+                double minus_force = sign * r * h.line * v.n * dzphi[i] + m * d.electric +
+                                     r * h.line * p * h.lz +
+                                     sign * (v.m * p + heat[i].qt) * d.magnetic;
+                rate[i].m -= minus_force;
+                auto &w = work[s * N + i];
+                w.acceleration = v.m * minus_force;
+                // Source of I_parallel=H-P-M^2/(2n) in the continuum. E x B work
+                // cancels grad-B work, and parallel acceleration cancels flow work.
+                w.physical = -v.n * v.h * d.electric - r * h.line * heat[i].qt * h.lz -
+                             sign * (p * v.h + v.m * heat[i].qt) * d.magnetic;
                 int x = i / (Y * Z), z = (i / Y) % Z;
                 if (x == 0 || x == X - 1) {
                     // Absorbing radial boundaries, phi=0: no normal ExB drift.
@@ -239,6 +265,7 @@ struct Model {
                     total.h += volume * loss.h;
                     rate[i] -= loss;
                     rate[i].h += sign * loss.n * phi[i];
+                    w.electric += sign * loss.n * phi[i];
                 }
                 if (x >= LCFS && (z == 0 || z == Z - 1)) {
                     double face_phi = planes.real[face(x, i % Y, z ? Z : 0)];
@@ -246,7 +273,17 @@ struct Model {
                     wall[s].n += volume * loss.n;
                     wall[s].h += volume * (loss.h + sign * face_phi * loss.n);
                     rate[i].h += sign * loss.n * (phi[i] - face_phi);
+                    w.electric += sign * loss.n * (phi[i] - face_phi);
                     rate[i] -= loss;
+                }
+                if (share) {
+                    // Same conserved energy and momentum. Share the truncation
+                    // work in proportion to the two thermal reservoirs. This is
+                    // an explicit numerical magnetic-moment source, not a floor.
+                    double correction = w.exchange(v);
+                    rate[i].p += correction;
+                    budget.exchange[s] += volume * correction;
+                    budget.absolute[s] += volume * std::abs(correction);
                 }
                 rate[i] = rate[i] * (1 / h.j);
             }
@@ -339,8 +376,8 @@ void read(std::istream &in, Geo &g, Field &f) {
 #ifndef GF_TEST
 int main(int argc, char **argv) {
     using namespace gf;
-    if (argc != 6) {
-        std::cerr << "four INPUT SUBSTEPS FRAMES HEAT_LENGTH POWER_MW\n";
+    if (argc != 7 || (std::string(argv[6]) != "face" && std::string(argv[6]) != "share")) {
+        std::cerr << "four INPUT SUBSTEPS FRAMES HEAT_LENGTH POWER_MW face|share\n";
         return 2;
     }
     std::ifstream in(argv[1], std::ios::binary);
@@ -352,7 +389,7 @@ int main(int argc, char **argv) {
     if (sub < 1 || frames < 1 || frames > 1000 ||
         !(cap >= 0 && cap <= 20 && power > 0 && power <= 5))
         return 2;
-    Model m(g, cap, power);
+    Model m(g, cap, power, std::string(argv[6]) == "share");
     Step step;
     Budget ref = m.totals(f), budget;
     double dt = cs * 2.e-6 / sub;
@@ -360,7 +397,7 @@ int main(int argc, char **argv) {
     std::ofstream mid("plane.f32", std::ios::binary), summary("trace.csv");
     summary << std::setprecision(15)
             << "frame,t_us,wall_s,min_n,min_T,max_T,max_phi,ny_rms,n_e_error,n_i_error,energy_"
-               "error,heat_e,heat_i,recycling\n";
+               "error,heat_e,heat_i,recycling,exchange_e,exchange_i,absolute_e,absolute_i\n";
     double worst = 0;
     int k = 0;
     try {
@@ -394,7 +431,12 @@ int main(int argc, char **argv) {
                 double de = (total.energy - ref.energy - budget.energy) / ref.energy;
                 worst = std::max(worst, std::abs(de));
                 summary << ',' << de << ',' << budget.heating[0] << ',' << budget.heating[1] << ','
-                        << budget.recycled << std::endl;
+                        << budget.recycled;
+                for (double x : budget.exchange)
+                    summary << ',' << x / ref.energy;
+                for (double x : budget.absolute)
+                    summary << ',' << x / ref.energy;
+                summary << std::endl;
                 snapshot(f, m.phi, mid);
                 if (k / sub % 10 == 0 || k == frames * sub)
                     std::cout << k / sub << " frames, " << wall << " s, min n " << mn << " min T "

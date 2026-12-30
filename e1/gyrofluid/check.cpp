@@ -99,5 +99,27 @@ int main() {
         near(count[s], balance.n[s], 1.e-10);
     near(uv, vu, 1.e-10);
     near(power, balance.energy, 1.e-10);
+    // A work split is not a change to the conserved fluxes, nor a temperature repair.
+    Model shared(g, .5, 1., true);
+    Field corrected(2 * N);
+    auto adjusted = shared.rhs(state, corrected);
+    near(adjusted.energy, balance.energy);
+    double sum = 0;
+    for (int i = 0; i < 2 * N; i++) {
+        V a = primitive(state[i]), diff = corrected[i] - rhs[i];
+        const Work &w = shared.work[i];
+        near(diff.n, 0);
+        near(diff.m, 0);
+        near(diff.h, 0);
+        near(diff.p, w.exchange(a));
+        near(w.defect() - diff.p, w.defect() * a.h / (a.h + 2 * a.p));
+        sum += std::abs(diff.p) * volume;
+    }
+    near(sum, adjusted.absolute[0] + adjusted.absolute[1]);
+    if (!(sum > 0))
+        throw std::runtime_error("missing work exchange");
+    Work stress{-3., -4., 2., 0.};
+    near(stress.exchange({1, 1, 1.e-15, 2}), -5.);
+    near(stress.exchange({1, 1, 2, 1.e-15}), 0.);
     std::cout << "field, moment, sheath, collision and semidiscrete budget checks passed\n";
 }

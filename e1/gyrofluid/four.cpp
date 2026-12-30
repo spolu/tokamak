@@ -73,6 +73,9 @@ struct Model {
     Vec dzphi;
     double heat_length, input;
     bool share, orbit;
+    // Controls used only by the short response experiments (drive.cpp).
+    std::array<double, 3> penalty{1., 1., 1.};
+    bool sealed_inner = false;
     std::vector<Work> work;
     explicit Model(const Geo &geo, double cap, double mw, bool compatible = false,
                    bool path = false)
@@ -202,7 +205,7 @@ struct Model {
             }
             Flux left = physical(va, eflow, l, c, d, qa.qp, qa.qt);
             Flux right = physical(vb, eflow, l, c, d, qb.qp, qb.qt);
-            double wave = std::max(left.max_speed, right.max_speed);
+            double wave = penalty[k] * std::max(left.max_speed, right.max_speed);
             V flux = (left.f + right.f - (conserved(vb) - conserved(va)) * wave) * (.5 * ed.area);
             // Conservative total energy; distribute work of the numerical charge flux
             // to both cells. Sum cancels the time derivative of field energy.
@@ -256,7 +259,7 @@ struct Model {
                 w.physical = -v.n * v.h * d.electric - r * h.line * heat[i].qt * h.lz -
                              sign * (p * v.h + v.m * heat[i].qt) * d.magnetic;
                 int x = i / (Y * Z), z = (i / Y) % Z;
-                if (x == 0 || x == X - 1) {
+                if ((x == 0 && !sealed_inner) || x == X - 1) {
                     // Absorbing radial boundaries, phi=0: no normal ExB drift.
                     double out = x ? 1 : -1;
                     double c = std::max(0., out * sign * h.curv[0]);
@@ -306,13 +309,15 @@ struct Model {
             double temp =
                 core[s].n > 0 ? std::clamp((core[s].h + input) / (1.5 * core[s].n), .1, 50.) : 50.;
             budget.n[s] = wall[1].n - wall[s].n;
-            budget.heating[s] = 1.5 * temp * core[s].n - core[s].h;
+            budget.heating[s] = sealed_inner ? input : 1.5 * temp * core[s].n - core[s].h;
             budget.energy += budget.heating[s] + .15 * wall[1].n - wall[s].h;
             double field_work = 0;
             for (int i = 0; i < N; i++) {
                 auto &h = g[i / Y];
                 double inner = core[s].n * h.core[s], rec = wall[1].n * h.recycle;
-                double source = inner + rec, pressure = inner * temp + rec * .1;
+                double source = inner + rec;
+                double pressure =
+                    (sealed_inner ? (2. / 3) * input * h.core[s] : inner * temp) + rec * .1;
                 rhs[i + s * N] += V{source, 0, 1.5 * pressure, pressure};
                 field_work += h.j * source * phi[i];
             }

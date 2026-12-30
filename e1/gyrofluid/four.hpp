@@ -15,7 +15,14 @@
 #endif
 
 namespace gf {
-constexpr int X = 36, Y = 24, Z = 16, K = Y / 2 + 1, M = X * Z, N = M * Y, LCFS = 12;
+// Only the separate modal-response driver can override the native y count.
+#if defined(GF_DRIVE_Y) && defined(GF_TEST)
+constexpr int Y = GF_DRIVE_Y;
+static_assert(Y == 24 || Y == 48 || Y == 96);
+#else
+constexpr int Y = 24;
+#endif
+constexpr int X = 36, Z = 16, K = Y / 2 + 1, M = X * Z, N = M * Y, LCFS = 12;
 constexpr double PI = 3.141592653589793, dx = .12 / X, dy = .18426927174562848 / Y,
                  dz = (2 * PI - 1e-10) / Z;
 constexpr double volume = dx * dy * dz, mu = .00027040193697925783, cs = 68962.91576470884;

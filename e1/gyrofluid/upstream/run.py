@@ -58,12 +58,14 @@ def parameters(template, mode, end, dt, outputs, size):
             "sigma": 0.15,
             "parallel": "toroidal-gaussian",
             "sigma_z": 0.25,
+            "revolutions": 1,
         },
         "damping": {"type": "none"},
         "invert": "none",
     }
     zero = {"type": "zero"}
-    cfg["source"] = zero
+    cfg["source"] = {**zero, "minne": 0.0}
+    cfg["advection"]["type"] = "velocity-staggered"
     cfg["init"] = {
         "type": "fields",
         "density": {**density, "type": "ne"},
@@ -170,6 +172,7 @@ def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
         inputs = [
             "-d",
             ".",
+            "mesh:staggergrids=true",
             f"solver:nout={outputs}",
             f"solver:timestep={gem_dt}",
             "solver:adaptive=false",

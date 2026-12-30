@@ -1,0 +1,5 @@
+power_MW,first_pair_nonpositive,first_midplane_nonpositive,first_below_half,frames_below_half,minimum,bad_at_943
+0.1,741,754,750,251,0.08156478075219649,287
+0.5,841,848,849,152,0.09294620486045538,311
+1,,,,0,0.9153654651401782,0
+5,,,,0,0.9124209966656769,0

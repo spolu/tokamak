@@ -2,6 +2,18 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 30 December · Full validation at 1.2M targets
+
+**All three fits improved, but the patched control narrowed the +8 µs gap.** Removing radial pairing alone now reduces fourth-step MSE by 4.67%, down from 14.92% at 800k. Fully native reduces it by 6.33%, down from 19.29%. Its one-step advantage remains about 30%.
+
+| Patch | Reset, +2 µs | Four-step mean | +8 µs | +8 µs change vs 222 | Lower on | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|---:|
+| 2×2×2, restarted | .006939 | .022296 | .041485 | — | — | 9.41 |
+| 1×2×2 | .006133 | .020872 | .039548 | −4.67% | 13/16 | 10.99 |
+| 1×1×1 | .004861 | .019433 | .038859 | −6.33% | 13/16 | 33.35 |
+
+At 150,000 updates, native beats 122 by 1.74% at +8 µs (11/16 runs), using 3.04× the optimizer GPU-hours. One seed per model. The 112 fit is still queued. Short forecasts do not establish whether the density stripes disappear in autonomous rollouts.
+
 ## 30 December · Full validation at 800,000 targets
 
 **Removing radial pairing alone cuts fourth-step MSE by 14.9% versus the restarted control. Fully native cuts it by 19.3%.** This is the second full validation, a quarter of the planned exposure. At the first one (400k targets) neither variant beat the restarted control at +8 µs.
@@ -22,11 +34,11 @@ The radial change captures 77% of the absolute mean +8 µs improvement from 222 
 
 ![One-step training and validation MSE and relative gap by patch size](train-valid.png)
 
-At the latest shared monitor (800k targets), validation MSE exceeds training MSE by 3.68% for 222, 1.60% for 122 and 2.51% for 111. Both curves have fallen substantially. At 960k, native validation ticks up 0.53% from 880k while training drops 0.98%. One such interval does not establish overfitting.
+At the shared 1.2M-target monitor, validation MSE exceeds training MSE by 3.24% for 222, 2.76% for 122 and 4.22% for 111. Native validation resumed falling after the small rise at 960k. No sustained divergence yet.
 
 [Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
 
-All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: 100,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. No terminal stripe or transport results yet.
+All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: 50,000, 100,000 or 150,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. No terminal stripe or transport results yet.
 
 ## 30 December · Concurrent 4+4 admission
 

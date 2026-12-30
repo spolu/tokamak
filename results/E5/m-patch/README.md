@@ -2,6 +2,36 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 30 December · Concurrent 4+4 admission
+
+**Measured rates project 7.25 hours of optimizer wall time for the pair, down from 12.64 hours sequentially (−42.6%).** This compares two complete schedules from scratch. It excludes the superseded run, transition, evaluation, checkpoint uploads and terminal replay. It is not a measured cost saving.
+
+| Patch | GPU group | Targets per rank | Train targets/s | Eval frames/s | Projected optimizer h |
+|---|---|---:|---:|---:|---:|
+| 2×2×2 | 0–3 | 2 | 147.05 | 1,107.72 | 6.04 |
+| 1×2×2 | 4–7 | 2 | 122.53 | 592.15 | 7.25 |
+| 1×1×2 | 0–7 afterward | 1 | 123.04 | 598.44 | 7.22 |
+
+Timed 100 updates after eight warmups on the same host. The first two measurements ran concurrently. The previous eight-GPU standalone rates on this host were 145.04 and 136.54 targets/s respectively. Each new probe reproduced its prior initialization, passed FP32/BF16 parity and recovered the next update exactly. All probe updates are excluded from training. The two-stage projection including allowances is 18.93 hours against 26.66 hours remaining at admission. GPU counts affect optimizer GPU-hours and reduction order, not the global batch or training draws.
+
+## 30 December · First full validation · Original eight-GPU comparison
+
+**At 400,000 targets native reduces one-step MSE by 27.3%, but not fourth-step MSE.** Both runs used all eight GPUs per fit, physical B8 and the same ordered targets. Full validation covers 12,144 reset and 12,096 four-step origins across 16 simulations. Each simulation has equal weight.
+
+| Standardized MSE | Original 2×2×2 | 1×1×1 | Native change | Native lower |
+|---|---:|---:|---:|---:|
+| Reset, +2 µs | .010414 | .007571 | −27.30% | 16/16 |
+| Four-step mean | .036375 | .033973 | −6.60% | 12/16 |
+| Fourth step, +8 µs | .068109 | .069131 | +1.50% | 8/16 |
+
+Optimizer time through 50,000 updates: 2,826 seconds patched versus 4,956 native. These are interim forecasts, not terminal rollouts. No conclusion yet about stripes, physical validity or transport.
+
+### In-place change of training layout
+
+After 51,000 updates we retired the original eight-rank 2×2×2 training process to test a more efficient allocation on the same node. All 123 objects from that attempt are retained, including the 50,000-update checkpoint and full scores. The last 1,000 updates are logged, not checkpointed. **All 2×2×2 results below refer to that superseded run.**
+
+[New layout](https://github.com/spolu/tokamak/commit/b4e60900f897904a189559e56c74424c4883cef4): train fresh 2×2×2 and 1×2×2 models concurrently on disjoint four-GPU groups with two targets per GPU. Then 1×1×2 uses all eight GPUs. Uninterrupted 1×1×1 continues separately. Keep the two 2×2×2 histories distinct, including in compute accounting.
+
 ## 30 December · Matched fixed monitors through 240,000 targets
 
 **Native reduced one-step error on every validation run at each of the first three trained monitors. The fourth-step comparison remains close and changes direction.** These are 256 fixed validation origins per model and checkpoint, not full validation or autonomous physical checks.

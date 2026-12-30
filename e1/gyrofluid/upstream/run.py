@@ -42,8 +42,11 @@ def parameters(template, mode, end, dt, outputs, size):
     cfg["elliptic"].update(eps_pol=[1e-8, 10, 10], eps_gamma=1e-8, eps_ampere=1e-8)
     cfg["magnetic_field"].update(curvmode="flutemode", file="tcv.json", scale=1.0)
     cfg["FCI"].update(refine=[2, 2])
-    cfg["boundary"]["wall"] = {"type": "none", "modify-B": False}
-    cfg["boundary"]["sheath"] = {"type": "none"}
+    # Upstream's no-sheath path passes an empty vector to a DG operator.
+    cfg["boundary"]["wall"].update(
+        bc="fixed", nwall=1.0 if mode == "feltor" else [1.0, 1.0], twall=1.0, qwall=0.0
+    )
+    cfg["boundary"]["sheath"]["type"] = "insulating"
     cfg["boundary"]["bc"]["density"] = ["NEU", "NEU"]
     cfg["boundary"]["bc"]["aparallel"] = ["NEU", "NEU"]
     cfg["flags"] = []
@@ -77,14 +80,14 @@ def parameters(template, mode, end, dt, outputs, size):
         cfg["physical"].update(
             mu=-MASS,
             tau=1.0,
-            beta=0.0,
+            beta=1e-4,
             resistivity=3.43e-6,
             viscosity="value",
             nu_parallel=[0.1, 0.1],
         )
         cfg["regularization"]["nu_parallel_n"] = 0.0
     else:
-        cfg["physical"] = {"beta": 0.0, "collisionality": 3.43e-6, "qlandau": 3.0}
+        cfg["physical"] = {"beta": 1e-4, "collisionality": 3.43e-6, "qlandau": 3.0}
         cfg["regularization"] = {
             "order": 2,
             "direction": "forward",
@@ -166,13 +169,16 @@ def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
         tree = root / "bout"
         check_source(tree, BOUT)
         source = tree / "examples/gyro-gem"
-        exe = tree / "build/examples/gyro-gem/gyro-gem"
+        exe = tree / "build/examples/gyro-gem/gem-co"
+        collocated = (source / "gem.cxx").read_bytes().replace(b"CELL_YLOW", b"CELL_CENTRE")
+        if (exe.parent / "collocated.cxx").read_bytes() != collocated:
+            raise ValueError("Unexpected change to the collocated GEM source")
         shutil.copyfile(source / "data/BOUT.inp", folder / "BOUT.inp")
-        (folder / "cyclone_68x32.nc").symlink_to((source / "cyclone_68x32.nc").resolve())
+        shutil.copyfile(source / "cyclone_68x32.nc", folder / "cyclone_68x32.nc")
         inputs = [
             "-d",
             ".",
-            "mesh:staggergrids=true",
+            "mesh:staggergrids=false",
             f"solver:nout={outputs}",
             f"solver:timestep={gem_dt}",
             "solver:adaptive=false",
@@ -188,7 +194,7 @@ def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
         src = tree / "src/feltor"
         js = parameters((src / "input/tcv.json").read_bytes(), mode, end, dt, outputs, size)
         (folder / "input.json").write_text(json.dumps(js, indent=2))
-        (folder / "tcv.json").symlink_to((src / "geometry/tcv.json").resolve())
+        shutil.copyfile(src / "geometry/tcv.json", folder / "tcv.json")
         inputs = ["input.json", "output.nc"]
         nc = folder / "output.nc"
         horizon = end
@@ -219,9 +225,6 @@ def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
     ) as exc:
         evidence["failure"] = str(exc)[:500]
     finally:
-        for p in (folder / "tcv.json", folder / "cyclone_68x32.nc"):
-            if p.is_symlink():
-                p.unlink()
         (folder / "receipt.json").write_text(json.dumps(evidence, allow_nan=False, indent=2))
     print(name, evidence.get("failure", "verified"), round(time.monotonic() - start, 3), flush=True)
     return "failure" not in evidence
@@ -235,7 +238,7 @@ if __name__ == "__main__":
     parser.add_argument("--end", type=float, default=1.0)
     parser.add_argument("--dt", type=float, default=0.05)
     parser.add_argument("--outputs", type=int, default=2)
-    parser.add_argument("--gem-dt", type=float, default=1e-6)
+    parser.add_argument("--gem-dt", type=float, default=1.00001e-6)
     parser.add_argument("--size", type=int, default=1)
     args = parser.parse_args()
     with ThreadPoolExecutor(4) as pool:

@@ -25,14 +25,18 @@ def chart(g):
     for key, n, h in zip("xyz", GRID, STEP, strict=True):
         np.testing.assert_allclose(np.diff(g[key]), np.full(n, h), atol=1e-10, rtol=0)
 
-    def axisym(key):
+    def axisym(key, components=None):
         f = g[key].astype(float)
+        if components is not None:
+            f = f[components]
         np.testing.assert_array_equal(np.ptp(f, axis=-2), 0)
         return f[..., 0, :]
 
     j, mag = axisym("jacobgeo"), axisym("bmag")
     bx, by, bz = axisym("b_i")
-    xx, xy, _, yy, _, _ = axisym("gij")
+    # The perpendicular solve uses only xx, xy, yy. Unused xz has a one-ULP
+    # binormal variation in 00046; require exact symmetry on every input used.
+    xx, xy, yy = axisym("gij", [0, 1, 3])
     if np.any(np.minimum.reduce((j, mag, bz, xx, xx * yy - xy**2)) <= 0):
         raise ValueError("Invalid field-line chart")
     dx, dy, dz = STEP

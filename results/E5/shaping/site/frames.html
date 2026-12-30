@@ -1,0 +1,47 @@
+<dialog id="frames" aria-labelledby="frameTitle" aria-describedby="frameSource">
+  <div class="frameHeader">
+    <div><p class="frameKicker">OUTBOARD MIDPLANE &nbsp; / &nbsp; z = 8</p>
+      <h2 id="frameTitle"></h2>
+    </div>
+    <button id="frameClose" autofocus aria-label="Close frame viewer">Close &nbsp; ×</button>
+  </div>
+  <p id="frameSource"></p>
+  <div id="frameLoad" role="status"><span></span><button id="frameRetry" hidden>Retry</button></div>
+  <div id="frameBody" hidden>
+    <div class="frameControls">
+      <select id="frameField" aria-label="Field"></select>
+      <select id="frameView" aria-label="Field view">
+        <option value="fluct">Fluctuations</option><option value="full">Full field</option>
+      </select>
+      <select id="frameSampling" aria-label="Rendering">
+        <option value="smooth">Smooth</option><option value="native">Native cells</option>
+      </select>
+      <label><input type="checkbox" id="frameLines"> Contours</label>
+      <span id="frameTime"></span>
+    </div>
+    <div id="frameMaps"></div>
+    <div class="frameLegend">
+      <span id="frameProbe"></span>
+      <div><span id="frameLow"></span><span id="frameBar"></span><span id="frameHigh"></span>
+        <span id="frameUnits"></span></div>
+    </div>
+    <div class="framePlayback">
+      <button id="framePlay"></button>
+      <button id="framePrev" aria-label="Previous frame">‹</button>
+      <button id="frameNext" aria-label="Next frame">›</button>
+      <input id="frameSeek" aria-label="Frame" type="range" min="1" max="100" value="1">
+      <span id="frameIndex"></span>
+      <select id="frameSpeed" aria-label="Playback speed">
+        <option value="5">5 fps</option><option value="12" selected>12 fps</option><option value="24">24 fps</option>
+      </select>
+    </div>
+    <div class="frameStats"><strong id="frameStat"></strong><span id="frameScores"></span></div>
+    <svg id="frameTrace" viewBox="0 0 820 80" preserveAspectRatio="none" role="img"></svg>
+    <details><summary>How to read the frames</summary>
+      <p>Each panel shows 36 radial × 24 binormal cells. Radius increases to the right, with the separatrix dashed and the atlas radius marked above. Move over a panel to probe the same native cell in every panel. Smoothing interpolates colors from field values, wrapping only in the binormal direction.</p>
+      <p>Fluctuations subtract the instantaneous arithmetic mean over the 24 binormal cells at each radius. Contours follow ±1.5 times the window RMS fluctuation of Gkeyll, or of Deep XL when shown alone. All panels share one symmetric asinh scale across the 100 frames. Values and scores use native cells, not smoothed pixels.</p>
+      <p>Paired clips use identical frame numbers, not a phase adjustment. Time is nominal at 2 µs per step. Correlation is the normalized inner product of the two fluctuation maps; RMS ratio is model divided by Gkeyll. For one source, the trace shows fluctuation RMS. Select the trace to seek.</p>
+      <p>Deep XL MSE runs freely from frame zero. No resets, clipping or held-out measurements. Raw fields are shown even when a profile is unavailable. No rollout passed the whole-grid physical screen. The <a href="../eddies/">four validation clips</a> use a different time window and initial history.</p>
+    </details>
+  </div>
+</dialog>

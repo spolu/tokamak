@@ -12,21 +12,10 @@ import numpy as np
 from forecast.data import FIELDS, GRID
 from forecast.exports import digest
 
+from .fields import LABELS
 from .predict import CASES, HISTORY, START, STEPS, VARIANT, guard
 from .profiles import PROFILES, M
 
-# Display factors only. Payloads contain native field units, not normalized errors.
-LABELS = {
-    "elc_M0": ("Electron density", 18, "m⁻³"),
-    "ion_M0": ("Ion density", 18, "m⁻³"),
-    "phi": ("Electrostatic potential", 0, "V"),
-    "elc_M1": ("Electron M₁", 24, "m⁻² s⁻¹"),
-    "ion_M1": ("Ion M₁", 23, "m⁻² s⁻¹"),
-    "elc_M2par": ("Electron M₂ parallel", 32, "m⁻¹ s⁻²"),
-    "ion_M2par": ("Ion M₂ parallel", 29, "m⁻¹ s⁻²"),
-    "elc_M2perp": ("Electron M₂ perpendicular", 32, "m⁻¹ s⁻²"),
-    "ion_M2perp": ("Ion M₂ perpendicular", 29, "m⁻¹ s⁻²"),
-}
 PLANES = tuple(range(GRID[2]))
 MID = 8
 HERE = Path(__file__).parent
@@ -108,9 +97,10 @@ def build(cases, profile, *, compare=None):
     folder = profile.folder / "viewer"
     maps = folder / "maps"
     maps.mkdir(parents=True, exist_ok=True, mode=0o700)
-    template = (
-        (HERE / "viewer.html").read_text().replace("/*LOGIC*/", (HERE / "viewer.js").read_text())
+    logic = (
+        (HERE / "viewer.js").read_text().replace("/*RASTER*/\n", (HERE / "raster.js").read_text())
     )
+    template = (HERE / "viewer.html").read_text().replace("/*LOGIC*/", logic)
     if template.count("__EDDY_DATA__") != 1:
         raise ValueError("Missing viewer placeholder")
     cfg = {

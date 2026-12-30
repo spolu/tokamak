@@ -24,9 +24,13 @@ SCALES = np.r_[
 
 
 def diagnostics(path, tag, clock, ny):
+    return unpack(lambda name: (path / name).read_bytes(), tag, clock, ny)
+
+
+def unpack(read, tag, clock, ny):
     channels = []
     for key in (*FIELDS[:-1], "field"):
-        h, a = decode((path / f"tcv-{key}_{tag}.gkyl").read_bytes())
+        h, a = decode(read(f"tcv-{key}_{tag}.gkyl"))
         if (
             a.shape != (36, ny, 16, 8)
             or h.meta["frame"] != tag

@@ -58,8 +58,8 @@ def pack(root, dest, guard):
 
 
 def partition(batch, world, rank, batch_size=4):
-    """Isolated probes also use widths of 1, 2 and 4 GPUs, independent of production layout."""
-    require(world in (1, 2, 4) and 0 <= rank < world, "Rank scope")
+    """Contiguous physical slices. Eight ranks require B8."""
+    require(world in (1, 2, 4, 8) and world <= batch_size and 0 <= rank < world, "Rank scope")
     require(
         batch_size in (4, 8) and len(batch) == 2 and all(len(a) == batch_size for a in batch),
         "Wrong global batch",
@@ -157,13 +157,12 @@ def gradient(model, batch, bf16):
 
 
 def reference_pair(model, host, draw, rank, world):
-    """Four independent FP32 pairs, explicitly averaged without DDP or an optimizer.
-
-    Use strided pairs rather than the production rank slices. This covers all eight
-    examples without putting a full 12-block C8 backward graph on one device.
-    """
-    require(world == 4 and 0 <= rank < world and len(draw[0]) == len(draw[1]) == 8, "FP32 pairs")
-    ids, targets = (v[rank::world] for v in draw)
+    """Average eight FP32 examples independently of DDP. Rotate singleton ranks."""
+    require(
+        world in (4, 8) and 0 <= rank < world and len(draw[0]) == len(draw[1]) == 8, "FP32 pairs"
+    )
+    start = rank if world == 4 else (rank + 1) % world
+    ids, targets = (v[start::world] for v in draw)
     ref, grad = gradient(model, host.batch(ids, targets), False)
     model.zero_grad(set_to_none=True)
     dist.reduce(ref, dst=0)
@@ -220,7 +219,7 @@ def score(model, host, rank, world, guard):
             for h in (1, 4):
                 available = host.sizes[i] - 32 - h + 1
                 t = 32 + ((2 * np.arange(16) + 1) * available) // 32
-                for ids in np.split(t, 2):
+                for ids in np.split(t, 4 if getattr(model, "patch", None) == (1, 1, 1) else 2):
                     hist, geo, ctrl, truth = host.batch([i] * len(ids), ids, h)
                     for j in range(h):
                         pred = model(hist, geo, ctrl).float()
@@ -230,14 +229,17 @@ def score(model, host, rank, world, guard):
                             hist = torch.cat((hist[:, 1:], pred[:, None]), dim=1)
     dist.all_reduce(total)
     elapsed = slowest(begin, host.device)
+    # 220 runs over eight ranks is uneven (28/27); count actual forwards.
+    require(count == len(range(rank, len(host.sizes), world)) * 16 * 5, "Bad local forward count")
+    frames = torch.tensor(count, device=host.device, dtype=torch.int64)
+    dist.all_reduce(frames)
     require(
         len(host.sizes) in (32, 220)
-        and len(host.sizes) % world == 0
         and torch.isfinite(total).item()
-        and count * world == len(host.sizes) * 16 * 5,
+        and frames.item() == len(host.sizes) * 16 * 5,
         "Bad forward benchmark",
     )
-    return count * world / elapsed
+    return frames.item() / elapsed
 
 
 def draw_hash(draws, device, world, batch_size):
@@ -274,7 +276,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     torch.backends.cudnn.allow_tf32 = False
 
     rank, world = int(os.environ["LOCAL_RANK"]), int(os.environ["WORLD_SIZE"])
-    require(world in (1, 2, 4) and world == torch.cuda.device_count(), "GPU count")
+    require(world in (1, 2, 4, 8) and world == torch.cuda.device_count(), "GPU count")
     require(0 <= rank < world and int(os.environ["RANK"]) == rank, "Expected one node")
     size, _ = e5.RUNS[run_id]
     if concurrent:
@@ -338,7 +340,7 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         "size": size,
         "ranks": world,
         "local_batch": plan.batch // world,
-        "concurrent": concurrent,
+        "concurrent": concurrent and not getattr(e5, "SEQUENTIAL", False),
         "steps": steps,
         "warmup": WARMUP,
         "started": started,

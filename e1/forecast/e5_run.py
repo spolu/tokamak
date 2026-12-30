@@ -112,8 +112,10 @@ def evaluate(model, host, cases, root, scales, markers, guard, *, horizon, full)
             t = startup.SUPPORT + (np.arange(n) if full else (2 * np.arange(16) + 1) * n // 32)
             total = torch.zeros(horizon, 9, device=host.device, dtype=torch.float64)
             preds = []
-            for j in range(0, len(t), 8):
-                b = t[j : j + 8]
+            # Keep the native temporal attention batch below 65,536 independent lines.
+            chunk = 4 if getattr(model, "patch", None) == (1, 1, 1) else 8
+            for j in range(0, len(t), chunk):
+                b = t[j : j + chunk]
                 hist, geo, ctrl, truth = host.batch([i] * len(b), b, horizon)
                 for lead in range(horizon):
                     pred = model(hist, geo, ctrl).float()
@@ -267,6 +269,9 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
             )
         },
     }
+    if hasattr(e5, "PATCHES"):
+        require(model.patch == e5.PATCHES[size], "Patch contract")
+        settings.update(patch=model.patch, token_grid=model.tokens)
     if hasattr(e5, "OBJECTIVE"):
         settings["objective"] = e5.OBJECTIVE
     if getattr(e5, "DETERMINISTIC", False):

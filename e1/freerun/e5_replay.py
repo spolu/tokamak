@@ -157,6 +157,11 @@ def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guar
             runner.save(dest / name / (case.sid + ".npz"), rec)
         with np.load(root / case.prefix / "core/geometry.npz", allow_pickle=False) as g:
             result, metrics = analyze(run, dict(g), records, scales.fields, limits)
+        if getattr(model, "stripe_diagnostics", False):
+            from .stripe import diagnostic
+
+            result["stripe"], extra = diagnostic(run.fields, records, scales.fields)
+            metrics.update(extra)
         result["checkpoint_sha256"] = model.endpoint[1]
         runner.save(dest / "metrics" / (case.sid + ".npz"), metrics)
         path = dest / "physics" / (case.sid + ".json")

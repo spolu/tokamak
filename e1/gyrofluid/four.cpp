@@ -72,11 +72,13 @@ struct Model {
     std::array<Field, 3> slope0;
     Vec dzphi;
     double heat_length, input;
-    bool share;
+    bool share, orbit;
     std::vector<Work> work;
-    explicit Model(const Geo &geo, double cap, double mw, bool compatible = false)
+    explicit Model(const Geo &geo, double cap, double mw, bool compatible = false,
+                   bool path = false)
         : g(geo), planes(surfaces(g)), phi(N), drift(N), heat(N), prim(2 * N), dzphi(N),
-          heat_length(cap), input(mw * 1.e6 / (6 * p0 * cs)), share(compatible), work(2 * N) {
+          heat_length(cap), input(mw * 1.e6 / (6 * p0 * cs)), share(compatible), orbit(path),
+          work(2 * N) {
         for (auto &d : slope0)
             d.resize(N);
         for (int x = 0; x < X; x++)
@@ -269,11 +271,17 @@ struct Model {
                 }
                 if (x >= LCFS && (z == 0 || z == Z - 1)) {
                     double face_phi = planes.real[face(x, i % Y, z ? Z : 0)];
-                    V loss = sheath(v, face_phi, sign, z ? 1 : -1, r * h.line) * (1 / dz);
+                    const double out = z ? 1. : -1., line = r * h.line;
+                    V loss = (orbit ? orbit_sheath(v, phi[i], face_phi, sign, out, line)
+                                    : sheath(v, face_phi, sign, out, line)) *
+                             (1 / dz);
+                    // Use the same energy reference for the kinetic loss and
+                    // its potential energy; no extra cell-to-face debit in orbit mode.
+                    const double origin = orbit ? phi[i] : face_phi;
                     wall[s].n += volume * loss.n;
-                    wall[s].h += volume * (loss.h + sign * face_phi * loss.n);
-                    rate[i].h += sign * loss.n * (phi[i] - face_phi);
-                    w.electric += sign * loss.n * (phi[i] - face_phi);
+                    wall[s].h += volume * (loss.h + sign * origin * loss.n);
+                    rate[i].h += sign * loss.n * (phi[i] - origin);
+                    w.electric += sign * loss.n * (phi[i] - origin);
                     rate[i] -= loss;
                 }
                 if (share) {
@@ -376,8 +384,9 @@ void read(std::istream &in, Geo &g, Field &f) {
 #ifndef GF_TEST
 int main(int argc, char **argv) {
     using namespace gf;
-    if (argc != 7 || (std::string(argv[6]) != "face" && std::string(argv[6]) != "share")) {
-        std::cerr << "four INPUT SUBSTEPS FRAMES HEAT_LENGTH POWER_MW face|share\n";
+    const std::string method = argc == 7 ? argv[6] : "";
+    if (method != "face" && method != "share" && method != "orbit") {
+        std::cerr << "four INPUT SUBSTEPS FRAMES HEAT_LENGTH POWER_MW face|share|orbit\n";
         return 2;
     }
     std::ifstream in(argv[1], std::ios::binary);
@@ -389,7 +398,7 @@ int main(int argc, char **argv) {
     if (sub < 1 || frames < 1 || frames > 1000 ||
         !(cap >= 0 && cap <= 20 && power > 0 && power <= 5))
         return 2;
-    Model m(g, cap, power, std::string(argv[6]) == "share");
+    Model m(g, cap, power, method != "face", method == "orbit");
     Step step;
     Budget ref = m.totals(f), budget;
     double dt = cs * 2.e-6 / sub;

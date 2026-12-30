@@ -16,6 +16,22 @@ int main() {
     near(trapped.n, 0);
     near(trapped.h, 0);
     near(trapped.m, 1);
+    // Exact Maxwellian flux ratio for a stationary gas and a 2T barrier.
+    for (double sign : {-1., 1.})
+        for (double side : {-1., 1.}) {
+            V gas{1., 0., 1., 1.};
+            auto q = orbit_sheath(gas, -sign * 2, -sign, sign, side, 1.);
+            near(q.n, std::exp(-2.) / std::sqrt(2 * PI));
+            near(q.h, 4 * q.n);
+            auto peak = orbit_sheath(gas, 0, sign * 2, sign, side, 1.);
+            near(peak.n, q.n);
+            for (double center : {-3., -1., .5, 2.})
+                for (double edge : {-3., 0., 2.}) {
+                    auto loss = orbit_sheath({1., .15, .42, .8}, center, edge, sign, side, 1.);
+                    if (!(loss.n >= 0 && loss.h + sign * center * loss.n >= 0))
+                        throw std::runtime_error("negative energy reaches grounded wall");
+                }
+        }
     V a{1.7, -.11, 2.4, .64}, b{1.69, .2, 1.3, 1.4}, da{}, db{};
     collide(a, b, da, db);
     near(da.h + db.h, 0);
@@ -118,6 +134,13 @@ int main() {
     near(sum, adjusted.absolute[0] + adjusted.absolute[1]);
     if (!(sum > 0))
         throw std::runtime_error("missing work exchange");
+    Model path(g, .5, 1., true, true);
+    auto boundary = path.rhs(state, corrected);
+    double flow = 0;
+    for (int i = 0; i < N; i++)
+        flow += volume * (corrected[i].h + corrected[i + N].h +
+                          path.phi[i] * (corrected[i + N].n - corrected[i].n));
+    near(flow, boundary.energy);
     Work stress{-3., -4., 2., 0.};
     near(stress.exchange({1, 1, 1.e-15, 2}), -5.);
     near(stress.exchange({1, 1, 2, 1.e-15}), 0.);

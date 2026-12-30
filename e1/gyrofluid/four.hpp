@@ -185,6 +185,13 @@ inline V sheath(V v, double face_phi, double sign, double out, double line) {
     double stress = a > 0 ? 2 * tail(out * v.m, v.h, 0).h - loss.h : loss.h;
     return V{loss.m, out * stress, .5 * loss.p + v.p * loss.m, v.p * loss.m} * (line * v.n);
 }
+// An outgoing characteristic starts in the cell-centred Maxwellian. It must
+// have enough parallel energy to cross BOTH the face and the grounded wall.
+// Integrate moments at the starting point; reflected stress is evaluated there.
+inline V orbit_sheath(V v, double center, double face_value, double sign, double out, double line) {
+    double barrier = std::max({0., sign * (face_value - center), -sign * center});
+    return sheath(v, -sign * barrier, sign, out, line);
+}
 // Coulomb rate (reference log Lambda=14, scan factor 1/2), in inverse c_s time.
 inline double nu(double mass, double other, double density, double temp, double temp_other) {
     constexpr double eps = 8.854187817e-12, mi = 3.3688302131869596e-27;

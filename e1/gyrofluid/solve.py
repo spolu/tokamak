@@ -98,7 +98,7 @@ if __name__ == "__main__":
         choices=["00194", "00222", "00046", "00050", "00226", "00254"],
     )
     p.add_argument("--frames", type=int, required=True)
-    p.add_argument("--work", choices=("face", "share"), required=True)
+    p.add_argument("--work", choices=("face", "share", "orbit"), required=True)
     p.add_argument("--substeps", type=int, nargs="+", required=True)
     p.add_argument("--refine", action="store_true")
     p.add_argument("--cap", type=float, nargs="+", default=[0.5])

@@ -1,5 +1,9 @@
 # E5 · M patch ladder · C4, B8, MSE
 
+**30 December · Layout amendment.** After the first timing and utilization measurements, restart m222 from scratch alongside a fresh m122 on the same worker, four H100s each. Then give m112 all eight GPUs. Keep m111 uninterrupted. All runs keep global B8, seed 17, C4, startup sampling, optimizer and scientific gates. Each four-rank process group takes two contiguous examples per rank; GPU reduction order can change numerical trajectories. Keep the superseded eight-rank m222 measurements separate. Do not splice them into the new curve. Measure both concurrent fits together and check time at each stage using the original lease. Optimizer GPU-hours use the actual rank count. No selection by forecast quality.
+
+## Original design
+
 **Question.** Does removing spatial patch boundaries prevent autonomous density failures without suppressing turbulence? The earlier [Deep XL MSE stripe](https://github.com/spolu/tokamak/tree/0c864537402421fbd73204dce3cc9dc3c632c4dd/results/E5/shaping/stripe) motivates this test. It is not the control: that network has twelve blocks and eight frames.
 
 | Fit | Patch x,y,z | Tokens per frame | Parameters | Placement |

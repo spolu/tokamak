@@ -2,6 +2,24 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 30 December · First autonomous results · 2×2×2
+
+**All 32 rollouts finished. None passed the whole-grid physical limits.** The 400k-update control completed 12,640 cold and 1,600 warm predictions. Both starts exceeded the electron parallel-temperature violation limit in all 16 simulations. Warm rollouts met 15/21 power checks. Full training reset MSE was .004749 over 173,963 origins, versus .004926 on validation (+3.72%). Verified the 958 fit objects against the per-fit upload ledger, including 40 checkpoint links. Other fits on this host are still in progress.
+
+| Window | Complete density support, 34 radii | Γ ≥ half of reference | Γ within 20% | Median Γ ratio | Ion contrast below 0.5 |
+|---|---:|---:|---:|---:|---:|
+| Cold, 800–998 µs | 13/16 | 13/16 | 7/16 | 106.6% | 0/16 |
+| Cold, final 100 frames | 14/16 | 12/16 | 7/16 | 86.5% | 1/16 |
+| Warm, final 100 frames | 14/16 | 16/16 | 8/16 | 119.2% | 0/16 |
+
+Γ is turbulent particle flux at the first open midplane cell. All 16 ratios were measurable in every window, none inward. In the final cold window, nonpositive densities blocked cell 34 in 00048 and 00051. The mean separatrix ion-temperature increase from 0.1 to 1 MW at 800–998 µs was only **2.72 eV vs 59.35 eV** in Gkeyll across the four validation geometries.
+
+**One low contrast, not an isolated stripe.** At κ = 1.8, δ = +0.60 and 1 MW (00254, G459–558), the minimum two-cell ion contrast was 0.360 at cells 2–3. However, mean ion densities across cells 0–5 were 7.41, 7.10, 6.44, 7.28, 31.02 and 30.38 × 10¹⁸ m⁻³. The first four cells were all low. The high outer shoulder at cell 4 drove the ratio down. The pair remained positive on the midplane. R(22) was 0.995; no severe contrast at 22–23 in any window. No Gkeyll reference window crossed 0.5. This small validation panel does not test the original dense Deep XL grid.
+
+### 2.8M matched targets · 222 and 122 only
+
+Removing radial pairing reduces +8 µs MSE by 13.91% (.035750 → .030778, 13/16 wins) at 350k updates. This is not a terminal comparison. The native model has not yet reached this checkpoint.
+
 ## 30 December · Patched control reaches 3.2M targets
 
 **222 finished all 400,000 optimizer updates.** Its final full validation MSE was .004926 for reset, .015373 for the four-step mean and .028712 at +8 µs. The last checkpoint had the lowest error on all three metrics across eight full validations. Training averaged 141.71 targets/s on four H100s, using 25.09 optimizer H100·h. The original eight-GPU probe on the same host measured 145.04 targets/s over 100 updates. These scores exclude the superseded eight-rank training attempt. They do not measure free-running stability or stripes.
@@ -70,7 +88,7 @@ At the shared 2.0M-target monitor, validation MSE exceeds training MSE by 5.30% 
 
 [Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
 
-All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: every 50,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. No terminal stripe or transport results yet.
+All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: every 50,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. The endpoint comparison remains incomplete.
 
 ## 30 December · Concurrent 4+4 admission
 

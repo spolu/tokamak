@@ -2,6 +2,24 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 30 December · Full validation at 800,000 targets
+
+**Removing radial pairing alone cuts fourth-step MSE by 14.9% versus the restarted control. Fully native cuts it by 19.3%.** This is the second full validation, a quarter of the planned exposure. At the first one (400k targets) neither variant beat the restarted control at +8 µs.
+
+| Patch | Reset, +2 µs | Four-step mean | +8 µs | +8 µs change vs 222 | Lower on | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|---:|
+| 2×2×2, restarted | .008101 | .032358 | .065790 | — | — | 6.27 |
+| 1×2×2 | .007213 | .028251 | .055973 | −14.92% | 14/16 | 7.31 |
+| 1×1×1 | .005692 | .025473 | .053097 | −19.29% | 16/16 | 22.15 |
+
+The radial change captures 77% of the absolute mean +8 µs improvement from 222 to 111 at this checkpoint, using 33% of native optimizer GPU-hours. Native beats 122 by 5.14% on average but only on 7/16 simulations. The 112 fit has not started: these comparisons cannot separate the remaining two axes. The fourth-step gains primarily reflect the electron first parallel moment, not a density or transport test.
+
+![Validation by targets and optimizer GPU-hours](progress.png)
+
+[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Reducer](compare.py)
+
+All current curves exclude the retired eight-rank 222 attempt. Compare full scores only at identical exposure: 100,000 updates, same ordered B8 samples, 12,144 reset and 12,096 rollout origins, equal simulation weights. The GPU-hour axis counts only optimizer time multiplied by the number of ranks per fit. Monitors use 256 fixed validation origins and are not selection scores. One seed, no independent replications. No terminal stripe or transport results yet.
+
 ## 30 December · Concurrent 4+4 admission
 
 **Measured rates project 7.25 hours of optimizer wall time for the pair, down from 12.64 hours sequentially (−42.6%).** This compares two complete schedules from scratch. It excludes the superseded run, transition, evaluation, checkpoint uploads and terminal replay. It is not a measured cost saving.
@@ -46,7 +64,7 @@ After 51,000 updates we retired the original eight-rank 2×2×2 training process
 
 ## 30 December · First matched monitor · 80,000 targets
 
-**At 10,000 updates the fully unpatched model has lower one-step MSE on all 16 validation simulations. The advantage shrinks at +8 µs, where only eight simulations improve.** No trained full validation or autonomous density, heating or transport results yet.
+**At 10,000 updates the fully unpatched model has lower one-step MSE on all 16 validation simulations. The advantage shrinks at +8 µs, where only eight simulations improve.** No full validation or autonomous density, heating or transport results were available at that point.
 
 | Fixed validation monitor | 2×2×2 | 1×1×1 | Native change | Native lower |
 |---|---:|---:|---:|---:|

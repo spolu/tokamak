@@ -11,29 +11,29 @@
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   const format = (v) => (Number.isFinite(v) ? String(+v.toPrecision(4)).replace("-", "−") : "—");
   const model = new Map(data.dense.cases.map((c) => [[c.k, c.d, c.p].join(), c]));
-  const training = new Map(data.cases.map((c) => [c.run, c]));
   fields.forEach(([label], i) => $("field").add(new Option(label, i)));
   let request, current, clip, panels, frame, timer, probe;
   /*RASTER*/
 
   function windowFor(c) {
     const m = model.get([c.k, c.d, c.p].join());
-    const g = m.kind === "pilot" ? training.get(m.original) : null;
-    const stop = mode === "archive" ? Math.round(g.B[12][1] / 2) : mode === "matched" ? g.stop : 1000;
+    const { first, paired } = profileView(c);
+    const archive = mode === "archive";
+    const stop = archive ? Math.round(c.B[12][1] / 2) : paired ? c.stop : 1000;
+    const solver = archive || first === "G";
     const keys = [];
-    if (g && (mode === "archive" || stop === g.stop)) keys.push(g.run + "-" + stop);
-    if (stop <= 1000) keys.push(m.run + "-" + stop);
-    const paired = keys.length === 2;
+    if (solver) keys.push(c.run + "-" + stop);
+    if (paired || !solver) keys.push(m.run + "-" + stop);
     const names = paired
       ? ["Gkeyll", "Deep XL MSE", "Model − Gkeyll"]
-      : [stop > 1000 ? "Gkeyll" : "Deep XL MSE"];
+      : [solver ? "Gkeyll" : "Deep XL MSE"];
     const source = paired
-      ? `Training run ${g.run} and cold rollout ${m.run} · Matched frame numbers`
-      : stop > 1000
-      ? "Gkeyll only · Archive window ends after the model’s 2 ms limit"
-      : g
+      ? `Training run ${c.run} and cold rollout ${m.run} · Matched frame numbers`
+      : solver
+      ? "Gkeyll only"
+      : first === "absent"
       ? "Model only · Gkeyll ended before 2 ms"
-      : `Model only · ${describe(m)} · No training reference`;
+      : `Deep XL MSE · ${describe(m)}`;
     return { stop, keys, names, paired, source };
   }
 

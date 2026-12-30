@@ -30,10 +30,10 @@
 <div id="legend" class="hint"><span>╱ &nbsp;Held out</span><span>× &nbsp;Archive unavailable</span><span>· &nbsp;Not yet read</span><span>! &nbsp;Nonpositive density</span><span>○ &nbsp;Same shape, other power</span><span id="offscale" hidden>↓ ↑ &nbsp;Outside the color scale</span><span id="absence" hidden>– &nbsp;Gkeyll ended earlier</span><span id="failure" hidden>×! &nbsp;Model stopped before window end</span></div>
 <div id="info" aria-live="polite"></div>
 </section>
-<section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option><option value="none">No comparison</option></select></label></div>
+<section><div class="row"><div class="controls"><h2>Radial profiles</h2><select id="run" aria-label="Selected coordinate"></select></div><label class="compare">Compare with &nbsp;<select id="comparison"><option value="none" selected>No comparison</option><option value="pair">Opposite δ</option><option value="A">Previous 200 µs</option></select></label></div>
 <div id="detail"></div><div class="cards" id="cards"></div>
 <div class="hint">Each quantity keeps the same vertical scale across all cases and views. Horizontal axis: cm from the separatrix (dashed line). Select a point to move the radius on every map. Missing radii stay blank. Arrows mark off-scale values; hover or select the radius for the raw value. The shaded region is the scrape-off layer (SOL).</div>
-<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. The dense map compares model profiles against other model profiles, not reference data. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. For each quantity, the same color means the same value in the Gkeyll archive, matched, fixed 2 ms and dense maps, across all radii and powers. Model − Gkeyll maps share a separate symmetric scale using only paired measurements. On signed scales, white marks zero. Negative mean ion temperatures are unphysical. Neither those temperatures nor their paired ion heat fluxes set the map or profile limits. Values are not changed, and inward heat flux is allowed.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
+<details class="hint"><summary>Measurements and uncertainty</summary><p>Gkeyll layers show training simulations only. The optional dense map shows frozen Deep XL MSE predictions at 15 × 17 shapes and four powers. Each point uses native initial conditions, not interpolation. Coordinates marked validation or test refer only to positions, not held-out observations. Dense maps and their primary profiles always show Deep XL at 2 ms. Only Matched time pairs Deep XL and Gkeyll profiles automatically. Windows contain 100 frames (nominal 200 µs). The archive uses each run’s own final window. Matched comparisons use the same frame numbers for Gkeyll and the model, ending no later than frame 1,000. Differences subtract Gkeyll from the model in the indicated units; no missing radius is imputed. The earlier window is the preceding 100 frames. Different runs end at different simulation ages. Only the dense model grid includes δ = 0. For each quantity, the same color means the same value in the Gkeyll archive, matched, fixed 2 ms and dense maps, across all radii and powers. Model − Gkeyll maps share a separate symmetric scale using only paired measurements. On signed scales, white marks zero. Negative mean ion temperatures are unphysical. Neither those temperatures nor their paired ion heat fluxes set the map or profile limits. Values are not changed, and inward heat flux is allowed.</p><p>Each profile uses its own time and binormal averages at the outboard midplane. Γ is the turbulent electron E×B flux. Qₑ and Qᵢ are conductive heat fluxes, not total energy transport. Positive means outward. A single nonpositive species density excludes a whole radius-window, not the rest of the trajectory. The ± values give one block jackknife standard error, not a confidence interval. Short sampling suppresses the error bar. Drift flags remain visible and do not remove estimates.</p></details></section>
 <footer>Antoine C. D. Hoffmann et al. · TCV Miller scan · doi:10.5281/zenodo.20146930 · Private scientific use. No held-out measurements.</footer>
 </main><div id="tip" hidden></div>
 <script>
@@ -75,6 +75,7 @@ function tileInfo(c){
  const unit=metrics[metric][1];
  if(dense())return `${describe(c)}   |   Deep XL: ${valueAt(c,'B',cell,metric)}`;
  if(!comparing())return tag(sample(c),unit);
+ if(mode==='fixed'&&layer!=='diff')return layer==='ref'?'Gkeyll: '+valueAt(c,truth(c),cell,metric):'Deep XL: '+valueAt(c,'F',cell,metric);
  const d=offset(c,cell,metric);
  return 'Gkeyll: '+valueAt(c,truth(c),cell,metric)+'   |   Deep XL: '+valueAt(c,windowID(),cell,metric)+(d?'   |   Δ '+signedText(d[0])+' '+unit:'');
 }
@@ -89,21 +90,23 @@ function updateControls(){
  for(const b of document.querySelectorAll('[data-value]'))b.setAttribute('aria-pressed',layer===b.dataset.value);
  $('clock').textContent=mode==='matched'?'Same 100 frames per pair. End = earlier of the Gkeyll endpoint and 2 ms. End times vary by run.':mode==='fixed'?'1.802–2.000 ms for every case. Only 10 Gkeyll runs reach this age. No extrapolation.':'Each Gkeyll run’s last 200 µs. Endpoints span 1.040–2.094 ms.';
  if(dense()){
-  $('clock').textContent='Deep XL MSE only · 1.802–2.000 ms · 15 × 17 shapes, four powers. No interpolation. For Gkeyll comparisons use Matched time or Fixed 2 ms.';
+  $('clock').textContent='Deep XL MSE · 1.802–2.000 ms · 15 × 17 shapes, four powers. No interpolation. Select Matched time to compare with Gkeyll.';
   $('status').textContent=`${cases.filter(c=>c.valid!==null).length} / 1,020 model reports   ·   220 reused`;
  }else if(pilot)$('status').textContent='220 training cases   ·   '+count+' full Gkeyll cuts   ·   '+cases.filter(c=>c.valid!==null).length+' Deep XL reports';
 }
 let lastPilot=selected;
+const choices={dense:'none',archive:'none'};
 function switchMode(next){
  if(!dense())lastPilot=selected;
  mode=next;layer=mode==='fixed'?'model':'ref';
+ $('comparison').value=choices[mode]||'none';
  ({cases,kappas,deltas}=dense()?data.dense:data);byKey=index();
  selected=get(selected.k,selected.d,selected.p)||lastPilot;
  $('run').innerHTML=cases.map(c=>`<option value="${c.run}">${c.run} · ${dense()?desc(c):`${c.p} MW${full(c)?'  ▰':''}`}</option>`).join('');
 }
 $('time').onclick=e=>{if(e.target.dataset.mode){switchMode(e.target.dataset.mode);render();}};
 $('basePoints').onchange=maps;
-$('sources').onclick=e=>{if(e.target.dataset.value){layer=e.target.dataset.value;maps();}};
+$('sources').onclick=e=>{if(e.target.dataset.value){layer=e.target.dataset.value;render();}};
 selected=cases.find(c=>c.run===params.get('run'))||selected;
 if (+params.get('cell')>=1 && +params.get('cell')<=34 && Number.isInteger(+params.get('cell'))) cell=+params.get('cell');
 $('status').textContent=`${cases.length} training cases   ·   ${count} / 220 read at all 34 radii · Gkeyll only`;
@@ -112,13 +115,16 @@ const denseChoice=data.dense?.cases.find(c=>c.run===params.get('run'));
 if(data.dense&&!cases.some(c=>c.run===params.get('run'))){switchMode('dense');selected=denseChoice||selected;}
 else switchMode(mode);
 for(const p of powers)$('comparison').add(new Option(`${p} MW · same shape`,String(p)));
-function comparison(c=selected){
- if(comparing())return [c,windowID(),'Deep XL MSE'];
- const mode=$('comparison').value;
- if(mode==='none')return [null,'B',''];
- if(mode==='A')return [c,'A','Previous 200 µs'];
- if(mode==='pair')return c.d===0?[null,'B','No opposite at δ = 0']:[get(c.k,-c.d,c.p),'B',`δ ${deltaText(-c.d)}`];
- return [get(c.k,c.d,+mode),'B',`${mode} MW`];
+function profileView(c){
+ const view={first:'B',other:null,win:'B',label:'',paired:false};
+ if(mode==='matched')return {first:'G',other:c,win:'M',label:'Deep XL MSE',paired:true};
+ if(mode==='fixed')return {...view,first:layer==='ref'?truth(c):'F'};
+ const choice=$('comparison').value;
+ if(choice==='none')return view;
+ if(choice==='A')return {...view,other:c,win:'A',label:'Previous 200 µs'};
+ if(choice==='pair')return c.d===0?{...view,label:'No opposite at δ = 0'}:
+  {...view,other:get(c.k,-c.d,c.p),label:`δ ${deltaText(-c.d)}`};
+ return {...view,other:get(c.k,c.d,+choice),label:`${choice} MW`};
 }
 function show(text,x,y){
  tip.textContent=text;tip.hidden=false;
@@ -204,7 +210,7 @@ function maps(){
  $('ramp').style.background=available?`linear-gradient(to right,${scheme.join(',')})`:'#e5eaef';
  $('support').textContent=`${dense()?'Deep XL MSE':comparing()?(layer==='ref'?'Gkeyll':layer==='model'?'Deep XL MSE':'Model − Gkeyll'):'Final 200 µs'}   ·   ${values.length} / ${cases.length} values here   ·   ${layer==='diff'?'Shared difference scale · Matched and fixed':pilot?'One scale for Gkeyll and Deep XL · All views':'One scale across all radii and powers'}${split?'   ·   Zero at center':''}`;
  $('offscale').hidden=!values.some(c=>outside(sample(c)[0],lo,hi));
- const [other]=comparison(),markBase=dense()&&$('basePoints').checked;
+ const {other}=profileView(selected),markBase=dense()&&$('basePoints').checked;
  powers.forEach((p,i)=>{counts[i].textContent=`${values.filter(c=>c.p===p).length} / ${cases.filter(c=>c.p===p).length}`;});
  for(const c of cases){
   const tile=tiles.get(c.run),r=sample(c);
@@ -244,10 +250,10 @@ function profileRanges(){
  });
 }
 const profileLimits=profileRanges();
-function chart(i,a,b,window){
+function chart(i,a,{first,other:b,win:window,paired}){
  const [name,unit]=metrics[i];
- const r=read(a,truth(a),cell,i),s=read(b,window,cell,i);
- const list=[[a,truth(a),'#126578'],[b,window,'#c76624']].filter(([c,w])=>c?.[w]);
+ const r=read(a,first,cell,i),s=read(b,window,cell,i);
+ const list=[[a,first,'#126578'],[b,window,'#c76624']].filter(([c,w])=>c?.[w]);
  if(!profileLimits[i])return `<div class="card"><h3>${name}</h3><div class="empty">No supported profiles</div></div>`;
  const [lo,hi]=profileLimits[i];
  const X=x=>50+(cm(x)+3.5)/11*315,Y=v=>18+101*(hi-v)/(hi-lo||1);
@@ -273,32 +279,33 @@ function chart(i,a,b,window){
   }
   svg+=`<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>${dots}`;
  }
- const delta=comparing()?offset(a,cell,i):null;
+ const delta=paired?offset(a,cell,i):null;
  const diff=delta?`<div class="resid">Model − Gkeyll &nbsp; ${signedText(delta[0])} ${unit}</div>`:'';
  const value=(t,c,w)=>t?`<strong class="number">${outside(t[0],lo,hi)}${fmt(t[0])}</strong> ${t[2]?'':`± ${fmt(t[1])}`}<span class="warn">${t[2]?' · short':''}${t[3]?' · drift':''}</span>`:`<small>${valueAt(c,w,cell,i)}</small>`;
- return `<div class="card"><div class="row"><h3>${name}</h3><small>${unit}</small></div><div class="row"><span class="main">${value(r,a,truth(a))}</span>${b?`<span class="alt">${value(s,b,window)}</span>`:''}</div>${svg}</svg>${diff}</div>`;
+ return `<div class="card"><div class="row"><h3>${name}</h3><small>${unit}</small></div><div class="row"><span class="main">${value(r,a,first)}</span>${b?`<span class="alt">${value(s,b,window)}</span>`:''}</div>${svg}</svg>${diff}</div>`;
 }
 let preview=null;
 function render(){
  preview=null;maps();profiles(selected);
 }
 function profiles(c){
- const [other,win,label]=comparison(c);$('run').value=c.run;
+ const view=profileView(c),{first,other,win,label,paired}=view;
+ $('run').value=c.run;
  const timing=(a,w)=>`${Math.round(a[w][12][0])}–${Math.round(a[w][12][1])} µs`;
  const support=a=>full(a)?'34 radii read':'3 sites only';
  if(dense()){
   const state=(a,w)=>a[w][12]?`${timing(a,w)} · ${Object.values(a[w]).filter(r=>r[2][metric]).length}/34 radii usable`:missing(a,w);
-  $('detail').innerHTML=`<span class="main"><i class="key"></i>${describe(c)} · ${state(c,'B')}${c.reason?` · ${c.reason} at ${2*(c.valid+1)} µs`:''}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${state(other,win)}`:''}</span>`:'');
- }else if(!comparing())$('detail').innerHTML=`<span class="main"><i class="key"></i>${desc(c)} · ${timing(c,'B')} · ${support(c)}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${timing(other,win)} · ${support(other)}`:' · unavailable'}</span>`:'');
- if(comparing()){
-  const w=truth(c),r=c[w],model=c[win];
-  const ts=mode==='fixed'?1000:c.stop;
-  const coverage=a=>`${Object.values(a).filter(r=>r[2][metric]).length}/${Object.keys(a).length} radii usable`;
-  const state=model[12]?coverage(model):missing(c,win);
-  const warning=c.reason?` · stopped at ${(c.valid+1)*2} µs (${c.reason})`:'';
-  $('detail').innerHTML=`${desc(c)} · ${2*(ts-99)}–${2*ts} µs &nbsp; <span class="main"><i class="key"></i>Gkeyll · ${r?coverage(r):'ended earlier'}</span> &nbsp; <span class="alt"><i class="key b"></i>Deep XL MSE · ${state}${warning}</span>`;
+  $('detail').innerHTML=`<span class="main"><i class="key"></i>Deep XL MSE · ${describe(c)} · ${state(c,'B')}${c.reason?` · ${c.reason} at ${2*(c.valid+1)} µs`:''}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${state(other,win)}`:''}</span>`:'');
+ }else if(mode==='archive')$('detail').innerHTML=`<span class="main"><i class="key"></i>${desc(c)} · ${timing(c,'B')} · ${support(c)}</span>`+(label?` &nbsp; <span class="alt"><i class="key b"></i>${label}${other?` · ${other.run} · ${timing(other,win)} · ${support(other)}`:' · unavailable'}</span>`:'');
+ else{
+  const ts=paired?c.stop:1000;
+  const coverage=w=>c[w]?.[12]?`${Object.values(c[w]).filter(row=>row[2][metric]).length}/${Object.keys(c[w]).length} radii usable`:missing(c,w);
+  const primary=first==='F'?'Deep XL MSE':'Gkeyll';
+  const warning=c.reason&&(paired||first==='F')?` · stopped at ${(c.valid+1)*2} µs (${c.reason})`:'';
+  $('detail').innerHTML=`${desc(c)} · ${2*(ts-99)}–${2*ts} µs &nbsp; <span class="main"><i class="key"></i>${primary} · ${coverage(first)}</span>`+
+   (paired?` &nbsp; <span class="alt"><i class="key b"></i>${label} · ${coverage(win)}</span>`:'')+warning;
  }
- $('cards').innerHTML=metrics.map((_,i)=>chart(i,c,other,win)).join('');
+ $('cards').innerHTML=metrics.map((_,i)=>chart(i,c,view)).join('');
 }
 $('maps').onclick=e=>{const id=e.target.dataset.id;if(id){selected=cases.find(c=>c.run===id);render();if(e.detail===0)$('maps').querySelector(`[data-id="${id}"]`).focus({preventScroll:true});}};
 function endPreview(){
@@ -315,7 +322,7 @@ $('maps').onpointermove=e=>{
 $('maps').onpointerleave=$('maps').onpointercancel=endPreview;
 $('cards').onpointerleave=()=>tip.hidden=true;
 $('run').onchange=e=>{selected=cases.find(c=>c.run===e.target.value);render();};
-$('comparison').onchange=render;
+$('comparison').onchange=()=>{choices[mode]=$('comparison').value;render();};
 $('symbols').onclick=e=>{if(e.target.dataset.i){metric=+e.target.dataset.i;render();}};
 $('sites').onclick=e=>{if(e.target.dataset.cell){cell=+e.target.dataset.cell;render();}};
 $('radius').oninput=e=>{cell=+e.target.value;render();};
@@ -324,8 +331,9 @@ function probe(e,pick){
  const box=svg.getBoundingClientRect(),t=((e.clientX-box.left)*378/box.width-50)/315;
  const x=Math.min(34,Math.max(1,Math.round(1+33*t))),i=+svg.dataset.metric;
  if(pick){cell=x;metric=i;render();return;}
- const [b,w,title]=comparison();const info=(a,win)=>valueAt(a,win,x,i);
- show(`${symbols[i]}   ·   ${signedText(cm(x))} cm\n${comparing()?'Gkeyll':selected.run}   ${info(selected,truth(selected))}`+(b?`\n${title}   ${info(b,w)}`:''),e.clientX,e.clientY);
+ const {first,other:b,win:w,label:title}=profileView(selected);const info=(c,win)=>valueAt(c,win,x,i);
+ const primary=comparing()?(first==='F'?'Deep XL MSE':'Gkeyll'):selected.run;
+ show(`${symbols[i]}   ·   ${signedText(cm(x))} cm\n${primary}   ${info(selected,first)}`+(b?`\n${title}   ${info(b,w)}`:''),e.clientX,e.clientY);
 }
 $('cards').onpointermove=e=>probe(e,false);$('cards').onclick=e=>probe(e,true);render();
 </script></html>

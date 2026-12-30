@@ -9,10 +9,12 @@ Double-click an atlas tile, or pin it and choose **View frames**. Escape closes 
 
 | Map | Window (inclusive frame IDs) | Paired playback |
 |---|---|---:|
-| Dense 2 ms | 901–1,000 | 10 of 1,020 |
-| Fixed 2 ms | 901–1,000 | 10 of 220 |
+| Dense 2 ms | 901–1,000 | None · Deep XL only |
+| Fixed 2 ms | 901–1,000 | None · one source |
 | Matched time | Last 100 through min(archive end, 1,000) | 220 of 220 |
-| Gkeyll archive | Last 100 through archive end | 211 of 220 |
+| Gkeyll archive | Last 100 through archive end | None · Gkeyll only |
+
+Dense profiles default to **No comparison**, even at training coordinates. Opposite δ, another power and the preceding window remain manual choices. Only **Matched time** overlays model and Gkeyll profiles and plays both sources. Fixed 2 ms defaults to the model. Its Gkeyll layer has ten supported runs; earlier endpoints stay blank. The explicit difference layer changes the map, not the model profile below it.
 
 Pairs use identical frame IDs; the clock shown is nominal (2 µs per step). No partial comparison, extrapolation or nearest-coordinate substitution. Nine archive windows end after the model horizon. They play Gkeyll alone. Only training observations are included. A validation or test **coordinate** on the dense grid plays predictions only. The four warm validation clips remain separate. All atlas predictions are uninterrupted cold rollouts; no reset baseline exists. Numerical completion is not physical validation: none passed the whole-grid screen.
 

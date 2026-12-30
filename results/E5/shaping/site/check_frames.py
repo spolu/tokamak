@@ -78,6 +78,19 @@ def check(target, shots=None):
                 page.locator("#frames").screenshot(path=shots / (name + ".png"))
 
         page = visit(1310)
+        assert page.locator("#comparison").input_value() == "none"
+        # A short training trajectory, one reaching 2 ms, and a new coordinate.
+        for sid in ("d0000", "d0008", "d0004"):
+            page.locator(f"[data-id={sid}]").hover()
+            assert page.locator("#run").input_value() == sid
+            assert "1802–2000 µs" in page.locator("#detail").text_content()
+            assert page.locator("#cards .alt, #cards .resid, .tile.paired").count() == 0
+        page.locator("[data-id=d0008]").dblclick()
+        ready(page, "d0008-1000")
+        close(page, "d0008")
+        page.locator("#comparison").select_option("pair")
+        assert page.locator("#cards .alt").count() == 6
+        page.locator("#comparison").select_option("none")
         page.locator("[data-id=d0004]").click()
         assert not page.locator("#frames").is_visible()
         page.locator("[data-id=d0004]").dblclick()
@@ -95,6 +108,8 @@ def check(target, shots=None):
         page.locator("[data-value=diff]").click()
         page.locator('[data-id="00000"]').dblclick()
         ready(page, "00000-949,d0000-949")
+        assert "1700–1898 µs" in page.locator("#detail").text_content()
+        assert page.locator("#cards .alt").count() == 6
         assert "1700 µs" in page.locator("#frameTime").text_content()
         page.locator("#frameSeek").press("End")
         assert "1898 µs" in page.locator("#frameTime").text_content()
@@ -114,6 +129,11 @@ def check(target, shots=None):
         assert page.locator("#frameMaps .lines").first.get_attribute("d")
         close(page, "00000")
         page.locator("[data-mode=archive]").click()
+        assert page.locator("#comparison").input_value() == "none"
+        assert not page.locator("#cards .alt").count()
+        page.locator('[data-id="00000"]').dblclick()
+        ready(page, "00000-949")
+        close(page, "00000")
         page.locator('[data-id="00004"]').dblclick()
         ready(page, "00004-1014")
         assert "Gkeyll only" in page.locator("#frameSource").text_content()
@@ -123,8 +143,14 @@ def check(target, shots=None):
         ready(page, "d0000-1000")
         close(page, "00000")
         page.locator('[data-id="00004"]').dblclick()
-        ready(page, "00004-1000,d0008-1000")
+        ready(page, "d0008-1000")
         close(page, "00004")
+        assert not page.locator("#cards .alt").count()
+        page.locator("[data-value=ref]").click()
+        page.locator('[data-id="00004"]').dblclick()
+        ready(page, "00004-1000")
+        close(page, "00004")
+        page.locator("[data-value=model]").click()
         if local:
             page.route("**/d0000-1000.bin", lambda r: r.fulfill(body=bytes(3110400)), times=1)
             page.locator('[data-id="00000"]').dblclick()
@@ -134,6 +160,10 @@ def check(target, shots=None):
             ready(page, "d0000-1000")
         page.close()
         page = visit(390)
+        page.locator("[data-id=d0000]").tap()
+        assert page.locator("#comparison").input_value() == "none"
+        assert "1802–2000 µs" in page.locator("#detail").text_content()
+        assert not page.locator("#cards .alt").count()
         page.locator("[data-mode=matched]").tap()
         page.locator('[data-id="00000"]').tap()
         assert not page.locator("#frames").is_visible()

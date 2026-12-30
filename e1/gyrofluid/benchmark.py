@@ -22,6 +22,8 @@ KEYS = ("ne", "Te", "Ti", "exb_turb", "Qe", "Qi")
 CELLS = startup_metrics.INTERIOR
 FROZEN = "79eb339607dd100498888cabdf91db63645b0776"
 SHARED = "32ee0c101d4a555a77e4980762a7298dcb8eb6a5"
+ORBIT = "b13171a91756e48a38c15679f14bcd234377f383"
+METHODS = {FROZEN: "face", SHARED: "share", ORBIT: "orbit"}
 
 
 def plane(raw, geo):
@@ -337,13 +339,14 @@ def run(root, job, out):
     plan = json.loads((job / "plan.json").read_bytes())
     verified = json.loads((job / "verified.json").read_bytes())
     if (
-        plan["revision"] not in (FROZEN, SHARED)
+        plan["revision"] not in METHODS
         or verified["plan"] != exports.digest(job / "plan.json")
         or verified["sha256"] != exports.digest(job / "result.tgz")
     ):
         raise ValueError("Wrong baseline record")
     cases = job / "fetched/out"
-    sharing = plan["revision"] == SHARED
+    method = METHODS[plan["revision"]]
+    sharing = method != "face"
     expected = {sid + "-250-0.5" for sid in PANEL}
     if sharing:
         expected.update(sid + "-500-0.5" for sid in start.PILOT)
@@ -367,7 +370,7 @@ def run(root, job, out):
             raise ValueError("Input mismatch")
         result = fluid(cases / (sid + "-250-0.5"), sid, *ref[:2])
         binaries.add(result[2]["binary"])
-        if result[2].get("work", "face") != ("share" if sharing else "face"):
+        if result[2].get("work", "face") != method:
             raise ValueError("Unexpected work method")
         failed |= bool(result[3])
         compare(sid, ref, result, tables)
@@ -375,7 +378,7 @@ def run(root, job, out):
             tables["runs"][-1].update(work_budget(result[1]))
             if sid in start.PILOT:
                 fine = fluid(cases / (sid + "-500-0.5"), sid, *ref[:2], frames=125, substeps=500)
-                if fine[2]["work"] != "share":
+                if fine[2]["work"] != method:
                     raise ValueError("Refinement method mismatch")
                 binaries.add(fine[2]["binary"])
                 failed |= bool(fine[3])

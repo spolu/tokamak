@@ -7,7 +7,7 @@ import os
 import shutil
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -241,7 +241,7 @@ if __name__ == "__main__":
     parser.add_argument("--gem-dt", type=float, default=1.00001e-6)
     parser.add_argument("--size", type=int, default=1)
     args = parser.parse_args()
-    with ThreadPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(4) as pool:
         jobs = [
             pool.submit(
                 run,

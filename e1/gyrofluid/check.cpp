@@ -1,0 +1,89 @@
+#define GF_TEST
+#include "four.cpp"
+using namespace gf;
+void near(double a, double b, double tol = 1e-10) {
+    if (!(std::abs(a - b) <= tol))
+        throw std::runtime_error("check failed: " + std::to_string(a) + " != " + std::to_string(b));
+}
+int main() {
+    // Maxwellian on a half line, including reflected stress at a high barrier.
+    V h = tail(0, 1, 0);
+    near(h.n, .5);
+    near(h.m, 1 / std::sqrt(2 * PI));
+    near(h.h, .5);
+    near(h.p, 2 * h.m);
+    auto trapped = sheath({1, 0, 1, 1}, 100, -1, 1, 1);
+    near(trapped.n, 0);
+    near(trapped.h, 0);
+    near(trapped.m, 1);
+    V a{1.7, -.11, 2.4, .64}, b{1.69, .2, 1.3, 1.4}, da{}, db{};
+    collide(a, b, da, db);
+    near(da.h + db.h, 0);
+    near(da.m * std::sqrt(mu) + db.m, 0);
+    V f = conserved(a);
+    near(primitive(f).p, a.p);
+    near(primitive(f).h, a.h);
+    auto parallel = physical(a, 0, 1, 0, 0, .2, -.05).f;
+    near(parallel.n, f.m);
+    near(parallel.m, a.n * (a.m * a.m + a.h));
+    near(parallel.p, a.m * f.p - .05);
+    near(parallel.h, .5 * (a.n * a.m * (a.m * a.m + 3 * a.h) + .2) + parallel.p);
+    // Invert an independently constructed real-space 9-point divergence.
+    Geo g(M);
+    Vec ref(N);
+    for (int x = 0; x < X; x++)
+        for (int z = 0; z < Z; z++) {
+            auto &m = g[x * Z + z];
+            m.j = m.line = m.b = 1;
+            m.ex[2] = .00145;
+            m.xx = .000003 * (1 + .01 * x);
+            m.xy = .0000009 * std::sin(.1 * x + .4 * z);
+            m.yy = .000002;
+            m.core[0] = m.core[1] = m.recycle = 1 / (N * volume);
+            for (int y = 0; y < Y; y++)
+                ref[at(x, y, z)] =
+                    std::sin(.113 * (x + 1)) *
+                    (.2 + std::cos(.4 * x + 4 * PI * y / Y + z) + .1 * (y % 2 ? 1 : -1));
+        }
+    Model model(g, .5, 1.);
+    Field state(2 * N), rhs(2 * N);
+    auto gy = [&](int i) {
+        int j = i - i % Y;
+        return (ref[j + (i + 1) % Y] - ref[j + (i + Y - 1) % Y]) / (2 * dy);
+    };
+    for (int i = 0; i < N; i++) {
+        int j = i / Y, x = j / Z;
+        const auto &m = g[j];
+        double v = ref[i];
+        double d =
+            m.yy * (2 * v - ref[j * Y + (i + 1) % Y] - ref[j * Y + (i + Y - 1) % Y]) / (dy * dy);
+        for (int dir : {-1, 1}) {
+            if (x + dir < 0 || x + dir >= X) {
+                d += 2 * m.xx * v / (dx * dx);
+                continue;
+            }
+            const auto &nb = g[j + dir * Z];
+            int k = i + dir * Y * Z;
+            d += .5 * (m.xx + nb.xx) * (v - ref[k]) / (dx * dx) -
+                 dir * .5 * (m.xy + nb.xy) * gy(k) / dx;
+        }
+        model.pol.real[i] = d;
+        state[i] = conserved({1., .04 * v, 1. + v * .01, 1.2});
+        state[i + N] = conserved({1. + .04 * d, .1, 1.2, 1.});
+    }
+    model.pol.solve();
+    for (int i = 0; i < N; i++)
+        near(model.pol.real[i], ref[i], 2e-12);
+    auto balance = model.rhs(state, rhs);
+    double count[2] = {}, power = 0;
+    for (int i = 0; i < N; i++) {
+        near(model.pol.real[i], .04 * ref[i], 1e-12);
+        for (int s = 0; s < 2; s++)
+            count[s] += rhs[s * N + i].n * volume;
+        power += volume * (rhs[i].h + rhs[N + i].h + model.pol.real[i] * (rhs[N + i].n - rhs[i].n));
+    }
+    for (int s = 0; s < 2; s++)
+        near(count[s], balance.n[s], 1.e-10);
+    near(power, balance.energy, 1.e-10);
+    std::cout << "field, moment, sheath, collision and semidiscrete budget checks passed\n";
+}

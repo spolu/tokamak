@@ -3,6 +3,8 @@
 **[Native Gkeyll first step](FIRST.md):** changing only the periodic
 geometry stencil reduces electron density fluctuations by 740–917×.
 This isolates the seed, not what amplifies it. [Plot](first.png).
+The [seed spectrum](BIAS.md) favors k=11 on **both** shapes, unlike
+the later archived peaks. [Comparison](bias.png).
 [Corrected fluid heating](TARGET.md) changes mode ranking on the fine
 grid but does not restore net growth by 14 µs.
 

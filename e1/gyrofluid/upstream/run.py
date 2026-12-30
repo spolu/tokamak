@@ -29,7 +29,7 @@ def check_source(path, rev):
     subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=path, check=True)
 
 
-def parameters(template, mode, end, dt, outputs, size):
+def parameters(template, mode, end, dt, outputs, size, amplitude=0.1):
     """3D TCV equilibrium, isolated non-axisymmetric pulse. Time in ion cyclotron units."""
     if mode not in MODES[:-1] or size not in (1, 2, 4) or min(end, dt, outputs) <= 0:
         raise ValueError("Invalid FELTOR experiment")
@@ -55,7 +55,7 @@ def parameters(template, mode, end, dt, outputs, size):
         "profile": {"type": "const", "background": 1.0},
         "ntilde": {
             "type": "blob",
-            "amplitude": 0.1,
+            "amplitude": amplitude,
             "posX": 0.72,
             "posY": 0.0,
             "sigma": 0.15,
@@ -162,7 +162,7 @@ def inspect(nc, mode, expected):
     return {"samples": t.tolist(), "fields": stats, "sha256": digest(nc)}
 
 
-def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
+def run(root, dest, mode, end, dt, outputs, size, gem_dt, name, amplitude):
     folder = dest / name
     folder.mkdir(parents=True, exist_ok=False)
     if mode == "gem":
@@ -192,7 +192,9 @@ def run(root, dest, mode, end, dt, outputs, size, gem_dt, name):
         program = "feltor" if mode == "feltor" else "thermal"
         exe = tree / "build/cpu/src" / program / program
         src = tree / "src/feltor"
-        js = parameters((src / "input/tcv.json").read_bytes(), mode, end, dt, outputs, size)
+        js = parameters(
+            (src / "input/tcv.json").read_bytes(), mode, end, dt, outputs, size, amplitude
+        )
         (folder / "input.json").write_text(json.dumps(js, indent=2))
         shutil.copyfile(src / "geometry/tcv.json", folder / "tcv.json")
         inputs = ["input.json", "output.nc"]
@@ -240,6 +242,7 @@ if __name__ == "__main__":
     parser.add_argument("--outputs", type=int, default=2)
     parser.add_argument("--gem-dt", type=float, default=1.00001e-6)
     parser.add_argument("--size", type=int, default=1)
+    parser.add_argument("--amplitude", type=float, default=0.1, choices=(0.0, 0.1))
     args = parser.parse_args()
     with ProcessPoolExecutor(4) as pool:
         jobs = [
@@ -254,6 +257,7 @@ if __name__ == "__main__":
                 args.size,
                 args.gem_dt,
                 mode,
+                args.amplitude,
             )
             for mode in args.modes
         ]

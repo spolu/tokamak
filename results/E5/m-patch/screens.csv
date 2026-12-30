@@ -1,0 +1,3 @@
+model,cold_steps,warm_steps,cold_grid_pass,warm_grid_pass,warm_power_resolved,warm_power_pass,warm_eligible
+m222,12640,1600,0,0,21,15,False
+m122,12640,1600,0,0,0,,False

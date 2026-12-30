@@ -2,6 +2,41 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 31 December · Removing radial pairing improves forecasts but hurts cold rollouts
+
+**At 3.2M targets, 122 beats 222 on all three forecast metrics in all 16 simulations. In autonomous cold runs, however, the number of final radial measurements blocked by nonpositive density rises from 2 to 134 of 544.** Neither fit passes the whole-grid limits on any cold or warm trajectory. Both completed all 32 trajectories without a numerical stop.
+
+| Terminal fit | Full train reset | Full validation reset | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| 2×2×2 | .004749 | .004926 | .015373 | .028712 | 25.09 |
+| 1×2×2 | .004151 | .004306 | .013618 | .025647 | 29.49 |
+| Change | | −12.58% | −11.42% | −10.68% | +17.52% |
+
+Both selected and replayed the 400k-update checkpoint. Four H100s per fit, identical ordered startup-weighted B8 draws, seed 17. Different parameter shapes mean different initial weights. These are paired outcomes from one seed, not a population estimate.
+
+### Density support and transport
+
+![Where density blocks measurements, by window, model, simulation and native radius](support.png)
+
+| Window | Fit | Supported radii | Complete profiles | Γ within 20% | Γ > 120% | Minimum ion pair ratio |
+|---|---|---:|---:|---:|---:|---:|
+| Cold, 800–998 µs | 222 | 541/544 | 13/16 | 7/16 | 5/16 | .509 |
+| | 122 | 467/544 | 12/16 | 1/15 | 11/15 | .561 |
+| Cold, final 100 | 222 | 542/544 | 14/16 | 7/16 | 3/16 | .360 |
+| | 122 | 410/544 | 8/16 | 3/15 | 11/15 | .574 |
+| Warm, final 100 | 222 | 542/544 | 14/16 | 8/16 | 8/16 | .866 |
+| | 122 | 513/544 | 12/16 | 10/16 | 6/16 | .870 |
+
+**A better two-cell contrast is not a physical repair.** No 122 window crossed the exploratory 0.5 threshold. Yet all 21 cells from 14 through 34 lost density support in each of 00252–00254 in the final cold window. Across the 16 final windows, 122 produced 34,632 nonpositive electron and 6,485 nonpositive ion samples at interior midplane radii, versus 26 and zero for 222. Counts are individual species-cell-frame violations, not distinct failed simulations. The 222 control did not reproduce the original Deep XL failure at cells 22–23 either.
+
+Γ is signed turbulent particle flux at cell 12 relative to the matching Gkeyll window. For 122, nonpositive density in 00224 blocks that cell in both cold windows: each 15-run denominator leaves one **unknown**, never a success or a zero. This also prevents a four-geometry heating mean. The supported 1 MW minus 0.1 MW ion-temperature contrasts at 800–998 µs are 13.56, 68.74, missing and 14.74 eV for 122 versus 47.15, 57.90, 49.56 and 82.78 eV in Gkeyll (ascending κ, then δ). Warm Γ agreement improved, but 00254 lacked a valid warm density ratio, so none of the 21 complete-panel power tests could be scored for 122. The missing scores are not measured power failures.
+
+[Per-run diagnostics](rollouts.csv) · [Physical screens](screens.csv) · [Density support PNG](support.png) · [Reducer](rollouts.py)
+
+### Other fits in progress
+
+At 2.8M targets the fully native model reaches .003373 reset, .011703 four-step mean and .023085 at +8 µs, a 35.43% reduction at +8 µs versus 222 (16/16 wins). The first full 112 scan at 400k targets gives .007834, .030865 and .059212, respectively. Compare only at equal exposure; neither fit has terminal physics yet.
+
 ## 30 December · First autonomous results · 2×2×2
 
 **All 32 rollouts finished. None passed the whole-grid physical limits.** The 400k-update control completed 12,640 cold and 1,600 warm predictions. Both starts exceeded the electron parallel-temperature violation limit in all 16 simulations. Warm rollouts met 15/21 power checks. Full training reset MSE was .004749 over 173,963 origins, versus .004926 on validation (+3.72%). Verified the 958 fit objects against the per-fit upload ledger, including 40 checkpoint links. Other fits on this host are still in progress.
@@ -18,7 +53,7 @@
 
 ### 2.8M matched targets · 222 and 122 only
 
-Removing radial pairing reduces +8 µs MSE by 13.91% (.035750 → .030778, 13/16 wins) at 350k updates. This is not a terminal comparison. The native model has not yet reached this checkpoint.
+Removing radial pairing reduces +8 µs MSE by 13.91% (.035750 → .030778, 13/16 wins) at 350k updates. This is not a terminal comparison.
 
 ## 30 December · Patched control reaches 3.2M targets
 
@@ -84,7 +119,7 @@ The radial change captures 77% of the absolute mean +8 µs improvement from 222 
 
 ![One-step training and validation MSE and relative gap by patch size](train-valid.png)
 
-At the shared 2.0M-target monitor, validation MSE exceeds training MSE by 5.30% for 222, 5.03% for 122 and 7.56% for 111. At 1.6M these gaps were 4.26%, 4.09% and 5.38%. The gaps have widened, but all three full reset scores have continued to fall.
+At the shared 2.8M-target monitor, validation MSE exceeds training MSE by 6.35% for 222, 7.74% for 122 and 9.53% for 111. Full scans at 3.2M give validation gaps of 3.72% for 222 and 3.74% for 122. Monitor gaps and full-scan gaps use different samples.
 
 [Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
 

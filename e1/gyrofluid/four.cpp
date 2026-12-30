@@ -34,10 +34,28 @@ struct Loss {
 struct Heat {
     double qp, qt, ell;
 };
+// Continuous P1 potential in the field-line direction. The load map is the
+// transpose of interpolation back to cell centers, including the shifted seam.
+inline int face(int x, int y, int z) { return (x * (Z + 1) + z) * Y + y; }
+Geo surfaces(const Geo &g) {
+    Geo planes(X * (Z + 1));
+    for (int x = 0; x < X; x++)
+        for (int z = 0; z <= Z; z++) {
+            int i = x * Z;
+            const auto &a = g[i + std::max(0, z - 1)];
+            const auto &b = g[i + std::min(Z - 1, z)];
+            auto &m = planes[x * (Z + 1) + z];
+            m.xx = .5 * (a.xx + b.xx);
+            m.xy = .5 * (a.xy + b.xy);
+            m.yy = .5 * (a.yy + b.yy);
+        }
+    return planes;
+}
 struct Model {
     Geo g;
-    Polarization pol;
-    std::vector<Edge> edges;
+    Polarization<Z + 1> planes;
+    Vec phi;
+    std::vector<Edge> edges, seams;
     std::vector<Drift> drift;
     std::vector<Heat> heat;
     Field prim;
@@ -45,8 +63,8 @@ struct Model {
     Vec dzphi;
     double heat_length, input;
     explicit Model(const Geo &geo, double cap, double mw)
-        : g(geo), pol(g), drift(N), heat(N), prim(2 * N), dzphi(N), heat_length(cap),
-          input(mw * 1.e6 / (6 * p0 * cs)) {
+        : g(geo), planes(surfaces(g)), phi(N), drift(N), heat(N), prim(2 * N), dzphi(N),
+          heat_length(cap), input(mw * 1.e6 / (6 * p0 * cs)) {
         for (auto &d : slope0)
             d.resize(N);
         for (int x = 0; x < X; x++)
@@ -67,16 +85,43 @@ struct Model {
                         int j = (int(std::floor(t)) % Y + Y) % Y;
                         edges.push_back({a, at(x, j, 0), 2, (1 - frac) / dz});
                         edges.push_back({a, at(x, (j + 1) % Y, 0), 2, frac / dz});
+                        seams.push_back({face(x, y, Z), at(x, j, 0), 2, 1 - frac});
+                        seams.push_back({face(x, y, Z), at(x, (j + 1) % Y, 0), 2, frac});
                     }
                 }
     }
     void project(const Field &f) {
-        for (int i = 0; i < N; i++)
-            pol.real[i] = g[i / Y].j * (f[N + i].n - f[i].n);
-        pol.solve();
+        auto &v = planes.real;
+        std::fill(v.begin(), v.end(), 0.);
+        for (int x = 0; x < X; x++)
+            for (int z = 0; z < Z; z++)
+                for (int y = 0; y < Y; y++) {
+                    int i = at(x, y, z), k = face(x, y, z);
+                    phi[i] = .5 * g[i / Y].j * (f[N + i].n - f[i].n);
+                    if (x >= LCFS || z != 0)
+                        v[k] += phi[i];
+                    v[k + Y] += phi[i];
+                }
+        // Open ends have half the dual volume. Closed ends share the upper
+        // degrees of freedom; lower-side charge arrives by the adjoint shift.
+        for (int x = LCFS; x < X; x++)
+            for (int y = 0; y < Y; y++) {
+                v[face(x, y, 0)] *= 2;
+                v[face(x, y, Z)] *= 2;
+            }
+        for (auto q : seams)
+            v[q.a] += q.area * phi[q.b];
+        planes.solve();
+        for (int x = 0; x < X; x++)
+            for (int z = 0; z < Z; z++)
+                for (int y = 0; y < Y; y++) {
+                    int i = at(x, y, z), k = face(x, y, z);
+                    phi[i] = .5 * ((x >= LCFS || z != 0 ? v[k] : 0.) + v[k + Y]);
+                }
+        for (auto q : seams)
+            phi[q.b] += .5 * q.area * v[q.a];
     }
     void electric() {
-        const Vec &phi = pol.real;
         std::fill(dzphi.begin(), dzphi.end(), 0.);
         for (const auto &edge : edges)
             if (edge.axis == 2) {
@@ -147,7 +192,7 @@ struct Model {
             V flux = (left.f + right.f - (conserved(vb) - conserved(va)) * wave) * (.5 * ed.area);
             // Conservative total energy; distribute work of the numerical charge flux
             // to both cells. Sum cancels the time derivative of field energy.
-            double work = -.5 * sign * flux.n * (pol.real[b] - pol.real[a]);
+            double work = -.5 * sign * flux.n * (phi[b] - phi[a]);
             const double u = 2 * flux.p / (ga.b + gb.b);
             rate[a] -= flux;
             rate[b] += flux;
@@ -193,12 +238,14 @@ struct Model {
                     total.n += volume * loss.n;
                     total.h += volume * loss.h;
                     rate[i] -= loss;
-                    rate[i].h += sign * loss.n * pol.real[i];
+                    rate[i].h += sign * loss.n * phi[i];
                 }
                 if (x >= LCFS && (z == 0 || z == Z - 1)) {
-                    V loss = sheath(v, pol.real[i], sign, z ? 1 : -1, r * h.line) * (1 / dz);
+                    double face_phi = planes.real[face(x, i % Y, z ? Z : 0)];
+                    V loss = sheath(v, face_phi, sign, z ? 1 : -1, r * h.line) * (1 / dz);
                     wall[s].n += volume * loss.n;
-                    wall[s].h += volume * (loss.h + sign * pol.real[i] * loss.n);
+                    wall[s].h += volume * (loss.h + sign * face_phi * loss.n);
+                    rate[i].h += sign * loss.n * (phi[i] - face_phi);
                     rate[i] -= loss;
                 }
                 rate[i] = rate[i] * (1 / h.j);
@@ -222,7 +269,7 @@ struct Model {
                 double inner = core[s].n * h.core[s], rec = wall[1].n * h.recycle;
                 double source = inner + rec, pressure = inner * temp + rec * .1;
                 rhs[i + s * N] += V{source, 0, 1.5 * pressure, pressure};
-                field_work += h.j * source * pol.real[i];
+                field_work += h.j * source * phi[i];
             }
             budget.energy += sign * volume * field_work;
         }
@@ -235,7 +282,7 @@ struct Model {
             double w = g[i / Y].j * volume;
             a.n[0] += w * f[i].n;
             a.n[1] += w * f[i + N].n;
-            a.energy += w * (f[i].h + f[i + N].h + .5 * (f[i + N].n - f[i].n) * pol.real[i]);
+            a.energy += w * (f[i].h + f[i + N].h + .5 * (f[i + N].n - f[i].n) * phi[i]);
         }
         return a;
     }
@@ -336,7 +383,7 @@ int main(int argc, char **argv) {
                     for (int y = 0; y < Y; y++) {
                         double diff = f[j * Y + y].n - mean;
                         rms += diff * diff;
-                        pot = std::max(pot, std::abs(m.pol.real[j * Y + y]));
+                        pot = std::max(pot, std::abs(m.phi[j * Y + y]));
                     }
                 }
                 double wall = std::chrono::duration<double>(Clock::now() - start).count();
@@ -348,7 +395,7 @@ int main(int argc, char **argv) {
                 worst = std::max(worst, std::abs(de));
                 summary << ',' << de << ',' << budget.heating[0] << ',' << budget.heating[1] << ','
                         << budget.recycled << std::endl;
-                snapshot(f, m.pol.real, mid);
+                snapshot(f, m.phi, mid);
                 if (k / sub % 10 == 0 || k == frames * sub)
                     std::cout << k / sub << " frames, " << wall << " s, min n " << mn << " min T "
                               << mt << " max phi " << pot << " RMS " << std::sqrt(rms / N)
@@ -369,7 +416,7 @@ int main(int argc, char **argv) {
     }
     std::ofstream last("last.bin", std::ios::binary);
     dump(last, f);
-    dump(last, m.pol.real);
+    dump(last, m.phi);
     std::cout << "completed " << frames << " max_energy_error " << worst << std::endl;
 }
 #endif

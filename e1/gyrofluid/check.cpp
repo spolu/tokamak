@@ -45,6 +45,7 @@ int main() {
                     std::sin(.113 * (x + 1)) *
                     (.2 + std::cos(.4 * x + 4 * PI * y / Y + z) + .1 * (y % 2 ? 1 : -1));
         }
+    Polarization<Z> base(g);
     Model model(g, .5, 1.);
     Field state(2 * N), rhs(2 * N);
     auto gy = [&](int i) {
@@ -67,23 +68,36 @@ int main() {
             d += .5 * (m.xx + nb.xx) * (v - ref[k]) / (dx * dx) -
                  dir * .5 * (m.xy + nb.xy) * gy(k) / dx;
         }
-        model.pol.real[i] = d;
+        base.real[i] = d;
         state[i] = conserved({1., .04 * v, 1. + v * .01, 1.2});
         state[i + N] = conserved({1. + .04 * d, .1, 1.2, 1.});
     }
-    model.pol.solve();
+    base.solve();
     for (int i = 0; i < N; i++)
-        near(model.pol.real[i], ref[i], 2e-12);
+        near(base.real[i], ref[i], 2e-12);
+    // End-plane corner grounding isolates the two radial subdomains at the face.
+    model.planes.real[face(LCFS - 1, 4, Z)] = 1.;
+    model.planes.solve();
+    near(model.planes.real[face(LCFS, 4, Z)], 0.);
+    // The full projection including the twist must be self-adjoint.
+    Field alt = state;
+    for (int i = 0; i < N; i++)
+        alt[N + i].n = alt[i].n + .003 * std::sin(.34 * i);
+    model.project(alt);
+    double uv = 0, vu = 0;
+    for (int i = 0; i < N; i++)
+        uv += model.phi[i] * (state[N + i].n - state[i].n);
     auto balance = model.rhs(state, rhs);
     double count[2] = {}, power = 0;
     for (int i = 0; i < N; i++) {
-        near(model.pol.real[i], .04 * ref[i], 1e-12);
+        vu += model.phi[i] * (alt[N + i].n - alt[i].n);
         for (int s = 0; s < 2; s++)
             count[s] += rhs[s * N + i].n * volume;
-        power += volume * (rhs[i].h + rhs[N + i].h + model.pol.real[i] * (rhs[N + i].n - rhs[i].n));
+        power += volume * (rhs[i].h + rhs[N + i].h + model.phi[i] * (rhs[N + i].n - rhs[i].n));
     }
     for (int s = 0; s < 2; s++)
         near(count[s], balance.n[s], 1.e-10);
+    near(uv, vu, 1.e-10);
     near(power, balance.energy, 1.e-10);
     std::cout << "field, moment, sheath, collision and semidiscrete budget checks passed\n";
 }

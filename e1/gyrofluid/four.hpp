@@ -42,7 +42,8 @@ using Field = std::vector<V>;
 
 // Symmetric finite-volume -div(eps grad_perp), radial Dirichlet at both faces.
 // Fourier in periodic y, tridiagonal Hermitian solve in x, independent z planes.
-struct Polarization {
+template <int Planes> struct Polarization {
+    static constexpr int stride = Planes, rows = X * Planes;
     std::vector<C> upper, tmp;
     Vec inv, real;
 #ifdef FFTW
@@ -50,21 +51,29 @@ struct Polarization {
 #else
     C basis[K][Y];
 #endif
-    explicit Polarization(const Geo &g) : upper(M * K), tmp(M * K), inv(M * K), real(N) {
-        for (int z = 0; z < Z; z++)
+    explicit Polarization(const Geo &g)
+        : upper(rows * K), tmp(rows * K), inv(rows * K), real(rows * Y) {
+        if (g.size() != rows)
+            throw std::runtime_error("wrong polarization geometry");
+        for (int z = 0; z < Planes; z++)
             for (int k = 0; k < K; k++) {
                 const double angle = 2 * PI * k / Y, wave = std::sin(angle) / dy;
                 const double lap = 4 * std::pow(std::sin(angle / 2) / dy, 2);
                 for (int x = 0; x < X; x++) {
-                    int i = x * Z + z, j = i * K + k;
+                    int i = x * stride + z, j = i * K + k;
                     const double a = g[i].xx;
-                    double left = x ? .5 * (a + g[i - Z].xx) : 2 * a;
-                    double right = x < X - 1 ? .5 * (a + g[i + Z].xx) : 2 * a;
+                    // Ground x=LCFS only at the two limiter ends, not the whole cylinder.
+                    bool ends = Planes == Z + 1 && (z == 0 || z == Z);
+                    bool lo = x == 0 || (ends && x == LCFS);
+                    bool hi = x == X - 1 || (ends && x + 1 == LCFS);
+                    double left = lo ? 2 * a : .5 * (a + g[i - stride].xx);
+                    double right = hi ? 2 * a : .5 * (a + g[i + stride].xx);
                     double diag = (left + right) / (dx * dx) + lap * g[i].yy;
-                    if (x < X - 1)
-                        upper[j] = C(-right / (dx * dx), -.5 * wave * (g[i].xy + g[i + Z].xy) / dx);
-                    if (x)
-                        diag -= std::norm(upper[j - Z * K]) * inv[j - Z * K];
+                    if (!hi)
+                        upper[j] =
+                            C(-right / (dx * dx), -.5 * wave * (g[i].xy + g[i + stride].xy) / dx);
+                    if (!lo)
+                        diag -= std::norm(upper[j - stride * K]) * inv[j - stride * K];
                     if (!(diag > 0))
                         throw std::runtime_error("indefinite polarization");
                     inv[j] = 1 / diag;
@@ -73,9 +82,9 @@ struct Polarization {
 #ifdef FFTW
         int n = Y;
         auto p = reinterpret_cast<fftw_complex *>(tmp.data());
-        forward = fftw_plan_many_dft_r2c(1, &n, M, real.data(), nullptr, 1, Y, p, nullptr, 1, K,
+        forward = fftw_plan_many_dft_r2c(1, &n, rows, real.data(), nullptr, 1, Y, p, nullptr, 1, K,
                                          FFTW_ESTIMATE);
-        backward = fftw_plan_many_dft_c2r(1, &n, M, p, nullptr, 1, K, real.data(), nullptr, 1, Y,
+        backward = fftw_plan_many_dft_c2r(1, &n, rows, p, nullptr, 1, K, real.data(), nullptr, 1, Y,
                                           FFTW_ESTIMATE);
         if (!forward || !backward)
             throw std::runtime_error("FFT plan");
@@ -95,7 +104,7 @@ struct Polarization {
 #ifdef FFTW
         fftw_execute(forward);
 #else
-        for (int i = 0; i < M; i++)
+        for (int i = 0; i < rows; i++)
             for (int k = 0; k < K; k++) {
                 C v = 0;
                 for (int y = 0; y < Y; y++)
@@ -103,11 +112,11 @@ struct Polarization {
                 tmp[i * K + k] = v;
             }
 #endif
-        for (int j = Z * K; j < M * K; j++)
-            tmp[j] -= std::conj(upper[j - Z * K]) * inv[j - Z * K] * tmp[j - Z * K];
-        for (int j = M * K - 1; j >= 0; j--) {
-            if (j + Z * K < M * K)
-                tmp[j] -= upper[j] * tmp[j + Z * K];
+        for (int j = stride * K; j < rows * K; j++)
+            tmp[j] -= std::conj(upper[j - stride * K]) * inv[j - stride * K] * tmp[j - stride * K];
+        for (int j = rows * K - 1; j >= 0; j--) {
+            if (j + stride * K < rows * K)
+                tmp[j] -= upper[j] * tmp[j + stride * K];
             tmp[j] *= inv[j];
         }
         // Normalize only after the triangular solve: neighbors share one scale.
@@ -116,7 +125,7 @@ struct Polarization {
 #ifdef FFTW
         fftw_execute(backward);
 #else
-        for (int i = 0; i < M; i++)
+        for (int i = 0; i < rows; i++)
             for (int y = 0; y < Y; y++) {
                 double v = 0;
                 for (int k = 0; k < K; k++)

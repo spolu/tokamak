@@ -1,5 +1,9 @@
 # Autonomous gyrofluid benchmark · TCV Miller scan
 
+**[First 2 ms completion, but not a physical match](VARIANTS.md).**
+One of six cases survived. All six needed at least 5–15× as long as
+Gkeyll to amplify a visible signal 100-fold. [Plot](starts.png).
+
 **Correction:** the fluid used 1/6 of the deck's per-species heating target.
 [Direct source audit](POWER.md). It was not a power-matched benchmark.
 [Earlier than radial onset: a signal at the periodic seam](SEED.md).
@@ -25,7 +29,8 @@ before attributing the missing onset to a heat-flux closure.
 | What exactly ran? | [Plan](PLAN.md) · [equations, units and deviations from the kinetic deck](METHOD.md) · [primary freeze](BASELINE.md) |
 | What failed? | [First six runs and energy diagnostic](PRIMARY.md) · [plot](diagnosis.png) · [budgets](primary/runs.csv) |
 | What should an autonomous solver recover first? | [Native startup](ONSET.md) · [threshold plan](ONSET-PLAN.md) · [spectrum](crossing.csv) · [timing](timing.csv) |
-| Can a different discretization survive? | [Work partition](PRIMARY.md#next-variant--shared-numerical-work) · [sheath-path test](SHEATH-PLAN.md). Follow-ups, not replacements of the primary. |
+| Can a different discretization survive? | [Work partition](PRIMARY.md#next-variant--shared-numerical-work) · [sheath-path test](SHEATH-PLAN.md) · [results](VARIANTS.md). Follow-ups, not replacements of the primary. |
+| What drives the missing growth? | [Fluid controls](DRIVE-PLAN.md) · [power check](DRIVE-POWER.md) · [kinetic interventions](KINETIC-PLAN.md) · [signed prediction](SEED-SIGN.md) |
 | What did the upstream codes do? | [FELTOR v8.3.1 and BOUT++ v5.2.0](UPSTREAM.md) · [FELTOR paired controls](controls.png) |
 | Did the previous fitted closure solve this? | [No. It used measured states at each step.](../README.md) |
 

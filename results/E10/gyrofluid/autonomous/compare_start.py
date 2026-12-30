@@ -28,6 +28,9 @@ def extract(root):
     for method in NAMES:
         p = root / method
         series = records(p / "onset.csv")
+        # In Git, share one copy of the identical kinetic records across all arms.
+        if method != "primary" and not any(r["model"] == "Gkeyll" for r in series):
+            series.extend(r for sid in PANEL for r in tables[sid, "Gkeyll"])
         panel = records(p / "runs.csv")
         if tuple(sorted(r["run"] for r in panel)) != PANEL:
             raise ValueError("Unexpected panel")

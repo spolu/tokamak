@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gyrofluid import drive, start
+from gyrofluid import drive, penalty, start
 
 
 def test_independent_response_panel():
@@ -23,6 +23,8 @@ def test_probe_seed_and_source(tmp_path, ny):
         pytest.skip("C++17 required")
     g = np.zeros((20, 36, 16))
     g[0:3] = 1
+    g[7] = 0.002
+    g[10] = -0.003
     g[14] = g[16] = 2.0e-6
     g[17:] = 1 / (np.prod(start.STEP) * np.prod(start.GRID))
     q = np.ones((2, 4, *start.GRID))
@@ -55,6 +57,21 @@ int main(){
         if(std::abs(actual-budget.energy)>1.e-9||budget.heating[0]!=m.input)return 5;
         Projection spectral;
         spectral.sample(std::cout,m,f,flow?1:0);
+        if(!flow){
+            m.penalty[1]=.25;
+            Field weak(2*N);
+            m.rhs(f,weak);
+            std::ofstream out("projected.txt");
+            for(int s=0;s<2;s++){
+                double num=0,den=0;
+                for(int i=s*N;i<(s+1)*N;i++){
+                    const double q=f[i].n-1;
+                    num+=q*(rhs[i].n-weak[i].n);
+                    den+=q*q;
+                }
+                out<<std::setprecision(16)<<-num/den*cs*1.e-6/.75<<std::endl;
+            }
+        }
     }
 }
 """)
@@ -75,6 +92,9 @@ int main(){
     )
     with (tmp_path / "s.csv").open("xb") as output:
         subprocess.run([exe], cwd=tmp_path, check=True, stdout=output)
+    np.testing.assert_allclose(
+        np.loadtxt(tmp_path / "projected.txt"), penalty.rates(g, q, ny, 11), rtol=1.0e-7
+    )
     density, flow = np.split(np.loadtxt(tmp_path / "s.csv", delimiter=","), 2)
     envelope = np.exp(-0.5 * ((np.arange(36) + 0.5) * start.STEP[0] / 0.0036) ** 2)
     expected = 1.0e-6 * np.sqrt(np.mean(envelope**2) / 2)

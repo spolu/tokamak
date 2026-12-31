@@ -2,7 +2,13 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
 
-## 31 December · C and E reached 400k; D and FCN3-style still training
+## 31 December · Terminal C and E physics; D and FCN3-style still training
+
+**The realizability penalty improved warm physical validity, but made cold separatrix forecasts worse.** With the same overlap architecture, initialization and draws, E passed the warm whole-grid limits in 10/16 runs, versus 0/16 for C. Neither passed a single cold run. On the 15 measurable cold separatrices shared by C and E, E overpredicted electron temperature every time. [Physics report](physics/README.md) · [Six site errors](site-errors.md) · [All completed fits](../scorecard/README.md)
+
+[![Warm feedback, radial coverage and signed particle flux](physics/physics.png)](physics/README.md)
+
+## Forecasts
 
 **B (122) narrowly beats C (overlap) on all three final forecast means.** C beat B at +8 µs at 250k, 300k and 350k, but not at 400k. C still beats A (222) by 9.4% at +8 µs. The realizability penalty raised that error by 4.1% for overlap. Forecasts alone cannot tell us whether the penalty improved physical validity.
 
@@ -25,7 +31,7 @@ All four fits selected their terminal 400k checkpoint. Their full training reset
 
 FCN3-style's mean training loss rose from .00926 in updates 326,001–326,500 to .08264 in the next 500. The reduced gradient norm reached 77.63 at update 326,544 and 296.35 at 326,567. The other five fits stayed below .066 throughout those 500 updates on the same ordered draws. The learning rate followed the planned cosine schedule. These observations locate the change, not its cause.
 
-The fixed validation monitor confirms broad degradation, not just one hard batch: from 320k to 330k, reset MSE rose from .00952 to .05878 and fourth-step MSE from .04134 to .09171. All nine fields worsened in all 16 validation simulations. The electron parallel first moment accounted for 86% of the reset increase and 65% of the fourth-step increase. Training monitor reset MSE rose on all 220 runs. These are fixed monitors, not full scans. No restart or change to the stopping rule.
+The fixed validation monitor confirms broad degradation, not just one hard batch: from 320k to 330k, reset MSE rose from .00952 to .05878 and fourth-step MSE from .04134 to .09171. All nine fields worsened in all 16 validation simulations. The electron parallel first moment accounted for 86% of the reset increase and 65% of the fourth-step increase. Training monitor reset MSE rose on all 220 runs. At 340k the validation reset was still .05811 and fourth-step MSE reached .10213. These are fixed monitors, not full scans. No restart or change to the stopping rule.
 
 ### Full validation at 350,000 updates · 2.8M targets
 
@@ -171,10 +177,10 @@ Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on rese
 
 [Six terminal scores](site-errors.md) · [One row per fit](site-summary.csv) · [Means and counts](site-errors.csv) · [Per-run scores and gaps](site-errors-by-run.csv) · [Reducer](../site_errors.py)
 
-**Controls A and B only so far.** Report all three diagnostics for each verified terminal replay. Edge Error (`edge_site_error`, x5), Separatrix Error (`separatrix_site_error`, x12) and SOL Error (`sol_site_error`, x26) use the same definition at three outboard midplane cells. For each run, take the absolute model minus Gkeyll difference in each of nₑ, Tₑ, Tᵢ, turbulent Γ, conductive Qₑ and Qᵢ. Divide each difference by the mean absolute Gkeyll value for that quantity, site and window across **all 16** validation runs. Average the six terms, then average the resulting errors equally across usable runs. Dimensionless, not a percentage. A genuine zero or reversed flux is a measurement.
+**A, B, C and E at 400k.** The [physics report](physics/README.md) compares their six site errors and the coverage behind each mean. Edge Error (`edge_site_error`, x5), Separatrix Error (`separatrix_site_error`, x12) and SOL Error (`sol_site_error`, x26) use the same definition at three outboard midplane cells. For each run, take the absolute model minus Gkeyll difference in each of nₑ, Tₑ, Tᵢ, turbulent Γ, conductive Qₑ and Qᵢ. Divide each difference by the mean absolute Gkeyll value for that quantity, site and window across **all 16** validation runs. Average the six terms, then average the resulting errors equally across usable runs. Dimensionless, not a percentage. A genuine zero or reversed flux is a measurement.
 
 Report separately for cold frames 400–499, cold final 100 and warm final 100. A stopped window or any nonpositive species density among its 100 × 24 samples at the site means missing, never zero. Keep the reason, the usable count and a second mean restricted to the same runs across the reported models at each site and window. The validation MSE column always covers all 16 runs at the replayed checkpoint. These are descriptive statistics, not changes to training, selection or the whole-grid screen.
 
-Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-d mo-e mo-fcn3` with the verified evidence directories and adjacent per-fit ledgers once all four new replays finish. Name only completed fits, always including both controls. No extra inference.
+Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-e` with the verified evidence directories and adjacent per-fit ledgers. Name only completed fits, always including both controls. No extra inference.
 
 [Forecast reducer](compare.py) · [Training source](https://github.com/spolu/tokamak/commit/9dbfc75dbf7cc9697e34e4eef817cf92fc4a90f5)

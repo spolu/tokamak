@@ -1,4 +1,4 @@
-# E5 · Twenty training runs, from one-step MSE to autonomous physics
+# E5 · 22 training runs, from one-step MSE to autonomous physics
 
 **[Four-page report (PDF)](TCV-E5.pdf)** · [All columns (CSV)](fits.csv) · [Six site scores per model](site-errors.md) · [Physical checks](diagnostics.png) · [MSE vs. physics](association.png)
 
@@ -10,10 +10,10 @@ The clearest comparison is the matched Deep XL pair. Switching from MSE to relat
 
 | Model-level Spearman ρ vs validation MSE | Edge | Separatrix | SOL |
 |---|---:|---:|---:|
-| Cold · all 20 fits | −0.28 | −0.25 | −0.16 |
-| Cold · only fits with 16 usable runs at the site | −0.28 (18) | −0.42 (16) | −0.07 (13) |
-| Warm · all 20 fits | +0.84 | +0.55 | +0.70 |
-| Warm · only fits with 16 usable runs at the site | +0.84 (20) | +0.51 (19) | +0.59 (17) |
+| Cold · all 22 fits | −0.17 | −0.15 | −0.02 |
+| Cold · only fits with 16 usable runs at the site | −0.18 (20) | −0.36 (17) | +0.05 (14) |
+| Warm · all 22 fits | +0.86 | +0.63 | +0.75 |
+| Warm · only fits with 16 usable runs at the site | +0.86 (22) | +0.60 (21) | +0.65 (18) |
 
 **Lower MSE tracks lower warm error, not lower cold error across these fits.** Each point is a model, not a model–simulation pair. Positive ρ means the metrics rank fits similarly. The fits share data and a seed and differ in more than one training choice. These are descriptive associations, not independent trials or evidence that increasing MSE helps. [Values](correlations.csv)
 
@@ -21,7 +21,7 @@ The clearest comparison is the matched Deep XL pair. Switching from MSE to relat
 
 ## Training and future MSE
 
-All completed E5 train220 terminal fits with paired cold and warm validation at this snapshot. **8.25M updates, 52.2M sampled targets, 961.86 optimizer H100-hours**. Count every fit once. Exclude intermediate checkpoints, superseded attempts, preflights, inference-only jobs and the separate train32 studies. The optimizer clock excludes staging, scoring and idle time. These are not billing hours.
+All completed E5 train220 terminal fits with paired cold and warm validation at this snapshot. **9.05M updates, 58.6M sampled targets, 1,020.54 optimizer H100-hours**. Count every fit once. Exclude intermediate checkpoints, superseded attempts, preflights, inference-only jobs and the separate train32 studies. The optimizer clock excludes staging, scoring and idle time. These are not billing hours.
 
 C4/C8 = four/eight history frames. B4/B8 = four/eight targets per optimizer update. Uniform draws sample a training simulation, then a target time. The modified mix uses 85% ordinary draws, 10% from the first 100 targets and 5% from the first 20. Six FAFT-zero blocks except Deep XL and Deep XXL (twelve). The batch and context studies include two distinct C4 B8 uniform XL fits on different rank layouts.
 
@@ -46,9 +46,11 @@ C4/C8 = four/eight history frames. B4/B8 = four/eight targets per optimizer upda
 | xl-1.6m | XL | 28,049,704 | C4 B4 | MSE | Uniform | Original duration control | 0.003063 | 0.003386 | 0.009808 | 0.018243 |
 | m112 | M | 3,808,722 | C4 B8 | MSE | 85/10/5 | 1×1×2; evaluation-only recovery | 0.003318 | 0.003468 | 0.011642 | 0.022665 |
 | m122 | M | 3,596,388 | C4 B8 | MSE | 85/10/5 | 1×2×2; four ranks | 0.004151 | 0.004306 | 0.013618 | 0.025647 |
+| mo-c | M | 3,618,312 | C4 B8 | MSE | 85/10/5 | Overlapping radial pairs | 0.004175 | 0.004336 | 0.013746 | 0.026016 |
+| mo-e | M | 3,618,312 | C4 B8 | MSE + R | 85/10/5 | Overlap + realizability | 0.004186 | 0.004353 | 0.014138 | 0.027092 |
 | m222 | M | 3,615,240 | C4 B8 | MSE | 85/10/5 | 2×2×2; four ranks | 0.004749 | 0.004926 | 0.015373 | 0.028712 |
 
-**Metric definitions.** Regardless of training objective, score squared error in the same nine standardized fields, with training-only scales and equal simulation weights. Train and Valid reset on observed history before each prediction (173,963 and 12,144 origins). Future predictions feed back the model outputs. Mean 1–4 averages +2, +4, +6 and +8 µs over 12,096 validation origins; +8 µs is the fourth step alone. The extra +200 µs column below uses the last frame of one warm trajectory per simulation, not a full scan. [CSV](fits.csv) also gives every short lead, the mean over the 100 warm steps, exact parameter counts, targets, optimizer hours and best-reset checkpoint.
+**Metric definitions.** R = moment-realizability penalty, applied only during training. Regardless of training objective, score squared error in the same nine standardized fields, with training-only scales and equal simulation weights. Train and Valid reset on observed history before each prediction (173,963 and 12,144 origins). Future predictions feed back the model outputs. Mean 1–4 averages +2, +4, +6 and +8 µs over 12,096 validation origins; +8 µs is the fourth step alone. The extra +200 µs column below uses the last frame of one warm trajectory per simulation, not a full scan. [CSV](fits.csv) also gives every short lead, the mean over the 100 warm steps, exact parameter counts, targets, optimizer hours and best-reset checkpoint.
 
 Use the terminal checkpoint throughout, including physics. Both Deep XL fits had lower reset MSE at 300k updates, but their autonomous trajectories use 400k. All other fits selected their terminal checkpoint. All fits used 400k updates except XL 3.2M (800k) and XXL 1M (250k).
 
@@ -62,27 +64,27 @@ At the outboard midplane, measure Edge Error (cell 5), Separatrix Error (12) and
 
 [![Six site scores and the number of usable cases per fit](sites.png)](sites.png)
 
-[One row per fit](site-summary.csv) · [Same-run comparisons](site-errors.md) · [Window scores](site-errors.csv) · [Per-case scores and exclusions](site-errors-by-run.csv). The common subset across all 20 models contains just **3/16 cold SOL** runs. Do not rank incomplete means as if all models had full coverage. The complete-coverage check in the correlations table instead removes models missing any simulation at that site.
+[One row per fit](site-summary.csv) · [Same-run comparisons](site-errors.md) · [Window scores](site-errors.csv) · [Per-case scores and exclusions](site-errors-by-run.csv). The common subset across all 22 models contains just **3/16 cold SOL** runs. Do not rank incomplete means as if all models had full coverage. The complete-coverage check in the correlations table instead removes models missing any simulation at that site.
 
 ## Physics diagnostics
 
 [![Cold and warm grid validity, support, turbulent flux, ion heat, heating response and power checks](diagnostics.png)](diagnostics.png)
 
-- **Grid** checks nonpositive density and directional temperatures over the full trajectory. Profiles require usable densities at all 34 interior midplane radii in the final window. All 640 trajectories finished without a numerical stop; this does not imply physical validity.
+- **Grid** checks nonpositive density and directional temperatures over the full trajectory. Profiles require usable densities at all 34 interior midplane radii in the final window. All 704 trajectories finished without a numerical stop; this does not imply physical validity.
 - **Transport** compares signed turbulent electron particle flux at the separatrix to Gkeyll. Count within ±20% and inward cases, with measurable denominators. Qᵢ sign agreement includes small fluxes. The CSV also gives Qₑ signs and half-flux retention.
-- **Heating response** is the mean separatrix Tᵢ difference between 1 and 0.1 MW at 800–998 µs over four fixed shapes. Gkeyll: +59.35 eV. Deep XXL: +13.28 eV. XXL MSE: −2.17 eV. No average for M122 because one pair is incomplete. This is a comparison of separate runs, not a power step.
+- **Heating response** is the mean separatrix Tᵢ difference between 1 and 0.1 MW at 800–998 µs over four fixed shapes. Gkeyll: +59.35 eV. Deep XXL: +13.28 eV. XXL MSE: −2.17 eV. No average for M122 or mo-e because each lacks one pair. This is a comparison of separate runs, not a power step.
 - **Warm eligibility** requires reset better than persistence, all 16 stable and all 21 power checks. A dash means unresolved, never 0/21. The sole qualifying model, XXL relative L2 B4, reversed cold flux in 6/16 simulations. The six errors supplement, not replace, the [physical screen](../../E3/setup.md).
+
+**[Overlap study](../m-overlap/physics/README.md).** On matched initialization and draws, the penalty raised warm grid passes from 0/16 (mo-c) to 10/16 (mo-e). But cold Separatrix Error increased from .748 to .928 on the 15 shared cases. Neither model qualified.
 
 ## In progress, not ranked
 
-[Overlap study](../m-overlap/README.md) · first shared full validation at 50k/400k updates (400k targets). All four new fits use C4 B8 and 85/10/5 draws. Both controlled loss pairs have identical initial weights within each pair: C/E and historical M222/D. No terminal physics yet.
+[D and FCN3-style](../m-overlap/README.md) · full validation at 300k/400k updates (2.4M targets). Both use C4 B8 and 85/10/5 draws. These scores predate a training loss spike on FCN3-style.
 
 | Fit | Parameters | Loss | Reset MSE | Mean 1–4 | +8 µs |
 |---|---:|---|---:|---:|---:|
-| C · overlapping pairs | 3,618,312 | MSE | .009425 | .033576 | .063666 |
-| D · 222 | 3,615,240 | MSE + realizability | .010382 | .033628 | .061025 |
-| E · overlapping pairs | 3,618,312 | MSE + realizability | .009369 | .032306 | .060317 |
-| FCN3-style · convolution and interpolation | 3,585,797 | MSE | .013107 | .036011 | .063363 |
+| D · 222 | 3,615,240 | MSE + realizability | .005305 | .016321 | .030211 |
+| FCN3-style · convolution and interpolation | 3,585,797 | MSE | .007578 | .019887 | .035119 |
 
 ## Reproduction and scope
 

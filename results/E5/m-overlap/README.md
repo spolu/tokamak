@@ -1,10 +1,23 @@
 # E5 · Overlap and moment realizability
 
-[Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
+[Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
 
-## 31 December · Full validation at 100,000 updates
+## 31 December · All four fits training
 
-**C leads on reset; B leads on four-step and +8 µs MSE.** C used virtually the same optimizer time as B. It lowered reset MSE 1.1% versus B but raised +8 µs MSE 7.1%. Against A, C lowered reset and +8 µs MSE 11.9% and 8.9%. Adding the realizability penalty to C raised +8 µs MSE 7.4% at this checkpoint, reversing its advantage at 50k. Physical validity is still unmeasured for C and E. No scores yet for D or FCN3-style.
+**At 150k, B (122) narrowly leads the two overlapping models.** For nearly identical optimizer time, C has 0.8% higher reset MSE and 1.5% higher +8 µs MSE than B. C and E differ by just 0.1% at +8 µs, splitting the 16 simulation wins evenly. Both improve on A at that horizon by about 3%. The 90k monitor advantage for C did not persist. D and FCN3 started later; [50k is the first full comparison of all six](#first-full-validation-at-50000-updates). None of the four new fits has terminal physics yet.
+
+### Full validation at 150,000 updates · 1.2M targets
+
+| Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| A · 222 | .006944 | .006939 | .022296 | .041485 | 9.412 |
+| B · 122 | .006182 | .006133 | .020872 | .039548 | 10.986 |
+| C · O222 | .006196 | .006180 | .021018 | .040142 | 10.966 |
+| E · O222 + realizability | .006219 | .006190 | .021150 | .040183 | 11.021 |
+
+## Full validation at 100,000 updates
+
+**C leads on reset; B leads on four-step and +8 µs MSE.** C used virtually the same optimizer time as B. It lowered reset MSE 1.1% versus B but raised +8 µs MSE 7.1%. Against A, C lowered reset and +8 µs MSE 11.9% and 8.9%. Adding the realizability penalty to C raised +8 µs MSE 7.4% at this checkpoint, reversing its advantage at 50k. Only A, B, C and E have a full scan at this exposure.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
@@ -28,18 +41,25 @@ At 800,000 targets C beat A on reset in 16/16 simulations and on the fourth step
 
 ## First full validation at 50,000 updates
 
-**E had the lowest MSE at all three horizons in this scan.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit had reached terminal physics.
+**E had the lowest MSE at all three horizons in this scan.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours.
+
+- **D vs A:** the same 222 initialization with the penalty cut +8 µs MSE 8.2% (14/16 wins) but reset MSE only 1.0% (8/16). At +8 µs the penalty reduced MSE more on 222 than on O222: `(E−C)−(D−A) = +0.002132` in absolute MSE. One checkpoint, one seed; not evidence of physical admissibility.
+- **FCN3-style vs A:** 25.0% higher reset MSE (0/16 wins), 0.6% higher four-step mean, yet 4.7% lower fourth-step MSE (13/16 wins). The electron parallel first moment accounted for 81% of both the reset deficit and fourth-step improvement. This comparison changes the encoder and decoder together.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
 | A · 222 | .010661 | .010486 | .035801 | .066506 | 3.100 |
 | B · 122 | .010169 | .009891 | .036002 | .066718 | 3.641 |
 | C · O222 | .009561 | .009425 | .033576 | .063666 | 3.637 |
+| D · 222 + realizability | .010585 | .010382 | .033628 | .061025 | 3.169 |
 | E · O222 + realizability | .009578 | .009369 | .032306 | .060317 | 3.659 |
+| FCN3-style | .013268 | .013107 | .036011 | .063363 | 3.195 |
 
 Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on reset in 16/16 simulations and on the fourth step in 11/16. E beat C in 10/16 on both. All errors are standardized MSE without the training penalty. Fixed monitors use 3,520 training or 256 validation origins. Historical A and B curves extend to 400,000 updates. One seed per fit.
 
-**Preflight.** Concurrent four-rank probes passed numerical checks and exact restart. C/E measured 125.4/122.3 training targets/s and 620.0/616.9 evaluation predictions/s. Peak allocated memory: 2.80 GiB per GPU. Relative loss differences vs FP32 were 0.0204%/0.0222%, gradient cosines both above .99998. These rates are probes, not end-to-end throughput.
+**Preflight.** Concurrent four-rank probes passed numerical checks and exact restart. C/E measured 125.4/122.3 training targets/s and 620.0/616.9 evaluation predictions/s. Peak allocated memory: 2.80 GiB per GPU. Relative loss differences vs FP32 were 0.0204%/0.0222%, gradient cosines both above .99998. D/FCN3-style passed the same checks at 141.0/139.5 training targets/s and 1,108/1,060 evaluation predictions/s. Peak allocations 1.60/1.60 GiB, loss differences 0.0276%/0.0422%, gradient cosines both above .99998. These rates are probes, not end-to-end throughput.
+
+**Measured optimizer speed through 50k.** FCN3-style processed 139.1 targets/s vs A's 143.4 (3.0% slower), D's 140.2 and C's 122.2. Despite similar nominal FLOPs to A, the FCN3-style model did not run faster. Four H100s per fit; neighboring workloads differ. Excludes validation and staging.
 
 ## Terminal site errors
 
@@ -49,6 +69,6 @@ Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on rese
 
 Report separately for cold frames 400–499, cold final 100 and warm final 100. A stopped window or any nonpositive species density among its 100 × 24 samples at the site means missing, never zero. Keep the reason, the usable count and a second mean restricted to the same runs across the reported models at each site and window. The validation MSE column always covers all 16 runs at the replayed checkpoint. These are descriptive statistics, not changes to training, selection or the whole-grid screen.
 
-Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-e` with the verified evidence directories and adjacent per-fit ledgers once both new replays finish. Name only completed fits, always including both controls. No extra inference.
+Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-d mo-e mo-fcn3` with the verified evidence directories and adjacent per-fit ledgers once all four new replays finish. Name only completed fits, always including both controls. No extra inference.
 
 [Forecast reducer](compare.py) · [Training source](https://github.com/spolu/tokamak/commit/9dbfc75dbf7cc9697e34e4eef817cf92fc4a90f5)

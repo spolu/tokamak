@@ -75,7 +75,14 @@ At the outboard midplane, measure Edge Error (cell 5), Separatrix Error (12) and
 
 ## In progress, not ranked
 
-[Overlap study](../m-overlap/README.md) at the first full validation (50k/400k updates, 400k targets). Both use 3,618,312 parameters, C4 B8, 85/10/5 draws and overlapping radial pairs. C (MSE): reset **0.009425**, mean 1–4 **0.033576**, +8 µs **0.063666**. E (MSE + realizability): **0.009369 / 0.032306 / 0.060317**. Neither has a terminal physical result yet. D and FCN3-style did not start.
+[Overlap study](../m-overlap/README.md) · first shared full validation at 50k/400k updates (400k targets). All four new fits use C4 B8 and 85/10/5 draws. Both controlled loss pairs have identical initial weights within each pair: C/E and historical M222/D. No terminal physics yet.
+
+| Fit | Parameters | Loss | Reset MSE | Mean 1–4 | +8 µs |
+|---|---:|---|---:|---:|---:|
+| C · overlapping pairs | 3,618,312 | MSE | .009425 | .033576 | .063666 |
+| D · 222 | 3,615,240 | MSE + realizability | .010382 | .033628 | .061025 |
+| E · overlapping pairs | 3,618,312 | MSE + realizability | .009369 | .032306 | .060317 |
+| FCN3-style · convolution and interpolation | 3,585,797 | MSE | .013107 | .036011 | .063363 |
 
 ## Reproduction and scope
 

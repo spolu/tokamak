@@ -8,6 +8,36 @@ import pytest
 replays = import_module("results.E5.m-overlap.replays")
 
 
+def test_site_effects_match_each_pair_and_keep_the_original_reference_scale():
+    names = ("m222", "mo-c", "mo-d", "mo-e", "mo-fcn3")
+    panels = {m: {} for m in names}
+    ids = list(range(16))
+    for sid in ids:
+        ref = np.ones(6)
+        ref[-1] = -17 if sid == 0 else -1  # mean absolute Q_i = 2, even if case 0 drops
+        for w in replays.site_errors.WINDOWS:
+            for cell in replays.site_errors.SITES:
+                for m, shift in zip(names, (0, 3, 1, 6, 9), strict=True):
+                    value = ref.copy()
+                    value[-1] += shift
+                    gap = m == "mo-fcn3" or (m == "mo-e" and sid == 0)
+                    panels[m][sid, w, cell] = (ref, None, "density") if gap else (ref, value, "")
+    rows = [
+        r for _, r in replays.site_contrasts(ids, panels) if r["window"] == "tail" and r["cell"] == 12
+    ]
+    pairs = {(r["baseline"], r["alternative"]): r for r in rows if "baseline" in r}
+    d = pairs["m222", "mo-d"]
+    assert d["runs"] == 16 and d["wins"] == 0 and d["baseline_error"] == 0
+    assert d["change"] == pytest.approx(1 / 12)
+    e = pairs["mo-c", "mo-e"]
+    assert e["runs"] == 15 and e["Qi_contribution"] == e["change"] == 0.25
+    f = pairs["m222", "mo-fcn3"]
+    assert f["runs"] == 0 and f["wins"] is None and f["change"] is None
+    assert f["Qi_contribution"] is None
+    (interaction,) = [r for r in rows if "interaction" in r]
+    assert interaction["runs"] == 15 and interaction["interaction"] == pytest.approx(2 / 12)
+
+
 def test_overlap_is_rms_of_shared_cells_only_with_native_cold_clock():
     record = {
         "sid": "fixture",

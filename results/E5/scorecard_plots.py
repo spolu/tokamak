@@ -263,7 +263,8 @@ def diagnostics(rows):
     )
 
     def ratio(r, start, key):
-        return r[start + "_" + key] + "/" + r[start + "_flux_n"]
+        n = r[start + "_flux_n"]
+        return r[start + "_" + key] + "/" + n if int(n) else "—"
 
     def cells(r):
         return [
@@ -350,6 +351,7 @@ def association(rows):
             ax = axes[i, j]
             key = w + "_" + s
             ax.set_facecolor(BG)
+            ax.set_xscale("log")
             ax.set_yscale("log")
             ax.spines[:].set_visible(False)
             ax.grid(axis="y", color=RULE, lw=0.7)
@@ -401,30 +403,33 @@ def association(rows):
             ax.text(
                 1,
                 1.065,
-                f"ρ {correlations[0]:+.2f}",
+                f"n {len(points)}  ρ {correlations[0]:+.2f}",
                 ha="right",
                 transform=ax.transAxes,
                 family=MONO,
                 size=12,
                 color=INK,
             )
-            ax.set_yticks([0.2, 0.5, 1, 2, 5, 10] if not i else [0.06, 0.1, 0.2, 0.4, 0.6])
+            ax.set_xticks([2.5, 3, 4, 5, 7, 10])
+            ax.xaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
+            ax.xaxis.set_minor_locator(mpl.ticker.NullLocator())
+            ax.set_yticks([0.2, 0.5, 1, 2, 5, 10] if not i else [0.06, 0.1, 0.2, 0.4, 0.6, 1])
             ax.yaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
             ax.yaxis.set_minor_locator(mpl.ticker.NullLocator())
             if not j:
                 ax.set_ylabel("Site error · log scale", color=INK, fontsize=11)
             if i:
                 ax.set_xlabel("Validation MSE (×10⁻³)", color=INK, labelpad=9, fontsize=11)
-            lo, hi = (0.18, 13) if not i else (0.05, 0.72)
+            lo, hi = (0.18, 13) if not i else (0.05, 1.3)
             if not all(lo < y < hi for _, y, _, _ in points):
                 raise ValueError("Update shared plot limits before displaying new endpoints")
             ax.set_ylim(lo, hi)
     notes(
         fig,
         [
-            "The two rows use different log scales. A hollow point uses the available simulations only. Results with 16/16 coverage are also reported in correlations.csv.",
+            "Both axes use log scales. Hollow points have partial coverage. Omit a fit only where no simulation supports the site. n counts plotted fits.",
             "The fits share data and a seed. Architecture, history, training draws, batch and optimizer budgets vary. The relationships do not isolate a training-loss effect.",
-            "The cold SOL includes a large MAE outlier. Signed temperatures and fluxes are retained; unsupported measurements are never replaced with zero.",
+            "The cold SOL includes a large MAE outlier. Signed temperatures and fluxes are retained. See correlations.csv for the 16/16 coverage comparison.",
         ],
     )
     return fig, stats

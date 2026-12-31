@@ -2,15 +2,17 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
 
-## 31 December · Terminal C and E physics; D and FCN3-style still training
+## 31 December · All four experiments complete
 
-**The realizability penalty improved warm physical validity, but made cold separatrix forecasts worse.** With the same overlap architecture, initialization and draws, E passed the warm whole-grid limits in 10/16 runs, versus 0/16 for C. Neither passed a single cold run. On the 15 measurable cold separatrices shared by C and E, E overpredicted electron temperature every time. [Physics report](physics/README.md) · [Six site errors](site-errors.md) · [All completed fits](../scorecard/README.md)
+**The penalty improved warm physical validity on both architectures but increased cold Separatrix Error on both.** On 222, D raised warm grid passes from 0 to 5/16 and warm particle flux matches from 8 to 13/16. On overlap, E raised warm grid passes from 0 to 10/16 but overpredicted cold electron temperature in all 15 measurable separatrix windows. No fit passed the cold grid limits. FCN3-style produced no complete radial profiles.
+
+[Physics report](physics/README.md) · [Six site errors](site-errors.md) · [Matched pairs and contributions](physics/site-pairs.csv) · [All 24 completed fits](../scorecard/README.md)
 
 [![Warm feedback, radial coverage and signed particle flux](physics/physics.png)](physics/README.md)
 
 ## Forecasts
 
-**B (122) narrowly beats C (overlap) on all three final forecast means.** C beat B at +8 µs at 250k, 300k and 350k, but not at 400k. C still beats A (222) by 9.4% at +8 µs. The realizability penalty raised that error by 4.1% for overlap. Forecasts alone cannot tell us whether the penalty improved physical validity.
+**B (122) narrowly beats C (overlap) on all three final forecast means.** C beat B at +8 µs at 250k, 300k and 350k, but not at 400k. C still beats A (222) by 9.4% at +8 µs. The realizability penalty lowered that error by 1.9% on 222 but raised it by 4.1% on overlap. The absolute difference of those effects, (E−C)−(D−A), was +.001616 MSE. One seed per fit.
 
 ### Full validation at 400,000 updates · 3.2M targets
 
@@ -19,13 +21,19 @@
 | A · 222 | .004747 | .004926 | .015373 | .028712 | 25.091 |
 | B · 122 | .004149 | .004306 | .013618 | .025647 | 29.487 |
 | C · O222 | .004167 | .004336 | .013746 | .026016 | 29.221 |
+| D · 222 + realizability | .004743 | .004931 | .015204 | .028172 | 25.631 |
 | E · O222 + realizability | .004178 | .004353 | .014138 | .027092 | 29.457 |
+| FCN3-style | .011300 | .011266 | .030216 | .053755 | 25.882 |
 
-All four fits selected their terminal 400k checkpoint. Their full training reset errors over 173,963 origins were A .004749, B .004151, C .004175 and E .004186. The table uses the smaller training monitor for comparison with earlier checkpoints.
+A–E had their lowest full reset MSE at 400k. FCN3-style peaked in accuracy at 300k (.007578 reset); its terminal reset MSE was 48.7% higher. All physics uses the actual 400k checkpoint. Full training reset MSE over 173,963 origins: A .004749, B .004151, C .004175, D .004752, E .004186, FCN3-style .011313. The table uses the smaller training monitor for comparison with earlier checkpoints.
+
+The four new fits used 110.19 optimizer H100-hours for 1.6M updates and 12.8M sampled targets. They produced 56,960 autonomous predictions in 128 uninterrupted trajectories. All artifacts verified; both workers and their watchdogs retired.
 
 - **C vs A:** 12.0% lower reset MSE (16/16 wins), 10.6% lower four-step mean (15/16), 9.4% lower fourth-step MSE (15/16). C used 16.5% more optimizer time. At +8 µs all nine fields improved on average.
 - **C vs B:** C used 0.9% less optimizer time but had 0.7% higher reset MSE (2/16 wins), 0.9% higher four-step mean (6/16) and 1.4% higher +8 µs MSE (8/16). One seed; no clear fourth-step advantage for either model across runs.
-- **E vs C:** E had 0.4% higher reset MSE (0/16 wins) and 4.1% higher +8 µs MSE (4/16).
+- **D vs A:** reset MSE rose 0.11% (6/16 wins), while the four-step mean fell 1.1% and +8 µs MSE fell 1.9% (11/16 each).
+- **E vs C:** E had 0.4% higher reset MSE (0/16 wins) and 4.1% higher +8 µs MSE (4/16). With the penalty held fixed, E beat D by 11.7% on reset (16/16) and 3.8% at +8 µs (13/16).
+- **FCN3-style vs A:** 129% higher reset MSE and 87% higher +8 µs MSE. It lost to A and C in all 16 runs on all three metrics. The pre-spike 300k checkpoint did not receive a physics replay.
 
 ### FCN3-style training instability after 300k
 
@@ -33,7 +41,7 @@ FCN3-style's mean training loss rose from .00926 in updates 326,001–326,500 to
 
 The fixed validation monitor confirms broad degradation, not just one hard batch: from 320k to 330k, reset MSE rose from .00952 to .05878 and fourth-step MSE from .04134 to .09171. All nine fields worsened in all 16 validation simulations. The electron parallel first moment accounted for 86% of the reset increase and 65% of the fourth-step increase. Training monitor reset MSE rose on all 220 runs. At 340k the validation reset was still .05811 and fourth-step MSE reached .10213. These are fixed monitors, not full scans. No restart or change to the stopping rule.
 
-**Partial recovery at 370k.** On the same fixed origins, FCN3-style reset MSE fell to .01077 and fourth-step MSE to .04844. Both improved in all 16 simulations since 340k but remained worse in all 16 than at 300k, by 39% and 38% on average. D's fourth-step monitor fell to .02799, 18.0% below A (16/16 wins). The next full scan is at 400k.
+**Partial recovery at 370k.** On the same fixed origins, FCN3-style reset MSE fell to .01077 and fourth-step MSE to .04844. Both improved in all 16 simulations since 340k but remained worse in all 16 than at 300k, by 39% and 38% on average. D's fourth-step monitor fell to .02799, 18.0% below A (16/16 wins). That margin narrowed to 1.9% in the final full scan.
 
 ### Full validation at 350,000 updates · 2.8M targets
 
@@ -184,10 +192,10 @@ Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on rese
 
 [Six terminal scores](site-errors.md) · [One row per fit](site-summary.csv) · [Means and counts](site-errors.csv) · [Per-run scores and gaps](site-errors-by-run.csv) · [Reducer](../site_errors.py)
 
-**A, B, C and E at 400k.** The [physics report](physics/README.md) compares their six site errors and the coverage behind each mean. Edge Error (`edge_site_error`, x5), Separatrix Error (`separatrix_site_error`, x12) and SOL Error (`sol_site_error`, x26) use the same definition at three outboard midplane cells. For each run, take the absolute model minus Gkeyll difference in each of nₑ, Tₑ, Tᵢ, turbulent Γ, conductive Qₑ and Qᵢ. Divide each difference by the mean absolute Gkeyll value for that quantity, site and window across **all 16** validation runs. Average the six terms, then average the resulting errors equally across usable runs. Dimensionless, not a percentage. A genuine zero or reversed flux is a measurement.
+**All six fits at 400k.** The [physics report](physics/README.md) compares their six site errors and the coverage behind each mean. Edge Error (`edge_site_error`, x5), Separatrix Error (`separatrix_site_error`, x12) and SOL Error (`sol_site_error`, x26) use the same definition at three outboard midplane cells. For each run, take the absolute model minus Gkeyll difference in each of nₑ, Tₑ, Tᵢ, turbulent Γ, conductive Qₑ and Qᵢ. Divide each difference by the mean absolute Gkeyll value for that quantity, site and window across **all 16** validation runs. Average the six terms, then average the resulting errors equally across usable runs. Dimensionless, not a percentage. A genuine zero or reversed flux is a measurement.
 
 Report separately for cold frames 400–499, cold final 100 and warm final 100. A stopped window or any nonpositive species density among its 100 × 24 samples at the site means missing, never zero. Keep the reason, the usable count and a second mean restricted to the same runs across the reported models at each site and window. The validation MSE column always covers all 16 runs at the replayed checkpoint. These are descriptive statistics, not changes to training, selection or the whole-grid screen.
 
-Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-e` with the verified evidence directories and adjacent per-fit ledgers. Name only completed fits, always including both controls. No extra inference.
+Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-e mo-d mo-fcn3` with the verified evidence directories and adjacent per-fit ledgers. Name only completed fits, always including both controls. No extra inference.
 
 [Forecast reducer](compare.py) · [Training source](https://github.com/spolu/tokamak/commit/9dbfc75dbf7cc9697e34e4eef817cf92fc4a90f5)

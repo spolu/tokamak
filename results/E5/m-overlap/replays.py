@@ -93,6 +93,64 @@ def disagreement(model, record, data, fields):
                 }
 
 
+def site_contrasts(ids, panels):
+    """Match within each planned contrast. Do not lose support to unrelated codecs."""
+    factorial = (compare.A, compare.D, compare.C, compare.E)
+    for window in site_errors.WINDOWS:
+        for cell, label in site_errors.SITES.items():
+            keys = [(sid, window, cell) for sid in ids]
+            truth = np.array([panels[compare.A][k][0] for k in keys])
+            pred = np.full((len(panels), *truth.shape), np.nan)
+            for i, panel in enumerate(panels.values()):
+                for j, k in enumerate(keys):
+                    ref, value, gap = panel[k]
+                    require(np.array_equal(ref, truth[j]), "Different site references")
+                    require((value is None) == bool(gap), "Site support")
+                    if not gap:
+                        pred[i, j] = value
+            errors, valid = site_errors.score(truth, pred)
+            terms = np.abs(pred - truth) / np.mean(np.abs(truth), axis=0) / len(site_errors.FIELDS)
+            index = list(panels)
+            base = {"window": window, "site": label.lower(), "cell": cell}
+            for a, b in compare.PAIRS:
+                if a not in index or b not in index:
+                    continue
+                i, j = index.index(a), index.index(b)
+                keep = valid[i] & valid[j]
+                x, y = errors[i, keep], errors[j, keep]
+                diff = terms[j, keep] - terms[i, keep]
+                yield (
+                    "site-pairs",
+                    base
+                    | {
+                        "baseline": a,
+                        "alternative": b,
+                        "runs": len(x),
+                        "baseline_error": float(x.mean()) if len(x) else None,
+                        "alternative_error": float(y.mean()) if len(x) else None,
+                        "change": float((y - x).mean()) if len(x) else None,
+                        "wins": int((y < x).sum()) if len(x) else None,
+                        **{
+                            field + "_contribution": float(column.mean()) if len(x) else None
+                            for field, column in zip(site_errors.FIELDS, diff.T, strict=True)
+                        },
+                    },
+                )
+            if set(factorial) <= panels.keys():
+                idx = [index.index(m) for m in factorial]
+                a, d, c, e = errors[idx][:, valid[idx].all(axis=0)]
+                yield (
+                    "site-interaction",
+                    base
+                    | {
+                        "runs": len(a),
+                        "D_minus_A": float((d - a).mean()) if len(a) else None,
+                        "E_minus_C": float((e - c).mean()) if len(a) else None,
+                        "interaction": float(((e - c) - (d - a)).mean()) if len(a) else None,
+                    },
+                )
+
+
 def export(roots, names, dest):
     require(len(set(names)) == len(names) and tuple(names[:2]) == compare.CONTROLS, "Controls")
     scores, _, _ = compare.reduce(*roots)
@@ -111,6 +169,8 @@ def export(roots, names, dest):
             "validity",
             "amplitude",
             "overlap",
+            "site-pairs",
+            "site-interaction",
         )
     }
     for model in names:
@@ -169,7 +229,10 @@ def export(roots, names, dest):
         screen = patch.screen(model, cases, records, panel, limits, grid)
         tables["screens"].append(screen | scorecard.heating(cases, panels[model]))
     dest.mkdir(parents=True, exist_ok=False)
-    site_errors.publish(dest / "sites", [c.sid for c in cases], panels, ends)
+    ids = [c.sid for c in cases]
+    site_errors.publish(dest / "sites", ids, panels, ends)
+    for table, entry in site_contrasts(ids, panels):
+        tables[table].append(entry)
     for table, rows in tables.items():
         if rows:
             write(dest / f"{table}.csv", rows)

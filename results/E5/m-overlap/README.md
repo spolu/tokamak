@@ -2,11 +2,34 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
 
-## 31 December · All four fits training
+## 31 December · C and E reached 400k; D and FCN3-style still training
 
-**At 350k, overlap without the penalty gives the lowest +8 µs MSE.** C beats both controls on that metric for the third consecutive full scan. B still has the lowest one-step error. D and FCN3-style started later; [250k is the latest full comparison of all six](#full-validation-at-250000-updates--2m-targets). No terminal physics yet for the four new fits.
+**B (122) narrowly beats C (overlap) on all three final forecast means.** C beat B at +8 µs at 250k, 300k and 350k, but not at 400k. C still beats A (222) by 9.4% at +8 µs. The realizability penalty raised that error by 4.1% for overlap. Forecasts alone cannot tell us whether the penalty improved physical validity.
+
+### Full validation at 400,000 updates · 3.2M targets
+
+| Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| A · 222 | .004747 | .004926 | .015373 | .028712 | 25.091 |
+| B · 122 | .004149 | .004306 | .013618 | .025647 | 29.487 |
+| C · O222 | .004167 | .004336 | .013746 | .026016 | 29.221 |
+| E · O222 + realizability | .004178 | .004353 | .014138 | .027092 | 29.457 |
+
+All four fits selected their terminal 400k checkpoint. Their full training reset errors over 173,963 origins were A .004749, B .004151, C .004175 and E .004186. The table uses the smaller training monitor for comparison with earlier checkpoints.
+
+- **C vs A:** 12.0% lower reset MSE (16/16 wins), 10.6% lower four-step mean (15/16), 9.4% lower fourth-step MSE (15/16). C used 16.5% more optimizer time. At +8 µs all nine fields improved on average.
+- **C vs B:** C used 0.9% less optimizer time but had 0.7% higher reset MSE (2/16 wins), 0.9% higher four-step mean (6/16) and 1.4% higher +8 µs MSE (8/16). One seed; no clear fourth-step advantage for either model across runs.
+- **E vs C:** E had 0.4% higher reset MSE (0/16 wins) and 4.1% higher +8 µs MSE (4/16).
+
+### FCN3-style training instability after 300k
+
+FCN3-style's mean training loss rose from .00926 in updates 326,001–326,500 to .08264 in the next 500. The reduced gradient norm reached 77.63 at update 326,544 and 296.35 at 326,567. The other five fits stayed below .066 throughout those 500 updates on the same ordered draws. The learning rate followed the planned cosine schedule. These observations locate the change, not its cause.
+
+The fixed validation monitor confirms broad degradation, not just one hard batch: from 320k to 330k, reset MSE rose from .00952 to .05878 and fourth-step MSE from .04134 to .09171. All nine fields worsened in all 16 validation simulations. The electron parallel first moment accounted for 86% of the reset increase and 65% of the fourth-step increase. Training monitor reset MSE rose on all 220 runs. These are fixed monitors, not full scans. No restart or change to the stopping rule.
 
 ### Full validation at 350,000 updates · 2.8M targets
+
+At 350k, overlap without the penalty gave the lowest +8 µs MSE, beating both controls on that metric for the third consecutive full scan. B still had the lowest one-step error.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
@@ -27,9 +50,11 @@
 | A · 222 | .005149 | .005283 | .016472 | .030711 | 18.821 |
 | B · 122 | .004532 | .004661 | .015095 | .028593 | 22.056 |
 | C · O222 | .004543 | .004686 | .014609 | .027322 | 21.915 |
+| D · 222 + realizability | .005162 | .005305 | .016321 | .030211 | 19.216 |
 | E · O222 + realizability | .004549 | .004689 | .014607 | .027167 | 22.072 |
+| FCN3-style | .007477 | .007578 | .019887 | .035119 | 19.373 |
 
-E beat A in all 16 runs on all three metrics. At +8 µs E beat B by 5.0% (14/16) and C by 0.6% (11/16).
+E beat A and D in all 16 runs on all three metrics. At +8 µs E beat B by 5.0% (14/16) and C by 0.6% (11/16). D beat A by 1.6% (9/16). FCN3-style trailed A by 43.5% on reset and 14.4% at +8 µs, before the later loss spike.
 
 ### Full validation at 250,000 updates · 2M targets
 

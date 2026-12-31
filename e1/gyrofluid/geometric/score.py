@@ -18,11 +18,11 @@ REV = "c96029bc88cd8442b992bd31fb7c6f11993cb89d"
 PIN = "578d1cbc1fd11393ca4fdd88b5209b6c951246544d9e9fff5c0f466816ea5200"
 
 
-def archive(job):
-    plan, proof, folder = response.checked(job, {REV})
+def _archive(job, revision, pin):
+    plan, proof, folder = response.checked(job, {revision})
     files = plan["files"]
     code = "".join(files[k] for k in sorted(files) if not k.startswith(("input/", "geometry/")))
-    base.require(hashlib.sha256(code.encode()).hexdigest() == PIN, "deployment digest")
+    base.require(hashlib.sha256(code.encode()).hexdigest() == pin, "deployment digest")
     jobs = run.roster(json.loads(base.jobs_bytes(job)))
     base.require(
         {k for k in files if k.startswith(("input/", "geometry/"))}
@@ -41,6 +41,10 @@ def archive(job):
         "wrong terminal status",
     )
     return files, proof["exit"], folder, jobs
+
+
+def archive(job):
+    return _archive(job, REV, PIN)
 
 
 def inventory(g, initial, potential):
@@ -71,9 +75,9 @@ def totals(state, row):
         np.testing.assert_allclose(state[name], row[col], rtol=4e-11, atol=2e-14)
 
 
-def reduce(root, job, dest):
+def collect(root, job, dest, verified):
     inputs.guard(root, job, dest, Path(__file__).parent)
-    files, status, folder, jobs = archive(job)
+    files, status, folder, jobs = verified
     out = {
         k: []
         for k in (
@@ -173,6 +177,12 @@ def reduce(root, job, dest):
         and int(failed) == status,
         "terminal status",
     )
+    return out
+
+
+def reduce(root, job, dest):
+    inputs.guard(root, job, dest, Path(__file__).parent)
+    out = collect(root, job, dest, archive(job))
     response.output(dest, {k: v for k, v in out.items() if v})
 
 

@@ -128,7 +128,9 @@ def measure(root, job, report, binaries, dest):
                     "change_H": np.sum(j * abs(u[:, 2] - v[:, 2])) / (2 * np.sum(j * u[:, 2])),
                     "change_P": np.sum(j * (v[:, 3] - u[:, 3])),
                     "min_T": oracle.primitive(v)[:, 2:].min(),
-                    "adjusted_thirds": int(np.any(u[:, 4:] != v[:, 4:])) if u.shape[1] == 6 else None,
+                    "adjusted_thirds": int(np.any(u[:, 4:] != v[:, 4:]))
+                    if u.shape[1] == 6
+                    else None,
                 }
             )
     response.output(dest, {"static": rows})

@@ -1,5 +1,15 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Conservative pressure limiter: 104/104 seeded runs finish; 32 pass the physical screen](positive/README.md).**
+Four moments amplify NT k11 on both grids within the preset bands.
+On the refined grid the kinetic spectrum peaks at k22, not k11;
+the fluid peaks at k17. Across all 20 physically admissible NT
+trajectories the best integer alignment is a −2 cell shift, but the
+unchanged start still has higher pattern cosine. These are modified
+backgrounds, not unmodified native successes.
+[Growth](positive/growth.png) · [spectrum](positive/waves.png) ·
+[shifts](positive/shifts.png) · [method](positive/METHOD.md).
+
 **[Subcell geometry: 79–81% less initial cooling, still 0/104 seeded completions](geometric/README.md).**
 Every failed ring had positive cell averages. The local energy
 marginals admit positive parallel pressure at all sampled sites,

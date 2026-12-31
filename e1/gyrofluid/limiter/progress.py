@@ -8,6 +8,12 @@ from gyrofluid import inputs, response
 from gyrofluid.spatial.score import require, targets
 
 
+def flagged_state(row):
+    return any(
+        float(row[k]) > 0 for k in ("bad_face", "bad_corner", "bad_gram", "gram_hits")
+    ) or bool(int(row.get("prior_stage_flag", 0)))
+
+
 def measure(source, out):
     inputs.guard(source, out)
     with (source / "runs.csv").open() as f:
@@ -49,9 +55,7 @@ def measure(source, out):
             flagged = False
             for i, value in sorted(runs.items()):
                 f = trace[req][i]
-                flagged |= any(
-                    float(f[m]) > 0 for m in ["bad_face", "bad_corner", "bad_gram", "gram_hits"]
-                )
+                flagged |= flagged_state(f)
                 obs.append(
                     header
                     | {
@@ -71,11 +75,7 @@ def measure(source, out):
             for i in sorted(common):
                 samples = [seq[v][i] / seq[v][0] for v in triple]
                 f = [trace[v[:6]][i] for v in triple]
-                eligible &= not any(
-                    float(t[m]) > 0
-                    for t in f
-                    for m in ["bad_face", "bad_corner", "bad_gram", "gram_hits"]
-                )
+                eligible &= not any(flagged_state(t) for t in f)
                 paired.append(
                     {k: v for k, v in header.items() if k != "arm"}
                     | {

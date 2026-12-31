@@ -33,6 +33,8 @@ FCN3-style's mean training loss rose from .00926 in updates 326,001–326,500 to
 
 The fixed validation monitor confirms broad degradation, not just one hard batch: from 320k to 330k, reset MSE rose from .00952 to .05878 and fourth-step MSE from .04134 to .09171. All nine fields worsened in all 16 validation simulations. The electron parallel first moment accounted for 86% of the reset increase and 65% of the fourth-step increase. Training monitor reset MSE rose on all 220 runs. At 340k the validation reset was still .05811 and fourth-step MSE reached .10213. These are fixed monitors, not full scans. No restart or change to the stopping rule.
 
+**Partial recovery at 370k.** On the same fixed origins, FCN3-style reset MSE fell to .01077 and fourth-step MSE to .04844. Both improved in all 16 simulations since 340k but remained worse in all 16 than at 300k, by 39% and 38% on average. D's fourth-step monitor fell to .02799, 18.0% below A (16/16 wins). The next full scan is at 400k.
+
 ### Full validation at 350,000 updates · 2.8M targets
 
 At 350k, overlap without the penalty gave the lowest +8 µs MSE, beating both controls on that metric for the third consecutive full scan. B still had the lowest one-step error.
@@ -42,7 +44,12 @@ At 350k, overlap without the penalty gave the lowest +8 µs MSE, beating both co
 | A · 222 | .004922 | .005105 | .018105 | .035750 | 21.942 |
 | B · 122 | .004287 | .004461 | .015687 | .030778 | 25.789 |
 | C · O222 | .004338 | .004506 | .014784 | .028125 | 25.570 |
+| D · 222 + realizability | .004922 | .005107 | .018310 | .036299 | 22.427 |
 | E · O222 + realizability | .004338 | .004516 | .015127 | .029007 | 25.764 |
+| FCN3-style | .012015 | .011959 | .035649 | .067138 | 22.614 |
+
+- **D vs A:** nearly identical reset MSE (+0.03%). D had 1.5% higher +8 µs MSE (5/16 wins). From 300k to 350k, D improved reset MSE in all 16 simulations but worsened +8 µs MSE in all 16. With the penalty held fixed, E beat D by 20.1% at +8 µs (16/16).
+- **FCN3-style vs A:** after the loss spike, FCN3-style trailed A by 134% on reset and 88% at +8 µs, losing on all three metrics in all 16 simulations.
 
 - **C vs A:** C cut +8 µs MSE 21.3% (16/16 wins). All nine fields improved on average. The electron parallel first moment accounted for 85.6% of the net reduction.
 - **C vs B:** at nearly equal optimizer cost, C cut four-step mean MSE 5.8% and +8 µs MSE 8.6% (14/16 wins each), but raised reset MSE 1.0% (2/16 wins).

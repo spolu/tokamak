@@ -79,12 +79,12 @@ At the outboard midplane, measure Edge Error (cell 5), Separatrix Error (12) and
 
 ## In progress, not ranked
 
-[D and FCN3-style](../m-overlap/README.md) · full validation at 300k/400k updates (2.4M targets). Both use C4 B8 and 85/10/5 draws. These scores predate a training loss spike on FCN3-style.
+[D and FCN3-style](../m-overlap/README.md) · full validation at 350k/400k updates (2.8M targets). Both use C4 B8 and 85/10/5 draws. This is the first full scan after the FCN3-style training loss spike.
 
 | Fit | Parameters | Loss | Reset MSE | Mean 1–4 | +8 µs |
 |---|---:|---|---:|---:|---:|
-| D · 222 | 3,615,240 | MSE + realizability | .005305 | .016321 | .030211 |
-| FCN3-style · convolution and interpolation | 3,585,797 | MSE | .007578 | .019887 | .035119 |
+| D · 222 | 3,615,240 | MSE + realizability | .005107 | .018310 | .036299 |
+| FCN3-style · convolution and interpolation | 3,585,797 | MSE | .011959 | .035649 | .067138 |
 
 ## Reproduction and scope
 

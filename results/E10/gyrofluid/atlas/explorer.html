@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Shaping atlas · Four-moment gyrofluid &amp; Gkeyll</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f8f7f2; --card: #fffefa; --ink: #172f32; --muted: #506366;
+  --line: #d7dcd5; --ref: #006f6d; --model: #ae4f06; --wash: #e6f1ec;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --serif: Georgia, 'Times New Roman', serif;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums;
+  scroll-padding-top: 85px;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, figure { margin: 0 }
+.wrap { width: min(1320px, 94%); margin: auto }
+button, select, input { font: inherit; color: inherit; accent-color: var(--ref); cursor: pointer }
+button, select { background: var(--card); padding: 7px 12px; border: 1px solid #bcc9c3; border-radius: 7px; min-height: 38px; font-size: .94rem; font-weight: 550 }
+button:hover, select:hover { border-color: var(--ref); background: #edf4ef }
+button[aria-pressed=true] { background: var(--ink); color: white; border-color: var(--ink) }
+:focus-visible { outline: 3px solid #4566bc; outline-offset: 3px }
+a { color: var(--ref); text-underline-offset: .22em; font-weight: 600 }
+header { display: flex; align-items: center; gap: 18px; padding: 27px 0 23px }
+h1, h2 { font: 400 clamp(2.35rem, 3.5vw, 3.35rem)/1.07 var(--serif); letter-spacing: -.038em }
+h2 { font-size: 2rem; margin-bottom: 4px }
+header p, .sub { font-size: .95rem; color: var(--muted) }
+header p { margin-top: 5px }
+.mark { width: 76px; flex: none }
+.eyebrow, label > span, .control-title { font-size: .73rem; font-weight: 700; color: var(--muted); letter-spacing: .095em; text-transform: uppercase }
+nav { position: sticky; top: 0; z-index: 4; background: var(--card); border-block: 1px solid var(--line) }
+nav .wrap, .row, .controls, .legend, .cursor, .series, .key { display: flex; align-items: center; gap: 12px }
+nav .wrap { padding: 10px 0 }
+#pilots { display: flex; gap: 7px }
+#pilots button { display: flex; align-items: center; gap: 9px; font-weight: 700 }
+#pilots span { font-weight: 500 }
+#pilots svg { width: 20px; height: 22px }
+nav a { margin-left: auto; font-size: .92rem }
+section { padding: 26px 0 30px }
+.row { justify-content: space-between; flex-wrap: wrap; align-items: end }
+.controls { flex-wrap: wrap; align-items: end }
+label > span, .control-title { display: block; margin: 0 0 5px 2px }
+select { max-width: 100%; text-overflow: ellipsis }
+.switch { display: inline-flex; gap: 0 }
+.switch button:first-child { border-radius: 7px 0 0 7px }
+.switch button:last-child { border-radius: 0 7px 7px 0; margin-left: -1px }
+#window { width: min(340px, 92vw) }
+.status { margin: 17px 0; padding: 10px 14px; border-left: 3px solid var(--ref); background: var(--wash); font-size: .9rem; overflow-wrap: anywhere }
+.status.warn { background: #fff0d9; border-color: var(--model) }
+#timing { font-weight: 650 }
+#notes { margin-top: 2px; color: #384e4e }
+.legend { flex-wrap: wrap; column-gap: 22px; font-size: .91rem; font-weight: 600 }
+.series { gap: 7px }
+.series svg { width: 34px; height: 16px }
+.ref { color: var(--ref) } .model { color: var(--model) }
+.sep { border-left: 1.5px dashed var(--muted); padding-left: 8px; color: var(--muted); font-weight: 450 }
+.cursor { font: 600 .91rem var(--mono); margin-left: auto; gap: 10px }
+.cursor input { margin: 0; width: clamp(125px, 16vw, 235px); height: 28px }
+#radius { text-align: right; min-width: 13ch }
+#charts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 11px 0 }
+figure { border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 13px 15px 8px; min-width: 0 }
+figcaption, .values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 11px }
+h3 { font-size: 1.05rem; font-weight: 650; letter-spacing: -.015em }
+.unit { color: var(--muted); font-size: .87rem }
+.local-x { display: none; font: .81rem var(--mono); color: var(--muted); margin-left: auto }
+.values { font: 600 .9rem var(--mono); margin: 6px 0; column-gap: 16px }
+.values span::before { display: inline-block; margin-right: 5px; font-size: .9em }
+.values .ref::before { content: '●' } .values .model::before { content: '◆' }
+.values .gap { margin-left: auto; font-size: .85rem; color: var(--muted); font-weight: 500 }
+.plot { display: block; width: 100%; height: clamp(165px,14vw,211px); touch-action: pan-y; cursor: crosshair; overflow: visible }
+.plot text { fill: var(--muted); font: 11.5px var(--mono) }
+.gridline { stroke: #e1e6e1; stroke-width: 1 }
+.zero { stroke: #91a39f; stroke-width: 1.2 }
+.separatrix { stroke: #758b89; stroke-dasharray: 4 4; stroke-width: 1.2 }
+.track { stroke: #173638; stroke-width: 1; opacity: .73 }
+.curve { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round }
+.curve.model { stroke-dasharray: 7 5 }
+.chart-foot { align-items: baseline; color: var(--muted); font-size: .86rem; gap: 5px }
+summary { cursor: pointer; color: var(--ref); font-weight: 600 }
+details { margin-top: 9px; font-size: .9rem }
+.table-wrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; text-align: right; margin: 8px 0; background: var(--card) }
+th, td { padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { font-family: var(--mono) } th:first-child { text-align: left }
+#context { border-top: 1px solid #aebdb6; margin-top: 9px }
+#context .controls label { min-width: 0 }
+.map-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(230px, 1fr); gap: 27px; align-items: center; margin: 22px 0 4px }
+#lattice { display: grid; grid-template-columns: 3.8rem repeat(8, minmax(0,1fr)); gap: 4px; align-items: stretch; font: .85rem var(--mono) }
+.tick { align-self: center; text-align: center; color: var(--muted) }
+.x-label { grid-column: 2/-1; text-align: center; margin-top: 5px; font: 600 .91rem/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif }
+.tile { display: grid; place-items: center; position: relative; border: 0; border-radius: 4px; min-height: 45px; font: inherit; padding: 0; cursor: default; background: #dfe1dd }
+button.tile { cursor: pointer }
+.tile.missing, .swatch.missing { background: repeating-linear-gradient(135deg,#dadeda 0 3px,#e6e8e4 3px 6px); color: #545d59 }
+.tile.pilot::after, .swatch.pilot::after { content: ''; position: absolute; top: 3px; left: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); border: 1.5px solid white }
+.tile[aria-current=true], .swatch.active { outline: 2px solid #162727; box-shadow: inset 0 0 0 2px white; z-index: 1 }
+button.tile:hover, button.tile:focus-visible { outline: 2px solid #4160a1; outline-offset: 1px; z-index: 2; box-shadow: inset 0 0 0 2px white }
+#map-readout { padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 20px }
+#map-shape { text-transform: none; font-size: .85rem; letter-spacing: .03em }
+#map-case { margin: 3px 0 5px; font-weight: 650 }
+#map-value { font: 1.33rem/1.45 var(--mono); overflow-wrap: anywhere }
+#map-time { min-height: 1.5em; color: var(--muted); font-size: .9rem }
+#scale { height: 11px; border-radius: 3px; margin-top: 8px }
+#ticks { display: flex; justify-content: space-between; font: .83rem var(--mono); margin-top: 5px }
+.key { margin: 21px 0 12px; font-size: .85rem; flex-wrap: wrap; gap: 12px 17px }
+.swatch { display: inline-block; position: relative; background: #bdcfca; height: 16px; width: 20px; border-radius: 3px; vertical-align: middle; margin-right: 5px }
+footer { border-top: 1px solid var(--line); padding: 21px 0 32px; font-size: .87rem; color: var(--muted) }
+footer p + p { margin-top: 5px }
+@media (max-width: 1000px) {
+  #charts { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .plot { height: 185px }
+  .local-x { display: inline }
+  .map-layout { grid-template-columns: 1fr; gap: 16px }
+  aside { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; align-items: center }
+  #map-readout { margin: 0 }
+}
+@media (max-width: 760px) {
+  .pilot-meta { display: none }
+  .legend { gap: 7px 15px }
+  .cursor { margin: 0; width: 100% }
+  .cursor input { flex: 1 }
+  header { gap: 10px; padding: 19px 0 }
+  .mark { width: 55px }
+  .controls { gap: 10px }
+  .controls label { width: 100% }
+  #window { width: 100% }
+  #context .controls { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 7px; width: 100% }
+  #context select { width: 100%; padding-inline: 5px }
+  .tile { min-height: 39px }
+  .tile span { display: none }
+  #lattice { grid-template-columns: 2.25rem repeat(8,minmax(0,1fr)); font-size: .74rem; gap: 4px }
+  aside { grid-template-columns: 1fr }
+  #map-readout { padding: 13px }
+}
+@media (max-width: 610px) {
+  :root { font-size: 14px }
+  .wrap { width: calc(100% - 28px) }
+  #charts { grid-template-columns: minmax(0,1fr); gap: 10px }
+  #pilots button { padding: 6px 8px; gap: 5px }
+  #pilots svg { width: 15px }
+  nav .wrap { gap: 5px }
+  nav a span { display: none }
+  section { padding: 20px 0 }
+  .status { padding: 9px 10px; margin: 13px 0 }
+  .sep { font-size: .85rem }
+  .tile { min-height: 35px }
+  #lattice { font-size: clamp(9px,2.7vw,12px) }
+  .plot { height: 178px }
+}
+@media (max-width: 380px) {
+  #pilots svg, .mark { display: none }
+  #context .controls { grid-template-columns: 1fr 1fr }
+  #context .controls label:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <svg class="mark" viewBox="0 0 78 80" fill="none" stroke-width="2" aria-hidden="true">
+    <g stroke="var(--ref)">
+      <path d="M26 3C8 3 6 22 6 40S8 77 26 77C45 77 72 56 72 40S45 3 26 3Z"/>
+      <path d="M29 12C15 12 13 27 13 40S15 68 29 68C44 68 63 53 63 40S44 12 29 12Z"/>
+      <path d="M32 21C22 21 20 32 20 40S22 59 32 59C43 59 54 49 54 40S43 21 32 21Z"/>
+    </g>
+    <path d="M34 30C28 30 27 36 27 40S28 50 34 50S45 45 45 40S40 30 34 30Z" stroke="var(--model)"/>
+  </svg>
+  <div><h1>Shaping atlas</h1><p>Four-moment gyrofluid pilot · Gkeyll radial profiles across <span id="count"></span> cases</p></div>
+</header>
+<nav aria-label="Pilot shortcuts"><div class="wrap">
+  <div class="pilot-meta eyebrow">Pilot</div><div id="pilots"></div><span class="pilot-meta sub" id="pilot-meta"></span>
+  <a href="#context"><span>Gkeyll </span>Map ↓</a>
+</div></nav>
+<main class="wrap">
+<section id="profiles" aria-labelledby="profiles-heading">
+  <div class="row">
+    <div><h2 id="profiles-heading" tabindex="-1">Radial profiles</h2><p class="sub" id="geometry"></p></div>
+    <div class="controls" id="comparison">
+      <div><span class="control-title" id="arm-title">Pilot arm</span>
+        <div class="switch" role="group" aria-labelledby="arm-title"><button id="radial">Measured slopes</button><button id="cold">Cold</button></div>
+      </div>
+      <label><span>Time window</span><select id="window"></select></label>
+    </div>
+  </div>
+  <div class="status" role="status" id="status"><p id="timing"></p><p id="notes"></p></div>
+  <div class="legend">
+    <span class="series ref"><svg viewBox="0 0 34 16" aria-hidden="true"><path d="M0 8H34" stroke="currentColor" stroke-width="2.5"/><circle cx="17" cy="8" r="3.5" fill="currentColor"/></svg>Gkeyll</span>
+    <span class="series model" id="model-key"><svg viewBox="0 0 34 16" aria-hidden="true"><path d="M0 8H34" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M17 3L22 8 17 13 12 8Z" fill="currentColor"/></svg>Four moments</span>
+    <span class="sep">Separatrix · x = 0</span>
+    <label class="cursor"><output id="radius" for="cursor"></output><input type="range" id="cursor" min="0" step="1" aria-label="Linked profile radius in cm"></label>
+  </div>
+  <div id="charts"></div>
+  <div class="row chart-foot"><span>Radius x (cm) · Hover, tap or use ← → on a chart. Gaps indicate missing samples.</span><span id="axes"></span></div>
+  <details id="precision"><summary>Full precision at cursor</summary><div class="table-wrap"><table>
+    <thead><tr><th id="exact-x"></th><th class="ref">Gkeyll</th><th class="model" id="exact-model">Four moments</th><th id="exact-delta">Δ</th><th id="exact-ratio">Model / Gkeyll</th></tr></thead><tbody id="exact-rows"></tbody>
+  </table></div><p class="sub" id="ratio-warning">Δ = four moments − Gkeyll. Ratios near zero reference flux can be misleading. Undefined ratios are shown as —.</p></details>
+</section>
+<section id="context" aria-labelledby="context-heading">
+  <div class="row">
+    <div><h2 id="context-heading">Gkeyll shaping map</h2><p class="sub">Terminal Gkeyll averages only. Select a case to open its six archive profiles. Pilot buttons return to matched snapshots.</p></div>
+    <div class="controls">
+      <label><span>Power</span><select id="power"></select></label>
+      <label><span>Metric</span><select id="metric"></select></label>
+      <label><span>Radius (cm)</span><select id="map-radius"></select></label>
+    </div>
+  </div>
+  <div class="map-layout">
+    <div id="lattice" role="group" aria-label="Elongation κ by signed triangularity δ"></div>
+    <aside>
+      <div id="map-readout"><p class="eyebrow" id="map-shape"></p><p id="map-case"></p><p id="map-value"></p><p id="map-time"></p></div>
+      <div>
+        <strong id="scale-title"></strong><div id="scale"></div><div id="ticks"></div>
+        <label><span>Colour scale · all powers</span><select id="scale-domain"><option value="all">All radii</option><option value="slice">Selected radius</option></select></label>
+        <div class="key"><span><i class="swatch active"></i>Selected</span><span><i class="swatch pilot"></i>Pilot</span><span><i class="swatch missing"></i>Unavailable</span></div>
+        <p class="sub">κ · Elongation &nbsp; δ · Triangularity<br>NT: negative δ &nbsp; PT: positive δ</p>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <p><strong>Reference data</strong> · Antoine C. D. Hoffmann and the Gkeyll team · DOI: 10.5281/zenodo.20146930 · 10.1088/1741-4326/ae4eff</p>
+  <p>The map contains training cases only. All powers are per species. Only paired windows compare the solver with Gkeyll. The cumulative screen checks the model, not Gkeyll. Passing it does not establish physics recovery.</p>
+  <p>Measured slopes: a kinetic perturbation on a modified background. Cold: no imposed perturbation. The replay endpoint uses its own kinetic reference. Numbered frames use exact archive clocks. The model never reads later kinetic fields.</p>
+  <p>Outboard midplane · cells 1–34. Flux is positive outward. A 100-frame mean spans about 200 µs. Missing density support leaves a gap. Instantaneous fluxes near zero can be dominated by rounding.</p>
+</footer>
+<script type="application/json" id="atlas">__ATLAS_DATA__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const { x, metrics, cases } = JSON.parse($('atlas').textContent);
+const pilots = cases.filter(c => c.lanes).sort((a,b) => a.delta - b.delta);
+const sign = n => (n > 0 ? '+' : '') + String(n).replace('-', '−');
+const shape = c => `κ ${c.kappa} · δ ${sign(c.delta)} · ${c.power} MW`;
+const seriesName = m => `${m.label} (${m.unit})`;
+const flux = m => ['exb_turb','Qe','Qi'].includes(m.key);
+const exact = n => Number.isFinite(n) ? String(n) : '—';
+const fmt = (n, digits = 5) => {
+  if (!Number.isFinite(n)) return '—';
+  const rounded = Number(n.toPrecision(digits));
+  return (rounded && (Math.abs(rounded) < .001 || Math.abs(rounded) >= 1e5)
+    ? rounded.toExponential() : String(rounded)).replace('e+', 'e').replaceAll('-', '−');
+};
+const time = t => String(Number(t.toFixed(5)));
+const interval = w => (w.first_us === w.last_us ? time(w.last_us) : `${time(w.first_us)}–${time(w.last_us)}`) + ' µs';
+const unique = key => [...new Set(cases.map(c => c[key]))].sort((a,b) => a - b);
+const nearest = r => x.reduce((i, v, j) => Math.abs(v-r) < Math.abs(x[i]-r) ? j : i, 0);
+const node = (tag, text, cls) => {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+};
+const svg = (parent, tag, attrs, text) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (text !== undefined) el.textContent = text;
+  parent.append(el);
+  return el;
+};
+// x12 is the first open-cell centre, not x11 (equidistant from x=0).
+let selected = pilots[0], arm = 'radial', paired = null, sample = x.findIndex(v => v > 0);
+$('count').textContent = cases.length;
+$('pilot-meta').textContent = `κ ${selected.kappa} · ${selected.power} MW per species`;
+for (const c of pilots) {
+  const nt = c.delta < 0;
+  const button = node('button');
+  button.id = nt ? 'nt' : 'pt';
+  const icon = svg(button, 'svg', {viewBox:'0 0 24 28', 'aria-hidden':true});
+  svg(icon, 'path', {d:'M8 2C2 2 2 9 2 14S2 26 8 26C14 26 22 19 22 14S14 2 8 2Z',
+    fill:'none', stroke:'currentColor', 'stroke-width':2, transform:nt ? 'translate(24 0) scale(-1 1)' : ''});
+  button.append(nt ? 'NT' : 'PT', node('span', `δ ${sign(c.delta)}`));
+  button.title = `${nt ? 'Negative' : 'Positive'} triangularity · latest paired window`;
+  button.onclick = () => openCase(c, false);
+  $('pilots').append(button);
+}
+function openCase(c, archive) {
+  selected = c;
+  if (archive) sample = Number($('map-radius').value);
+  $('power').value = c.power;
+  setWindows(archive);
+  drawMap();
+  $('profiles-heading').focus({preventScroll:true});
+  $('profiles').scrollIntoView();
+}
+for (const id of ['radial','cold']) $(id).onclick = () => { arm = id; setWindows(false); };
+function setWindows(archive) {
+  const lane = selected.lanes?.[arm];
+  $('comparison').hidden = !lane;
+  for (const id of ['radial','cold']) $(id).setAttribute('aria-pressed', id === arm);
+  const windows = lane?.windows ?? [];
+  $('window').replaceChildren();
+  windows.forEach((w,i) => $('window').add(new Option(`${w.label} · ${interval(w)} · ${w.physical ? 'screen passed' : 'flagged'}`, i)));
+  $('window').add(new Option(`Terminal Gkeyll only · ${interval(selected)}`, 'terminal'));
+  $('window').value = archive || !windows.length ? 'terminal' : windows.length - 1;
+  showWindow();
+}
+$('window').onchange = showWindow;
+function showWindow() {
+  const lane = selected.lanes?.[arm];
+  paired = $('window').value === 'terminal' ? null : lane.windows[Number($('window').value)];
+  $('geometry').textContent = `Case ${selected.id} · ${shape(selected)}`;
+  [...$('pilots').children].forEach((el,i) => el.setAttribute('aria-pressed', selected === pilots[i]));
+  for (const id of ['model-key', 'exact-model', 'exact-delta', 'exact-ratio', 'ratio-warning']) $(id).hidden = !paired;
+  const snapshot = paired?.kind === 'snapshot';
+  const timing = [paired ? `Paired ${snapshot ? 'snapshot' : 'mean'} · ${interval(paired)}` : `Terminal Gkeyll only · ${interval(selected)}`];
+  const notes = [];
+  let warn = false;
+  if (lane) {
+    timing.push(lane.status === 'running' ? `Model verified through ${time(lane.last_us)} µs` : `Model ${lane.status} at ${time(lane.last_us)} µs`);
+    if (lane.status === 'running') notes.push('Long run pending.');
+    if (lane.status === 'stopped' || lane.status === 'timeout') {
+      warn = true;
+      if (!lane.windows.some(w => w.kind === 'mean')) timing.push('No 200 µs average');
+    }
+    if (!lane.windows.length) notes.push('No paired window available.');
+    if (paired) {
+      notes.push(paired.physical ? 'Model screen passed to this time.' : 'Model screen failed by this time.');
+      if (snapshot) notes.push('Snapshot: averages over y only, not over time.');
+      warn ||= !paired.physical || snapshot;
+    } else if (lane.windows.length) {
+      notes.push('Choose an earlier time to compare both profiles.');
+    }
+    if (lane.note) notes.push(lane.note);
+  } else notes.push('Archive case. No four-moment run for this shape and power.');
+  $('status').classList.toggle('warn', warn);
+  $('timing').textContent = timing.join('  /  ');
+  $('notes').textContent = notes.join(' ');
+  drawCharts();
+}
+
+// Pool only like-for-like display scales. Never borrow a series from another window.
+function domain(m, i) {
+  const local = (paired ? [...paired.ref[i], ...paired.model[i]] : selected.profile[i]).filter(Number.isFinite);
+  let pool = local;
+  if (paired) pool = pilots.flatMap(c => c.lanes[arm].windows.filter(w => w.kind === paired.kind)
+    .flatMap(w => [...w.ref[i], ...w.model[i]])).filter(Number.isFinite);
+  else if (selected.lanes) pool = pilots.flatMap(c => c.profile[i]).filter(Number.isFinite);
+  if (!pool.length) return null;
+  const extent = values => {
+    let lo = flux(m) ? 0 : Infinity, hi = flux(m) ? 0 : -Infinity;
+    for (const v of values) { lo = Math.min(lo,v); hi = Math.max(hi,v); }
+    return [lo, hi];
+  };
+  let [low, high] = extent(pool), adaptive = false;
+  if (paired?.kind === 'snapshot' && local.length) {
+    const [a,b] = extent(local);
+    if ((b-a) * 5 < high-low) { low = a; high = b; adaptive = true; }
+  }
+  const pad = (high - low || Math.abs(high) || 1) * .075;
+  return {lo:low-pad, hi:high+pad, adaptive};
+}
+function ticks(lo, hi, count) {
+  const rough = (hi-lo)/count, magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1,2,2.5,5,10].find(s => s*magnitude >= rough) * magnitude;
+  const out = [];
+  for (let k = Math.ceil(lo/step); k <= Math.floor(hi/step) && out.length < 20; k++) out.push(Number((k*step).toPrecision(12)));
+  return out;
+}
+const xmin = Math.min(...x, 0), xmax = Math.max(...x, 0);
+$('cursor').max = x.length-1;
+$('cursor').oninput = e => moveCursor(Number(e.target.value));
+const charts = metrics.map((m,i) => {
+  const figure = node('figure'), title = node('figcaption'), values = node('div', undefined, 'values');
+  const localX = node('span', '', 'local-x');
+  title.append(node('h3', m.label), node('span', m.unit, 'unit'), localX);
+  const ref = node('span', '', 'ref'), model = node('span', '', 'model');
+  const gap = node('span', '', 'gap');
+  gap.title = 'Four moments − Gkeyll';
+  values.append(ref, model, gap);
+  figure.append(title, values);
+  const plot = svg(figure, 'svg', {class:'plot', tabindex:0, role:'slider', 'aria-label':`${m.label}, radius in cm`,
+    'aria-valuemin':0, 'aria-valuemax':x.length-1});
+  $('charts').append(figure);
+  const row = node('tr'), refCell = node('td'), modelCell = node('td');
+  const deltaCell = node('td'), ratioCell = node('td');
+  row.append(node('th',seriesName(m)),refCell,modelCell,deltaCell,ratioCell);
+  $('exact-rows').append(row);
+  const chart = {m,i,plot,ref,model,refCell,modelCell,localX,gap,deltaCell,ratioCell};
+  const point = e => {
+    if (e.type === 'pointermove' && e.pointerType === 'touch' && !e.buttons) return;
+    const px = e.clientX - plot.getBoundingClientRect().left;
+    const index = nearest(xmin + (px-chart.left)/(chart.right-chart.left)*(xmax-xmin));
+    if (sample !== index) moveCursor(index);
+  };
+  plot.onpointerdown = plot.onpointermove = point;
+  plot.onkeydown = e => {
+    const next = {ArrowLeft:sample-1, ArrowDown:sample-1, ArrowRight:sample+1, ArrowUp:sample+1, Home:0, End:x.length-1}[e.key];
+    if (next !== undefined) { e.preventDefault(); moveCursor(Math.max(0,Math.min(x.length-1,next))); }
+  };
+  return chart;
+});
+function marker(group, cx, cy, model, active) {
+  const r = active ? 5 : 2.65;
+  const attrs = {class:model ? 'model' : 'ref',fill:'currentColor',stroke:'#fffefa','stroke-width':active ? 1.6 : .7};
+  if (model) svg(group,'path',{...attrs,d:`M${cx} ${cy-r*1.2}l${r*1.2} ${r*1.2} -${r*1.2} ${r*1.2} -${r*1.2} -${r*1.2}Z`});
+  else svg(group,'circle',{...attrs,cx,cy,r});
+}
+function drawCharts() {
+  let adaptive = false;
+  for (const chart of charts) {
+    const {plot,m,i} = chart;
+    plot.replaceChildren();
+    chart.a = paired ? paired.ref[i] : selected.profile[i];
+    chart.b = paired?.model[i];
+    const bounds = domain(m,i);
+    adaptive ||= !!bounds?.adaptive;
+    const width = plot.clientWidth, bottom = plot.clientHeight-27, top = 9;
+    const yTicks = bounds ? ticks(bounds.lo,bounds.hi,4.7) : [];
+    let digits = 4;
+    while (digits < 12 && new Set(yTicks.map(v => fmt(v,digits))).size < yTicks.length) digits++;
+    const left = Math.max(30, ...yTicks.map(v => fmt(v,digits).length*7.1 + 9)), right = width-15;
+    const X = v => left + (v-xmin)/(xmax-xmin)*(right-left);
+    const Y = v => bottom - (v-bounds.lo)/(bounds.hi-bounds.lo)*(bottom-top);
+    Object.assign(chart,{left,right,X,Y,top,bottom});
+    for (const v of yTicks) {
+      svg(plot,'line',{x1:left,x2:right,y1:Y(v),y2:Y(v),class:v === 0 && flux(m) ? 'zero' : 'gridline'});
+      svg(plot,'text',{x:left-7,y:Y(v)+4,'text-anchor':'end'},fmt(v,digits));
+    }
+    for (const v of ticks(xmin,xmax,Math.min(7,(right-left)/41))) {
+      svg(plot,'line',{x1:X(v),x2:X(v),y1:top,y2:bottom,class:v === 0 ? 'separatrix' : 'gridline'});
+      svg(plot,'text',{x:X(v),y:bottom+18,'text-anchor':'middle'},fmt(v,4));
+    }
+    svg(plot,'line',{x1:left,x2:right,y1:bottom,y2:bottom,class:'gridline'});
+    if (![...chart.a,...(chart.b || [])].some(Number.isFinite)) {
+      svg(plot,'text',{x:(left+right)/2,y:bottom/2,'text-anchor':'middle'},'No samples');
+    }
+    for (const [j,series] of [chart.a,chart.b].entries()) {
+      if (!series) continue;
+      let d = '';
+      series.forEach((v,k) => {
+        if (Number.isFinite(v)) d += `${Number.isFinite(series[k-1]) ? 'L' : 'M'}${X(x[k])} ${Y(v)}`;
+      });
+      svg(plot,'path',{class:`curve ${j ? 'model' : 'ref'}`,d});
+      series.forEach((v,k) => {
+        if (Number.isFinite(v) && (k%5 === j*2 || !Number.isFinite(series[k-1]) || !Number.isFinite(series[k+1])))
+          marker(plot,X(x[k]),Y(v),j,false);
+      });
+    }
+    chart.guide = svg(plot,'g',{'pointer-events':'none'});
+  }
+  $('axes').textContent = !selected.lanes ? 'Case-specific scales.' : adaptive ? 'Shared pilot scales except narrow snapshots.' : 'Shared pilot scales for this window type.';
+  moveCursor(sample);
+}
+function moveCursor(index) {
+  sample = index;
+  $('cursor').value = index;
+  $('cursor').setAttribute('aria-valuetext', `${x[index]} cm`);
+  $('radius').textContent = `x = ${fmt(x[index],6)} cm`;
+  $('radius').title = $('exact-x').textContent = `x = ${x[index]} cm`;
+  for (const chart of charts) {
+    const {plot,guide,ref,model,refCell,modelCell,a,b,X,Y,top,bottom} = chart;
+    chart.localX.textContent = $('radius').textContent;
+    const px = X(x[index]);
+    guide.replaceChildren();
+    svg(guide,'line',{x1:px,x2:px,y1:top,y2:bottom,class:'track'});
+    ref.textContent = fmt(a[index]);
+    ref.title = refCell.textContent = exact(a[index]);
+    model.hidden = modelCell.hidden = chart.gap.hidden = chart.deltaCell.hidden = chart.ratioCell.hidden = !b;
+    let read = `${x[index]} cm, Gkeyll ${ref.title}`;
+    if (Number.isFinite(a[index])) marker(guide,px,Y(a[index]),false,true);
+    if (b) {
+      const both = Number.isFinite(a[index]) && Number.isFinite(b[index]);
+      const delta = both ? b[index] - a[index] : null;
+      chart.gap.textContent = 'Δ ' + (delta > 0 ? '+' : '') + fmt(delta,4);
+      chart.deltaCell.textContent = exact(delta);
+      chart.ratioCell.textContent = exact(both && a[index] !== 0 ? b[index] / a[index] : null);
+      model.textContent = fmt(b[index]);
+      model.title = modelCell.textContent = exact(b[index]);
+      read += `, four moments ${model.title}`;
+      if (Number.isFinite(b[index])) marker(guide,px,Y(b[index]),true,true);
+    }
+    plot.setAttribute('aria-valuenow', index);
+    plot.setAttribute('aria-valuetext', read);
+  }
+}
+new ResizeObserver(drawCharts).observe(charts[0].plot);
+
+const kappas = unique('kappa').reverse(), deltas = unique('delta');
+for (const p of unique('power')) $('power').add(new Option(`${p} MW`,p));
+metrics.forEach((m,i) => $('metric').add(new Option(m.label,i)));
+x.forEach((v,i) => $('map-radius').add(new Option(fmt(v,6),i)));
+$('power').value = selected.power;
+$('map-radius').value = sample;
+for (const id of ['power','metric','map-radius','scale-domain']) $(id).onchange = drawMap;
+function drawMap() {
+  const p = Number($('power').value), i = Number($('metric').value), r = Number($('map-radius').value);
+  const m = metrics[i], signed = flux(m), plane = cases.filter(c => c.power === p);
+  const data = cases.flatMap(c => $('scale-domain').value === 'all' ? c.profile[i] : [c.profile[i][r]]).filter(Number.isFinite);
+  const limit = Math.max(0,...data.map(Math.abs));
+  const lo = signed ? -limit : Math.min(...data), hi = signed ? limit : Math.max(...data);
+  const neutral = [239,242,231], teal = [0,93,91], amber = [165,68,6];
+  function color(t) {
+    const endpoint = signed && t < .5 ? amber : teal;
+    const weight = signed ? Math.abs(2*t-1) : t;
+    return neutral.map((v,k) => Math.round(v*(1-weight)+endpoint[k]*weight));
+  }
+  const rgb = t => `rgb(${color(t).join(',')})`;
+  const constant = lo === hi, stops = signed ? [0,.5,1] : [0,1];
+  $('scale-title').textContent = seriesName(m);
+  $('scale').style.background = !data.length ? '#dfe1dd' : constant ? rgb(.5) : `linear-gradient(to right,${stops.map(rgb).join(',')})`;
+  $('ticks').replaceChildren(...(!data.length ? ['No samples'] : constant ? [fmt(lo)] : stops.map(t => fmt(lo+t*(hi-lo),4))).map(s => node('span',s)));
+  const grid = $('lattice');
+  grid.replaceChildren(node('span','κ ↑','tick'));
+  deltas.forEach(d => grid.append(node('span',sign(d),'tick')));
+  function inspect(c) {
+    $('map-shape').textContent = shape(c);
+    $('map-case').textContent = `Case ${c.id} · x = ${fmt(x[r],6)} cm`;
+    $('map-value').textContent = `${fmt(c.profile[i][r],6)} ${m.unit}`;
+    $('map-value').title = exact(c.profile[i][r]);
+    $('map-time').textContent = interval(c);
+  }
+  const highlighted = selected.power === p ? selected : plane.find(c => c.kappa === selected.kappa && c.delta === selected.delta) ?? plane[0];
+  inspect(highlighted);
+  for (const k of kappas) {
+    grid.append(node('span',String(k),'tick'));
+    for (const d of deltas) {
+      const c = plane.find(c => c.kappa === k && c.delta === d);
+      if (!c) {
+        const blank = node('span','', 'tile missing');
+        blank.title = `κ ${k} · δ ${sign(d)} · No case`;
+        grid.append(blank);
+        continue;
+      }
+      const v = c.profile[i][r], button = node('button',undefined,'tile');
+      if (Number.isFinite(v)) {
+        const t = constant ? .5 : (v-lo)/(hi-lo);
+        button.style.background = rgb(t);
+        const [red,green,blue] = color(t).map(v => v <= 10 ? v/3294.6 : ((v/255+.055)/1.055)**2.4);
+        button.style.color = (.2126*red + .7152*green + .0722*blue) < .18 ? 'white' : 'black';
+      } else button.classList.add('missing');
+      button.append(node('span',fmt(v,3)));
+      if (c.lanes) button.classList.add('pilot');
+      if (c === selected) button.setAttribute('aria-current','true');
+      button.title = `Case ${c.id} · ${shape(c)} · ${m.label}: ${exact(v)} ${m.unit} · x = ${x[r]} cm · ${interval(c)}`;
+      button.setAttribute('aria-label',button.title);
+      button.onpointerenter = button.onfocus = () => inspect(c);
+      button.onclick = () => openCase(c,true);
+      grid.append(button);
+    }
+  }
+  grid.append(node('div','Triangularity δ →','x-label'));
+}
+setWindows(false);
+drawMap();
+</script>
+</body>
+</html>

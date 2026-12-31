@@ -1,5 +1,12 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Shaping atlas pilot: 21 matched snapshots, no transport windows](atlas/README.md).**
+Both cold starts and both measured-slope continuations stopped by
+18.65 µs. The first rejected proposals all lost ion parallel pressure
+at radial cell 0, outside the 34 profile radii. The preceding 2 µs
+survival result did not extend to an autonomous shaping map.
+[Timing and radial errors](atlas/pilot.png) · [viewer source](atlas/explorer.html).
+
 **[Conservative pressure limiter: 104/104 seeded runs finish; 32 pass the physical screen](positive/README.md).**
 Four moments amplify NT k11 on both grids within the preset bands.
 On the refined grid the kinetic spectrum peaks at k22, not k11;

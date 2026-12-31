@@ -14,7 +14,7 @@ import numpy as np
 from forecast import e5_panel, exports, fit
 from freerun import e5_replay, rules, startup_metrics, stripe
 
-from results.E5 import physics
+from results.E5 import physics, site_errors
 from results.E5.grid.curves import load, write
 from results.E5.startup.endpoint import check_history
 
@@ -187,8 +187,11 @@ def export(sources, dest):
     cases = exports.cohort("validation")
     rows, screens, masks, reference = [], [], {}, {}
     site, violations, holes = [], [], []
+    panels, terminals = {}, {}
     for name, source in sources.items():
         contract, records, panel, limits = endpoint(source, name, cases)
+        terminals[name] = load(source / name / "selection.json")["terminal"]
+        panels[name] = {}
         if not reference:
             common = contract
         require(contract == common, "Unmatched training panels")
@@ -228,6 +231,7 @@ def export(sources, dest):
             )
             require(not n or passed == ("grid" not in cold["violations"]), "Cold validity mismatch")
             grid.append(passed and not cold["failure"])
+            site_errors.add_case(panels[name], case.sid, data, row)
             violations.extend(transport.violations(name, row, data, limits))
             for w in WINDOWS:
                 require(
@@ -241,6 +245,7 @@ def export(sources, dest):
                 holes.append(transport.dip(name, row, w))
         screens.append(screen(name, cases, records, panel, limits, grid))
     dest.mkdir(exist_ok=True, parents=True)
+    site_errors.publish(dest / "sites", [c.sid for c in cases], panels, terminals)
     write(dest / "rollouts.csv", rows)
     write(dest / "screens.csv", screens)
     draw(list(sources), cases, masks, dest)

@@ -1,0 +1,13 @@
+start,site,support,models,spearman
+cold,edge,available,20,-0.28120300751879695
+cold,edge,complete,18,-0.27966976264189886
+cold,separatrix,available,20,-0.24511278195488717
+cold,separatrix,complete,16,-0.4205882352941176
+cold,sol,available,20,-0.15789473684210525
+cold,sol,complete,13,-0.06593406593406594
+warm,edge,available,20,0.8421052631578947
+warm,edge,complete,20,0.8421052631578947
+warm,separatrix,available,20,0.5533834586466165
+warm,separatrix,complete,19,0.5070175438596491
+warm,sol,available,20,0.7037593984962407
+warm,sol,complete,17,0.5931372549019609

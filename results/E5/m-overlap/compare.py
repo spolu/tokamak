@@ -3,7 +3,6 @@
 import argparse
 import json
 from dataclasses import asdict
-from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +13,7 @@ import numpy as np
 from forecast import e5_repeat, fit, startup
 from forecast.exports import digest
 
+from results.E5 import site_errors
 from results.E5.grid.curves import load, write
 from results.E5.progress import METRICS
 from results.E5.startup.compare import collect, comparisons
@@ -342,4 +342,4 @@ if __name__ == "__main__":
             for run in roster
             if run in args.physics
         }
-        import_module("results.E5.m-overlap.sites").export(sources, records, args.dest)
+        site_errors.export(sources, records, args.dest)

@@ -1,11 +1,8 @@
 """Terminal three-site error is a validation diagnostic, never a training loss."""
 
-from importlib import import_module
-
 import numpy as np
 import pytest
-
-sites = import_module("results.E5.m-overlap.sites")
+from results.E5 import site_errors as sites
 
 
 def test_site_score_uses_absolute_errors_and_fixed_all_case_scales():
@@ -52,6 +49,18 @@ def test_support_intersection_is_per_site_and_window():
     assert indexed["b", "warm", "matched"]["sol_runs"] == 16
     assert all(r["validation_mse"] == 0.1 for r in summary)
     assert sum(r["site_error"] is None for r in runs) == 17
+    wide = sites.final_rows(summary, "available")
+    assert len(wide) == 2
+    assert {k for k in wide[0] if k.endswith("_site_error")} == {
+        f"{start}_{site}_site_error"
+        for start in ("warm", "cold")
+        for site in ("edge", "separatrix", "sol")
+    }
+    assert wide[1]["cold_sol_site_error"] is None and wide[1]["warm_sol_site_error"] == 7.5
+    with pytest.raises(ValueError, match="Missing final"):
+        sites.final_rows([r for r in summary if r["window"] != "warm"], "available")
+    with pytest.raises(ValueError, match="Duplicate final"):
+        sites.final_rows(summary + summary, "available")
     panels["b"][0, "warm", 5][0][2] = 3
     with pytest.raises(ValueError, match="Different Gkeyll"):
         sites.summarize(ids, panels, full)

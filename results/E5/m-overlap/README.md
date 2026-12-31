@@ -19,7 +19,7 @@ Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on rese
 
 ## Terminal site errors
 
-[Site report](site-errors.md) · [Means and counts](site-errors.csv) · [Per-run scores and gaps](site-errors-by-run.csv) · [Reducer](sites.py)
+[Six terminal scores](site-errors.md) · [One row per fit](site-summary.csv) · [Means and counts](site-errors.csv) · [Per-run scores and gaps](site-errors-by-run.csv) · [Reducer](../site_errors.py)
 
 **Controls A and B only so far.** Report all three diagnostics for each verified terminal replay. Edge Error (`edge_site_error`, x5), Separatrix Error (`separatrix_site_error`, x12) and SOL Error (`sol_site_error`, x26) use the same definition at three outboard midplane cells. For each run, take the absolute model minus Gkeyll difference in each of nₑ, Tₑ, Tᵢ, turbulent Γ, conductive Qₑ and Qᵢ. Divide each difference by the mean absolute Gkeyll value for that quantity, site and window across **all 16** validation runs. Average the six terms, then average the resulting errors equally across usable runs. Dimensionless, not a percentage. A genuine zero or reversed flux is a measurement.
 

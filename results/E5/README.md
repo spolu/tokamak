@@ -1,5 +1,7 @@
 # E5 · Model size versus training duration
 
+**[All 20 completed train220 fits: forecasts and physics](scorecard/README.md)** · [Four-page PDF](scorecard/TCV-E5.pdf) · [Full data table](scorecard/fits.csv) · [Cold and warm site errors](scorecard/site-errors.md) · [Active overlap study](m-overlap/README.md)
+
 **[All three physics endpoints](endpoints/README.md)** · [Flux by simulation](endpoints/cases.png) · [Physics across checkpoints](grid/README.md) · [1.6M comparison](physics/README.md) · [Training progress](progress.md) · [Validation curves](progress.png) · [Training vs validation](progress.md#training-vs-validation) · [Against XL 400k and 1M](vs-xl.png) · [Full and monitor scores](progress.csv)
 
 At similar training cost, XXL 1.6M beats XL 3.2M on all three short forecasts and sustains at least half the archived separatrix flux in 16/16 cold final windows versus 9/16. Long XL predicts the best warm density and temperature profiles, but five cold runs reverse particle transport. None of the three passes the whole-grid screen.

@@ -17,6 +17,7 @@ from e0 import floor, reference
 from results.E3 import fidelity
 from results.E3B.analyze import read, write
 from results.E4b import compare
+from results.E5 import site_errors
 
 ROOT = Path(__file__).parent
 MODELS = ("xl-1.6m", "xxl-1.6m")
@@ -253,6 +254,7 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
     limits = read(source / "panel/calibration.json")
     persistence = read(source / "panel/persistence.json")["validation"]["mse"]
     models, indices, reports = {}, {}, {}
+    sites = {model: {} for model in pair}
     out = defaultdict(list)
     for model in pair:
         folder = folders[model]
@@ -323,6 +325,7 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
                 or not np.array_equal(z["cells"], sm.INTERIOR)
             ):
                 raise ValueError("Mismatched metrics")
+            site_errors.add_case(sites[model], sid, z, info)
             cold[view] = info["cold"]
             if cold[view]["failure"] or len(z["cold_grid"]) != len(z["frame"]) - 1:
                 raise ValueError("Incomplete cold trajectory: review before aggregation")
@@ -395,6 +398,9 @@ def export(source, dest, *, alternative="xxl-1.6m", control_source=None):
     if len(out["profiles"]) != 24480 or len(out["contrasts"]) != 12240 or len(out["holes"]) != 384:
         raise ValueError("Incomplete support")
     dest.mkdir(exist_ok=True, parents=True)
+    site_errors.publish(
+        dest / "sites", [c.sid for c in cases], sites, {m: t for m, (_, t) in models.items()}
+    )
     for k, rows in out.items():
         write(dest / (k + ".csv"), [names(row, tag, baseline) for row in rows])
         print(k, len(rows))

@@ -53,13 +53,33 @@ def estimates(z, window, info, cell):
     return truth, predicted, "density" if predicted is None else ""
 
 
-def endpoint(source, model, cases, full, clocks):
-    """Bind replay measurements to the terminal, not the best-reset, checkpoint."""
+def add_case(panel, sid, z, row):
+    """Collect one verified validation replay. Never join forecast-only or common-age data into final scores."""
+    if row["sid"] != sid or str(z["sid"]) != sid or not np.array_equal(z["cells"], np.arange(1, 35)):
+        raise ValueError("Mismatched site record")
+    for w in WINDOWS:
+        info = row["windows"][w]
+        if info["start"] != (400 if w == "age" else len(z["frame"]) - 100):
+            raise ValueError("Wrong site window")
+        for cell in SITES:
+            if (sid, w, cell) in panel:
+                raise ValueError("Duplicate case")
+            panel[sid, w, cell] = estimates(z, w, info, cell)
+
+
+def fit_ledger(source, model):
     ledger = source.parent / f"{model}-fit.ledger"
     entries = [json.loads(line) for line in ledger.read_text().splitlines()]
     files = dict(entries)
     if len(files) != len(entries):
         raise ValueError("Repeated ledger key")
+    return files
+
+
+def endpoint(source, model, cases, full, clocks, files=None):
+    """Bind replay measurements to the terminal, not the best-reset, checkpoint."""
+    if files is None:
+        files = fit_ledger(source, model)
 
     def checked(key):
         path = source / model / key
@@ -105,14 +125,9 @@ def endpoint(source, model, cases, full, clocks):
             startup.support(*clock)
             for x, y in zip(clock, clocks.setdefault(sid, clock), strict=True):
                 np.testing.assert_array_equal(x, y)
-            n = len(clock[0])
-            np.testing.assert_array_equal(clock[0], np.arange(n))
-            for w in WINDOWS:
-                info = row["windows"][w]
-                if info["start"] != (400 if w == "age" else n - 100):
-                    raise ValueError("Wrong site window")
-                for cell in SITES:
-                    out[sid, w, cell] = estimates(z, w, info, cell)
+            np.testing.assert_array_equal(clock[0], np.arange(len(clock[0])))
+            z.update(sid=archive["sid"], frame=clock[0], cells=archive["cells"])
+            add_case(out, sid, z, row)
     return out
 
 
@@ -181,36 +196,74 @@ def export(sources, records, dest):
     full = {r["run"]: r for r in records if r["scope"] == "full"}
     clocks = {}
     panels = {m: endpoint(src, m, cases, full[m], clocks) for m, src in sources.items()}
-    summary, runs = summarize([c.sid for c in cases], panels, full)
+    publish(
+        dest,
+        [c.sid for c in cases],
+        panels,
+        {m: load(src / m / "selection.json")["terminal"] for m, src in sources.items()},
+    )
+
+
+def final_rows(summary, kind):
+    """One row per fit. Tail = cold final 100; age is deliberately not a seventh score."""
+    wide = {}
+    counts = {}
+    for r in summary:
+        if r["support"] != kind or r["window"] == "age":
+            continue
+        model = r["model"]
+        start = {"tail": "cold", "warm": "warm"}[r["window"]]
+        out = wide.setdefault(model, {k: r[k] for k in ("model", "step", "validation_mse")})
+        for site in SITES.values():
+            site = site.lower()
+            key = f"{start}_{site}"
+            if key + "_site_error" in out:
+                raise ValueError("Duplicate final window")
+            out[key + "_site_error"] = r[site + "_site_error"]
+            counts.setdefault(model, {})[key + "_runs"] = r[site + "_runs"]
+    if not wide or any(len(c) != 6 for c in counts.values()):
+        raise ValueError("Missing final window")
+    return [row | counts[name] for name, row in wide.items()]
+
+
+def publish(dest, ids, panels, terminals):
+    full = {k: {"step": v["step"], "reset": v["valid_loss"]} for k, v in terminals.items()}
+    summary, runs = summarize(ids, panels, full)
+    dest.mkdir(parents=True, exist_ok=True)
     write(dest / "site-errors.csv", summary)
     write(dest / "site-errors-by-run.csv", runs)
+    available = final_rows(summary, "available")
+    write(dest / "site-summary.csv", available)
     lines = [
-        "# Terminal site errors",
+        "# Cold and warm site errors",
         "",
-        "[Definition](README.md#terminal-site-errors) · [Scores](site-errors.csv) · [Run support](site-errors-by-run.csv)",
+        "[Six scores per fit](site-summary.csv) · [Window details including 800–998 µs](site-errors.csv) · [Run support](site-errors-by-run.csv)",
         "",
-        "Mean normalized absolute errors, with usable runs out of 16. Lower is better. MSE always uses all 16 runs.",
+        "Mean normalized absolute errors over the same final 100 frames. Lower is better. Counts show usable runs out of 16. Validation MSE always covers all 16.",
+        "",
+        "At each site, divide each absolute model–Gkeyll difference by the mean absolute Gkeyll value across all 16 runs for that quantity. Average nₑ, Tₑ, Tᵢ, turbulent Γ, Qₑ and Qᵢ equally, then average runs. A gap is never zero.",
     ]
-    for kind, title in (
-        ("available", "All usable runs"),
-        ("matched", "Same runs across models per site and window"),
-    ):
+    for title, rows in [
+        ("All usable runs", available),
+        ("Same runs across models per site and start", final_rows(summary, "matched")),
+    ]:
         lines.extend(
             [
                 "",
                 f"## {title}",
                 "",
-                "| Start | Model | Validation MSE | Edge Error | Separatrix Error | SOL Error |",
-                "|---|---|---:|---:|---:|---:|",
+                "| Model | Validation MSE | Cold Edge Error | Cold Separatrix Error | Cold SOL Error | Warm Edge Error | Warm Separatrix Error | Warm SOL Error |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
-        for r in summary:
-            if r["support"] != kind:
-                continue
-            values = [WINDOWS[r["window"]], r["model"], f"{r['validation_mse']:.6f}"]
-            for site in SITES.values():
-                n = r[site.lower() + "_runs"]
-                error = r[site.lower() + "_site_error"]
-                values.append(f"{error:.4f} ({n}/16)" if n else "— (0/16)")
+        for row in rows:
+            values = [row["model"], f"{row['validation_mse']:.6f}"]
+            for start in ("cold", "warm"):
+                for site in SITES.values():
+                    key = start + "_" + site.lower()
+                    n = row[key + "_runs"]
+                    err = row[key + "_site_error"]
+                    values.append(f"{err:.4f} ({n}/16)" if n else "— (0/16)")
             lines.append("| " + " | ".join(values) + " |")
     (dest / "site-errors.md").write_text("\n".join(lines) + "\n")
+    return available

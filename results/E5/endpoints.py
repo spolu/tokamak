@@ -345,7 +345,9 @@ def xxl_pair(source, reference, fields, receipts, ledger, dest, *, alternative):
 
 
 def export(source, fields, receipts, ledger, dest):
-    from results.E5 import physics
+    from forecast import exports
+
+    from results.E5 import physics, site_errors
 
     out = dest / "long"
     out.mkdir(exist_ok=True, parents=True)
@@ -358,6 +360,15 @@ def export(source, fields, receipts, ledger, dest):
             write(out / p.name, difference(load(SHORT, p.stem), load(folder, p.stem), p.stem))
     correction(source, fields, receipts, ledger, dest)
     summarize(dest)
+    cases = exports.cohort("validation")
+    files = read(ledger)["artifacts"]
+    clocks, panels, terminals = {}, {}, {}
+    for model in MODELS.values():
+        end = read(source / model / "selection.json")["terminal"]
+        terminals[model] = end
+        full = {"step": end["step"], "reset": end["valid_loss"]}
+        panels[model] = site_errors.endpoint(source, model, cases, full, clocks, files)
+    site_errors.publish(dest / "sites", [c.sid for c in cases], panels, terminals)
 
 
 if __name__ == "__main__":

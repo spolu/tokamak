@@ -2,18 +2,18 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
-## 31 December · Fixed monitor at 20,000 updates
+## 31 December · First full validation at 50,000 updates
 
-**C and E are training.** At 160,000 targets, C lowered reset MSE by 9.9% vs A, but its fourth-step error was 6.0% higher. At 10,000 updates C had beaten A on both metrics. Adding the realizability penalty (E vs C) raised reset MSE by 0.8% and lowered fourth-step MSE by 4.0% at 20,000 updates. These are small fixed monitors, not full scans or tests of physical admissibility. No result for D or FCN3-style: the second host could not start.
+**E has the lowest MSE at all three horizons so far.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit has reached terminal physics. No result for D or FCN3-style: the second host could not start.
 
-| Fit | Training reset | Validation reset | Four-step mean | +8 µs | Optimizer H100·h |
+| Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
-| A · 222 | .017360 | .016964 | .047495 | .080915 | 1.226 |
-| B · 122 | .015809 | .015420 | .045027 | .077755 | 1.449 |
-| C · O222 | .015678 | .015280 | .047878 | .085745 | 1.448 |
-| E · O222 + realizability | .015828 | .015400 | .046972 | .082320 | 1.459 |
+| A · 222 | .010661 | .010486 | .035801 | .066506 | 3.100 |
+| B · 122 | .010169 | .009891 | .036002 | .066718 | 3.641 |
+| C · O222 | .009561 | .009425 | .033576 | .063666 | 3.637 |
+| E · O222 + realizability | .009578 | .009369 | .032306 | .060317 | 3.659 |
 
-All columns compare the same 20,000 updates. C beat A on reset in 16/16 simulations and on the fourth step in 9/16. E beat C in 6/16 and 8/16 respectively. All reported errors are standardized MSE without the training penalty. Monitors use 16 fixed origins per simulation: 3,520 training and 256 validation. Full validation starts at 50,000 updates. Historical A and B curves extend to 400,000. One seed per fit.
+Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on reset in 16/16 simulations and on the fourth step in 11/16. E beat C in 10/16 on both. All errors are standardized MSE without the training penalty. Fixed monitors use 3,520 training or 256 validation origins. Historical A and B curves extend to 400,000 updates. One seed per fit.
 
 **Preflight.** Concurrent four-rank probes passed numerical checks and exact restart. C/E measured 125.4/122.3 training targets/s and 620.0/616.9 evaluation predictions/s. Peak allocated memory: 2.80 GiB per GPU. Relative loss differences vs FP32 were 0.0204%/0.0222%, gradient cosines both above .99998. These rates are probes, not end-to-end throughput.
 

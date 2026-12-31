@@ -1,5 +1,9 @@
 # Autonomous gyrofluid benchmark · TCV Miller scan
 
+**[Four through twelve moments per species](../hierarchy/README.md).**
+Even when initialized with measured perturbations, every order damped the
+modes that grew 148× and 33× in Gkeyll. [Matched growth](../hierarchy/growth.png).
+
 **[Eight native Gkeyll cold starts](STARTUP.md):** both original runs
 reproduced the archived onset. Centring the periodic geometry derivative
 delayed the signal but left rapid amplification. With twice as many

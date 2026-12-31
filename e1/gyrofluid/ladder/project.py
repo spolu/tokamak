@@ -193,7 +193,8 @@ def compare(full, ref):
     return dg, cell
 
 
-def measure(root):
+def measure(root, *, observe=None):
+    """Optionally pass simultaneous projected means to a diagnostic, never to a worker."""
     verified, times = receipts(root)
     native = root / "stage/native"
     bmag, bounds = spatial(native, verified, "bmag_corn", 0.0, 0)
@@ -223,6 +224,7 @@ def measure(root):
             phase = (bounds[0] + h.lower, bounds[1] + h.upper)
         for frame, time in times.items():
             full, means = snapshot(native, verified, f"{s}_{frame}", time, frame, phase, w)
+            packet = []
             for k, (p, j) in enumerate(POWERS):
                 d = p + 2 * j
                 field = physical(full[..., k, :], j, bmag, jac)
@@ -233,6 +235,8 @@ def measure(root):
                     ref, _ = spatial(native, verified, f"{s}_{truth}_{frame}", time, frame, bounds)
                     dg, cell = compare(field, ref / (N0 * speed**d * 2**j))
                 mean = field[..., 0] / np.sqrt(8)
+                if observe is not None:
+                    packet.append(mean)
                 reduced = means[..., k, :].copy()
                 vel = physical(reduced, j, bmag, jac)[..., 0] / np.sqrt(8)
                 reduced[..., 1:] = 0
@@ -254,6 +258,8 @@ def measure(root):
                         "phase_means_rel_cell": rms(flat - mean) / rms(mean),
                     }
                 )
+            if observe is not None:
+                observe(s, frame, np.stack(packet))
             del full, means
     guard(native, root / "inputs", REPORT)
     return rows

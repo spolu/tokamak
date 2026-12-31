@@ -1,5 +1,9 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Autonomous 4 / 6 / 9 / 12 moments per species](hierarchy/README.md).**
+None restored the early growth. Resolving charge inside spatial cells
+substantially improved the instantaneous field calculation. [Growth](hierarchy/growth.png).
+
 **A short step is much easier than radial transport.** A gyrofluid rule with
 one previous observation cut the squared error of the next ion-density
 fluctuation by **82% on closed lines and 55% on open lines** vs persistence.

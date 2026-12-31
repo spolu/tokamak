@@ -50,9 +50,20 @@ Nonpositive density blocks separatrix measurements in 00047 and 00227 at common 
 
 `B` is Gkeyll and `C` is the model. The site table uses cell 12, z = 8. Densities in m⁻³, temperatures in eV, radial velocity RMS in m/s, turbulent flux in m⁻² s⁻¹ and conductive heat fluxes in W/m². Relative RMS and correlations are dimensionless. `se` is a five-block jackknife standard error, `short` and `drift` are sampling flags, `gap` explains unavailable values. No flagged estimates removed. In the grid table `cold` covers the entire trajectory; `age` and `tail` are subsets that can overlap, not additional predictions.
 
-### 1×1×2 still training · matched at 1.2M targets
+### 1×1×2 still training · all four fits matched at 2.0M targets
 
-The latest full 112 scan gives .005102 reset, .018789 four-step and .036587 at +8 µs, using 22.68 optimizer H100·h. At this exposure 112 beats 122 by 7.49% at +8 µs (14/16). Removing the remaining parallel pairing improves reset by 4.73% but **increases** +8 µs MSE by 6.21% (111 wins only 5/16). This is an interim forecast comparison. No 112 autonomous scores yet.
+**Removing binormal pairing (122 → 112) reduced reset MSE by 18.60% in the mean, with all 16 simulations improving. The +8 µs advantage did not hold.** At 1.2M and 1.6M targets, 112 beat 122 at +8 µs by 7.49% and 11.73% respectively. At 2.0M it trailed by 0.77%, with eight wins apiece. Removing the remaining parallel pairing (112 → 111) reduced +8 µs MSE by 19.72% at 2.0M, with 16 wins.
+
+| Patch | Reset, +2 µs | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|
+| 2×2×2 | .005735 | .020253 | .040043 | 15.69 |
+| 1×2×2 | .005070 | .019894 | .040506 | 18.33 |
+| 1×1×2 | .004127 | .018772 | .040816 | 37.94 |
+| 1×1×1 | .003871 | .015658 | .032768 | 55.66 |
+
+From 1.6M to 2.0M, 112 reset MSE fell 9.22%, but fourth-step MSE rose 10.29% (.037008 → .040816). The electron first parallel moment contributed +.004474 to the nine-field mean; the other eight fields together offset .000666. The four κ = 1.8, δ = +.60 runs improved by 22.71% at +8 µs while the other twelve worsened by 20.84%. All 16 count.
+
+At 2.08M targets the fixed 256-origin +8 µs monitor fell to .033521 from .040532 at 2.0M. That is not another full validation. No 112 autonomous scores yet.
 
 ## 31 December · Removing radial pairing improves forecasts but hurts cold rollouts
 

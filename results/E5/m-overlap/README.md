@@ -2,9 +2,20 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
-## 31 December · First full validation at 50,000 updates
+## 31 December · Fixed monitor at 90,000 updates
 
-**E has the lowest MSE at all three horizons so far.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit has reached terminal physics. No result for D or FCN3-style: the second host could not start.
+**C leads this monitor.** At 720,000 targets, C beat both controls on all three forecast metrics in all 16 simulations. Against B, at the same optimizer cost, C reduced reset MSE 6.1% and fourth-step MSE 26.0%. E's fourth-step MSE was 11.8% higher than C's, but 14.4% below A's. The ranking has changed since the first full scan. Fourth-step error fluctuates: C went from .0811 at 80k to .0471 at 90k on the same 256 validation origins. Neither fit has terminal physics yet.
+
+| Fit | Train reset | Validation reset | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| A · 222 | .009059 | .009187 | .032439 | .061511 | 5.632 |
+| B · 122 | .008348 | .008434 | .032592 | .063672 | 6.575 |
+| C · O222 | .007778 | .007919 | .025565 | .047135 | 6.574 |
+| E · O222 + realizability | .007931 | .008058 | .027734 | .052683 | 6.604 |
+
+## First full validation at 50,000 updates
+
+**E had the lowest MSE at all three horizons in this scan.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit has reached terminal physics. No result for D or FCN3-style: the second host could not start.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|

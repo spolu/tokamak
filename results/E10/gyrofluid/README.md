@@ -1,5 +1,12 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Spatial DG: accurate initial field, failed growth tests](spatial/README.md).**
+The 32 admitted growth runs all stopped at the limiter. At fixed
+charge, a common radial density slope accounts for nearly all the
+change in one initial E×B drive term. A three-average rule recovered
+87–96% of that term's loss, not the instability.
+[Mechanism](spatial/EDGE.md) · [plot](spatial/edge.png).
+
 **[Autonomous 4 / 6 / 9 / 12 moments per species](hierarchy/README.md).**
 None restored the early growth. Resolving charge inside spatial cells
 substantially improved the instantaneous field calculation. [Growth](hierarchy/growth.png).

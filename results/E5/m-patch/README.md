@@ -1,6 +1,23 @@
-# E5 · M patch ladder · In progress
+# E5 · M patch ladder · 1×1×2 evaluation interrupted
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
+
+## 31 December · All optimizer updates saved; three of four endpoints measured
+
+**112 completed 400,000 updates and saved its checkpoint and fixed monitor. The process received SIGTERM before the final full validation was published.** The subsequent startup lacked the one-use access file. The cause of the stop is unconfirmed. The worker is stopped. No additional optimization is needed.
+
+The 112 inventory contains 800 update fragments, 40 checkpoints, 41 monitors, seven full validations and the training identity. No final full score, full training scan, selection record or autonomous replay is available for this fit. The last common full comparison is at **2.8M** targets, not 3.2M. The physical tables below cover 222, 122 and 111 only.
+
+| Fixed monitors at 3.2M targets | Train reset | Validation reset | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| 2×2×2 | .004747 | .005056 | .015717 | .029696 | 25.09 |
+| 1×2×2 | .004149 | .004453 | .013615 | .025471 | 29.49 |
+| 1×1×2 | .003305 | .003617 | .011732 | .022782 | 60.44 |
+| 1×1×1 | .003109 | .003432 | .011429 | .022750 | 89.00 |
+
+On these 256 fixed validation origins, 111 has 0.14% lower +8 µs MSE than 112, with lower error on 7/16 simulations. These monitor scores do not replace the full evaluation or establish equivalent physics.
+
+[Forecast curves](progress.png) · [Training and validation](train-valid.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
 ## 31 December · Fully native improves forecasting but loses transport fidelity
 
@@ -50,7 +67,7 @@ Nonpositive density blocks separatrix measurements in 00047 and 00227 at common 
 
 `B` is Gkeyll and `C` is the model. The site table uses cell 12, z = 8. Densities in m⁻³, temperatures in eV, radial velocity RMS in m/s, turbulent flux in m⁻² s⁻¹ and conductive heat fluxes in W/m². Relative RMS and correlations are dimensionless. `se` is a five-block jackknife standard error, `short` and `drift` are sampling flags, `gap` explains unavailable values. No flagged estimates removed. In the grid table `cold` covers the entire trajectory; `age` and `tail` are subsets that can overlap, not additional predictions.
 
-### 1×1×2 still training · all four fits matched at 2.8M targets
+### Last common full validation · all four fits matched at 2.8M targets
 
 **The 112 fourth-step error recovered.** At 2.8M targets, 112 reduces +8 µs MSE by 30.01% versus 222, with lower error in all 16 simulations. It achieves 84.7% of the absolute error reduction from 222 to 111 using 68.0% of the optimizer H100-hours of 111. These are short forecasts, not evidence of physical stability. The 112 autonomous results are pending.
 

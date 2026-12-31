@@ -1,5 +1,13 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Subcell geometry: 79–81% less initial cooling, still 0/104 seeded completions](geometric/README.md).**
+Every failed ring had positive cell averages. The local energy
+marginals admit positive parallel pressure at all sampled sites,
+but fixing the raw third moments rules out a compatible pressure
+redistribution under the assumed fourth moments in 48/72 runs.
+[Pressure test](geometric/PRESSURE.md) · [plot](geometric/pressure.png) ·
+[matched survival](geometric/survival.png).
+
 **[Limiter: 8/8 cold controls pass, 0/104 seeded runs finish](limiter/README.md).**
 Using the same measured densities, reconstructing the static geometry
 inside cells cut upper-end voltage-drop errors from 49–88% to 1.6–1.7%

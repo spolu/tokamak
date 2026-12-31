@@ -6,13 +6,14 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 from gyrofluid import start
-from gyrofluid.ladder import bilinear, closure, field, slope
+from gyrofluid.ladder import bilinear, closure, field, parallel, slope
 
 
 def real_plane(g, q):
     """Assemble directly on periodic-y nodal cells; homogeneous radial Dirichlet boundaries."""
     dx, dy, _ = start.STEP
     nx, ny, _ = q.shape
+    dy *= 24 / ny
     x, y = np.indices((nx, ny))
     idx = np.arange((nx + 1) * ny).reshape(nx + 1, ny)
     corners = np.stack([idx[x + i, (y + j) % ny] for i in range(2) for j in range(2)], axis=-1)
@@ -36,7 +37,8 @@ def real_plane(g, q):
     return v[corners].mean(axis=-1)
 
 
-def test_quadrature():
+@pytest.mark.parametrize("ny", (24, 48))
+def test_quadrature(ny):
     rng = np.random.default_rng(42)
     nx, _, nz = start.GRID
     g = np.zeros((20, nx, nz))
@@ -44,9 +46,11 @@ def test_quadrature():
     g[14] = rng.uniform(1, 2, (nx, 1))
     g[15] = rng.uniform(-0.7, 0.7, (nx, 1))
     g[16] = rng.uniform(1, 2, (nx, 1))
-    q = rng.normal(size=(*start.GRID, 4))
+    q = rng.normal(size=(nx, ny, nz, 4))
     q[:] = q[:, :, :1].copy()
     value = bilinear.perpendicular(g, q)
+    with pytest.raises(ValueError):
+        bilinear.mesh(36)
     ref = real_plane(g[..., 0], q[:, :, 0] * g[0, :, 0, None, None])
     np.testing.assert_allclose(value[..., 8], ref, rtol=3e-12, atol=1.0e-16)
     with pytest.raises(ValueError):
@@ -69,6 +73,33 @@ def test_continuous_shape(ny, k):
         slope.factors(ny // 2, ny)
     with pytest.raises(ValueError):
         slope.factors(0, ny)
+
+
+def test_axial_reproduces_every_continuous_linear_field():
+    rng = np.random.default_rng(229)
+    nodes = rng.normal(size=(5, 4, 17, 4))
+    q = np.concatenate(
+        [0.5 * (nodes[:, :, 1:] + nodes[:, :, :-1]), np.diff(nodes, axis=2) / (2 * np.sqrt(3))],
+        axis=3,
+    )
+    np.testing.assert_allclose(parallel.axial(q, consistent=True), nodes, atol=2.0e-15)
+    assert np.max(abs(parallel.axial(q, consistent=False) - nodes)) > 0.1
+
+
+def test_geometry_product():
+    # A bilinear Jacobian permits an independent Gauss-node projection.
+    x, z = np.indices((6, 7))
+    j = 1 + 0.1 * x + 0.02 * z + 0.07 * x * z
+    q = np.random.default_rng(738).normal(size=(6, 3, 7, 8))
+    ref = np.zeros_like(q)
+    for i in range(8):
+        a, b, c = np.where(i & np.array([1, 2, 4]), 1.0, -1.0)
+        s = np.array([1, a, b, a * b, c, a * c, b * c, a * b * c])
+        u = x + a / (2 * np.sqrt(3))
+        v = z + c / (2 * np.sqrt(3))
+        val = 1 + 0.1 * u + 0.02 * v + 0.07 * u * v
+        ref += (val[:, None, :] * (q @ s))[..., None] * s / 8
+    np.testing.assert_allclose(parallel.weighted(j, q), ref, atol=4.0e-15)
 
 
 def test_complex_scalar_bound():

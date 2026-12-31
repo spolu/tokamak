@@ -15,6 +15,11 @@ and supplying charge variation inside the cells. This is a field test,
 not restored instability. It points to a different experiment from adding
 another velocity order. [Spatial comparison](#charge-inside-a-cell).
 
+**[The prediction held at twice the resolution](SPATIAL.md).** At k22,
+in-plane charge structure reduced the gradient errors from 98% to 8% NT
+and 96% to 7% PT. A later, longer wave required parallel structure too.
+[See all eight snapshots](spatial.png).
+
 [![Measured and modelled density gains](growth.png)](growth.png)
 
 [Plan](PLAN.md) · [admission](ADMISSION.md) · [equations](METHOD.md) ·
@@ -44,8 +49,8 @@ also replaces an instantaneous gradient heat model.
 
 * **48/48 admitted trials completed** and passed the sampled checks:
   two shapes × three starts × four orders × two time steps. Separate
-  250- and 500-step integrations per output. No first-stage density or
-  temperature failure. No violation of the [necessary Gram checks](ADMISSION.md)
+  250- and 500-step integrations per output. No density or temperature
+  failure at any Runge–Kutta stage. No violation of the [necessary Gram checks](ADMISSION.md)
   at saved outputs, including the implied fourth moments at order six.
   This does not certify realizability between samples or positivity of a distribution.
 * **16/64 intended trials rejected** before launch. Both 200 µs origins
@@ -134,7 +139,8 @@ per mode and snapshot, fitted against truth, its errors cannot go below
 for the missing spatial structure. Errors with all in-plane terms at
 16 µs are .110 NT and .097 PT. The **total** potential still has large
 errors: this does not solve all scales. [Field scores](field.csv) ·
-[gradient controls](load.csv) · [resolution prediction](FIELD-PLAN.md).
+[gradient controls](load.csv) · [resolution prediction](FIELD-PLAN.md) ·
+[resolution result](SPATIAL.md) · [derivative response](derivative.png).
 
 ## Does velocity information help anywhere?
 
@@ -185,8 +191,8 @@ perpendicular heat-flow term.
   the E1 environment, run `PYTHONPATH=e1:. python -m pytest e1/tests/test_ladder*.py`.
   [Inputs](../../../../e1/gyrofluid/ladder/cases.py) require verified
   training exports. [Scoring](../../../../e1/gyrofluid/ladder/score.py)
-  requires the authorized private jobs and their receipts. Two independent
-  reductions per release agreed byte-for-byte. Direct trigonometric
+  requires the authorized private jobs and their receipts. Two runs of
+  the reduction per release agreed byte-for-byte. Direct trigonometric
   projections verified 3,744 model/reference power pairs. A second field
   implementation agreed with every model's initial φ within 6 × 10⁻¹² V.
   To regenerate the public summary and plot, run

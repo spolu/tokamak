@@ -6,10 +6,17 @@ from scipy.linalg import solve_banded
 from gyrofluid import start
 
 
+def mesh(ny):
+    if ny not in (24, 48):
+        raise ValueError("outside the two native grids")
+    nx, base, nz = start.GRID
+    dx, dy, _ = start.STEP
+    return nx, ny, nz, dx, dy * (base / ny)
+
+
 def perpendicular(g, coeffs):
     """Four density coefficients divided by sqrt(8): 1,x,y,xy. Solve each z face."""
-    nx, ny, nz = start.GRID
-    dx, dy, _ = start.STEP
+    nx, ny, nz, dx, _ = mesh(coeffs.shape[1])
     if g.shape != (20, nx, nz) or coeffs.shape != (nx, ny, nz, 4) or not np.isfinite(coeffs).all():
         raise ValueError("invalid charge")
     # Keep the original z load, including the same two-node shift at the lower end.
@@ -31,6 +38,17 @@ def perpendicular(g, coeffs):
     for i in range(12):
         load[i, :, -1] += shift(load[i, :, 0], i, 1)
         load[i, :, 0] = 0
+    out = planes(g, load)
+    for i in range(12):
+        out[i, :, 0] = shift(out[i, :, -1], i, -1)
+    return 0.5 * (out[:, :, :-1] + out[:, :, 1:])
+
+
+def planes(g, load):
+    """Solve given the four J-weighted in-plane loads on each z node, before any twist."""
+    nx, ny, nz, dx, dy = mesh(load.shape[1])
+    if load.shape != (nx, ny, nz + 1, 4) or not np.isfinite(load).all():
+        raise ValueError("invalid plane load")
     rho = np.fft.rfft(load, axis=1)
     result = np.zeros(rho.shape[:-1], dtype=complex)
     mass = np.zeros((3, nx + 1), dtype=complex)
@@ -68,7 +86,4 @@ def perpendicular(g, coeffs):
                     mass[2, node] = mass[0, node + 1] = 0
             phi = solve_banded((1, 1), mass, rhs)
             result[:, k, z] = 0.5 * (phi[1:] + phi[:-1]) * even.conjugate()
-    out = np.fft.irfft(result, axis=1)
-    for i in range(12):
-        out[i, :, 0] = shift(out[i, :, -1], i, -1)
-    return 0.5 * (out[:, :, :-1] + out[:, :, 1:])
+    return np.fft.irfft(result, axis=1)

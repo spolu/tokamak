@@ -104,7 +104,7 @@ def run(root, packets, report_sha):
     runtime = json.loads(readout.read_checked(packets / "runtime.json", report["runtime"], 2**20))
     if runtime["sha256"] != panel.PINS:
         raise ValueError("Gkeyll build")
-    slopes, loads = [], []
+    slopes, loads, refined_loads = [], [], []
     for sid, k in cases.MODES.items():
         g, *_ = cases.verify(root, sid)
         for arm in ("base", "y48"):
@@ -125,9 +125,9 @@ def run(root, packets, report_sha):
                 key = {"run": sid, "ny": ny, "frame": frame, "k": m, "us": info["time_s"] * 1.0e6}
                 for label, a in (("phi", dg[8]), ("charge", dg[1] - dg[0])):
                     slopes.extend(key | {"field": label} | r for r in derivative(a, m))
-                if not refined:
-                    loads.extend(key | r for r in charge_test(g, dg, m))
-    return {"derivative": slopes, "load": loads}
+                target = refined_loads if refined else loads
+                target.extend(key | r for r in charge_test(g, dg, m))
+    return {"derivative": slopes, "load": loads, "refined": refined_loads}
 
 
 if __name__ == "__main__":

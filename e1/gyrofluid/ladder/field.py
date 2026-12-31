@@ -14,14 +14,13 @@ from gyrofluid.ladder import bilinear, cases
 
 def solve(geometry, delta):
     """Independent banded solve for the same finite-volume operator as four.hpp. Returns phi / 100 V."""
-    nx, ny, nz = start.GRID
+    nx, ny, nz, dx, dy = bilinear.mesh(delta.shape[1])
     if (
         delta.shape != (nx, ny, nz)
         or geometry.shape != (20, nx, nz)
         or not np.isfinite(delta).all()
     ):
         raise ValueError("invalid polarization input")
-    dx, dy, _ = start.STEP
     g = geometry
     a = 0.5 * g[0, :, None, :] * delta
     v = np.zeros((nx, ny, nz + 1))

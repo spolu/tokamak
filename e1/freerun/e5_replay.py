@@ -149,14 +149,26 @@ def evaluate(model, root, dest, scales, valid_markers, limits, rank, world, guar
         guard()
         case = cases[i]
         run = panel.load(root, case)
-        records = {
-            "cold": cold(model, run, panel, guard),
-            "warm": warm(model, run, panel, guard),
-        }
+        records, overlap = {}, {}
+        for mode, predict in (("cold", cold), ("warm", warm)):
+            if not hasattr(model, "overlap_disagreement"):
+                records[mode] = predict(model, run, panel, guard)
+                continue
+            samples = []
+
+            def observe(module, args, decoded, samples=samples):
+                samples.append(model.overlap_disagreement(module, args, decoded.detach()))
+
+            with model.decoder.register_forward_hook(observe):
+                records[mode] = predict(model, run, panel, guard)
+            values = torch.cat(samples).cpu().numpy()
+            require(values.shape == (len(records[mode]["frame"]), 9, 32), "Overlap coverage")
+            overlap[f"overlap_{mode}_rms"] = values
         for name, rec in records.items():
             runner.save(dest / name / (case.sid + ".npz"), rec)
         with np.load(root / case.prefix / "core/geometry.npz", allow_pickle=False) as g:
             result, metrics = analyze(run, dict(g), records, scales.fields, limits)
+        metrics.update(overlap)
         if getattr(model, "stripe_diagnostics", False):
             from .stripe import diagnostic
 

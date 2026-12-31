@@ -9,7 +9,8 @@ template <int D> int run(Geo &g, const Grid<3> &packet, int sub, int frames, dou
     std::ofstream trace("trace.csv"), fields("fields.f64", std::ios::binary);
     trace << std::setprecision(17)
           << "frame,step,elapsed_us,min_n,min_T,number_e,number_i,energy,heat_e,heat_i,"
-             "abs_exchange_e,abs_exchange_i,bad_gram_e,bad_gram_i\n";
+             "abs_exchange_e,abs_exchange_i,bad_gram_e,bad_gram_i,signed_exchange_e,"
+             "signed_exchange_i,recycled,injected,lost,charge_work,delta_energy\n";
     const double dt = cs * interval / sub;
     int it = 0;
     Budget budget;
@@ -36,7 +37,17 @@ template <int D> int run(Geo &g, const Grid<3> &packet, int sub, int frames, dou
                     trace << ',' << value;
                 for (double value : budget.absolute)
                     trace << ',' << value / ref.energy;
-                trace << ',' << bad[0] << ',' << bad[1] << std::endl;
+                trace << ',' << bad[0] << ',' << bad[1];
+                for (double value : budget.exchange)
+                    trace << ',' << value / ref.energy;
+                trace << ',' << budget.recycled / ref.n[1];
+                if constexpr (D > 2)
+                    trace << ',' << m.cumulative.injection / ref.energy << ','
+                          << m.cumulative.losses / ref.energy << ','
+                          << m.cumulative.charge_work / ref.energy;
+                else
+                    trace << ",,,";
+                trace << ',' << (total.energy - ref.energy) / ref.energy << std::endl;
                 dump(fields, f);
                 dump(fields, m.field.phi);
                 fields.flush();

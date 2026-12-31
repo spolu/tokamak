@@ -1,5 +1,6 @@
 """One CPU hierarchy panel. No E0 store, forecast inputs or restart logic here."""
 
+import argparse
 import hashlib
 import json
 import math
@@ -19,12 +20,14 @@ def key(job):
     return f"{name}_{order:02}_{sub}"
 
 
-def roster(jobs):
+def roster(jobs, *, orders=(4, 6, 9, 12)):
+    if orders not in ((4, 6, 9, 12), (9, 12)):
+        raise ValueError("unapproved moment panel")
     expected = {
         f"{sid}_{test}_{order:02}_{sub}"
         for sid in ("00194", "00222")
         for test in ("cold", "growth", "early")
-        for order in (4, 6, 9, 12)
+        for order in orders
         for sub in (250, 500)
     }
     if len(jobs) != len(expected) or {key(q) for q in jobs} != expected:
@@ -69,7 +72,15 @@ def solve(job):
 
 
 def main():
-    jobs = roster(json.loads(Path("input/jobs.json").read_bytes()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--corrected", action="store_true", help="Only the 24 changed high-order trials"
+    )
+    args = parser.parse_args()
+    jobs = roster(
+        json.loads(Path("input/jobs.json").read_bytes()),
+        orders=(9, 12) if args.corrected else (4, 6, 9, 12),
+    )
     here = Path(__file__).parent
     flags = ["g++", "-std=c++17", "-O3", "-march=native", "-Wall", "-Wextra", "-Werror", "-DFFTW"]
     for entry in ("check", "evolve"):

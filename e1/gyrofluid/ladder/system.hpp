@@ -30,7 +30,25 @@ inline double speed(V v, double a, double l, double c, double b) {
     return physical(v, a, l, c, b, 0, 0).max_speed;
 }
 
+// Continuum magnetic multiplier in the work of parallel *internal* energy.
+// The mixed fourth moment R21 is an independent field starting at degree four.
+template <int D> double magnetic_work(const Row<D + 2> &f, const Row<D> &z) {
+    if constexpr (D >= 4)
+        return f[id(2, 1)] - z[1] * f[id(1, 1)];
+    return f[3] * z[2] + z[1] * (z[5] * z[0]);
+}
+
+struct Ledger {
+    double injection = 0, losses = 0, charge_work = 0;
+    void add(const Ledger &x, double w) {
+        injection += w * x.injection;
+        losses += w * x.losses;
+        charge_work += w * x.charge_work;
+    }
+};
+
 template <int D> struct System {
+    Ledger current, cumulative;
     static_assert(D >= 2 && D <= 5);
     using R = Row<D>;
     using All = Grid<D>;
@@ -149,7 +167,7 @@ template <int D> struct System {
             w.acceleration = v.m * minus_force;
             const double qt = a[5] * v.n;
             w.physical =
-                -v.n * v.h * d.electric - mirror * qt - sign * (f[3] * v.h + v.m * qt) * d.magnetic;
+                -v.n * v.h * d.electric - mirror * qt - sign * magnetic_work<D>(f, a) * d.magnetic;
             if (x == 0 || x == X - 1) {
                 double side = x ? 1 : -1;
                 double c = std::max(0., side * sign * h.curv[0]);
@@ -181,6 +199,7 @@ template <int D> struct System {
         }
     }
     Budget higher(const All &f) {
+        current = {};
         field.project(common);
         field.electric();
         std::fill(rate.begin(), rate.end(), R{});
@@ -224,6 +243,9 @@ template <int D> struct System {
                 work += h.j * (inner + rec) * field.phi[i];
             }
             budget.energy += sign * volume * work;
+            current.injection += 1.5 * temp * core[s].n + .15 * wall[1].n;
+            current.losses += core[s].h + wall[s].h;
+            current.charge_work += sign * volume * work;
         }
         return budget;
     }
@@ -241,11 +263,13 @@ template <int D> struct System {
     void advance(All &f, double dt, Budget &budget) {
         phase = 1;
         auto a = rhs(f);
+        const auto first = current;
         for (int i = 0; i < 2 * N; ++i)
             for (int j = 0; j < width; ++j)
                 stage[i][j] = f[i][j] + dt * rate[i][j];
         phase = 2;
         auto b = rhs(stage);
+        const auto second = current;
         for (int i = 0; i < 2 * N; ++i)
             for (int j = 0; j < width; ++j)
                 stage[i][j] = f[i][j] + .25 * (stage[i][j] - f[i][j] + dt * rate[i][j]);
@@ -257,6 +281,9 @@ template <int D> struct System {
         budget.add(a, dt / 6);
         budget.add(b, dt / 6);
         budget.add(c, 2 * dt / 3);
+        cumulative.add(first, dt / 6);
+        cumulative.add(second, dt / 6);
+        cumulative.add(current, 2 * dt / 3);
         phase = 0;
     }
 };

@@ -22,6 +22,14 @@ template <int D> void algebra() {
     if constexpr (D >= 3) {
         near(a[4], v.n * (v.m * (v.m * v.m + 3 * v.h) + z[4]));
         near(a[5], v.n * (v.m * v.p + z[5]));
+        double expected = v.n * (v.p * v.h + v.m * z[5]);
+        if constexpr (D >= 4) {
+            if (z[7] == 0)
+                throw std::runtime_error("missing mixed perturbation");
+            expected += v.n * z[7];
+        }
+        near(magnetic_work<D>(a, z), expected);
+        near(magnetic_work<D>(a, z), a[id(2, 1)] - v.m * a[id(1, 1)]);
         if (!admissible<D>(z))
             throw std::runtime_error("false rejection");
         auto bad = z;
@@ -99,6 +107,8 @@ template <int D> void balance(const Geo &g, const Grid<3> &packet) {
     m.advance(f, cs * 1.e-10, inc);
     auto end = m.totals(f);
     near(norm.energy + inc.energy, end.energy, 1.e-8);
+    if constexpr (D >= 3)
+        near(m.cumulative.injection - m.cumulative.losses + m.cumulative.charge_work, inc.energy);
     if constexpr (D == 2) {
         Model control(g, .5, 1., true, true);
         control.input = 1.e6 / (p0 * cs);

@@ -82,8 +82,10 @@ def interval(clock, frame):
     return float(clock[1][frame + 1] - clock[1][frame])
 
 
-def prepare(root):
+def prepare(root, *, orders=ORDERS):
     """Only initial 3D moments and the duration. Never export future states as inputs."""
+    if orders not in (ORDERS, (9, 12)):
+        raise ValueError("unapproved moment panel")
     jobs, files = [], {}
     for sid in MODES:
         chart, clock, state, _ = verify(root, sid)
@@ -96,7 +98,7 @@ def prepare(root):
                 continue
             name = sid + "_" + label
             files["input/" + name + ".bin"] = packet(chart, f)
-            for k in ORDERS:
+            for k in orders:
                 for sub in STEPS:
                     jobs.append([name, k, sub, 8 if not fr else 1, interval(clock, fr)])
     files["input/jobs.json"] = json.dumps(jobs, separators=(",", ":")).encode()

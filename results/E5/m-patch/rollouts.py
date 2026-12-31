@@ -19,6 +19,7 @@ from results.E5.grid.curves import load, write
 from results.E5.startup.endpoint import check_history
 
 compare = import_module("results.E5.m-patch.compare")
+transport = import_module("results.E5.m-patch.transport")
 WINDOWS = {"age": "Cold · 800–998 µs", "tail": "Cold · final 100", "warm": "Warm · final 100"}
 SEP = 12
 
@@ -113,10 +114,16 @@ def measure(name, case, window, row, data):
         "delta": case.delta,
         "power_MW": case.power,
         "failure": info["failure"],
+        "reference_status": ref["status"],
         "reference_min": ref.get("minimum"),
+        "reference_starts": ";".join(map(str, ref.get("starts", []))),
+        "reference_r22": ref.get("r22"),
         "status": pred["status"],
         "minimum": pred.get("minimum"),
         "starts": ";".join(map(str, pred.get("starts", []))),
+        "parity": ";".join("odd" if j % 2 else "even" for j in pred.get("starts", []))
+        if pred["status"] == "ok"
+        else None,
         "r22": pred.get("r22"),
         "below_half": pred.get("below_half"),
     }
@@ -179,6 +186,7 @@ def screen(name, cases, records, panel, limits, grid):
 def export(sources, dest):
     cases = exports.cohort("validation")
     rows, screens, masks, reference = [], [], {}, {}
+    site, violations, holes = [], [], []
     for name, source in sources.items():
         contract, records, panel, limits = endpoint(source, name, cases)
         if not reference:
@@ -220,6 +228,7 @@ def export(sources, dest):
             )
             require(not n or passed == ("grid" not in cold["violations"]), "Cold validity mismatch")
             grid.append(passed and not cold["failure"])
+            violations.extend(transport.violations(name, row, data, limits))
             for w in WINDOWS:
                 require(
                     contrasts[w]["reference"] == row["stripe"][w]["reference"],
@@ -228,11 +237,14 @@ def export(sources, dest):
                 result, flag = measure(name, case, w, row, data)
                 rows.append(result)
                 masks.setdefault((name, w), []).append(flag)
+                site.extend(transport.separatrix(name, row, data, w, SEP))
+                holes.append(transport.dip(name, row, w))
         screens.append(screen(name, cases, records, panel, limits, grid))
     dest.mkdir(exist_ok=True, parents=True)
     write(dest / "rollouts.csv", rows)
     write(dest / "screens.csv", screens)
     draw(list(sources), cases, masks, dest)
+    transport.publish(list(sources), cases, WINDOWS, site, violations, holes, dest)
 
 
 def draw(names, cases, masks, dest):

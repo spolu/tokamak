@@ -2,6 +2,58 @@
 
 [Study plan](PLAN.md) · [Initial preflight](preflight.md) · [Frozen source](https://github.com/spolu/tokamak/commit/0167f7a7b1391168701fc8b61d02308edd2d00f5)
 
+## 31 December · Fully native improves forecasting but loses transport fidelity
+
+**At 3.2M matched targets, 111 cuts +8 µs MSE by 24.28% versus 222, yet misses final cold separatrix flux by more than 20% in every measurable case.** Only one of 16 final cold profiles retains positive density at all 34 radii. Removing all patch boundaries did not make these rollouts physically reliable.
+
+| Patch | Full train reset | Full validation reset | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| 2×2×2 | .004749 | .004926 | .015373 | .028712 | 25.09 |
+| 1×2×2 | .004151 | .004306 | .013618 | .025647 | 29.49 |
+| 1×1×1 | .003127 | .003269 | .011101 | .021740 | 89.00 |
+
+All three fits selected and replayed the terminal 400k update. Versus 222, 111 reduced reset, four-step and fourth-step MSE by 33.64%, 27.79% and 24.28% (16/16 simulations each), at 3.55× the optimizer GPU-hours. The electron first parallel moment accounts for 77.4% of the mean fourth-step improvement. Versus 122, 111 reduced fourth-step MSE by 15.23% (15/16). This matches exposure, not compute; 111 used eight GPUs, 222 and 122 four each. Same seed and draws, different parameter shapes and reduction orders.
+
+[Forecast curves](progress.png) · [Train versus validation](train-valid.png) · [Density support map](support.png) · [Signed transport](transport.png)
+
+### Native cell failures are widespread, not a deep two-cell stripe
+
+Each fit finished all 12,640 cold and 1,600 warm predictions. **Zero whole-grid passes** in either start mode for all three fits. All 16 native cold trajectories exceeded each of the six limits: electron and ion density, parallel temperature and perpendicular temperature. Temperature violations count only where that species has positive density. Eight native warm runs lacked a valid density ratio at the diagnostic sites, so the 21 complete-panel power tests remain unresolved.
+
+| Fit | Whole cold grid: nonpositive nₑ / nᵢ | Final cold interior midplane: nonpositive nₑ / nᵢ | Blocked radii / 544 | Complete profiles / 16 |
+|---|---:|---:|---:|---:|
+| 222 | 496,634 / 724,494 | 26 / 0 | 2 | 14 |
+| 122 | 3,781,179 / 2,533,958 | 34,632 / 6,485 | 134 | 8 |
+| 111 | 2,395,619 / 1,549,462 | 2,252 / 1,645 | 179 | 1 |
+
+Counts are cell-frame violations, not unique cells. Whole cold grid: 174,735,360 samples per species. Final midplane: 16 runs × 34 radii × 100 frames × 24 binormal positions. **111 had fewer bad samples than 122 but spread them across more radii.** One violation blocks a radius-window. The only complete native final profile was 00254. At common age, 111 supported 304/544 radii and 0/16 complete profiles; warm, 391/544 and 3/16.
+
+No native window had an ion pair contrast below 0.5. Minimum ratios were .871 at common age, .634 at cold end and .879 warm; R(22) stayed above .955. Even the patched M control did not reproduce the original Deep XL stripe at 22–23. This panel cannot establish that unpatching cures the dense-grid failure.
+
+### Native particle and heat flux
+
+![Signed particle, electron heat and ion heat fluxes by simulation and window](transport.png)
+
+| Native window | Γ measured | Within 20% | Above 120% | Inward | Median Γ ratio | Ion heat sign matches |
+|---|---:|---:|---:|---:|---:|---:|
+| Cold, 800–998 µs | 14/16 | 3/14 | 11/14 | 0/14 | 197.3% | 5/14 |
+| Cold, final 100 | 14/16 | 0/14 | 13/14 | 1/14 | 158.9% | 6/14 |
+| Warm, final 100 | 16/16 | 1/16 | 15/16 | 0/16 | 140.0% | 10/16 |
+
+Nonpositive density blocks separatrix measurements in 00047 and 00227 at common age and 00048 and 00255 at cold end. The missing outcomes remain unknown. In the 14 measurable final cold pairs, median conductive ion heat flux was **+6.26 vs −1.22 kW/m²** in Gkeyll; electron heat was +19.87 vs +18.37. The median absolute errors were 6.10 and 3.92 kW/m² respectively. Four native ion heat estimates and three references carried drift flags.
+
+**Excess turbulence, not uniform decay.** At cell 12, Γ = RMS(δnₑ) × RMS(δvᵣ) × corr(nₑ, vᵣ). Across those same 14 pairs the median native/reference ratios of these factors were 1.17, 1.71 and .84. These are separate medians, not factors of the median flux ratio. In 00045 the correlation changed from +.447 to −.039 and velocity RMS fell to 34% of reference; flux fell to −1.56% of reference. The predicted correlation was undersampled. Three native and five reference fluxes carried drift flags.
+
+**Heating.** The 0.1 → 1 MW separatrix ion-temperature change at 800–998 µs was −4.75, −2.21, +32.01 and −12.93 eV in ascending κ then δ order. Gkeyll gave +47.15, +57.90, +49.56 and +82.78 eV. Native mean **+3.03 vs +59.35 eV**. Three of four native contrasts and three of four Gkeyll contrasts include a drifting or undersampled estimate. Each geometry has a flag on at least one side. In 00252 Gkeyll resolved a final ion-temperature dip (+7.94 eV from cell 10 to 15); native had nonpositive ion density in the cold diagnostic and an inconclusive warm dip (+1.53 eV).
+
+[Transport and sampling flags](transport.csv) · [Grid violations](violations.csv) · [Ion-temperature dips](holes.csv) · [Density and flux by run](rollouts.csv) · [Screens](screens.csv) · [Reducer](transport.py)
+
+`B` is Gkeyll and `C` is the model. The site table uses cell 12, z = 8. Densities in m⁻³, temperatures in eV, radial velocity RMS in m/s, turbulent flux in m⁻² s⁻¹ and conductive heat fluxes in W/m². Relative RMS and correlations are dimensionless. `se` is a five-block jackknife standard error, `short` and `drift` are sampling flags, `gap` explains unavailable values. No flagged estimates removed. In the grid table `cold` covers the entire trajectory; `age` and `tail` are subsets that can overlap, not additional predictions.
+
+### 1×1×2 still training · matched at 1.2M targets
+
+The latest full 112 scan gives .005102 reset, .018789 four-step and .036587 at +8 µs, using 22.68 optimizer H100·h. At this exposure 112 beats 122 by 7.49% at +8 µs (14/16). Removing the remaining parallel pairing improves reset by 4.73% but **increases** +8 µs MSE by 6.21% (111 wins only 5/16). This is an interim forecast comparison. No 112 autonomous scores yet.
+
 ## 31 December · Removing radial pairing improves forecasts but hurts cold rollouts
 
 **At 3.2M targets, 122 beats 222 on all three forecast metrics in all 16 simulations. In autonomous cold runs, however, the number of final radial measurements blocked by nonpositive density rises from 2 to 134 of 544.** Neither fit passes the whole-grid limits on any cold or warm trajectory. Both completed all 32 trajectories without a numerical stop.
@@ -33,9 +85,9 @@ Both selected and replayed the 400k-update checkpoint. Four H100s per fit, ident
 
 [Per-run diagnostics](rollouts.csv) · [Physical screens](screens.csv) · [Density support PNG](support.png) · [Reducer](rollouts.py)
 
-### Other fits in progress
+### Earlier interim forecasts
 
-At 2.8M targets the fully native model reaches .003373 reset, .011703 four-step mean and .023085 at +8 µs, a 35.43% reduction at +8 µs versus 222 (16/16 wins). The first full 112 scan at 400k targets gives .007834, .030865 and .059212, respectively. Compare only at equal exposure; neither fit has terminal physics yet.
+At 2.8M targets the fully native model reached .003373 reset, .011703 four-step mean and .023085 at +8 µs, a 35.43% reduction at +8 µs versus 222 (16/16 wins). The first full 112 scan at 400k targets gave .007834, .030865 and .059212, respectively.
 
 ## 30 December · First autonomous results · 2×2×2
 
@@ -119,7 +171,7 @@ The radial change captures 77% of the absolute mean +8 µs improvement from 222 
 
 ![One-step training and validation MSE and relative gap by patch size](train-valid.png)
 
-At the shared 2.8M-target monitor, validation MSE exceeds training MSE by 6.35% for 222, 7.74% for 122 and 9.53% for 111. Full scans at 3.2M give validation gaps of 3.72% for 222 and 3.74% for 122. Monitor gaps and full-scan gaps use different samples.
+At the shared 2.8M-target monitor, validation MSE exceeds training MSE by 6.35% for 222, 7.74% for 122 and 9.53% for 111. Full scans at 3.2M give validation gaps of 3.72% for 222, 3.74% for 122 and 4.53% for 111. Monitor gaps and full-scan gaps use different samples.
 
 [Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
 

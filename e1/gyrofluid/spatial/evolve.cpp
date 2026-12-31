@@ -91,11 +91,18 @@ template <int D> void spectrum(std::ostream &o, int it, const Grid<D> &f, const 
         o << std::endl;
     }
 }
-template <int D, bool Hybrid = false>
+template <int D, bool Hybrid> struct Unfiltered : DG<D, Hybrid> {
+    using DG<D, Hybrid>::DG;
+    void report() const {}
+    const Grid<D> &failure(const Grid<D> &f) const {
+        return this->phase == 2 || this->phase == 3 ? this->stage : f;
+    }
+};
+template <int D, bool Hybrid = false, template <int, bool> class Solver = Unfiltered>
 int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, bool split = false,
               const Subcell *detail = nullptr) {
     auto f = input<D>(packet);
-    DG<D, Hybrid> model(geom, detail);
+    Solver<D, Hybrid> model(geom, detail);
     model.pressure_split = split;
     const double dt = cs * seconds / sub;
     Ledger b;
@@ -153,21 +160,23 @@ int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, b
         }
         dump("final.f64", f);
         dump("potential.f64", model.phi);
+        model.report();
         std::cout << "complete " << sub << std::endl;
         return 0;
     } catch (const Stop &err) {
+        model.report();
         std::cout << "gram " << model.gram_step << " " << model.gram_stage << " " << model.gram_node
                   << " " << model.gram_hits << std::endl;
         std::cout << std::setprecision(17) << "STOP " << it << " " << model.phase << " "
                   << err.reason << " " << err.s << " " << err.node << " " << err.v.n << " "
                   << err.v.m << " " << err.v.h << " " << err.v.p << std::endl;
-        dump("failure.f64", model.phase == 2 || model.phase == 3 ? model.stage : f);
+        dump("failure.f64", model.failure(f));
         return 3;
     }
 }
 } // namespace spatial
 
-template <bool Hybrid>
+template <bool Hybrid, template <int, bool> class Solver = spatial::Unfiltered>
 int evolution(int argc, char **argv, const spatial::Subcell *detail = nullptr) {
     if (argc != (Hybrid ? 6 : 5))
         return 2;
@@ -183,9 +192,9 @@ int evolution(int argc, char **argv, const spatial::Subcell *detail = nullptr) {
     Grid<3> p(2 * nodes);
     read_packet(argv[1], g, p);
     if (order == 4)
-        return integrate<2, Hybrid>(g, p, sub, seconds, split, detail);
+        return integrate<2, Hybrid, Solver>(g, p, sub, seconds, split, detail);
     if (order == 6)
-        return integrate<3, Hybrid>(g, p, sub, seconds, split, detail);
+        return integrate<3, Hybrid, Solver>(g, p, sub, seconds, split, detail);
     return 2;
 }
 #ifndef GF_EVOLVE_LIBRARY

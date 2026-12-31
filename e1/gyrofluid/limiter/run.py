@@ -210,11 +210,11 @@ def _preflight():
     return jobs
 
 
-def main(*, geometric=False):
+def main(*, geometric=False, positive=False):
     jobs = _preflight()
     here = Path(__file__).parent
     if geometric:
-        here = here.parent / "geometric"
+        here = here.parent / ("positive" if positive else "geometric")
         d = Path("geometry")
         _guard(d)
         if d.is_symlink() or set(d.iterdir()) != {d / (j[0] + ".bin") for j in jobs}:
@@ -246,8 +246,15 @@ def main(*, geometric=False):
             args = [Path("geometry", path.stem.split("_")[0] + ".bin")] if geometric else []
             subprocess.run(["./check" + str(ny), path, *args], check=True)
     print("preflight complete", len(jobs), flush=True)
+    if positive and not geometric:
+        raise ValueError("the stage limiter requires a static geometric chart")
     with ThreadPoolExecutor(8) as pool:
-        status = list(pool.map(lambda j: solve(j, geometric=geometric), jobs))
+        status = []
+        cohorts = ([j for j in jobs if j[4] == width] for width in (4, 6)) if positive else (jobs,)
+        for cohort in cohorts:
+            if positive:
+                print("moment order", cohort[0][4], len(cohort), flush=True)
+            status.extend(pool.map(lambda j: solve(j, geometric=geometric), cohort))
     print(
         "attempted",
         len(status),

@@ -3,7 +3,7 @@
 namespace spatial {
 struct Screen {
     double n = 1.e30, t = 1.e30;
-    int bad_gram = 0, faces = 0, corners = 0;
+    int bad_gram = 0, faces = 0, corners = 0, actual_faces = 0, actual_corners = 0;
 };
 template <int D> Screen screen(const Grid<D> &f, const Grid<D> &z) {
     Screen result;
@@ -29,8 +29,12 @@ template <int D> Screen screen(const Grid<D> &f, const Grid<D> &z) {
             for (int j = 0; j < 8; j++)
                 bad[j] |= !positive(primitive(v[j]));
         }
-        for (bool value : bad)
+        const bool fv = dual(base / 8, 0);
+        for (bool value : bad) {
             result.corners += value;
+            if (!fv)
+                result.actual_corners += value;
+        }
         for (int k = 1; k <= 4; k *= 2)
             for (int j = 0; j < 8; j++) {
                 bool fail = false;
@@ -40,6 +44,12 @@ template <int D> Screen screen(const Grid<D> &f, const Grid<D> &z) {
                     fail |= !positive(primitive(q));
                 }
                 result.faces += fail;
+                // FV sides expose a volume node. Remaining corner traces
+                // in the collar are y extrapolations at fixed x,z nodes.
+                if (!fv || k == 2)
+                    result.actual_faces += fail;
+                if (fv && k == 2)
+                    result.actual_corners += fail;
             }
     }
     return result;
@@ -81,9 +91,11 @@ template <int D> void spectrum(std::ostream &o, int it, const Grid<D> &f, const 
         o << std::endl;
     }
 }
-template <int D> int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds) {
+template <int D, bool Hybrid = false>
+int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, bool split = false) {
     auto f = input<D>(packet);
-    DG<D> model(geom);
+    DG<D, Hybrid> model(geom);
+    model.pressure_split = split;
     const double dt = cs * seconds / sub;
     Ledger b;
     std::ofstream stream("trace.csv"), spec("modes.csv");
@@ -93,7 +105,10 @@ template <int D> int integrate(const Geo &geom, const Grid<3> &packet, int sub, 
               "number_e,number_i,particle_e,particle_i,kinetic,field,delta_total,energy_error,heat_"
               "e,heat_i,"
               "injected,lost,source_phi,lost_phi,work,face_work,abs_face,field_work,asymmetry,"
-              "recycled,gram_step,gram_stage,gram_node,gram_hits\n";
+              "recycled,gram_step,gram_stage,gram_node,gram_hits";
+    if constexpr (Hybrid)
+        stream << ",actual_face,actual_corner,dual_work,abs_dual,redistributed,pressure_split";
+    stream << "\n";
     int it = 0;
     try {
         auto ref = model.totals(f);
@@ -120,8 +135,12 @@ template <int D> int integrate(const Geo &geom, const Grid<3> &packet, int sub, 
                                  b.absolute_face, b.field_work, b.asymmetry})
                     stream << ',' << u / scale;
                 stream << ',' << b.recycled / ref.n[1] << ',' << model.gram_step << ','
-                       << model.gram_stage << ',' << model.gram_node << ',' << model.gram_hits
-                       << std::endl;
+                       << model.gram_stage << ',' << model.gram_node << ',' << model.gram_hits;
+                if constexpr (Hybrid)
+                    stream << ',' << flag.actual_faces << ',' << flag.actual_corners << ','
+                           << b.dual_work / scale << ',' << b.dual_absolute / scale << ','
+                           << b.redistributed / scale << ',' << int(split);
+                stream << std::endl;
                 spectrum<D>(spec, it, f, model.phi);
                 if (!stream || !spec)
                     throw std::runtime_error("trace error");
@@ -147,8 +166,11 @@ template <int D> int integrate(const Geo &geom, const Grid<3> &packet, int sub, 
 }
 } // namespace spatial
 
-int main(int argc, char **argv) {
-    if (argc != 5)
+template <bool Hybrid> int evolution(int argc, char **argv) {
+    if (argc != (Hybrid ? 6 : 5))
+        return 2;
+    bool split = Hybrid && std::string(argv[5]) == "pressure";
+    if (Hybrid && !split && std::string(argv[5]) != "equal")
         return 2;
     using namespace spatial;
     int order = std::stoi(argv[2]), sub = std::stoi(argv[3]);
@@ -159,8 +181,11 @@ int main(int argc, char **argv) {
     Grid<3> p(2 * nodes);
     read_packet(argv[1], g, p);
     if (order == 4)
-        return integrate<2>(g, p, sub, seconds);
+        return integrate<2, Hybrid>(g, p, sub, seconds, split);
     if (order == 6)
-        return integrate<3>(g, p, sub, seconds);
+        return integrate<3, Hybrid>(g, p, sub, seconds, split);
     return 2;
 }
+#ifndef GF_EVOLVE_LIBRARY
+int main(int argc, char **argv) { return evolution<false>(argc, argv); }
+#endif

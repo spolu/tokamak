@@ -45,6 +45,7 @@ struct Loss {
 struct Ledger {
     double n[2] = {}, heat[2] = {}, injection = 0, loss = 0, source_phi = 0, lost_phi = 0;
     double work = 0, face_work = 0, field_work = 0, asymmetry = 0, absolute_face = 0, recycled = 0;
+    double dual_work = 0, dual_absolute = 0, redistributed = 0;
     void add(const Ledger &b, double w) {
         for (int s = 0; s < 2; s++) {
             n[s] += w * b.n[s];
@@ -59,6 +60,9 @@ struct Ledger {
         field_work += w * b.field_work;
         asymmetry += w * b.asymmetry;
         absolute_face += w * b.absolute_face;
+        dual_work += w * b.dual_work;
+        dual_absolute += w * b.dual_absolute;
+        redistributed += w * b.redistributed;
         recycled += w * b.recycled;
     }
 };
@@ -96,7 +100,11 @@ inline double penalty(V v, double a, double l, double c, double b) {
            std::abs(c) * (u * u + 6 * v.h + 4 * u * t) + std::abs(b) * 3.5 * v.p;
 }
 
-template <int D> struct DG {
+// Only the limiter experiment switches transport operators. The original
+// DG solver remains the default. Keep all eight states on both sides.
+inline bool dual(int cell, int axis) { return axis != 1 && cell / (Z * Y) >= LCFS - 1; }
+
+template <int D, bool Hybrid = false> struct DG {
     static_assert(D == 2 || D == 3);
     static constexpr int width = ladder::count(D);
     using R = Row<D>;
@@ -144,6 +152,7 @@ template <int D> struct DG {
                 throw std::runtime_error("source normalization");
         }
     }
+    bool pressure_split = false;
     int step = 0, gram_step = -1, gram_stage = -1, gram_node = -1;
     long long gram_hits = 0;
     void inspect(const State &f) {
@@ -197,6 +206,67 @@ template <int D> struct DG {
         }
         return a;
     }
+    // One oriented numerical flux. Left and right have independent trace
+    // stencils, but the same charge flux multiplies the potential difference.
+    // The pair may lie in one cell, across two dual cells, or at the DG seam.
+    template <bool left_dual, bool right_dual>
+    void paired(int s, int k, int a, int c, double fraction, const State &f, Ledger &b) {
+        static_assert(left_dual || right_dual);
+        const int offset = s * nodes, bit = 1 << k, a0 = a ^ bit, c1 = c ^ bit;
+        constexpr double la = left_dual ? 1. : near_weight, lb = left_dual ? 0. : far_weight;
+        constexpr double ra = right_dual ? 1. : near_weight, rb = right_dual ? 0. : far_weight;
+        const auto *v = faces[k].data();
+        R *out = rate.data() + offset;
+        const auto *u = f.data() + offset;
+        double wave = std::max(v[a].wave, v[c].wave);
+        if constexpr (!left_dual)
+            wave = std::max(wave, v[a0].wave);
+        if constexpr (!right_dual)
+            wave = std::max(wave, v[c1].wave);
+        double transfer = 0, diffusive = 0;
+        for (int l = 0; l < width; l++) {
+            double fa = la * v[a].flux[l] + lb * v[a0].flux[l];
+            double fc = ra * v[c].flux[l] + rb * v[c1].flux[l];
+            double jump = (ra * u[c][l] + rb * u[c1][l]) - (la * u[a][l] + lb * u[a0][l]);
+            // Area / dual-node volume = 2/h. The half in Rusanov cancels it.
+            double flux = (fa + fc - wave * jump) * (fraction / h[k]);
+            out[a][l] -= la * flux;
+            out[c][l] += ra * flux;
+            if constexpr (!left_dual)
+                out[a0][l] -= lb * flux;
+            if constexpr (!right_dual)
+                out[c1][l] += rb * flux;
+            if (!l) {
+                transfer = flux;
+                diffusive = -wave * jump * (fraction / h[k]);
+            }
+        }
+        double jump_phi = (ra * phi[c] + rb * phi[c1]) - (la * phi[a] + lb * phi[a0]);
+        double w = (s ? -.5 : .5) * transfer * jump_phi;
+        if constexpr (!left_dual) {
+            // The DG volume already covers the path to its face. The
+            // remaining drop belongs entirely to the dual control volume.
+            out[c][2] += 2 * w;
+        } else if constexpr (!right_dual) {
+            out[a][2] += 2 * w;
+        } else {
+            double moved = 0;
+            if (pressure_split) {
+                // Redistribute only the numerical penalty work. The
+                // two nodal weights are proportional to n T_parallel.
+                const R &L = z[offset + a], &R0 = z[offset + c];
+                double l = L[0] * L[2], r = R0[0] * R0[2];
+                moved = (s ? -.5 : .5) * diffusive * jump_phi * ((l - r) / (l + r));
+                b.redistributed += cell_node * std::abs(moved);
+            }
+            out[a][2] += w + moved;
+            out[c][2] += w - moved;
+        }
+        b.face_work += 2 * cell_node * w;
+        b.absolute_face += 2 * cell_node * std::abs(w);
+        b.dual_work += 2 * cell_node * w;
+        b.dual_absolute += 2 * cell_node * std::abs(w);
+    }
     // Weak derivative: two Gauss nodes, exact linear test gradients, unmodified
     // polynomial flux traces. No division by extrapolated interior face density.
     void interior(int s, int k, const State &f, Ledger &b) {
@@ -206,6 +276,12 @@ template <int D> struct DG {
         R *out = rate.data() + offset;
         for (int i = 0; i < nodes; i++)
             if (!(i & bit)) {
+                if constexpr (Hybrid) {
+                    if (dual(i / 8, k)) {
+                        paired<true, true>(s, k, i, i + bit, 1., f, b);
+                        continue;
+                    }
+                }
                 for (int l = 0; l < width; l++) {
                     double w = (v[i].flux[l] + v[i + bit].flux[l]) * (rt3 * inv);
                     out[i][l] -= w;
@@ -215,6 +291,18 @@ template <int D> struct DG {
         for (auto e : edges[k])
             for (int j = 0; j < 4; j++) {
                 int a = line(e.left, k, j) + bit, c = line(e.right, k, j);
+                if constexpr (Hybrid) {
+                    if (dual(e.left, k)) {
+                        if (!dual(e.right, k))
+                            throw std::runtime_error("unpaired reverse seam");
+                        paired<true, true>(s, k, a, c, e.fraction, f, b);
+                        continue;
+                    }
+                    if (dual(e.right, k)) {
+                        paired<false, true>(s, k, a, c, e.fraction, f, b);
+                        continue;
+                    }
+                }
                 const int a0 = a - bit, c1 = c + bit;
                 double wave = std::max({v[a].wave, v[a0].wave, v[c].wave, v[c1].wave});
                 double jump_phi = trace(phi, c, c1) - trace(phi, a, a0);
@@ -253,6 +341,8 @@ template <int D> struct DG {
             auto va = ladder::decompose<D>(f[a + s * nodes]);
             V v = ladder::low(va);
             const double wall_phi = trace(phi, a, c);
+            const bool fv = Hybrid && dual(cell, k);
+            const double wa = fv ? 1. : near_weight, wc = fv ? 0. : far_weight;
             R sink;
             if (k == 0) {
                 double ca = std::max(0., side * sign * g.curv[0]),
@@ -260,17 +350,20 @@ template <int D> struct DG {
                 sink = transport<D>(ladder::complete<D>(va), 0., 0., ca, gb);
             } else {
                 sink = ladder::end_flux<D>(v, phi[a], wall_phi, sign, side, velocity(s) * g.line);
-                // Kinetic loss at the face is referenced to the departure node.
-                sink[2] += sign * (phi[a] - wall_phi) * sink[0];
+                // With a dual-node sink all flux moments and the potential
+                // debit refer to the same departure point. The wall barrier
+                // still uses the potential trace.
+                if (!fv)
+                    sink[2] += sign * (phi[a] - wall_phi) * sink[0];
             }
             double factor = 2 / h[k];
             for (int l = 0; l < width; l++) {
-                rate[a + s * nodes][l] -= near_weight * factor * sink[l];
-                rate[c + s * nodes][l] -= far_weight * factor * sink[l];
+                rate[a + s * nodes][l] -= wa * factor * sink[l];
+                rate[c + s * nodes][l] -= wc * factor * sink[l];
             }
             acc.n += cell_node * factor * sink[0];
             acc.thermal += cell_node * factor * sink[2];
-            acc.charge += cell_node * factor * sign * wall_phi * sink[0];
+            acc.charge += cell_node * factor * sign * (fv ? phi[a] : wall_phi) * sink[0];
         }
     }
     void species(int s, const State &f, Ledger &b, Loss &core, Loss &wall) {
@@ -288,7 +381,10 @@ template <int D> struct DG {
                        G = sign * g.gb[k];
                 u.flux = transport<D>(a, A, L, C, G);
                 u.wave = penalty(v, A, L, C, G);
-                power -= sign * d.grad[k] * u.flux[0];
+                // Paired number transfers replace, not supplement, DG
+                // volume and surface work on the two-volume lines.
+                if (!Hybrid || !dual(i / 8, k))
+                    power -= sign * d.grad[k] * u.flux[0];
             }
             q[2] = power;
             b.work += cell_node * power;

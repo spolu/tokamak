@@ -3,12 +3,14 @@
 #include "io.hpp"
 
 using namespace spatial;
-template <int D> void inspect(const Geo &g, const Grid<3> &packet, int y) {
-    DG<D> m(g);
+template <int D, bool Hybrid = false>
+void inspect(const Geo &g, const Grid<3> &packet, int y, int side = 1, bool split = false) {
+    DG<D, Hybrid> m(g);
+    m.pressure_split = split;
     auto f = input<D>(packet);
     // Outer z Gauss point of the first open cell. Same local x,y,z
     // quadrature index across orders and resolutions.
-    const int cell = at(LCFS, y, Z - 1), index = 8 * cell + 4;
+    const int cell = at(LCFS, y, side > 0 ? Z - 1 : 0), index = 8 * cell + (side > 0 ? 4 : 0);
     m.rhs(f);
     const auto &h0 = g[cell / Y];
     V v = primitive(ladder::low(f[index]));
@@ -22,7 +24,7 @@ template <int D> void inspect(const Geo &g, const Grid<3> &packet, int y) {
     auto coll = total - transport;
     clear();
     Loss sink;
-    m.boundary(0, 2, cell, 1, f, sink);
+    m.boundary(0, 2, cell, side, f, sink);
     V sheath = ladder::low(m.rate[index]);
     auto derivative = [&](V r) {
         return (2 * (r.h - r.p) - 2 * v.m * r.m + (v.m * v.m - v.h) * r.n) / v.n * cs * 1.e-6 /
@@ -30,6 +32,8 @@ template <int D> void inspect(const Geo &g, const Grid<3> &packet, int y) {
     };
     auto print = [&](const char *label, V r) {
         double w = cs * 1.e-6 / (h0.j * v.n);
+        if constexpr (Hybrid)
+            std::cout << side << "," << int(split) << ",";
         std::cout << ladder::count(D) << "," << y << "," << label << "," << v.n << "," << v.h << ","
                   << 2 * w * (r.h - r.p) << "," << -2 * w * v.m * r.m << ","
                   << (v.m * v.m - v.h) * w * r.n << "," << derivative(r) << "\n";
@@ -57,7 +61,8 @@ template <int D> void inspect(const Geo &g, const Grid<3> &packet, int y) {
     const auto a = ladder::complete<D>(m.z[index]);
     V forces = {};
     for (int k = 0; k < 3; k++)
-        forces.h += d.grad[k] * F[k][index].flux[0];
+        if (!Hybrid || !dual(cell, k))
+            forces.h += d.grad[k] * F[k][index].flux[0];
     forces.p = F[0][index].flux[3] * h0.lr + F[2][index].flux[3] * h0.lz;
     forces.m = velocity(0) * h0.line * (a[0] * d.grad[2] - h0.lz * a[3]) - d.curv_phi * a[1] +
                d.curv_B * a[5];
@@ -65,6 +70,7 @@ template <int D> void inspect(const Geo &g, const Grid<3> &packet, int y) {
         throw std::runtime_error("thermal rate");
     print("forces", forces);
 }
+#ifndef GF_THERMAL_LIBRARY
 int main(int argc, char **argv) {
     if (argc != 2)
         return 2;
@@ -76,3 +82,4 @@ int main(int argc, char **argv) {
     inspect<2>(g, p, 0);
     inspect<3>(g, p, 0);
 }
+#endif

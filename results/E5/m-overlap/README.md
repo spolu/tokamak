@@ -4,6 +4,11 @@
 
 ## 31 December · All four fits training
 
+**Latest fixed monitors** (256 validation origins, not full scans). Compare each fit with the controls at the same update count.
+
+- **180k:** C and E nearly tied on reset (.005966 and .005965). At +8 µs, C scored .037789 vs E .038618, A .039317 and B .044551. C beat B by 15.2% (12/16 simulations), reversing the 170k monitor ranking.
+- **70k:** D scored .063753 at +8 µs, 2.1% below A. FCN3-style scored .076595, 17.7% above A. Its reset error fell from .013503 at 50k to .012233 at 70k while fourth-step error rose from .064445. At 70k it trailed A on all three metrics in all 16 simulations.
+
 **At 150k, B (122) narrowly leads the two overlapping models.** For nearly identical optimizer time, C has 0.8% higher reset MSE and 1.5% higher +8 µs MSE than B. C and E differ by just 0.1% at +8 µs, splitting the 16 simulation wins evenly. Both improve on A at that horizon by about 3%. The 90k monitor advantage for C did not persist. D and FCN3 started later; [50k is the first full comparison of all six](#first-full-validation-at-50000-updates). None of the four new fits has terminal physics yet.
 
 ### Full validation at 150,000 updates · 1.2M targets

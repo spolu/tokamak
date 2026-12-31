@@ -3,6 +3,7 @@
 import argparse
 import json
 from dataclasses import asdict
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -316,7 +317,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("controls", "ce", "df", "dest"):
         parser.add_argument(key, type=Path)
+    parser.add_argument(
+        "--physics",
+        nargs="+",
+        choices=tuple(LABELS),
+        help="Terminal fits with verified replay ledgers. Always include both controls.",
+    )
     args = parser.parse_args()
+    if args.physics and (
+        len(set(args.physics)) != len(args.physics) or not set(CONTROLS) <= set(args.physics)
+    ):
+        parser.error("Specify each replay once, including m222 and m122")
     records, pairs, effects = reduce(args.controls, args.ce, args.df)
     args.dest.mkdir(parents=True, exist_ok=False)
     write(args.dest / "progress.csv", records)
@@ -324,3 +335,11 @@ if __name__ == "__main__":
     if effects:
         write(args.dest / "interaction.csv", effects)
     plot(records, args.dest)
+    if args.physics:
+        sources = {
+            run: root
+            for roster, root in zip(ROSTERS, (args.controls, args.ce, args.df), strict=True)
+            for run in roster
+            if run in args.physics
+        }
+        import_module("results.E5.m-overlap.sites").export(sources, records, args.dest)

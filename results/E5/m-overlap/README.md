@@ -2,7 +2,20 @@
 
 [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv)
 
-## 31 December · Fixed monitor at 90,000 updates
+## 31 December · Full validation at 100,000 updates
+
+**C leads on reset; B leads on four-step and +8 µs MSE.** C used virtually the same optimizer time as B. It lowered reset MSE 1.1% versus B but raised +8 µs MSE 7.1%. Against A, C lowered reset and +8 µs MSE 11.9% and 8.9%. Adding the realizability penalty to C raised +8 µs MSE 7.4% at this checkpoint, reversing its advantage at 50k. Physical validity is still unmeasured for C and E. No scores yet for D or FCN3-style.
+
+| Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| A · 222 | .008171 | .008101 | .032358 | .065790 | 6.265 |
+| B · 122 | .007371 | .007213 | .028251 | .055973 | 7.308 |
+| C · O222 | .007244 | .007134 | .029129 | .059943 | 7.309 |
+| E · O222 + realizability | .007337 | .007233 | .031016 | .064353 | 7.339 |
+
+At 800,000 targets C beat A on reset in 16/16 simulations and on the fourth step in 12/16. C beat B in 12/16 and 4/16 respectively. These are matched comparisons at equal exposure, not at equal wall time.
+
+## Fixed monitor at 90,000 updates
 
 **C leads this monitor.** At 720,000 targets, C beat both controls on all three forecast metrics in all 16 simulations. Against B, at the same optimizer cost, C reduced reset MSE 6.1% and fourth-step MSE 26.0%. E's fourth-step MSE was 11.8% higher than C's, but 14.4% below A's. The ranking has changed since the first full scan. Fourth-step error fluctuates: C went from .0811 at 80k to .0471 at 90k on the same 256 validation origins. Neither fit has terminal physics yet.
 
@@ -15,7 +28,7 @@
 
 ## First full validation at 50,000 updates
 
-**E had the lowest MSE at all three horizons in this scan.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit has reached terminal physics. No result for D or FCN3-style: the second host could not start.
+**E had the lowest MSE at all three horizons in this scan.** At 400,000 targets, overlap alone (C vs A) cut reset MSE 10.1% and fourth-step MSE 4.3%. Adding the realizability penalty (E vs C) cut those errors another 0.6% and 5.3%. E beat A at +8 µs in 12/16 simulations, with 9.3% lower mean error and 18% more optimizer GPU-hours. Neither fit had reached terminal physics.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|

@@ -50,7 +50,20 @@ Nonpositive density blocks separatrix measurements in 00047 and 00227 at common 
 
 `B` is Gkeyll and `C` is the model. The site table uses cell 12, z = 8. Densities in m⁻³, temperatures in eV, radial velocity RMS in m/s, turbulent flux in m⁻² s⁻¹ and conductive heat fluxes in W/m². Relative RMS and correlations are dimensionless. `se` is a five-block jackknife standard error, `short` and `drift` are sampling flags, `gap` explains unavailable values. No flagged estimates removed. In the grid table `cold` covers the entire trajectory; `age` and `tail` are subsets that can overlap, not additional predictions.
 
-### 1×1×2 still training · all four fits matched at 2.0M targets
+### 1×1×2 still training · all four fits matched at 2.8M targets
+
+**The 112 fourth-step error recovered.** At 2.8M targets, 112 reduces +8 µs MSE by 30.01% versus 222, with lower error in all 16 simulations. It achieves 84.7% of the absolute error reduction from 222 to 111 using 68.0% of the optimizer H100-hours of 111. These are short forecasts, not evidence of physical stability. The 112 autonomous results are pending.
+
+| Patch | Reset, +2 µs | Four-step mean | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|
+| 2×2×2 | .005105 | .018105 | .035750 | 21.94 |
+| 1×2×2 | .004461 | .015687 | .030778 | 25.79 |
+| 1×1×2 | .003606 | .012739 | .025021 | 52.96 |
+| 1×1×1 | .003373 | .011703 | .023085 | 77.88 |
+
+From 2.0M to 2.4M to 2.8M targets, 112 fourth-step MSE fell from .040816 to .025114 to .025021. All 16 simulations improved from 2.0M to 2.8M; the electron first parallel moment accounted for 88.0% of the mean reduction. At 2.8M, removing binormal pairing (122 → 112) reduced +8 µs error by 18.70% (14/16 wins). Removing parallel pairing too (112 → 111) reduced it by another 7.74% on average, but only 9/16 simulations improved.
+
+### Earlier comparison · all four fits matched at 2.0M targets
 
 **Removing binormal pairing (122 → 112) reduced reset MSE by 18.60% in the mean, with all 16 simulations improving. The +8 µs advantage did not hold.** At 1.2M and 1.6M targets, 112 beat 122 at +8 µs by 7.49% and 11.73% respectively. At 2.0M it trailed by 0.77%, with eight wins apiece. Removing the remaining parallel pairing (112 → 111) reduced +8 µs MSE by 19.72% at 2.0M, with 16 wins.
 
@@ -182,7 +195,7 @@ The radial change captures 77% of the absolute mean +8 µs improvement from 222 
 
 ![One-step training and validation MSE and relative gap by patch size](train-valid.png)
 
-At the shared 2.8M-target monitor, validation MSE exceeds training MSE by 6.35% for 222, 7.74% for 122 and 9.53% for 111. Full scans at 3.2M give validation gaps of 3.72% for 222, 3.74% for 122 and 4.53% for 111. Monitor gaps and full-scan gaps use different samples.
+At the shared 2.8M-target monitor, validation MSE exceeds training MSE by 6.35% for 222, 7.74% for 122, 8.49% for 112 and 9.53% for 111. Full scans at 3.2M give validation gaps of 3.72% for 222, 3.74% for 122 and 4.53% for 111. Monitor gaps and full-scan gaps use different samples.
 
 [Plot code](train_valid.py) reads the `monitor` rows of [progress.csv](progress.csv). Lines compare the same one-step standardized MSE at fixed checkpoints, not the loss of recent optimization batches. Each monitor averages 16 fixed origins per simulation: 3,520 training and 256 validation origins. Diamonds show full validation (12,144 origins). Only the terminal checkpoint gets a full training scan.
 

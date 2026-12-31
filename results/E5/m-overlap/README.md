@@ -4,7 +4,20 @@
 
 ## 31 December · All four fits training
 
-**The ranking depends on the forecast horizon.** [At 100k](#full-validation-at-100000-updates), FCN3-style had the highest reset error but the lowest +8 µs error of all six fits. At 200k, overlap beat 222 at +8 µs in 14 of 16 simulations but lost on the mean. All four new fits still await terminal physics.
+**Overlap improves short forecasts at 250k.** C beat 222 on all three metrics in all 16 validation simulations. E had the lowest mean error on all three, though its +8 µs advantage over C was only 0.6%. At 200k, the latest full scan shared by all six fits, FCN3-style trailed 222 in every simulation at every lead. None of the four new fits has terminal physics yet.
+
+### Full validation at 250,000 updates · 2M targets
+
+| Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| A · 222 | .005611 | .005735 | .020253 | .040043 | 15.689 |
+| B · 122 | .004973 | .005070 | .019894 | .040506 | 18.333 |
+| C · O222 | .004997 | .005113 | .017512 | .033945 | 18.265 |
+| E · O222 + realizability | .004947 | .005058 | .017370 | .033746 | 18.388 |
+
+- **C vs A:** C cut reset MSE 10.8% and fourth-step MSE 15.2%, using 16.4% more optimizer GPU-hours. All nine fields had lower mean fourth-step error. The electron parallel first moment accounted for 92.8% of the net reduction. On the difficult 5 MW case `00255`, C now beat A (.04208 vs .05026), reversing the 200k result.
+- **C vs B:** within 0.4% of the same optimizer time, C had 0.9% higher reset MSE but 16.2% lower fourth-step error (12/16 wins).
+- **E vs C:** adding the penalty lowered reset MSE by 1.1% (15/16 wins) and fourth-step MSE by 0.6% (9/16). This does not establish that the predictions satisfy the moment constraints.
 
 ### Full validation at 200,000 updates · 1.6M targets
 
@@ -13,7 +26,12 @@
 | A · 222 | .006219 | .006288 | .020567 | .038948 | 12.549 |
 | B · 122 | .005563 | .005583 | .021071 | .041924 | 14.660 |
 | C · O222 | .005512 | .005583 | .020048 | .039274 | 14.615 |
+| D · 222 + realizability | .006211 | .006285 | .020367 | .038253 | 12.813 |
 | E · O222 + realizability | .005513 | .005576 | .019778 | .038927 | 14.698 |
+| FCN3-style | .008543 | .008565 | .026437 | .050662 | 12.919 |
+
+- **D vs A:** D had the lowest mean +8 µs error, 1.8% below A (9/16 wins). Their reset means differed by less than 0.1%.
+- **FCN3-style vs A:** 36.2% higher reset MSE and 30.1% higher +8 µs MSE. The electron parallel first moment accounted for 93.7% of the fourth-step deficit. Its [100k advantage](#full-validation-at-100000-updates) did not persist.
 
 - **C vs B:** nearly identical reset error and optimizer cost. C cut +8 µs MSE by 6.3% (14/16 wins).
 - **C vs A:** C cut reset MSE 11.2% (16/16), but its mean +8 µs MSE rose 0.8%. Both fourth-step losses came at κ = 1.8, δ = +0.60: `00254` (1 MW) and `00255` (5 MW). On `00255`, C scored .09877 vs A's .05677. That single gap exceeded C's summed gains on 14 runs. The electron parallel first moment accounted for 92% of the gap on `00255`.
@@ -21,6 +39,7 @@
 
 ### Fixed monitors · 256 validation origins, not full scans
 
+- **290k:** C and E were nearly tied on reset (.004948 and .004949). At +8 µs E scored .029337, C .030235, A .032863 and B .037535. E beat B in all 16 simulations but C in only 6/16.
 - **230k:** C scored .037690 at +8 µs, 15.2% below A and 29.9% below B. E scored .039934. The margin over B is larger than in the last full scan.
 - **180k:** C and E nearly tied on reset (.005966 and .005965). At +8 µs, C scored .037789 vs E .038618, A .039317 and B .044551. C beat B by 15.2% (12/16 simulations), reversing the 170k monitor ranking.
 - **130k:** D scored .042590 at +8 µs, 2.6% above A. FCN3-style scored .045418, 9.4% above A. Its 100k fourth-step lead did not hold on this monitor.
@@ -28,14 +47,16 @@
 
 ### Full validation at 150,000 updates · 1.2M targets
 
-**B (122) narrowly leads the two overlapping models.** For nearly identical optimizer time, C has 0.8% higher reset MSE and 1.5% higher +8 µs MSE than B. C and E differ by just 0.1% at +8 µs, splitting the 16 simulation wins evenly. Both improve on A at that horizon by about 3%. The 90k monitor advantage for C did not persist.
+**B (122) narrowly leads the two overlapping models.** For nearly identical optimizer time, C has 0.8% higher reset MSE and 1.5% higher +8 µs MSE than B. C and E differ by just 0.1% at +8 µs, splitting the 16 simulation wins evenly. Both improve on A at that horizon by about 3%. The 90k monitor advantage for C did not persist. At +8 µs D and FCN3-style trailed A by 8.7% and 14.2%, respectively.
 
 | Fit | Train monitor | Full validation reset | Full four-step mean | Full +8 µs | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
 | A · 222 | .006944 | .006939 | .022296 | .041485 | 9.412 |
 | B · 122 | .006182 | .006133 | .020872 | .039548 | 10.986 |
 | C · O222 | .006196 | .006180 | .021018 | .040142 | 10.966 |
+| D · 222 + realizability | .007003 | .007005 | .023753 | .045096 | 9.605 |
 | E · O222 + realizability | .006219 | .006190 | .021150 | .040183 | 11.021 |
+| FCN3-style | .009267 | .009235 | .025901 | .047372 | 9.691 |
 
 ## Full validation at 100,000 updates
 

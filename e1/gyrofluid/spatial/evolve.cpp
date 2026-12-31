@@ -92,9 +92,10 @@ template <int D> void spectrum(std::ostream &o, int it, const Grid<D> &f, const 
     }
 }
 template <int D, bool Hybrid = false>
-int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, bool split = false) {
+int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, bool split = false,
+              const Subcell *detail = nullptr) {
     auto f = input<D>(packet);
-    DG<D, Hybrid> model(geom);
+    DG<D, Hybrid> model(geom, detail);
     model.pressure_split = split;
     const double dt = cs * seconds / sub;
     Ledger b;
@@ -166,7 +167,8 @@ int integrate(const Geo &geom, const Grid<3> &packet, int sub, double seconds, b
 }
 } // namespace spatial
 
-template <bool Hybrid> int evolution(int argc, char **argv) {
+template <bool Hybrid>
+int evolution(int argc, char **argv, const spatial::Subcell *detail = nullptr) {
     if (argc != (Hybrid ? 6 : 5))
         return 2;
     bool split = Hybrid && std::string(argv[5]) == "pressure";
@@ -181,9 +183,9 @@ template <bool Hybrid> int evolution(int argc, char **argv) {
     Grid<3> p(2 * nodes);
     read_packet(argv[1], g, p);
     if (order == 4)
-        return integrate<2, Hybrid>(g, p, sub, seconds, split);
+        return integrate<2, Hybrid>(g, p, sub, seconds, split, detail);
     if (order == 6)
-        return integrate<3, Hybrid>(g, p, sub, seconds, split);
+        return integrate<3, Hybrid>(g, p, sub, seconds, split, detail);
     return 2;
 }
 #ifndef GF_EVOLVE_LIBRARY

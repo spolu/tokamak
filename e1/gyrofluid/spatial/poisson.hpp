@@ -38,10 +38,11 @@ class Poisson {
         for (int x = 0; x < X; x++)
             for (int z = 0; z < Z; z++) {
                 double *p = row(x, z);
+                const double *w = weight.data() + 8 * (x * Z + z);
                 for (int y = 0; y < Y; y++) {
                     double v[8];
                     for (int b = 0; b < 8; b++)
-                        v[b] = weight[x * Z + z] * charge[8 * gf::at(x, y, z) + b];
+                        v[b] = w[b] * charge[8 * gf::at(x, y, z) + b];
                     tensor(v);
                     for (int bz = 0; bz < 2; bz++)
                         for (int bx = 0; bx < 2; bx++) {
@@ -71,7 +72,21 @@ class Poisson {
         std::fill_n(row(X, 0), stride * Y, 0.);
     }
 
-    void factor(const gf::Geo &g) {
+    static gf::Vec averaged_metric(const gf::Geo &base) {
+        gf::Vec metric(3 * X * stride);
+        for (int x = 0; x < X; x++)
+            for (int z = 0; z <= Z; z++) {
+                const auto &l = base[x * Z + std::max(0, z - 1)];
+                const auto &r = base[x * Z + std::min(Z - 1, z)];
+                int i = 3 * (x * stride + z);
+                metric[i] = .5 * (l.xx + r.xx);
+                metric[i + 1] = .5 * (l.xy + r.xy);
+                metric[i + 2] = .5 * (l.yy + r.yy);
+            }
+        return metric;
+    }
+
+    void factor(const gf::Vec &metric) {
         using gf::dx;
         using gf::dy;
         for (int k = 0; k < K; k++) {
@@ -80,16 +95,15 @@ class Poisson {
             for (int z = 0; z <= Z; z++) {
                 double previous = 0;
                 for (int x = 0; x < X; x++) {
-                    const auto &l = g[x * Z + std::max(0, z - 1)];
-                    const auto &r = g[x * Z + std::min(Z - 1, z)];
-                    double ax = .5 * (l.xx + r.xx) * (2 + std::cos(angle)) / (3 * dx * dx);
-                    double cy = .5 * (l.yy + r.yy) * lap;
+                    int i = 3 * (x * stride + z);
+                    double ax = metric[i] * (2 + std::cos(angle)) / (3 * dx * dx);
+                    double cy = metric[i + 2] * lap;
                     double diag = ax + cy / 3;
                     // Rows store interior x nodes only. Zero inverse and outgoing
                     // coupling pin the limiter node at the two end planes.
                     if (x > 0 && !(x == gf::LCFS && (z == 0 || z == Z))) {
                         int j = ((x - 1) * stride + z) * K + k;
-                        upper[j] = C(-ax + cy / 6, -.5 * (l.xy + r.xy) * wave / dx);
+                        upper[j] = C(-ax + cy / 6, -metric[i + 1] * wave / dx);
                         double pivot = previous + diag;
                         if (x > 1)
                             pivot -= std::norm(upper[j - stride * K]) * inv[j - stride * K];
@@ -166,13 +180,32 @@ class Poisson {
     }
 
   public:
-    explicit Poisson(const gf::Geo &g)
-        : weight(gf::M), nodes((X + 1) * stride * Y), inv(rows * K), upper(rows * K),
+    explicit Poisson(const gf::Geo &base) : Poisson(base, nullptr, nullptr) {}
+
+    // Optional pair: J at (x,z,Gauss) and plane polarization at (x,z-face,XX/XY/YY).
+    Poisson(const gf::Geo &base, const gf::Geo *nodal, const gf::Vec *metric)
+        : weight(8 * gf::M), nodes((X + 1) * stride * Y), inv(rows * K), upper(rows * K),
           modes(rows * K) {
-        if (g.size() != gf::M)
+        if (base.size() != gf::M || (nodal == nullptr) != (metric == nullptr) ||
+            (nodal && nodal->size() != 8 * gf::M) || (metric && metric->size() != 3 * X * stride))
             throw std::runtime_error("wrong Poisson geometry");
-        for (int i = 0; i < gf::M; i++)
-            weight[i] = g[i].j / 8;
+        for (int i = 0; i < 8 * gf::M; i++) {
+            double j = nodal ? (*nodal)[i].j : base[i / 8].j;
+            if (nodal && (!std::isfinite(j) || j <= 0))
+                throw std::runtime_error("invalid Poisson Jacobian");
+            weight[i] = j / 8;
+        }
+        if (metric) {
+            for (int i = 0; i < 3 * X * stride; i += 3) {
+                double xx = (*metric)[i], xy = (*metric)[i + 1], yy = (*metric)[i + 2];
+                if (!std::isfinite(xx) || !std::isfinite(xy) || !std::isfinite(yy) ||
+                    !(xx > 0 && xx * yy > xy * xy))
+                    throw std::runtime_error("invalid Poisson metric");
+            }
+            factor(*metric);
+        } else {
+            factor(averaged_metric(base));
+        }
         for (int x = 0; x < gf::LCFS; x++) {
             constexpr double radius = .23018279736;
             double r = (radius + (x + .5) * gf::dx - .04) / radius;
@@ -183,7 +216,6 @@ class Poisson {
         axial_inv[0] = 3;
         for (int z = 1; z <= Z; z++)
             axial_inv[z] = 1 / ((z == Z ? 1. : 2.) / 3 - axial_inv[z - 1] / 36);
-        factor(g);
 #ifdef FFTW
         int n = Y;
         auto p = reinterpret_cast<fftw_complex *>(modes.data());

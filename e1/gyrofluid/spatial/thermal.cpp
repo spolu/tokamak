@@ -4,15 +4,17 @@
 
 using namespace spatial;
 template <int D, bool Hybrid = false>
-void inspect(const Geo &g, const Grid<3> &packet, int y, int side = 1, bool split = false) {
-    DG<D, Hybrid> m(g);
+void inspect(const Geo &g, const Grid<3> &packet, int y, int side = 1, bool split = false,
+             const Subcell *field = nullptr, const Subcell *motion = nullptr,
+             const char *label = nullptr) {
+    DG<D, Hybrid> m(g, field, motion);
     m.pressure_split = split;
     auto f = input<D>(packet);
     // Outer z Gauss point of the first open cell. Same local x,y,z
     // quadrature index across orders and resolutions.
     const int cell = at(LCFS, y, side > 0 ? Z - 1 : 0), index = 8 * cell + (side > 0 ? 4 : 0);
     m.rhs(f);
-    const auto &h0 = g[cell / Y];
+    const auto &h0 = m.point(index);
     V v = primitive(ladder::low(f[index]));
     auto total = ladder::low(m.rate[index]) * h0.j;
     auto clear = [&]() { std::fill(m.rate.begin(), m.rate.end(), Row<D>{}); };
@@ -30,12 +32,14 @@ void inspect(const Geo &g, const Grid<3> &packet, int y, int side = 1, bool spli
         return (2 * (r.h - r.p) - 2 * v.m * r.m + (v.m * v.m - v.h) * r.n) / v.n * cs * 1.e-6 /
                h0.j;
     };
-    auto print = [&](const char *label, V r) {
+    auto print = [&](const char *component, V r) {
         double w = cs * 1.e-6 / (h0.j * v.n);
+        if (label)
+            std::cout << label << ",";
         if constexpr (Hybrid)
             std::cout << side << "," << int(split) << ",";
-        std::cout << ladder::count(D) << "," << y << "," << label << "," << v.n << "," << v.h << ","
-                  << 2 * w * (r.h - r.p) << "," << -2 * w * v.m * r.m << ","
+        std::cout << ladder::count(D) << "," << y << "," << component << "," << v.n << "," << v.h
+                  << "," << 2 * w * (r.h - r.p) << "," << -2 * w * v.m * r.m << ","
                   << (v.m * v.m - v.h) * w * r.n << "," << derivative(r) << "\n";
     };
     print("total", total);

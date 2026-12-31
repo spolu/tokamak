@@ -104,12 +104,24 @@ inline double penalty(V v, double a, double l, double c, double b) {
 // DG solver remains the default. Keep all eight states on both sides.
 inline bool dual(int cell, int axis) { return axis != 1 && cell / (Z * Y) >= LCFS - 1; }
 
+// Axisymmetric nodal coefficients and polarization tensors at z faces.
+struct Subcell {
+    Geo point;
+    Vec metric;
+    Subcell() : point(M * 8), metric(X * (Z + 1) * 3) {}
+};
+
 template <int D, bool Hybrid = false> struct DG {
     static_assert(D == 2 || D == 3);
     static constexpr int width = ladder::count(D);
     using R = Row<D>;
     using State = Grid<D>;
     const Geo &geom;
+    const Geo *transport_grid;
+    const Geometry &point(int i) const {
+        int cell = i / (8 * Y);
+        return transport_grid ? (*transport_grid)[cell * 8 + (i & 7)] : geom[cell];
+    }
     Poisson potential;
     Vec charge, phi, charge_rate, dphi;
     std::vector<Drift> drift;
@@ -121,9 +133,15 @@ template <int D, bool Hybrid = false> struct DG {
     std::array<std::vector<Point>, 3> faces;
     std::array<std::vector<Edge>, 3> edges;
     int phase = 0;
-    explicit DG(const Geo &g)
-        : geom(g), potential(g), charge(nodes), phi(nodes), charge_rate(nodes), dphi(nodes),
-          drift(nodes), z(2 * nodes), rate(2 * nodes), stage(2 * nodes) {
+    // Distinct pointers allow fixed-state decomposition only. Evolution
+    // passes the same geometry to the charge solve and transport operator.
+    explicit DG(const Geo &g, const Subcell *sub = nullptr) : DG(g, sub, sub) {}
+    DG(const Geo &g, const Subcell *polarization, const Subcell *transport_data)
+        : geom(g), transport_grid(transport_data ? &transport_data->point : nullptr),
+          potential(g, polarization ? &polarization->point : nullptr,
+                    polarization ? &polarization->metric : nullptr),
+          charge(nodes), phi(nodes), charge_rate(nodes), dphi(nodes), drift(nodes), z(2 * nodes),
+          rate(2 * nodes), stage(2 * nodes) {
         for (auto &face : faces)
             face.resize(nodes);
         for (int x = 0; x < X; x++)
@@ -146,9 +164,16 @@ template <int D, bool Hybrid = false> struct DG {
                 }
         for (int s = 0; s < 3; s++) {
             double sum = 0;
-            for (const auto &q : g)
-                sum += q.j * (s < 2 ? q.core[s] : q.recycle) * volume * Y;
-            if (std::abs(sum - 1) > 2.e-12)
+            if (transport_grid) {
+                if (transport_grid->size() != 8 * M)
+                    throw std::runtime_error("invalid nodal chart");
+                for (const auto &q : *transport_grid)
+                    sum += q.j * (s < 2 ? q.core[s] : q.recycle) * cell_node * Y;
+            } else {
+                for (const auto &q : g)
+                    sum += q.j * (s < 2 ? q.core[s] : q.recycle) * volume * Y;
+            }
+            if (!std::isfinite(sum) || std::abs(sum - 1) > 2.e-12)
                 throw std::runtime_error("source normalization");
         }
     }
@@ -190,7 +215,7 @@ template <int D, bool Hybrid = false> struct DG {
         for (int i = 0; i < nodes; i++) {
             if (!std::isfinite(phi[i]))
                 throw Stop{-1, i, {}, "potential"};
-            drift[i] = drifts(phi, i, geom[i / (8 * Y)]);
+            drift[i] = drifts(phi, i, point(i));
         }
     }
     Totals totals(const State &f) {
@@ -198,7 +223,7 @@ template <int D, bool Hybrid = false> struct DG {
         field(f);
         Totals a;
         for (int i = 0; i < nodes; i++) {
-            double w = cell_node * geom[i / (8 * Y)].j;
+            double w = cell_node * point(i).j;
             for (int s = 0; s < 2; s++)
                 a.n[s] += w * f[s * nodes + i][0];
             a.thermal += w * (f[i][2] + f[i + nodes][2]);
@@ -331,11 +356,11 @@ template <int D, bool Hybrid = false> struct DG {
     }
     // Absorbing radial magnetic drifts, reflected sub-barrier orbits at z ends.
     void boundary(int s, int k, int cell, int side, const State &f, Loss &acc) {
-        const auto &g = geom[cell / Y];
         const int bit = 1 << k;
         double sign = s ? 1. : -1.;
         for (int j = 0; j < 4; j++) {
             const int a = line(cell, k, j) + (side > 0 ? bit : 0), c = a ^ bit;
+            const auto &g = point(a);
             // Use the nearest interior node throughout, never a conditional
             // fallback from an extrapolated negative density or temperature.
             auto va = ladder::decompose<D>(f[a + s * nodes]);
@@ -369,7 +394,7 @@ template <int D, bool Hybrid = false> struct DG {
     void species(int s, const State &f, Ledger &b, Loss &core, Loss &wall) {
         const double sign = s ? 1. : -1., r = velocity(s);
         for (int i = 0; i < nodes; i++) {
-            const auto &g = geom[i / (8 * Y)];
+            const auto &g = point(i);
             const auto &d = drift[i];
             const auto a = ladder::complete<D>(z[i + s * nodes]);
             V v = ladder::low(z[i + s * nodes]);
@@ -438,7 +463,7 @@ template <int D, bool Hybrid = false> struct DG {
             b.lost_phi += core[s].charge + wall[s].charge;
         }
         for (int i = 0; i < nodes; i++) {
-            const auto &g = geom[i / (8 * Y)];
+            const auto &g = point(i);
             V v[2] = {ladder::low(z[i]), ladder::low(z[nodes + i])}, delta[2] = {};
             collide(v[0], v[1], delta[0], delta[1]);
             for (int s = 0; s < 2; s++) {
@@ -458,7 +483,7 @@ template <int D, bool Hybrid = false> struct DG {
         // reciprocal. Measure that defect explicitly, without feeding it back.
         potential.solve(charge_rate, dphi);
         for (int i = 0; i < nodes; i++) {
-            double w = cell_node * geom[i / (8 * Y)].j;
+            double w = cell_node * point(i).j;
             b.field_work += w * phi[i] * charge_rate[i];
             b.asymmetry += .5 * w * (dphi[i] * charge[i] - phi[i] * charge_rate[i]);
         }

@@ -8,13 +8,18 @@ void verify(double a, double b, double tol = 3.e-10) {
         throw std::runtime_error("hybrid check failed");
     }
 }
-template <int D> void measure(const Geo &g, const Grid<3> &packet) {
+template <int D>
+void measure(const Geo &g, const Grid<3> &packet, const Subcell *detail = nullptr) {
     const auto f = input<D>(packet);
-    DG<D, true> model(g);
+    DG<D, true> model(g, detail);
+    auto mass = [&](int i) {
+        const int xz = i / (8 * Y);
+        return cell_node * (detail ? detail->point[8 * xz + i % 8].j : g[xz].j);
+    };
     auto b = model.rhs(f);
     long double dn[2] = {}, dh = 0;
     for (int i = 0; i < nodes; i++) {
-        const double w = cell_node * g[i / (8 * Y)].j;
+        const double w = mass(i);
         for (int s = 0; s < 2; s++) {
             dn[s] += w * model.rate[s * nodes + i][0];
             dh += w * model.rate[s * nodes + i][2];
@@ -34,7 +39,7 @@ template <int D> void measure(const Geo &g, const Grid<3> &packet) {
     model.potential.solve(moved, electric);
     double change = 0;
     for (int i = 0; i < nodes; i++) {
-        double w = cell_node * g[i / (8 * Y)].j;
+        double w = mass(i);
         change += .5 * w *
                   ((moved[i] * electric[i] - model.charge[i] * model.phi[i]) / eps -
                    eps * model.charge_rate[i] * model.dphi[i]);
@@ -43,7 +48,7 @@ template <int D> void measure(const Geo &g, const Grid<3> &packet) {
     // Compare the entire initial density RHS, excluding the spatially
     // uniform-in-y source rates which can depend on wall losses.
     {
-        DG<D> original(g);
+        DG<D> original(g, detail);
         original.rhs(f);
         for (int s = 0; s < 2; s++)
             for (int x = 0; x < LCFS - 2; x++)
@@ -68,7 +73,7 @@ template <int D> void measure(const Geo &g, const Grid<3> &packet) {
         for (int j = 0; j < model.width; j++)
             if (j != 2)
                 verify(model.rate[i][j], unstaggered[i][j], 1.e-14);
-        delta += cell_node * g[(i % nodes) / (8 * Y)].j * (model.rate[i][2] - unstaggered[i][2]);
+        delta += mass(i % nodes) * (model.rate[i][2] - unstaggered[i][2]);
     }
     verify(delta, 0);
     // A transfer across any one interface must simultaneously conserve
@@ -102,7 +107,7 @@ template <int D> void measure(const Geo &g, const Grid<3> &packet) {
         }
     }
     // One dual face: with zero central number flux the electric work
-    // changes the parallel thermal energy by the same fraction on both sides.
+    // splits the Joule debit in proportion to the two nodal pressures.
     {
         int u = right, v = right + 1;
         auto pair = f;
@@ -173,6 +178,7 @@ template <int D> void measure(const Geo &g, const Grid<3> &packet) {
             }
     }
 }
+#ifndef GF_CHECK_LIBRARY
 int main(int argc, char **argv) {
     if (argc != 2)
         return 2;
@@ -183,3 +189,4 @@ int main(int argc, char **argv) {
     measure<3>(g, p);
     std::cout << "limiter checks passed " << Y << "\n";
 }
+#endif

@@ -137,18 +137,29 @@ def _outputs(folder, job, status):
     return hashes
 
 
-def solve(job):
+def solve(job, *, geometric=False):
     folder = Path(os.environ["OUT"]) / name(job)
     initial = Path("input", stem(job) + ".bin").absolute()
     exe = Path("evolve" + str(job[1])).absolute()
     _guard(Path(__file__).parent, folder)
     source, binary = digest(initial), digest(exe)
+    extra = []
+    if geometric:
+        material = Path("geometry", job[0] + ".bin").absolute()
+        static = digest(material)
+        extra.append(material)
     folder.mkdir(exist_ok=False)
     print("start " + name(job), flush=True)
     clock = time.monotonic()
     with (folder / "run.log").open("xb") as log:
         proc = subprocess.run(
-            [exe, initial, *map(str, job[4:]), "pressure" if job[3] in WEIGHTED else "equal"],
+            [
+                exe,
+                initial,
+                *map(str, job[4:]),
+                "pressure" if job[3] in WEIGHTED else "equal",
+                *extra,
+            ],
             cwd=folder,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -164,6 +175,10 @@ def solve(job):
         "exit": proc.returncode,
         "outputs": _outputs(folder, job, proc.returncode),
     }
+    if geometric:
+        if digest(material) != static:
+            raise ValueError("geometry changed")
+        row["geometry"] = static
     receipt = folder / "receipt.json"
     _guard(receipt)
     raw = json.dumps(row, sort_keys=True).encode()
@@ -195,9 +210,17 @@ def _preflight():
     return jobs
 
 
-def main():
+def main(*, geometric=False):
     jobs = _preflight()
     here = Path(__file__).parent
+    if geometric:
+        here = here.parent / "geometric"
+        d = Path("geometry")
+        _guard(d)
+        if d.is_symlink() or set(d.iterdir()) != {d / (j[0] + ".bin") for j in jobs}:
+            raise ValueError("geometry packet set")
+        for p in d.iterdir():
+            _file(p, (36 * 16 * 9 * 20 + 36 * 17 * 3) * 8)
     for ny in (24, 48):
         flags = [
             "g++",
@@ -220,10 +243,11 @@ def main():
             )
         for path in sorted(Path("input").glob(f"*_{ny}_*.bin")):
             _guard(here, path, Path(os.environ["OUT"]))
-            subprocess.run(["./check" + str(ny), path], check=True)
+            args = [Path("geometry", path.stem.split("_")[0] + ".bin")] if geometric else []
+            subprocess.run(["./check" + str(ny), path, *args], check=True)
     print("preflight complete", len(jobs), flush=True)
     with ThreadPoolExecutor(8) as pool:
-        status = list(pool.map(solve, jobs))
+        status = list(pool.map(lambda j: solve(j, geometric=geometric), jobs))
     print(
         "attempted",
         len(status),

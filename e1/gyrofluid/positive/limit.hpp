@@ -18,14 +18,31 @@ inline double sign(int i) { return (bool(i & 1) == bool(i & 4)) ? 1. : -1.; }
 
 template <typename A> inline void transform(A &q, int bits, bool inverse = false) {
     double r = .5 * (1 + (inverse ? 1. / rt3 : rt3)), s = 1 - r;
-    for (int k : {1, 2, 4})
-        if (bits & k)
-            for (int i = 0; i < 8; i++)
-                if (!(i & k)) {
-                    auto a = q[i], b = q[i + k];
-                    q[i] = a * r + b * s;
-                    q[i + k] = b * r + a * s;
-                }
+    // The four disjoint pairs per axis are (i, i+k) with !(i & k).
+    // Spell out both indices: GCC 13 loses that bound during inlining.
+    auto line = [&](int i, int j) {
+        auto a = q[i], b = q[j];
+        q[i] = a * r + b * s;
+        q[j] = b * r + a * s;
+    };
+    if (bits & 1) {
+        line(0, 1);
+        line(2, 3);
+        line(4, 5);
+        line(6, 7);
+    }
+    if (bits & 2) {
+        line(0, 2);
+        line(1, 3);
+        line(4, 6);
+        line(5, 7);
+    }
+    if (bits & 4) {
+        line(0, 4);
+        line(1, 5);
+        line(2, 6);
+        line(3, 7);
+    }
 }
 
 inline bool density(const Cell &u) {

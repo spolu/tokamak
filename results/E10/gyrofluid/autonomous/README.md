@@ -1,5 +1,13 @@
 # Autonomous gyrofluid benchmark · TCV Miller scan
 
+**[Eight native Gkeyll cold starts](STARTUP.md):** both original runs
+reproduced the archived onset. Centring the periodic geometry derivative
+delayed the signal but left rapid amplification. With twice as many
+binormal cells, **81–92% of onset power was above the original grid’s
+Nyquist limit**. At 16 µs both grids agreed on the leading mode for each
+shape, not the amplitude. Both modified-boundary runs aborted.
+[Growth and peaks](startup.png) · [spectra over time](bands.png).
+
 **[Native Gkeyll first step](FIRST.md):** changing only the periodic
 geometry stencil reduces electron density fluctuations by 740–917×.
 This isolates the seed, not what amplifies it. [Plot](first.png).
@@ -27,8 +35,8 @@ insufficient.
 99.78–99.98% of the early electron density fluctuation power was in the two
 innermost cells. The first open cells crossed the same local threshold
 28–62 µs after the inner pair. The initial dominant waves have only
-2.18 or 3.43 y cells per wavelength. Test boundary and resolution effects
-before attributing the missing onset to a heat-flux closure.
+2.18 or 3.43 y cells per wavelength. The [resolution test](STARTUP.md) shows why the
+coarse-grid onset alone is a poor target for fitting a heat-flux closure.
 
 [![Native onset](early.png)](ONSET.md)
 
@@ -38,7 +46,7 @@ before attributing the missing onset to a heat-flux closure.
 | What failed? | [First six runs and energy diagnostic](PRIMARY.md) · [plot](diagnosis.png) · [budgets](primary/runs.csv) |
 | What should an autonomous solver recover first? | [Native startup](ONSET.md) · [threshold plan](ONSET-PLAN.md) · [spectrum](crossing.csv) · [timing](timing.csv) |
 | Can a different discretization survive? | [Work partition](PRIMARY.md#next-variant--shared-numerical-work) · [sheath-path test](SHEATH-PLAN.md) · [results](VARIANTS.md). Follow-ups, not replacements of the primary. |
-| What drives the missing growth? | [Directional damping result](DAMPING.md) · [Fluid controls](DRIVE-PLAN.md) · [power check](DRIVE-POWER.md) · [kinetic interventions](KINETIC-PLAN.md) · [16 µs readout](STARTUP-GPU.md) · [signed prediction](SEED-SIGN.md) |
+| What drives the missing growth? | [Directional damping result](DAMPING.md) · [Fluid controls](DRIVE-PLAN.md) · [power check](DRIVE-POWER.md) · [kinetic interventions](KINETIC-PLAN.md) · [16 µs readout](STARTUP-GPU.md) · [kinetic results](STARTUP.md) · [signed prediction](SEED-SIGN.md) |
 | What did the upstream codes do? | [FELTOR v8.3.1 and BOUT++ v5.2.0](UPSTREAM.md) · [FELTOR paired controls](controls.png) |
 | Did the previous fitted closure solve this? | [No. It used measured states at each step.](../README.md) |
 

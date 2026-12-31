@@ -1,5 +1,13 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Limiter: 8/8 cold controls pass, 0/104 seeded runs finish](limiter/README.md).**
+Using the same measured densities, reconstructing the static geometry
+inside cells cut upper-end voltage-drop errors from 49–88% to 1.6–1.7%
+on 27 additional snapshots. This was an offline field diagnostic,
+not a correction to the trajectories.
+[Voltage](limiter/VOLTAGE.md) · [plot](limiter/voltage.png) ·
+[stops](limiter/stops.png).
+
 **[Spatial DG: accurate initial field, failed growth tests](spatial/README.md).**
 The 32 admitted growth runs all stopped at the limiter. At fixed
 charge, a common radial density slope accounts for nearly all the

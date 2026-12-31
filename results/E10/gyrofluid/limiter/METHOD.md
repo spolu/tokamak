@@ -60,10 +60,13 @@ preserves the pressure partition.
 * **Two volume nodes:** split W equally in the primary panel. In the
   supplementary panel give each node half of the central work and a
   fraction pᵢ/(pₐ+p_b) of the penalty work, p = n T∥. This gives
-  both parallel thermal energies the same fractional change due to
-  the penalty work alone. Neither total work nor any particle or
-  momentum flux changes at fixed state. Log the integrated absolute
-  energy moved from one node to the other, counted once.
+  both parallel thermal energies the same fractional change from
+  penalty work alone **when J is the same**, including the featured
+  within-cell pair. Across cells the two local rates are divided by
+  different Jacobians. The [work plan](WORK-PLAN.md) omitted this
+  qualification. The total work and the particle and momentum fluxes
+  stay unchanged at fixed state. Log the integrated absolute energy
+  moved from one node to the other, counted once.
 * **Wall:** use the original escape threshold along the path from the
   departure point to the potential trace and grounded wall. Debit
   all outgoing moments at the same departure point. The wall

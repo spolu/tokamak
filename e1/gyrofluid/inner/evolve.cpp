@@ -44,7 +44,10 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
           int budget, bool buffered = false, bool probe = false,
           void (*connect)(DG<2, true> &, char) = nullptr, char arm = 0) {
     const auto start = Time::now();
-    const auto t = times(clock_path, probe, connect != nullptr);
+    // Short connection probes record every field. The longer autonomous
+    // comparison retains the original full-state handoff and endpoint instead.
+    const bool compact = connect && probe;
+    const auto t = times(clock_path, probe, compact);
     Geo g(M);
     Grid<3> packet(2 * nodes);
     read_packet(initial, g, packet);
@@ -54,9 +57,11 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
     m.pressure_split = false;
     std::ofstream fields, quarters;
     if (connect) {
-        if (!vertices || !buffered || !probe)
+        if (!vertices || !buffered)
             throw std::runtime_error("invalid connection trial");
         connect(m, arm);
+    }
+    if (compact) {
         fields.open("fields.f64", std::ios::binary);
         quarters.open("quarters.f64", std::ios::binary);
     }
@@ -86,7 +91,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
             if (!*o)
                 throw std::runtime_error("output error");
         }
-        if (connect) {
+        if (compact) {
             fields.close();
             quarters.close();
             if (!fields || !quarters)
@@ -102,7 +107,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
             double rms = atlas::save(cuts, f, m.phi);
             spectrum<2>(spec, it, f, m.phi);
             save_density(density, f);
-            if (connect && j) {
+            if (compact && j) {
                 append(fields, m.charge.data(), nodes);
                 append(fields, m.phi.data(), nodes);
             }
@@ -151,7 +156,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                 if (!budget)
                     return finish(0); // inspect-only local preflight
             }
-            if (!connect && j == 1)
+            if (!compact && j == 1)
                 dump("handoff.f64", f);
             if (j + 1 == t.size())
                 break;
@@ -162,7 +167,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                     dump("timeout.f64", f);
                     return finish(4);
                 }
-                if (connect && i && i % (sub / 4) == 0)
+                if (compact && i && i % (sub / 4) == 0)
                     save_density(quarters, f);
                 if (i && i % (sub / 20) == 0) {
                     m.field(f);
@@ -171,7 +176,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                 m.advance(f, dt, b);
             }
         }
-        if (!connect) {
+        if (!compact) {
             dump("final.f64", f);
             dump("potential.f64", m.phi);
         }

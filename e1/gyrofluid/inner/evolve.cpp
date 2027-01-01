@@ -10,7 +10,7 @@
 namespace inner {
 using Time = std::chrono::steady_clock;
 static_assert(Y == 24 && sizeof(Row<2>) == 4 * sizeof(double));
-std::vector<double> times(const char *path, bool probe) {
+std::vector<double> times(const char *path, bool probe, bool compact = false) {
     std::ifstream in(path);
     std::vector<double> t;
     double v;
@@ -20,7 +20,7 @@ std::vector<double> times(const char *path, bool probe) {
             throw std::runtime_error("clock");
         t.push_back(v);
     }
-    if (!in.eof() || (probe ? t.size() != 4 || t.front() != 0
+    if (!in.eof() || (probe ? t.size() != (compact ? 3u : 4u) || t.front() != 0
                             : (t.size() != 17 && t.size() != 13 && t.size() != 11)))
         throw std::runtime_error("span");
     return t;
@@ -32,10 +32,19 @@ template <class T> void append(std::ostream &o, const T *data, int count) {
         throw std::runtime_error("snapshot");
 }
 
+void save_density(std::ostream &o, const Grid<2> &f) {
+    Vec n(N);
+    for (int c = 0; c < N; c++)
+        for (int l = 0; l < 8; l++)
+            n[c] += f[8 * c + l][0] / 8;
+    append(o, n.data(), N);
+}
+
 int solve(const char *initial, const char *metric, const char *clock_path, bool vertices, int sub,
-          int budget, bool buffered = false, bool probe = false) {
+          int budget, bool buffered = false, bool probe = false,
+          void (*connect)(DG<2, true> &, char) = nullptr, char arm = 0) {
     const auto start = Time::now();
-    const auto t = times(clock_path, probe);
+    const auto t = times(clock_path, probe, connect != nullptr);
     Geo g(M);
     Grid<3> packet(2 * nodes);
     read_packet(initial, g, packet);
@@ -43,6 +52,14 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
     auto detail = spatial::chart(metric, initial);
     Model m(g, &detail, vertices, buffered);
     m.pressure_split = false;
+    std::ofstream fields, quarters;
+    if (connect) {
+        if (!vertices || !buffered || !probe)
+            throw std::runtime_error("invalid connection trial");
+        connect(m, arm);
+        fields.open("fields.f64", std::ios::binary);
+        quarters.open("quarters.f64", std::ios::binary);
+    }
     Ledger b;
     auto ref = m.totals(f);
     const double scale = ref.thermal + ref.field;
@@ -69,6 +86,12 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
             if (!*o)
                 throw std::runtime_error("output error");
         }
+        if (connect) {
+            fields.close();
+            quarters.close();
+            if (!fields || !quarters)
+                throw std::runtime_error("probe output error");
+        }
         return status;
     };
     try {
@@ -78,11 +101,11 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
             const auto flag = screen<2>(f, m.z);
             double rms = atlas::save(cuts, f, m.phi);
             spectrum<2>(spec, it, f, m.phi);
-            Vec n(N);
-            for (int c = 0; c < N; c++)
-                for (int l = 0; l < 8; l++)
-                    n[c] += f[8 * c + l][0] / 8;
-            append(density, n.data(), N);
+            save_density(density, f);
+            if (connect && j) {
+                append(fields, m.charge.data(), nodes);
+                append(fields, m.phi.data(), nodes);
+            }
             for (int s = 0; s < 2; s++)
                 append(edge, f.data() + s * nodes, Model::cells * 8);
             append(edge, m.phi.data(), Model::cells * 8);
@@ -128,7 +151,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                 if (!budget)
                     return finish(0); // inspect-only local preflight
             }
-            if (j == 1)
+            if (!connect && j == 1)
                 dump("handoff.f64", f);
             if (j + 1 == t.size())
                 break;
@@ -139,6 +162,8 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                     dump("timeout.f64", f);
                     return finish(4);
                 }
+                if (connect && i && i % (sub / 4) == 0)
+                    save_density(quarters, f);
                 if (i && i % (sub / 20) == 0) {
                     m.field(f);
                     spectrum<2>(spec, it, f, m.phi);
@@ -146,8 +171,10 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                 m.advance(f, dt, b);
             }
         }
-        dump("final.f64", f);
-        dump("potential.f64", m.phi);
+        if (!connect) {
+            dump("final.f64", f);
+            dump("potential.f64", m.phi);
+        }
         return finish(0);
     } catch (const Stop &err) {
         std::cout << "STOP " << it << " " << m.phase << " " << err.reason << " " << err.s << " "

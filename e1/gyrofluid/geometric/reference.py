@@ -40,7 +40,7 @@ def plane(metric, rhs, ends):
     return result
 
 
-def real_corners(jac, metric, charge):
+def real_corners(jac, metric, charge, *, free_ends=False):
     ny = charge.shape[2]
     local = (charge * jac[:, :, None, :]) @ HATS / 8
     load = np.zeros((NZ + 1, NX + 1, ny))
@@ -55,6 +55,8 @@ def real_corners(jac, metric, charge):
     for i, (x, y, z) in enumerate(BITS):
         values = nodes[z : z + NZ, x : x + NX].swapaxes(0, 1)
         corners[..., i] = np.roll(values, -y, axis=-1)
+    if free_ends:
+        return corners
     for x in range(LCFS):
         r = 1 + ((x + 0.5) * start.STEP[0] - 0.04) / 0.23018279736
         shift = 1.5 * (1.2 + 1.4 * r**2) * ny

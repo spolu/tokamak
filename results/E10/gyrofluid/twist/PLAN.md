@@ -59,8 +59,13 @@ signed pairs at k4 and k11 NT or k7 PT. Each pair starts from cold
 with a common density cosine on x0–10, all z and all nodes, fixed
 velocity and temperatures. Local RMS $10^{-10}n_0$ at both step
 sizes; also half amplitude at 1,000. Total 7 × 2 × 14 = **196 runs**,
-**504,000 steps** maximum, one guarded CPU panel. No retries or
+**532,000 steps** maximum, one guarded CPU panel. No retries or
 adaptive additions. Reuse no failed handoff or late field.
+
+*Arithmetic correction before launch:* the first plan commit summed
+504,000 steps. The unchanged roster has five fine and nine coarse runs
+per shape and arm, so 14 × 2 × (5 × 2,000 + 9 × 1,000) = 532,000.
+No input, interval, gate, arm or allocation changed.
 
 Before launch, check the C++ endpoint maps against independent real-space
 plane solutions, test shift orientation, conservation of flux pair weights,

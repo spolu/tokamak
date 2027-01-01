@@ -88,7 +88,7 @@ def outputs(code, samples):
     )
 
 
-def execute(out, exe, job, deadline, roster=PANEL, validate=clocks):
+def execute(out, exe, job, deadline, roster=PANEL, validate=clocks, members=outputs):
     if job not in roster:
         raise ValueError("unplanned interval")
     folder = out / name(job)
@@ -117,7 +117,7 @@ def execute(out, exe, job, deadline, roster=PANEL, validate=clocks):
         code not in (0, 3, 4)
         or not 1 <= samples <= expected
         or (code == 0) != (samples == expected)
-        or {p.name for p in folder.iterdir()} != outputs(code, samples)
+        or {p.name for p in folder.iterdir()} != members(code, samples)
     ):
         raise ValueError("terminal files")
     _file(folder / "cuts.f64", samples * PLANE)
@@ -144,7 +144,7 @@ def execute(out, exe, job, deadline, roster=PANEL, validate=clocks):
     return code
 
 
-def launch(source, starts, roster, validate):
+def launch(source, starts, roster, validate, members=outputs):
     deadline = time.monotonic() + LIMIT
     out = Path(os.environ["OUT"]).resolve()
     preflight(out, starts, validate)
@@ -154,7 +154,9 @@ def launch(source, starts, roster, validate):
     subprocess.run(["g++", *FLAGS, source, "-lfftw3", "-o", exe], check=True)
     print("preflight", digest(exe), flush=True)
     with ThreadPoolExecutor(8) as pool:
-        futures = [pool.submit(execute, out, exe, j, deadline, roster, validate) for j in roster]
+        futures = [
+            pool.submit(execute, out, exe, j, deadline, roster, validate, members) for j in roster
+        ]
         while wait(futures, timeout=90).not_done:
             for job, future in zip(roster, futures, strict=True):
                 path = out / name(job) / "trace.csv"

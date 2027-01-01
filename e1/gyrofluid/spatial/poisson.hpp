@@ -5,6 +5,12 @@ namespace spatial {
 // all8: continuous Q1 projection and plane solves, then the closed-line post-shift.
 // This one-sided overwrite is not a symmetric field closure.
 class Poisson {
+  public:
+    enum class Ends { Cell, Straight, Free, Reverse, Node };
+    void set_ends(Ends rule) { ends = rule; }
+
+  private:
+    Ends ends = Ends::Cell;
     using C = gf::C;
     static constexpr int X = gf::X, Y = gf::Y, Z = gf::Z, K = gf::K;
     static constexpr int stride = Z + 1, rows = (X - 1) * stride;
@@ -153,7 +159,34 @@ class Poisson {
 #endif
     }
 
+    // Diagnostic alternatives. Free and Reverse retain the Cell rule for k=0.
+    // The pinned endpoints x=0 and x=LCFS vanish on both planes.
+    void replace_ends() {
+        for (int x = 1; x < gf::LCFS; x++) {
+            double *lo = row(x, 0), *hi = row(x, Z);
+            if (ends == Ends::Straight) {
+                std::copy_n(hi, Y, lo);
+            } else if (ends == Ends::Node) {
+                constexpr double radius = .23018279736;
+                double r = (radius + x * gf::dx - .04) / radius;
+                double s = 1.5 * (1.2 + 1.4 * r * r) * Y;
+                int a = int(s);
+                double f = s - a;
+                for (int y = 0; y < Y; y++)
+                    lo[y] = (1 - f) * hi[(y + a) % Y] + f * hi[(y + a + 1) % Y];
+            } else {
+                double delta = 0;
+                for (int y = 0; y < Y; y++)
+                    delta += hi[y] - lo[y];
+                for (int y = 0; y < Y; y++)
+                    lo[y] += delta / Y;
+            }
+        }
+    }
+
     void evaluate(gf::Vec &phi) {
+        if (ends != Ends::Cell)
+            replace_ends();
         for (int x = 0; x < X; x++)
             for (int z = 0; z < Z; z++)
                 for (int y = 0; y < Y; y++) {
@@ -166,13 +199,22 @@ class Poisson {
                         }
                     // The shift commutes with in-cell interpolation, but differs
                     // per x cell. Both corners must use this cell's offset.
-                    if (x < gf::LCFS && z == 0) {
+                    if (ends == Ends::Cell && x < gf::LCFS && z == 0) {
                         int a = (y + offset[x]) % Y, b = (a + 1) % Y, c = (b + 1) % Y;
                         double f = fraction[x];
                         for (int bx = 0; bx < 2; bx++) {
                             const double *r = row(x + bx, Z);
                             v[bx] = (1 - f) * r[a] + f * r[b];
                             v[bx + 2] = (1 - f) * r[b] + f * r[c];
+                        }
+                    } else if (ends == Ends::Reverse && x < gf::LCFS && z == Z - 1) {
+                        int b = (y + Y - offset[x] % Y) % Y;
+                        int a = (b + Y - 1) % Y, c = (b + 1) % Y;
+                        double f = fraction[x];
+                        for (int bx = 0; bx < 2; bx++) {
+                            const double *r = row(x + bx, 0);
+                            v[bx + 4] = (1 - f) * r[b] + f * r[a];
+                            v[bx + 6] = (1 - f) * r[c] + f * r[b];
                         }
                     }
                     tensor(v);

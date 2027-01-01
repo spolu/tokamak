@@ -356,6 +356,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
     if hasattr(e5, "OBJECTIVE"):
         stats["objective"] = e5.OBJECTIVE
         stats["final_batch_loss"] = stats.pop("final_batch_mse")
+    if hasattr(e5, "OVERLAP_POLICY"):
+        stats["overlap_policy"] = e5.OVERLAP_POLICY
     if concurrent:
         if rank == 0:
             wait("score")

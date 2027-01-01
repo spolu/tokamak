@@ -13,7 +13,10 @@ WEIGHT = 1.0
 
 
 class Realizability:
-    def __init__(self, scales: Scales):
+    def __init__(self, scales: Scales, *, weight: float = WEIGHT):
+        if not np.isfinite(weight) or weight < 0:
+            raise ValueError("Invalid realizability weight")
+        self.weight = float(weight)
         mean = np.asarray(scales.fields.mean, dtype=np.float64)
         std = np.asarray(scales.fields.std, dtype=np.float64)
         if (
@@ -33,11 +36,11 @@ class Realizability:
         self._affine = torch.tensor(affine, dtype=torch.float32).view(2, 8, 1, 1, 1)
         self._devices = {}
 
-    @staticmethod
-    def policy():
+    def policy(self=None):
+        # Preserve Realizability.policy() for the historical unit-weight runs.
         return {
             "base": "standardized moment9 MSE",
-            "weight": WEIGHT,
+            "weight": WEIGHT if self is None else self.weight,
             "margin": MARGIN,
             "scaling": "per species: n=training std(M0), v=sqrt(training std(M2par)/n)",
             "terms": ["lambda_min([[M0/n,M1/(n*v)],[M1/(n*v),M2par/(n*v^2)]])", "M2perp/(n*v^2)"],
@@ -74,4 +77,4 @@ class Realizability:
         truth = targets[:, 0].float()
         if pred.shape != truth.shape:
             raise ValueError("Prediction shape mismatch")
-        return F.mse_loss(pred, truth) + WEIGHT * self.penalty(pred)
+        return F.mse_loss(pred, truth) + self.weight * self.penalty(pred)

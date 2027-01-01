@@ -52,18 +52,27 @@ def test_species_units_and_balanced_squared_hinges():
         assert policy["weight"] == 1.0 and policy["margin"] == MARGIN and policy["scaling"]
 
 
-def test_mse_all_fields_plus_eigenvalue_gradient():
+@pytest.mark.parametrize("weight", [-0.1, float("nan"), float("inf")])
+def test_bad_weight(weight):
+    with pytest.raises(ValueError, match="realizability weight"):
+        Realizability(scales(), weight=weight)
+
+
+@pytest.mark.parametrize("weight", [1.0, 0.1, 0.3])
+def test_mse_all_fields_plus_eigenvalue_gradient(weight):
     # Electron matrix [[1,4],[4,7]] has eigenvalue -1 with eigenvector (2,-1)/sqrt(5).
     pred = torch.tensor([1, 1, 4, 0, 7, 1, 1, 1, 3.0]).view(1, 9, 1, 1, 1).requires_grad_()
     targets = torch.zeros_like(pred[:, None])
-    objective = Realizability(scales())
+    objective = Realizability(scales(), weight=weight)
     expected = (1 + MARGIN) ** 2 / 4
     assert objective.penalty(pred.bfloat16()).item() == pytest.approx(expected)
     loss = objective(lambda h, g, c: pred, targets, None, None, targets)
-    assert loss.item() == pytest.approx(pred.detach().square().mean().item() + expected)
+    assert loss.item() == pytest.approx(pred.detach().square().mean().item() + weight * expected)
     loss.backward()
     correction = -(1 + MARGIN) / 10 * torch.tensor([4, 0, -4, 0, 1, 0, 0, 0, 0.0])
-    torch.testing.assert_close(pred.grad.flatten(), 2 * pred.detach().flatten() / 9 + correction)
+    torch.testing.assert_close(
+        pred.grad.flatten(), 2 * pred.detach().flatten() / 9 + weight * correction
+    )
 
 
 def test_zero_repeated_eigenvalue_and_hinge_boundary_gradients():

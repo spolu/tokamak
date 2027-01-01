@@ -10,14 +10,18 @@ import m_patch
 from forecast import e5_inputs, model, patches
 from forecast.conv_interp import ConvInterpM
 from forecast.overlap import CLOSED, TOKENS, OverlapM
-from forecast.realizability import Realizability
+from forecast.realizability import WEIGHT, Realizability
 
 C, D, E, FCN3 = "mo-c", "mo-d", "mo-e", "mo-fcn3"
 CE = (C, E)
 DF = (D, FCN3)
 RUNS = (C, D, E, FCN3)
+WEIGHT_PAIR = ("mr-010", "mr-030")
+WEIGHTS = {"mr-010": 0.1, "mr-030": 0.3}
+_PENALTY_WEIGHTS = {D: WEIGHT, E: WEIGHT, **WEIGHTS}
 PARAMETERS = {C: 3_618_312, D: 3_615_240, E: 3_618_312, FCN3: 3_585_797}
-LOSSES = {k: "mse+realizability" if k in (D, E) else "mse" for k in RUNS}
+PARAMETERS.update(dict.fromkeys(WEIGHT_PAIR, PARAMETERS[D]))
+LOSSES = {k: "mse+realizability" if k in _PENALTY_WEIGHTS else "mse" for k in PARAMETERS}
 
 
 def policy(run):
@@ -29,7 +33,7 @@ def policy(run):
             "closed": CLOSED,
             "merge": "mean",
         }
-    elif run == D:
+    elif run == D or run in WEIGHT_PAIR:
         io = {"name": "patch", "kernel": [2, 2, 2], "stride": [2, 2, 2]}
     elif run == FCN3:
         io = {
@@ -41,11 +45,14 @@ def policy(run):
         }
     else:
         raise ValueError("Unknown overlap run")
-    return {"codec": io, "penalty": Realizability.policy() if run in (D, E) else None}
+    penalty = None
+    if run in _PENALTY_WEIGHTS:
+        penalty = Realizability.policy() | {"weight": _PENALTY_WEIGHTS[run]}
+    return {"codec": io, "penalty": penalty}
 
 
 def schedule(run):
-    if run not in RUNS:
+    if run not in PARAMETERS:
         raise ValueError("Unknown overlap run")
     return m_patch.schedule("m222")
 
@@ -55,7 +62,7 @@ def build(run):
         net = OverlapM()
         net.overlap_disagreement = disagreement
         return net
-    if run == D:
+    if run == D or run in WEIGHT_PAIR:
         return m_patch.build("m222")
     if run == FCN3:
         return ConvInterpM()
@@ -63,7 +70,7 @@ def build(run):
 
 
 def grid(run):
-    if run not in RUNS:
+    if run not in PARAMETERS:
         raise ValueError("Unknown overlap run")
     return TOKENS if run in CE else (18, 12, 8)
 
@@ -72,14 +79,14 @@ class Panel(m_pair.Panel):
     """One host, two concurrent four-rank fits. No sequential fallback."""
 
     PARAMETERS = PARAMETERS
-    PATCHES = dict.fromkeys(RUNS, patches.PATCH)
+    PATCHES = dict.fromkeys(PARAMETERS, patches.PATCH)
     LOSSES = LOSSES
     SEQUENTIAL = False
 
     def __init__(self, names):
         names = tuple(names)
-        if names not in (CE, DF):
-            raise ValueError("Expected the assigned CE or D/FCN3 pair")
+        if names not in (CE, DF, WEIGHT_PAIR):
+            raise ValueError("Expected the assigned CE, D/FCN3 or realizability weight pair")
         self.groups = (names,)
         self.RUNS = {k: (k, 3_200_000) for k in names}
         self.DEVICES = dict(zip(names, (tuple(range(4)), tuple(range(4, 8))), strict=True))
@@ -100,11 +107,13 @@ class Panel(m_pair.Panel):
         if run is not None:
             self.schedule(run)
         loss = model.rollout_loss
-        if run in (D, E):
+        if run in _PENALTY_WEIGHTS:
             scales = e5_inputs.restore_scales(json.loads(scales_path.read_bytes()))
             if scales.panel != "train220" or len(scales.markers) != 220:
                 raise ValueError("Unverified training scales")
-            loss = Realizability(scales)
+            loss = Realizability(scales, weight=_PENALTY_WEIGHTS[run])
+            if loss.policy() != policy(run)["penalty"]:
+                raise ValueError("Realizability policy mismatch")
         m_patch.Panel.bind(self)
         if run is not None:
             self.lane = run

@@ -2,7 +2,27 @@
 
 [Experiment plan and formulas](PLAN.md) · [Frozen implementation](https://github.com/spolu/tokamak/tree/284e29e7bf1a15f906d0a40c4aad095b7406c73c/e1/forecast) · [MSE control A](../m-patch/README.md) · [Earlier stability evidence](../m-overlap/physics/stability.md)
 
-**1 January 2027 · all four fits training.** Production began at 20:39:55 CET. At 20:41:25, all four had 500 verified updates (4,000 targets each). Initial training and validation measurements matched A exactly. The first trained monitor is at 10k updates, the first full validation at 50k. No post-training physics yet.
+**1 January 2027 · 22:20 CET · all four fits training.** F leads at the first full validation. At +8 µs it beats A, G, H and I in all 16 simulations against each. No post-training physics yet. Production began at 20:39:55 CET. Initial training and validation measurements matched A exactly.
+
+[Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
+## First full validation · 50,000 updates
+
+All fits at 400,000 training targets. Unpenalized standardized MSE over 16 validation simulations. Wins count simulations with strictly lower +8 µs error than A, not independent geometries.
+
+| Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Wins | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|---:|
+| A · MSE | .010486 | .035801 | .066506 | — | — | 3.10 |
+| F · Relative L2 | .009531 | .028528 | .051771 | −22.15% | 16/16 | 1.92 |
+| G · Radial MSE | .014670 | .038802 | .066583 | +0.12% | 9/16 | 1.88 |
+| H · Temperature variance | .010526 | .036470 | .067667 | +1.75% | 5/16 | 1.90 |
+| I · Ion heat | .010462 | .035186 | .064817 | −2.54% | 11/16 | 1.96 |
+
+F cuts reset error by 9.11% (15/16 wins) and four-step mean error by 20.32% (16/16) against A. G increases reset error by 39.90%, losing all 16 comparisons. H and I target physical statistics; short forecast MSE alone cannot establish whether those improve.
+
+**80k monitor, 256 fixed origins only.** F still has the lowest mean +8 µs error (.061559 vs A .077468, −20.54%, 13/16 wins). G now beats A by 13.92% at this lead despite 31.31% higher reset MSE. H and I trail A by 5.86% and 11.00%. Wait for the 100k full scan before interpreting these changes.
+
+At the latest verified update F/G/H/I reached 83.5k/85k/84k/81.5k of 400k. Aggregate throughput was 463 targets/s over their respective last 500 updates. One utilization snapshot averaged 80.6% across the node.
 
 One node runs four independent fits concurrently on disjoint pairs of H100s. No rollout gradient, realizability penalty, masking or clipping. The common M222, C4, B8, seed-17 initialization and all 40 ordered training intervals match A. Each new rank receives four contiguous targets. Historical A used four ranks and two targets per rank, so floating-point reduction order can differ.
 

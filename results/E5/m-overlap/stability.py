@@ -192,7 +192,7 @@ def plot(rows, path, *, models=MODELS, labels=compare.LABELS):
                 ax.axvspan(i - 0.45, i + 0.45, color="#eef2f5", zorder=0)
         if j == 3:
             ax.axhline(0, color="#8fa0ad", lw=1)
-        for m, marker in zip(models, "os^D"[: len(models)], strict=True):
+        for m, marker in zip(models, "os^Dv"[: len(models)], strict=True):
             label, color = labels[m]
             part = [r for r in rows if r["model"] == m and r["metric"] == key]
             x = np.array([r["first"] + r["last"] for r in part])

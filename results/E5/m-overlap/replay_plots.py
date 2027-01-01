@@ -129,10 +129,11 @@ def overview(root, *, labels=compare.LABELS, title_prefix="M overlap", penalty="
         fontsize=10,
         color=INK,
     )
+    detail = f"{penalty} denotes the training penalty.   " if penalty else ""
     fig.text(
         0.046,
         0.031,
-        f"Γ is signed turbulent particle flux at the first open cell.   {penalty} denotes the training penalty.   Warm starts use four observed frames, then 100 predictions without reset.",
+        f"Γ is signed turbulent particle flux at the first open cell.   {detail}Warm starts use four observed frames, then 100 predictions without reset.",
         fontsize=10,
         color=INK,
     )

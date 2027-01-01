@@ -4,6 +4,17 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## Preflight · 1 January 2027
+
+Both fits started at 16:03 CET. Both passed exact restart, matched the A/D initial weights and draw stream, and reproduced the same step-zero scores. Verified the first 500 updates per fit. No trained validation score yet. The disposable probe used 8 warmups and 100 timed updates per fit, concurrent on four H100s each. Probe time is not included in optimizer hours.
+
+| Weight | Training targets/s | Evaluation predictions/s | Peak GiB/GPU | Relative loss discrepancy | Gradient cosine |
+|---|---:|---:|---:|---:|---:|
+| 0.1 | 127.31 | 1,105.6 | 1.60 | .000249 | .999988 |
+| 0.3 | 133.37 | 1,108.2 | 1.60 | .000255 | .999988 |
+
+Discrepancies compare BF16 distributed training against FP32. These short timings are not sustained speed measurements. The two objectives differ, so compare unpenalized validation MSE, not raw training losses.
+
 ## Completed controls
 
 Historical terminal 400k checkpoints. Validation MSE excludes the penalty. +8 µs is the fourth lead, not the four-step mean.

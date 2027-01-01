@@ -33,7 +33,12 @@ def validate(r, scheme, it):
     require(r["accepted"] in (0, 1) and 1 <= r["phase"] <= 3, "RK phase")
     require(all(r[k] >= 0 for k in (*COUNT, *MOVES)), "radial sign")
     require(all(0 <= r[k] < 1e-12 for k in ERRORS), "radial conservation")
-    require(0 < r["beta"] <= 1, "retained fraction")
+    # pressure() first verifies the anchor, then bisects 42 times starting
+    # at lo=0. If every positive trial fails, retain(0) is exactly zero.
+    require(
+        0 < r["beta"] <= 1 or (r["beta"] == 0 and r["energy"] + r["joint"] > 0),
+        "retained fraction",
+    )
     require(r["min_fixed"] > 0 if r["cells"] else r["min_fixed"] is None, "unrepaired Gauss state")
     require(
         r["touched"] <= r["cells"] and r["touched"] <= r["lines"] <= 4 * r["touched"],

@@ -264,10 +264,22 @@ class Lane:
     parent: dict
 
 
-def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None, compact_map=None):
+def lane(
+    req,
+    r,
+    folder,
+    data,
+    geometry,
+    *,
+    clocks=run.clocks,
+    projection=None,
+    compact_map=None,
+    full_map=None,
+):
     _, _, _, scheme, sub = req
-    # Short field probes carry a connection tag but use the P pressure law.
-    pressure = "P" if compact_map is not None else scheme
+    require(compact_map is None or full_map is None, "two field maps")
+    # Connection names are independent of the pressure treatment and output layout.
+    pressure = "P" if compact_map is not None else "B" if full_map is not None else scheme
     path = folder / run.name(req)
     inputs.guard(path)
     t = clocks(req, data[str(run.paths(req)[2])])
@@ -359,10 +371,13 @@ def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None, 
             trace[index],
             metric,
             phi[index],
-            end_map=compact_map,
+            end_map=compact_map if compact_map is not None else full_map,
         )
         if not index:
             np.testing.assert_allclose(solved, start, rtol=5e-11, atol=3e-11)
+        elif full_map is not None and code == 0 and index == count - 1:
+            recorded = np.fromfile(path / "potential.f64", "<f8").reshape(solved.shape)
+            np.testing.assert_allclose(solved, recorded, rtol=5e-11, atol=3e-11)
     np.testing.assert_array_equal(start[0], phi[0])
     np.testing.assert_allclose(
         start[:, 7:10].mean(-1).swapaxes(1, 2), cuts[0, ..., 8:], atol=1.0e-14, rtol=2.0e-15

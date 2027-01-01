@@ -1,5 +1,15 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Shared nodes pass short survival, not kinetic recovery](node/README.md).**
+Six of eight shared-node trajectories reached 32 µs with clean screens,
+including all four cold starts. No original control reached that clock.
+Cold k4 lost its majority, but onset came late. With measured initial
+slopes, the NT model put 93% of k11 power in the second radial cell at
+14 µs vs 25% in Gkeyll. The mismatch began before the first inner
+pressure correction.
+[Cold starts](node/cold.png) · [Radial phase](node/phase.png) ·
+[Spectra](node/spectrum.png) · [Checks](node/AUDIT.md).
+
 **[The field connection amplifies the wrong wave](twist/README.md).**
 Using one twist shift per shared radial node cut k4 gain **918× NT
 and 102× PT** at 4 µs. The k11 and k7 gains changed by −1.7% and

@@ -4,9 +4,33 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## Halfway · 200,000 updates
+
+At 1.6M targets, **λ = 0.3 has the lowest reset MSE, D the lowest four-step and +8 µs MSE**. The two intermediate weights differ by only 0.56% at +8 µs (0.3 wins 9/16 cases). Both are within 1% of the unpenalized control at that lead. No autonomous physics results yet for either new fit.
+
+| λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | A · m222 | .006288 | .020567 | .038948 | — | 12.55 |
+| 0.1 | mr-010 | .006301 | .020718 | .039223 | +0.71% | 13.30 |
+| 0.3 | mr-030 | .006265 | .020562 | .039003 | +0.14% | 13.21 |
+| 1 | D · mo-d | .006285 | .020367 | .038253 | −1.78% | 12.81 |
+
+[Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
+## Third full validation · 150,000 updates
+
+The full scan confirmed the 140k monitor reversal. λ = 0.1 beat 0.3 in **16/16** simulations on all three measures. Its +8 µs error was 13.77% lower. At 100k the same 16 simulations all favored 0.3. Neither advantage held through 200k.
+
+| λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | A · m222 | .006939 | .022296 | .041485 | — | 9.41 |
+| 0.1 | mr-010 | .006928 | .022027 | .040787 | −1.68% | 9.98 |
+| 0.3 | mr-030 | .007032 | .024570 | .047302 | +14.02% | 9.90 |
+| 1 | D · mo-d | .007005 | .023753 | .045096 | +8.70% | 9.60 |
+
 ## Second full validation · 100,000 updates
 
-At 800,000 targets, λ = 0.3 has the lowest mean on all three measures. Its +8 µs MSE is **15.82% lower than A and 12.90% lower than 0.1**, winning both comparisons on all 16 simulations. Both new fits still have six planned full scans ahead. No autonomous physics results yet.
+At 800,000 targets, λ = 0.3 has the lowest mean on all three measures. Its +8 µs MSE is **15.82% lower than A and 12.90% lower than 0.1**, winning both comparisons on all 16 simulations.
 
 | λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
 |---:|---|---:|---:|---:|---:|---:|
@@ -15,7 +39,7 @@ At 800,000 targets, λ = 0.3 has the lowest mean on all three measures. Its +8 �
 | 0.3 | mr-030 | .007994 | .028434 | .055384 | −15.82% | 6.60 |
 | 1 | D · mo-d | .008025 | .030497 | .061061 | −7.19% | 6.39 |
 
-**The ordering changes with training.** On the same 256 fixed monitor origins, 0.3 beat 0.1 at +8 µs in 16/16 simulations at 100k. At 140k, 0.1 beats 0.3 in 14/16 (.041762 vs .043847). Monitor scores are not full validation scans. [Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+**The ordering changes with training.** On the same 256 fixed monitor origins, 0.3 beat 0.1 at +8 µs in 16/16 simulations at 100k. At 140k, 0.1 beats 0.3 in 14/16 (.041762 vs .043847). Monitor scores are not full validation scans.
 
 ## First full validation · 50,000 updates
 

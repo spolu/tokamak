@@ -4,6 +4,17 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## Fifth full validation · 250,000 updates
+
+At 2M targets, **A has the lowest reset MSE; λ = 0.3 has the lowest four-step and +8 µs MSE**. At +8 µs, 0.3 improves on A by 7.33% and on 0.1 by 13.37%, each in 12/16 simulations. Neither new fit has terminal physics yet.
+
+| λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | A · m222 | .005735 | .020253 | .040043 | — | 15.69 |
+| 0.1 | mr-010 | .005774 | .021245 | .042837 | +6.98% | 16.64 |
+| 0.3 | mr-030 | .005760 | .019301 | .037108 | −7.33% | 16.51 |
+| 1 | D · mo-d | .005767 | .020254 | .039869 | −0.44% | 16.02 |
+
 ## Halfway · 200,000 updates
 
 At 1.6M targets, **λ = 0.3 has the lowest reset MSE, D the lowest four-step and +8 µs MSE**. The two intermediate weights differ by only 0.56% at +8 µs (0.3 wins 9/16 cases). Both are within 1% of the unpenalized control at that lead. No autonomous physics results yet for either new fit.

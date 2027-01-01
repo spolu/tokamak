@@ -1,0 +1,27 @@
+# E5 · M222 realizability weight
+
+[Plan](PLAN.md) · [Single-step loss formulas](objectives.md) · [Implementation](https://github.com/spolu/tokamak/commit/d711f628823cbdfbd48fb996297bbba0a61c8750) · [Comparison code](compare.py) · [Prior physics analysis](../m-overlap/physics/stability.md)
+
+The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
+
+## Completed controls
+
+Historical terminal 400k checkpoints. Validation MSE excludes the penalty. +8 µs is the fourth lead, not the four-step mean.
+
+| Fit | λ | Training reset | Validation reset | Mean 1–4 | +8 µs | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|---:|
+| A · m222 | 0 | .004749 | .004926 | .015373 | .028712 | 25.09 |
+| D · mo-d | 1 | .004752 | .004931 | .015204 | .028172 | 25.63 |
+
+Mean normalized absolute errors over six physical quantities, measured on the same 16 validation simulations at each site. Lower is better. Both controls have complete support at these sites, not necessarily every radius.
+
+| Fit | Cold edge | Cold separatrix | Cold SOL | Warm edge | Warm separatrix | Warm SOL | Warm stable |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A | .5295 | .4770 | .6073 | .2180 | .2896 | .2522 | 0/16 |
+| D | .4464 | .6936 | .6006 | .1724 | .2733 | .2822 | 5/16 |
+
+Neither control passes a cold whole-grid check. D supports all 16 cold and warm profiles and matches warm particle flux within 20% in 13/16 runs. Ion heat flux accounts for 95% of the net increase in cold Separatrix Error. [Signed decomposition](../m-overlap/physics/README.md#which-quantity-changed-the-error)
+
+## Reproduction
+
+Run `compare.py CONTROLS D_CONTROLS NEW OUT --deployment d711f628823cbdfbd48fb996297bbba0a61c8750 --physics m222 mo-d` with the verified evidence directories, E1 and the repository on the Python path, and Matplotlib 3.11.2. Include new model IDs in `--physics` only after terminal verification. The reducer checks the coefficient, initialization, full input contract and draw stream. Compare scores only at shared steps and identical evaluation scope. Never substitute a live monitor score for a full scan or a terminal physics result.

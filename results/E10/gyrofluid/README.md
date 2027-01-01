@@ -1,5 +1,14 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Inner boundary: the cold fluid grows the wrong wave before the first correction](inner/README.md).**
+At 6 µs, k4 held 84–98% of fluid fluctuation power in both shapes.
+Gkeyll peaked at k11 NT and k7 PT. The conservative vertex repair
+kept all four cold prefixes clean, but 0/12 trajectories reached
+32 µs. A roundoff-scale margin explains why feasible vertex states
+can fail conversion. A tiny extra conservative move passed all 3,072
+archived cells **offline only**.
+[Waves](inner/wave.png) · [Survival](inner/timeline.png) · [Method](inner/METHOD.md).
+
 **[Shaping atlas pilot: 21 matched snapshots, no transport windows](atlas/README.md).**
 Both cold starts and both measured-slope continuations stopped by
 18.65 µs. The first rejected proposals all lost ion parallel pressure

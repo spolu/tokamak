@@ -157,11 +157,12 @@ def gradient(model, batch, bf16):
 
 
 def reference_pair(model, host, draw, rank, world):
-    """Average eight FP32 examples independently of DDP. Rotate singleton ranks."""
+    """Average all eight FP32 examples with strided slices. Rotate singleton ranks."""
     require(
-        world in (4, 8) and 0 <= rank < world and len(draw[0]) == len(draw[1]) == 8, "FP32 pairs"
+        world in (2, 4, 8) and 0 <= rank < world and len(draw[0]) == len(draw[1]) == 8,
+        "FP32 reference",
     )
-    start = rank if world == 4 else (rank + 1) % world
+    start = (rank + 1) % world if world == 8 else rank
     ids, targets = (v[start::world] for v in draw)
     ref, grad = gradient(model, host.batch(ids, targets), False)
     model.zero_grad(set_to_none=True)
@@ -358,6 +359,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         stats["final_batch_loss"] = stats.pop("final_batch_mse")
     if hasattr(e5, "OVERLAP_POLICY"):
         stats["overlap_policy"] = e5.OVERLAP_POLICY
+    if hasattr(e5, "FGHI_POLICY"):
+        stats["fghi_policy"] = e5.FGHI_POLICY
     if concurrent:
         if rank == 0:
             wait("score")

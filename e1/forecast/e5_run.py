@@ -276,6 +276,8 @@ def train(run, dest, revision, publish, guard, *, work=Path("."), draws_by_run=F
         settings["objective"] = e5.OBJECTIVE
     if hasattr(e5, "OVERLAP_POLICY"):
         settings["overlap_policy"] = e5.OVERLAP_POLICY
+    if hasattr(e5, "FGHI_POLICY"):
+        settings["fghi_policy"] = e5.FGHI_POLICY
     if getattr(e5, "DETERMINISTIC", False):
         settings["deterministic"] = e5_repeat.policy()
     identity = training.contract(model, scales, revision=revision, settings=settings)

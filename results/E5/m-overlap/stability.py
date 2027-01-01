@@ -108,6 +108,13 @@ def analyze(model, counts, errors, biases, group):
 
 
 def reduce(roots):
+    scores, _, _ = compare.reduce(*roots)
+    sources = {m: src for src, runs in zip(roots, compare.ROSTERS, strict=True) for m in runs}
+    return reduce_verified(scores, {model: sources[model] for model in MODELS})
+
+
+def reduce_verified(scores, sources):
+    """Use actual terminal scores and a common validation group for each verified model."""
     cases = exports.cohort("validation")
     group = np.array([c.kappa == 1.8 and c.delta == 0.6 for c in cases])
     require(
@@ -116,12 +123,9 @@ def reduce(roots):
         and {c.power for c in cases if c.kappa == 1.8 and c.delta == 0.6} == {0.1, 0.5, 1, 5},
         "Wrong validation geometry",
     )
-    scores, _, _ = compare.reduce(*roots)
-    full = {r["run"]: r for r in scores if r["scope"] == "full" and r["step"] == 400_000}
-    sources = {m: src for src, runs in zip(roots, compare.ROSTERS, strict=True) for m in runs}
+    full = {r["run"]: r for r in scores if r["scope"] == "full"}
     clocks, references, summary, series = {}, {}, [], []
-    for model in MODELS:
-        src = sources[model]
+    for model, src in sources.items():
         # Validates hashes of each physics report and metric archive, replay checkpoint and clocks.
         site_errors.endpoint(src, model, cases, full[model], clocks)
         measurements = []
@@ -138,7 +142,7 @@ def reduce(roots):
     return summary, series
 
 
-def plot(rows, path):
+def plot(rows, path, *, models=MODELS, labels=compare.LABELS):
     import matplotlib.pyplot as plt
 
     axis = import_module("results.E5.m-overlap.replay_plots").axis
@@ -188,8 +192,8 @@ def plot(rows, path):
                 ax.axvspan(i - 0.45, i + 0.45, color="#eef2f5", zorder=0)
         if j == 3:
             ax.axhline(0, color="#8fa0ad", lw=1)
-        for m, marker in zip(MODELS, "os^D", strict=True):
-            label, color = compare.LABELS[m]
+        for m, marker in zip(models, "os^D"[: len(models)], strict=True):
+            label, color = labels[m]
             part = [r for r in rows if r["model"] == m and r["metric"] == key]
             x = np.array([r["first"] + r["last"] for r in part])
             y = np.array([r["mean"] for r in part])

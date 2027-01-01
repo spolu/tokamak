@@ -93,7 +93,7 @@ def disagreement(model, record, data, fields):
                 }
 
 
-def site_contrasts(ids, panels):
+def site_contrasts(ids, panels, *, pairs=compare.PAIRS):
     """Match within each planned contrast. Do not lose support to unrelated codecs."""
     factorial = (compare.A, compare.D, compare.C, compare.E)
     for window in site_errors.WINDOWS:
@@ -112,7 +112,7 @@ def site_contrasts(ids, panels):
             terms = np.abs(pred - truth) / np.mean(np.abs(truth), axis=0) / len(site_errors.FIELDS)
             index = list(panels)
             base = {"window": window, "site": label.lower(), "cell": cell}
-            for a, b in compare.PAIRS:
+            for a, b in pairs:
                 if a not in index or b not in index:
                     continue
                 i, j = index.index(a), index.index(b)
@@ -155,6 +155,13 @@ def export(roots, names, dest):
     require(len(set(names)) == len(names) and tuple(names[:2]) == compare.CONTROLS, "Controls")
     scores, _, _ = compare.reduce(*roots)
     sources = {run: root for root, group in zip(roots, compare.ROSTERS, strict=True) for run in group}
+    export_verified(scores, {model: sources[model] for model in names}, dest)
+
+
+def export_verified(scores, sources, dest, *, pairs=compare.PAIRS):
+    """Terminal physics for a roster with verified forecast contracts, in declared order."""
+    names = tuple(sources)
+    require(names and names[0] == compare.A, "Missing M222 control")
     full = {r["run"]: r for r in scores if r["scope"] == "full"}
     cases = exports.cohort("validation")
     clocks, references, panels, ends = {}, {}, {}, {}
@@ -231,7 +238,7 @@ def export(roots, names, dest):
     dest.mkdir(parents=True, exist_ok=False)
     ids = [c.sid for c in cases]
     site_errors.publish(dest / "sites", ids, panels, ends)
-    for table, entry in site_contrasts(ids, panels):
+    for table, entry in site_contrasts(ids, panels, pairs=pairs):
         tables[table].append(entry)
     for table, rows in tables.items():
         if rows:

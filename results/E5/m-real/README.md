@@ -25,3 +25,5 @@ Neither control passes a cold whole-grid check. D supports all 16 cold and warm 
 ## Reproduction
 
 Run `compare.py CONTROLS D_CONTROLS NEW OUT --deployment d711f628823cbdfbd48fb996297bbba0a61c8750 --physics m222 mo-d` with the verified evidence directories, E1 and the repository on the Python path, and Matplotlib 3.11.2. Include new model IDs in `--physics` only after terminal verification. The reducer checks the coefficient, initialization, full input contract and draw stream. Compare scores only at shared steps and identical evaluation scope. Never substitute a live monitor score for a full scan or a terminal physics result.
+
+[Replay diagnostics](replays.py) take the same paths and deployment, with a fresh destination. The default requires all four terminal ledgers. `--controls-only` checks historical A/D. Profile scores use common support across the selected roster; each of the six pairwise contrasts separately intersects the two models’ supported runs. First-step and late warm validity, radial alternation and four-power thermal drift follow the [stability definitions](../m-overlap/physics/stability.md).

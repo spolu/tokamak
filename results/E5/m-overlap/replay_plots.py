@@ -28,7 +28,7 @@ def axis(ax, title, unit):
     ax.set_ylabel(unit, color=INK)
 
 
-def overview(root):
+def overview(root, *, labels=compare.LABELS, title_prefix="M overlap", penalty="R"):
     rows = read(root, "rollouts")
     warm = read(root, "amplitude")
     validity = read(root, "validity")
@@ -48,14 +48,14 @@ def overview(root):
     fig.text(
         0.046,
         0.939,
-        "M overlap   /   Terminal autonomous forecasts",
+        f"{title_prefix}   /   Terminal autonomous forecasts",
         family="serif",
         color=INK,
         fontsize=20,
     )
     handles = []
     for i, model in enumerate(names):
-        label, color = compare.LABELS[model]
+        label, color = labels[model]
         handles.append(Line2D([], [], lw=2, marker="o", ms=5, label=label, color=color))
         offset = (i - (len(names) - 1) / 2) * 0.8 / len(names)
         rates = [
@@ -132,7 +132,7 @@ def overview(root):
     fig.text(
         0.046,
         0.031,
-        "Γ is signed turbulent particle flux at the first open cell.   R denotes the training penalty.   Warm starts use four observed frames, then 100 predictions without reset.",
+        f"Γ is signed turbulent particle flux at the first open cell.   {penalty} denotes the training penalty.   Warm starts use four observed frames, then 100 predictions without reset.",
         fontsize=10,
         color=INK,
     )

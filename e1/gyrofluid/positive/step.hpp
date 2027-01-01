@@ -193,7 +193,9 @@ template <int D, bool Hybrid> struct Solver : DG<D, Hybrid> {
         std::cout << '\n';
     }
 
-    void filter(State &out) {
+    // A separate x0 buffer can supply an audited two-species proposal without
+    // overwriting the original rejected state. The default has no pre-filter.
+    void filter(State &out, const State *edge = nullptr) {
         proposing = true;
         for (int s = 0; s < 2; s++) {
             auto &b = pending[phase - 1][s];
@@ -201,10 +203,12 @@ template <int D, bool Hybrid> struct Solver : DG<D, Hybrid> {
                 const auto &geo = charts[c / Y];
                 const int start = s * nodes + c * 8, x = c / (Z * Y);
                 const bool collar = dual(c, 0);
+                const auto *source = edge && x == 0 ? edge->data() + (s * Z * Y + c) * 8
+                                                   : candidate.data() + start;
                 Cell u;
                 int first = -1;
                 for (int i = 0; i < 8; i++) {
-                    const auto &r = candidate[start + i];
+                    const auto &r = source[i];
                     V low = ladder::low(r);
                     if (!finite(low) || !(low.n > 0) ||
                         (D == 3 && (!std::isfinite(r[4]) || !std::isfinite(r[5])))) {
@@ -261,7 +265,7 @@ template <int D, bool Hybrid> struct Solver : DG<D, Hybrid> {
                 }
                 bool adjusted = false;
                 for (int i = 0; i < 8; i++) {
-                    const auto &r = candidate[start + i];
+                    const auto &r = source[i];
                     auto &v = out[start + i];
                     v = r;
                     ladder::set(v, u[i]);
@@ -309,6 +313,10 @@ template <int D, bool Hybrid> struct Solver : DG<D, Hybrid> {
         proposing = false;
     }
     void advance(State &f, double dt, Ledger &total) {
+        advance_with(f, dt, total, [&](State &out) { filter(out); });
+    }
+    template <class Project>
+    void advance_with(State &f, double dt, Ledger &total, Project project) {
         // Keep the entire raw proposal in a separate buffer for any stop.
         for (auto &both : pending)
             for (auto &b : both)
@@ -318,19 +326,19 @@ template <int D, bool Hybrid> struct Solver : DG<D, Hybrid> {
         for (int i = 0; i < 2 * nodes; i++)
             for (int l = 0; l < Base::width; l++)
                 candidate[i][l] = f[i][l] + dt * rate[i][l];
-        filter(stage);
+        project(stage);
         phase = 2;
         auto b = this->rhs(stage);
         for (int i = 0; i < 2 * nodes; i++)
             for (int l = 0; l < Base::width; l++)
                 candidate[i][l] = f[i][l] + .25 * (stage[i][l] - f[i][l] + dt * rate[i][l]);
-        filter(stage);
+        project(stage);
         phase = 3;
         auto c = this->rhs(stage);
         for (int i = 0; i < 2 * nodes; i++)
             for (int l = 0; l < Base::width; l++)
                 candidate[i][l] = f[i][l] + (2. / 3) * (stage[i][l] - f[i][l] + dt * rate[i][l]);
-        filter(f);
+        project(f);
         total.add(a, dt / 6);
         total.add(b, dt / 6);
         total.add(c, dt * (2. / 3));

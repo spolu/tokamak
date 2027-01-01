@@ -27,7 +27,7 @@ def archive(root, prior, job):
     return checked(job, REV, PIN, run.PANEL, panel.prepare(root, prior))
 
 
-def checked(job, revision, pin, requests, live):
+def checked(job, revision, pin, requests, live, *, members=run.outputs):
     """Common worker contract; each experiment supplies its own immutable pins and inputs."""
     inputs.guard(job, Path(__file__).parent)
     plan, proof, folder = response.checked(job, {revision})
@@ -63,7 +63,7 @@ def checked(job, revision, pin, requests, live):
             "receipt mismatch",
         )
         require(
-            set(r["outputs"]) == run.outputs(r["exit"], n)
+            set(r["outputs"]) == members(r["exit"], n)
             and {f.name for f in path.iterdir()} == set(r["outputs"]) | {"receipt.json"},
             "file roster",
         )
@@ -190,7 +190,7 @@ def edges(path, count, density, cuts, scheme):
     return a, phi
 
 
-def check_frame(a, edge, cut, density, jac, trace, metric, edge_phi):
+def check_frame(a, edge, cut, density, jac, trace, metric, edge_phi, *, end_map=None):
     require(
         np.isfinite(a).all() and positive(a).all() and positive(a.mean(axis=-2)).all(),
         "bad full snapshot",
@@ -221,7 +221,8 @@ def check_frame(a, edge, cut, density, jac, trace, metric, edge_phi):
     require(positive((a * jac[None, :, :, None, :, None]).sum(axis=-2)).all(), "bad weighted mean")
     weights = jac[:, :, None, :]
     charge = a[1, ..., 0] - a[0, ..., 0]
-    phi = reference.real_corners(jac, metric, charge) @ reference.HATS
+    planes = reference.real_corners(jac, metric, charge, free_ends=end_map is not None)
+    phi = (planes if end_map is None else end_map(planes)) @ reference.HATS
     np.testing.assert_allclose(phi[0], edge_phi, rtol=5e-11, atol=3e-11)
     np.testing.assert_allclose(
         phi[:, 7:10].mean(-1).swapaxes(1, 2), cut[..., 8:], rtol=5e-11, atol=3e-11
@@ -237,6 +238,7 @@ def check_frame(a, edge, cut, density, jac, trace, metric, edge_phi):
         rtol=5.0e-11,
         atol=2.0e-13,
     )
+    return phi
 
 
 @dataclass
@@ -262,8 +264,10 @@ class Lane:
     parent: dict
 
 
-def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None):
+def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None, compact_map=None):
     _, _, _, scheme, sub = req
+    # Short field probes carry a connection tag but use the P pressure law.
+    pressure = "P" if compact_map is not None else scheme
     path = folder / run.name(req)
     inputs.guard(path)
     t = clocks(req, data[str(run.paths(req)[2])])
@@ -307,7 +311,7 @@ def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None):
     np.testing.assert_allclose(eq, trace["energy_error"], atol=3e-13, rtol=1e-10)
     stop = None
     if code == 3:
-        stop = stop_record(path, log, req, it, jac)
+        stop = stop_record(path, log, (*req[:3], pressure, sub), it, jac)
     else:
         require(
             "STOP " not in log and "INNER_FAIL " not in log and "PROPOSING 0" in log,
@@ -321,7 +325,7 @@ def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None):
                 "timeout",
             )
     radial, inner, examples = ledgers.radial(
-        log, scheme, it, stop, jac, scale, number, projection=projection
+        log, pressure, it, stop, jac, scale, number, projection=projection
     )
     outer, parent = ledgers.outer(log, it, stop, jac, scale)
     full, active = ledgers.history(trace, sub, it, inner, parent)
@@ -333,22 +337,32 @@ def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None):
         "bad snapshots",
     )
     np.testing.assert_allclose(density[:, :, 8], cuts[..., 0], rtol=5e-15, atol=2e-15)
-    edge, phi = edges(path, count, density, cuts, scheme)
+    edge, phi = edges(path, count, density, cuts, pressure)
     initial = np.frombuffer(data[str(run.paths(req)[0])], "<f8", offset=36 * 16 * 20 * 8).reshape(
         2, 36, 16, 24, 8, 6
     )[..., :4]
     frames = {0: initial}
-    if count > 1:
+    if compact_map is None and count > 1:
         frames[1] = np.fromfile(path / "handoff.f64", "<f8").reshape(SHAPE)
-    if code == 0:
+    if compact_map is None and code == 0:
         frames[count - 1] = np.fromfile(path / "final.f64", "<f8").reshape(SHAPE)
         previous.compare_cut(cuts[-1], path / "final.f64", path / "potential.f64")
     metric = chart.polarization(g)
-    for index, a in frames.items():
-        check_frame(
-            a, edge[index], cuts[index], density[index], jac, trace[index], metric, phi[index]
-        )
     start = np.fromfile(path / "origin.f64", "<f8").reshape(SHAPE[1:-1])
+    for index, a in frames.items():
+        solved = check_frame(
+            a,
+            edge[index],
+            cuts[index],
+            density[index],
+            jac,
+            trace[index],
+            metric,
+            phi[index],
+            end_map=compact_map,
+        )
+        if not index:
+            np.testing.assert_allclose(solved, start, rtol=5e-11, atol=3e-11)
     np.testing.assert_array_equal(start[0], phi[0])
     np.testing.assert_allclose(
         start[:, 7:10].mean(-1).swapaxes(1, 2), cuts[0, ..., 8:], atol=1.0e-14, rtol=2.0e-15

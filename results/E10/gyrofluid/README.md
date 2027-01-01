@@ -1,5 +1,14 @@
 # E10 · Can nine fields replace the distribution?
 
+**[The field connection amplifies the wrong wave](twist/README.md).**
+Using one twist shift per shared radial node cut k4 gain **918× NT
+and 102× PT** at 4 µs. The k11 and k7 gains changed by −1.7% and
++6.1%. Reversing the potential copy moved the k4 peak to the other
+parallel end in both shapes. NT still favored k4, and the mismatched
+connections left the plasma-only effect unresolved.
+[Growth](twist/gain.png) · [Peak location](twist/location.png) ·
+[Mechanism](twist/MECHANISM.md) · [Checks](twist/AUDIT.md).
+
 **[Equal seeds still grow the wrong wave](buffer/README.md).**
 In PT, k4 gained 1,683× more than k7 by 6 µs before any correction.
 In NT, k4 gained 2,825× more than k11 by 4 µs; the 6 µs comparison

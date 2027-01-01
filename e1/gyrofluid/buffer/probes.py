@@ -36,22 +36,28 @@ def overlap(a, b):
 
 def response(plus, minus, cold, k):
     """Odd signal includes the probe amplitude. Even error includes the zonal mode."""
-    require(plus.shape == minus.shape == cold.shape == (36, 24, 16), "probe arrays")
+    require(
+        plus.shape == minus.shape == (36, 24, 16) and (cold is None or cold.shape == plus.shape),
+        "probe arrays",
+    )
     odd = (plus - minus) * 0.5
-    even = ((plus - cold) + (minus - cold)) * 0.5
+    even = None if cold is None else ((plus - cold) + (minus - cold)) * 0.5
     modes, power, summary = dynamics.spectrum(odd)
     a = modes[:, k - 1]
     amp = norm(a)
     rms = float(np.sqrt(np.mean(odd * odd)))
-    residual = float(np.sqrt(np.mean(even * even)))
+    residual = None if even is None else float(np.sqrt(np.mean(even * even)))
     fraction = ratio(amp**2, power.sum())
     p = abs(a) ** 2
-    active = norm(mode(cold, k))
-    cosine, coherence = overlap(a, mode(cold, k))
+    # The signs can still provide a raw gain when the cold control stopped.
+    # No even-error estimate or cold overlap exists at that clock.
+    control = None if cold is None else mode(cold, k)
+    active = None if control is None else norm(control)
+    cosine, coherence = (None, None) if control is None else overlap(a, control)
     return a, {
         "odd": rms,
         "even": residual,
-        "even_ratio": ratio(residual, rms),
+        "even_ratio": None if residual is None else ratio(residual, rms),
         "nonzero_rms": summary["rms"],
         "peak": summary["peak"],
         "amp": amp,

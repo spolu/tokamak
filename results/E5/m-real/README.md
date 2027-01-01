@@ -4,6 +4,25 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## Full validation · 300,000 and 350,000 updates
+
+**1 January 2027 · 22:20 CET.** Both intermediate weights still training, at 364.5k and 368k of 400k. No new autonomous physics yet. λ = 0.3 has the lowest mean +8 µs MSE at three consecutive full scans (250k, 300k, 350k), but the gap to 0.1 has narrowed from 13.37% to 5.85% to 1.38%.
+
+[Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
+| Updates | λ | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---:|---:|---:|---:|---:|---:|
+| 300k | 0 | .005283 | .016472 | .030711 | — | 18.82 |
+| 300k | 0.1 | .005281 | .016675 | .031404 | +2.26% | 19.99 |
+| 300k | 0.3 | .005291 | .016042 | .029565 | −3.73% | 19.82 |
+| 300k | 1 | .005305 | .016321 | .030211 | −1.63% | 19.22 |
+| 350k | 0 | .005105 | .018105 | .035750 | — | 21.94 |
+| 350k | 0.1 | .005104 | .017833 | .035054 | −1.95% | 23.34 |
+| 350k | 0.3 | .005103 | .017661 | .034570 | −3.30% | 23.13 |
+| 350k | 1 | .005107 | .018310 | .036299 | +1.54% | 22.43 |
+
+At 350k, λ = 0.3 beats A at +8 µs in 10/16 cases and λ = 0.1 in 12/16. All four reset means improve from 300k to 350k, yet all four +8 µs means worsen. On the smaller 360k monitor (256 origins), D leads again at +8 µs (.029621 vs .030504 for λ = 0.3). The full and monitor windows differ.
+
 ## Fifth full validation · 250,000 updates
 
 At 2M targets, **A has the lowest reset MSE; λ = 0.3 has the lowest four-step and +8 µs MSE**. At +8 µs, 0.3 improves on A by 7.33% and on 0.1 by 13.37%, each in 12/16 simulations. Neither new fit has terminal physics yet.

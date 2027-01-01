@@ -1,0 +1,5 @@
+run,arm,origin,both_numerical,both_physical,test,test_pass,all_pass
+00194,cold,0,0,0,onset,0,0
+00222,cold,0,0,0,onset,0,0
+00194,radial,4,0,0,growth,1,0
+00222,radial,6,0,0,growth,1,0

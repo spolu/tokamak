@@ -55,13 +55,19 @@ def validate(r, scheme, it):
         require(r["first"] == r["cell"] == -1 and not any(r[k] for k in MOVES), "untouched")
     if scheme == "G":
         require(not r["shared"] and r["lines"] <= r["gauss_bad"], "G changed valid nodes")
-    if not r["shared"]:
+    # The B/P interior blend acts on both species and all four moments
+    # even when the first (nominal) repair only moved energy.
+    if scheme in ("G", "V") and not r["shared"]:
         require(r["moved_n"] == 0, "spurious mass transfer")
-    if not r["joint"]:
+    if scheme in ("G", "V") and not r["joint"]:
         require(r["moved_m"] == r["moved_p"] == 0, "spurious pressure or momentum transfer")
 
 
-def radial(log, scheme, it, stop, jac, scale, number):
+def radial(log, scheme, it, stop, jac, scale, number, *, projection=None):
+    require(
+        scheme in ("G", "V", "B", "P") and (projection is not None) == (scheme in ("B", "P")),
+        "wrong correction checker",
+    )
     records = [parse(s) for s in log.splitlines() if s.startswith("RADIAL ")]
     last = stop["stage"] if stop else 0
     expected = {(i, 1): it * GRID for i in range(1, 4)} | {(i, 0): GRID for i in range(1, last + 1)}
@@ -91,7 +97,10 @@ def radial(log, scheme, it, stop, jac, scale, number):
             "example coverage",
         )
         raw, out = np.array(values, float).reshape(2, 2, 8, 4)
-        diff, err, charge = static.check(raw, out, jac[0, z], scheme == "V")
+        if projection is not None:
+            diff, err, charge = projection(raw, out, jac[0, z])
+        else:
+            diff, err, charge = static.check(raw, out, jac[0, z], scheme == "V")
         examples.append(
             {
                 "event": ev,

@@ -1,5 +1,14 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Equal seeds still grow the wrong wave](buffer/README.md).**
+In PT, k4 gained 1,683× more than k7 by 6 µs before any correction.
+In NT, k4 gained 2,825× more than k11 by 4 µs; the 6 µs comparison
+failed isolation. The seeded and spontaneous k4 waves had the same
+spatial pattern up to one complex factor. The buffered correction
+extended all eight starts, but none reached 32 µs.
+[Probes](buffer/probes.png) · [Pattern](buffer/signature.png) ·
+[Survival](buffer/timeline.png) · [Next failures](buffer/FAILURES.md).
+
 **[Inner boundary: the cold fluid grows the wrong wave before the first correction](inner/README.md).**
 At 6 µs, k4 held 84–98% of fluid fluctuation power in both shapes.
 Gkeyll peaked at k11 NT and k7 PT. The conservative vertex repair

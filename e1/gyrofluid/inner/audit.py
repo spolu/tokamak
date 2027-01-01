@@ -24,8 +24,13 @@ SHAPE = (2, 36, 16, 24, 8, 4)
 
 def archive(root, prior, job):
     inputs.guard(root, prior, job, Path(__file__).parent)
-    plan, proof, folder = response.checked(job, {REV})
-    live = panel.prepare(root, prior)
+    return checked(job, REV, PIN, run.PANEL, panel.prepare(root, prior))
+
+
+def checked(job, revision, pin, requests, live):
+    """Common worker contract; each experiment supplies its own immutable pins and inputs."""
+    inputs.guard(job, Path(__file__).parent)
+    plan, proof, folder = response.checked(job, {revision})
     files = plan["files"]
     packet = {p: hashlib.sha256(v).hexdigest() for p, v in live.items()}
     require(
@@ -33,17 +38,17 @@ def archive(root, prior, job):
         "not the original packets",
     )
     program = "".join(files[k] for k in sorted(files) if k not in packet)
-    require(hashlib.sha256(program.encode()).hexdigest() == PIN, "unexpected implementation")
+    require(hashlib.sha256(program.encode()).hexdigest() == pin, "unexpected implementation")
     with tarfile.open(job / "bundle.tgz", "r:gz") as f:
         table = {t.name: hashlib.file_digest(f.extractfile(t), "sha256").hexdigest() for t in f}
         require(table == files and len(table) == len(f.getmembers()), "input archive mismatch")
     log = (folder.parent / "worker.log").read_text().splitlines()
     require(re.fullmatch(r"preflight [0-9a-f]{64}", log[0]) is not None, "missing binary")
     require(
-        {p.name for p in folder.iterdir()} == {run.name(j) for j in run.PANEL}, "roster mismatch"
+        {p.name for p in folder.iterdir()} == {run.name(j) for j in requests}, "roster mismatch"
     )
     receipts = {}
-    for req in run.PANEL:
+    for req in requests:
         path = folder / run.name(req)
         inputs.guard(path)
         r = json.loads((path / "receipt.json").read_bytes())
@@ -151,7 +156,7 @@ def stop_record(path, log, req, it, jac):
     )
     # Diagnose the strength of the constraints. A code is not an infeasibility proof.
     edge = raw[:, 0].transpose(1, 2, 0, 3, 4)
-    vertex = req[3] == "V"
+    vertex = req[3] in ("V", "B", "P")
     v = static.E @ edge if vertex else edge
     w = jac[0] @ reference.HATS if vertex else jac[0]
     common = v[..., 0].min(axis=2) * w[:, None, :]
@@ -180,7 +185,7 @@ def edges(path, count, density, cuts, scheme):
         phi[:, 7:10].mean(-1).transpose(0, 2, 1), cuts[:, 0, :, 8:], rtol=3e-15, atol=1e-14
     )
     vertex = static.E @ a
-    if scheme == "V":
+    if scheme in ("V", "B", "P"):
         require(positive(vertex).all(), "x0 lost vertex positivity")
     return a, phi
 
@@ -257,11 +262,11 @@ class Lane:
     parent: dict
 
 
-def lane(req, r, folder, data, geometry):
-    _, _, first, scheme, sub = req
+def lane(req, r, folder, data, geometry, *, clocks=run.clocks, projection=None):
+    _, _, _, scheme, sub = req
     path = folder / run.name(req)
     inputs.guard(path)
-    t = run.clocks(req, data[str(run.paths(req)[2])])
+    t = clocks(req, data[str(run.paths(req)[2])])
     trace = response.load(path / "trace.csv")
     modes = response.load(path / "modes.csv")
     log = (path / "run.log").read_text()
@@ -270,7 +275,7 @@ def lane(req, r, folder, data, geometry):
     require(
         code == r["exit"]
         and 0 < elapsed <= r["elapsed_s"]
-        and (code == 0) == (it == (run.LAST - first) * sub),
+        and (code == 0) == (it == (len(t) - 1) * sub),
         "terminal identity",
     )
     seconds(t, it, sub)
@@ -315,7 +320,9 @@ def lane(req, r, folder, data, geometry):
                 and (path / "timeout.f64").stat().st_size == np.prod(SHAPE) * 8,
                 "timeout",
             )
-    radial, inner, examples = ledgers.radial(log, scheme, it, stop, jac, scale, number)
+    radial, inner, examples = ledgers.radial(
+        log, scheme, it, stop, jac, scale, number, projection=projection
+    )
     outer, parent = ledgers.outer(log, it, stop, jac, scale)
     full, active = ledgers.history(trace, sub, it, inner, parent)
     require(full[0] and active[0] and (full <= active).all(), "inherited screen")

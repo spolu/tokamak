@@ -124,7 +124,8 @@ def compare(req, baseline, model, controls):
     """Use all originally available endpoints, including those now missing."""
     sid, arm, first, scheme, sub = req
     require(
-        arm == "radial" and scheme == "V" and sub in (1000, 2000), "not a measured V comparison"
+        arm == "radial" and scheme in ("V", "B") and sub in (1000, 2000),
+        "not a measured comparison",
     )
     result = []
     for i, c in enumerate(controls, 1):
@@ -210,13 +211,16 @@ def onset(req, model, reference):
     return result
 
 
-def summary(runs, compared, cold):
+def summary(runs, compared, cold, *, candidate="V"):
+    require(candidate in ("V", "B"), "not a vertex scheme")
     result = []
     for sid, arm, tag in run.STARTS:
 
         def take(records, sid=sid, arm=arm):
             return [
-                r for r in records if r["run"] == sid and r["arm"] == arm and r["scheme"] == "V"
+                r
+                for r in records
+                if r["run"] == sid and r["arm"] == arm and r["scheme"] == candidate
             ]
 
         tested = take(runs)

@@ -1,0 +1,5 @@
+run,arm,origin,scheme,sub,weak,ref_weak,lag_weak,strong,ref_strong,lag_strong,final_ratio,onset_pass
+00194,cold,0,B,2000,7,5,2,,6,,,0
+00194,cold,0,B,1000,7,5,2,,6,,,0
+00222,cold,0,B,2000,9,7,2,10,8,2,,0
+00222,cold,0,B,1000,9,7,2,10,8,2,,0

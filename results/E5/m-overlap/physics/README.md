@@ -1,6 +1,6 @@
 # E5 · Overlap and realizability in autonomous forecasts
 
-[Experiment](../README.md) · [Plan](../PLAN.md) · [Six site scores and matched support](../site-errors.md) · [All completed fits](../../scorecard/README.md)
+[A/C/D/E stability analysis](stability.md) · [Experiment](../README.md) · [Plan](../PLAN.md) · [Six site scores and matched support](../site-errors.md) · [All completed fits](../../scorecard/README.md)
 
 **The penalty improves warm physical validity on both architectures, but raises cold Separatrix Error on both.** D has the best warm particle flux coverage within 20% of Gkeyll (13/16) and the lowest warm Separatrix Error (.2733) of these six fits. E has the most warm grid passes (10/16). No fit passes the warm screen or a single cold whole-grid check. Completing a radial profile only establishes that densities support the measurement.
 

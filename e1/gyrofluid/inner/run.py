@@ -52,20 +52,20 @@ def clocks(job, content):
     return t
 
 
-def preflight(out):
+def preflight(out, starts=STARTS, validate=clocks):
     _guard(out, Path(__file__).parent, Path("input"), Path("geometry"))
     if out.is_symlink() or any(out.iterdir()):
         raise ValueError("not a fresh directory")
     for folder in (Path("input"), Path("geometry")):
-        expected = {p for job in STARTS for p in paths(job) if p.parent == folder}
+        expected = {p for job in starts for p in paths(job) if p.parent == folder}
         if folder.is_symlink() or set(folder.iterdir()) != expected:
             raise ValueError("unexpected inputs")
-    for job in STARTS:
+    for job in starts:
         packet, geo, times = paths(job)
         _file(packet, 36 * 16 * 20 * 8 + 2 * N * 6 * 8)
         _file(geo, (36 * 16 * 20 * 9 + 36 * 17 * 3) * 8)
         _file(times)
-        clocks(job, times.read_bytes())
+        validate(job, times.read_bytes())
         with packet.open("rb") as a, geo.open("rb") as b:
             if a.read(36 * 16 * 20 * 8) != b.read(36 * 16 * 20 * 8):
                 raise ValueError("geometry")
@@ -88,14 +88,15 @@ def outputs(code, samples):
     )
 
 
-def execute(out, exe, job, deadline):
-    if job not in PANEL:
+def execute(out, exe, job, deadline, roster=PANEL, validate=clocks):
+    if job not in roster:
         raise ValueError("unplanned interval")
     folder = out / name(job)
     files = [*paths(job), exe]
     _guard(folder)
     folder.mkdir()
     pins = [digest(f) for f in files]
+    expected = len(validate(job, files[2].read_bytes()))
     start = time.monotonic()
     seconds = int(deadline - start)
     if not 0 < seconds <= LIMIT:
@@ -114,8 +115,8 @@ def execute(out, exe, job, deadline):
     samples = len((folder / "trace.csv").read_bytes().splitlines()) - 1
     if (
         code not in (0, 3, 4)
-        or not 1 <= samples <= LAST - job[2] + 1
-        or (code == 0) != (samples == LAST - job[2] + 1)
+        or not 1 <= samples <= expected
+        or (code == 0) != (samples == expected)
         or {p.name for p in folder.iterdir()} != outputs(code, samples)
     ):
         raise ValueError("terminal files")
@@ -143,21 +144,19 @@ def execute(out, exe, job, deadline):
     return code
 
 
-def main():
+def launch(source, starts, roster, validate):
     deadline = time.monotonic() + LIMIT
     out = Path(os.environ["OUT"]).resolve()
-    preflight(out)
-    exe = Path("inner").resolve()
+    preflight(out, starts, validate)
+    exe = Path(source.parent.name).resolve()
     if exe.exists():
         raise ValueError("duplicate invocation")
-    subprocess.run(
-        ["g++", *FLAGS, Path(__file__).with_name("evolve.cpp"), "-lfftw3", "-o", exe], check=True
-    )
+    subprocess.run(["g++", *FLAGS, source, "-lfftw3", "-o", exe], check=True)
     print("preflight", digest(exe), flush=True)
     with ThreadPoolExecutor(8) as pool:
-        futures = [pool.submit(execute, out, exe, j, deadline) for j in PANEL]
+        futures = [pool.submit(execute, out, exe, j, deadline, roster, validate) for j in roster]
         while wait(futures, timeout=90).not_done:
-            for job, future in zip(PANEL, futures, strict=True):
+            for job, future in zip(roster, futures, strict=True):
                 path = out / name(job) / "trace.csv"
                 _guard(path)
                 if not future.done() and path.is_file():
@@ -167,6 +166,10 @@ def main():
         codes = [f.result() for f in futures]
     print("terminal", *codes, flush=True)
     return int(any(codes))
+
+
+def main():
+    return launch(Path(__file__).with_name("evolve.cpp"), STARTS, PANEL, clocks)
 
 
 if __name__ == "__main__":

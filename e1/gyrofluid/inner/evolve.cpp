@@ -10,7 +10,7 @@
 namespace inner {
 using Time = std::chrono::steady_clock;
 static_assert(Y == 24 && sizeof(Row<2>) == 4 * sizeof(double));
-std::vector<double> times(const char *path) {
+std::vector<double> times(const char *path, bool probe) {
     std::ifstream in(path);
     std::vector<double> t;
     double v;
@@ -20,7 +20,8 @@ std::vector<double> times(const char *path) {
             throw std::runtime_error("clock");
         t.push_back(v);
     }
-    if (!in.eof() || (t.size() != 17 && t.size() != 13 && t.size() != 11))
+    if (!in.eof() || (probe ? t.size() != 4 || t.front() != 0
+                            : (t.size() != 17 && t.size() != 13 && t.size() != 11)))
         throw std::runtime_error("span");
     return t;
 }
@@ -32,15 +33,15 @@ template <class T> void append(std::ostream &o, const T *data, int count) {
 }
 
 int solve(const char *initial, const char *metric, const char *clock_path, bool vertices, int sub,
-          int budget) {
+          int budget, bool buffered = false, bool probe = false) {
     const auto start = Time::now();
-    const auto t = times(clock_path);
+    const auto t = times(clock_path, probe);
     Geo g(M);
     Grid<3> packet(2 * nodes);
     read_packet(initial, g, packet);
     auto f = input<2>(packet);
     auto detail = spatial::chart(metric, initial);
-    Model m(g, &detail, vertices);
+    Model m(g, &detail, vertices, buffered);
     m.pressure_split = false;
     Ledger b;
     auto ref = m.totals(f);
@@ -48,10 +49,14 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
     std::ofstream trace("trace.csv"), spec("modes.csv"), cuts("cuts.f64", std::ios::binary),
         density("density.f64", std::ios::binary), edge("edge.f64", std::ios::binary);
     trace << std::setprecision(17)
-          << "step,time_s,min_n,min_T,faces,corners,active_faces,active_corners,stage_corners,"
-             "stage_active,ne_rms,number_e,number_i,particle_e,particle_i,kinetic,field,"
-             "energy_error,asymmetry,heat_e,heat_i,injection,loss,source_phi,lost_phi,"
-             "moved,exchange,wall_s,touched,shared,energy,joint,gauss_bad,mass_rel,energy_rel\n";
+          << "step,time_s,min_n,min_T,faces,corners,active_faces,active_corners,"
+             "stage_corners,"
+             "stage_active,ne_rms,number_e,number_i,particle_e,particle_i,"
+             "kinetic,field,"
+             "energy_error,asymmetry,heat_e,heat_i,injection,loss,source_phi,"
+             "lost_phi,"
+             "moved,exchange,wall_s,touched,shared,energy,joint,gauss_bad,mass_"
+             "rel,energy_rel\n";
     spec << std::setprecision(17) << "step,k,ne,ne_y,phi_y\n";
     std::cout << std::setprecision(17);
     auto wall = [&]() { return std::chrono::duration<double>(Time::now() - start).count(); };
@@ -154,6 +159,7 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
 }
 } // namespace inner
 
+#ifndef GF_INNER_LIBRARY
 int main(int argc, char **argv) {
     if (argc != 7)
         return 2;
@@ -164,3 +170,4 @@ int main(int argc, char **argv) {
         return 2;
     return inner::solve(argv[1], argv[2], argv[3], scheme == "V", sub, limit);
 }
+#endif

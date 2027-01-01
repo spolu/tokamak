@@ -13,10 +13,10 @@ int main() {
         for (auto &c : a)
             for (V &q : c)
                 std::cin >> q.n >> q.m >> q.h >> q.p;
-        if (!std::cin || (mode != 0 && mode != 1))
+        if (!std::cin || mode < 0 || mode > 2)
             return 2;
         try {
-            auto result = project(a, b, Rule(mode, j));
+            auto result = project(a, b, Rule(mode != 0, j, mode == 2));
             std::cout << "ok " << result.lines << " " << result.density << " " << result.energy
                       << " " << result.joint << " " << result.gauss_bad << " " << result.beta << " "
                       << result.charge_error << " " << result.line_error << " "

@@ -12,9 +12,12 @@ using Pair = std::array<Cell, 2>;
 // For a vertex functional, J^T E^{-1} supplies the weights. E is symmetric.
 // Positive weights are a precondition, not a generic property of arbitrary DG grids.
 struct Rule {
-    bool vertices;
+    bool vertices, buffered;
     Weights j, w;
-    Rule(bool vertex, const Weights &weights) : vertices(vertex), j(weights), w(j) {
+    Rule(bool vertex, const Weights &weights, bool margin = false)
+        : vertices(vertex), buffered(margin), j(weights), w(j) {
+        if (buffered && !vertices)
+            throw std::runtime_error("buffer requires vertices");
         if (vertices)
             transform(w, 7, true);
         for (int i = 0; i < 8; ++i)
@@ -140,6 +143,30 @@ inline void verify(const Pair &raw, const Pair &v, const Pair &out, const Rule &
         throw Reject{"conservation", -1, 0};
 }
 
+// Only on an already affected vertex pair. Both endpoints take the same
+// fraction toward their joint interior state. Using the *incoming* lesser
+// density and line totals keeps the direction independent of prior repairs.
+inline void buffer(const Pair &v, Pair &corrected, const Weights &w, int i) {
+    double c[2] = {std::min(v[0][i].n, v[1][i].n), std::min(v[0][i + 1].n, v[1][i + 1].n)};
+    double mean = (w[i] * c[0] + w[i + 1] * c[1]) / (w[i] + w[i + 1]);
+    if (!(mean > 0))
+        throw Reject{"shared_mass", -1, i};
+    for (int s = 0; s < 2; ++s) {
+        V total = v[s][i] * w[i] + v[s][i + 1] * w[i + 1];
+        if (!valid(total))
+            throw Reject{"line_total", s, i};
+        for (int k = 0; k < 2; ++k) {
+            double n = v[s][i + k].n + (mean - c[k]);
+            V center = total * (n / total.n);
+            center.n = n;
+            if (!valid(center))
+                throw Reject{"anchor", s, i};
+            V &a = corrected[s][i + k];
+            a += (center - a) * 0x1p-40;
+        }
+    }
+}
+
 inline Change project(const Pair &raw, Pair &out, const Rule &r) {
     Change log;
     Pair v = raw;
@@ -162,6 +189,8 @@ inline Change project(const Pair &raw, Pair &out, const Rule &r) {
             shared(corrected, r.w, i, log);
         for (int s = 0; s < 2; s++)
             pressure(corrected[s], r.w, i, s, log);
+        if (r.buffered)
+            buffer(v, corrected, r.w, i);
     }
     out = raw;
     if (!log.lines) {

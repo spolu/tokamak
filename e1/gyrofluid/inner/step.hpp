@@ -77,9 +77,10 @@ struct Model : positive::Solver<2, true> {
     std::vector<Rule> rule;
     Stats done[3], trial[3];
     bool shown_radial[4]{};
-    Model(const Geo &g, const Subcell *sub, bool vertices) : Parent(g, sub), edge(2 * cells * 8) {
+    Model(const Geo &g, const Subcell *sub, bool vertices, bool buffered = false)
+        : Parent(g, sub), edge(2 * cells * 8) {
         for (int z = 0; z < Z; z++)
-            rule.emplace_back(vertices, charts[z].j);
+            rule.emplace_back(vertices, charts[z].j, buffered);
     }
     void radial(State &dest) {
         proposing = true;

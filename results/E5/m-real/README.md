@@ -4,6 +4,19 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## Second full validation · 100,000 updates
+
+At 800,000 targets, λ = 0.3 has the lowest mean on all three measures. Its +8 µs MSE is **15.82% lower than A and 12.90% lower than 0.1**, winning both comparisons on all 16 simulations. Both new fits still have six planned full scans ahead. No autonomous physics results yet.
+
+| λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | A · m222 | .008101 | .032358 | .065790 | — | 6.27 |
+| 0.1 | mr-010 | .008133 | .031622 | .063588 | −3.35% | 6.64 |
+| 0.3 | mr-030 | .007994 | .028434 | .055384 | −15.82% | 6.60 |
+| 1 | D · mo-d | .008025 | .030497 | .061061 | −7.19% | 6.39 |
+
+**The ordering changes with training.** On the same 256 fixed monitor origins, 0.3 beat 0.1 at +8 µs in 16/16 simulations at 100k. At 140k, 0.1 beats 0.3 in 14/16 (.041762 vs .043847). Monitor scores are not full validation scans. [Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
 ## First full validation · 50,000 updates
 
 At 400,000 training targets per fit, λ = 0.1 lowers +8 µs MSE by **5.28% vs A** (14/16 simulations) and **8.44% vs 0.3** (10/16). D has the lowest mean at this checkpoint, 3.13% below 0.1 at +8 µs. This is the first of eight planned scans; no autonomous physics results yet for the two new fits.
@@ -15,7 +28,7 @@ At 400,000 training targets per fit, λ = 0.1 lowers +8 µs MSE by **5.28% vs A*
 | 0.3 | mr-030 | .010505 | .036712 | .068806 | +3.46% | 3.28 |
 | 1 | D · mo-d | .010382 | .033628 | .061025 | −8.24% | 3.17 |
 
-Full scans cover all 16 validation simulations: 12,144 reset and 12,096 four-step origins. A/D curves extend to 400k from earlier fits. New curves end at the last verified monitor. [Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+Full scans cover all 16 validation simulations: 12,144 reset and 12,096 four-step origins. A/D curves extend to 400k from earlier fits. New curves end at the last verified monitor.
 
 ## Preflight · 1 January 2027
 

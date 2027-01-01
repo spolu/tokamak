@@ -1,6 +1,6 @@
 # E5 · Overlap and moment realizability
 
-**[A–E scorecard (PDF)](TCV-ABCDE.pdf)** · [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
+**[A, C, D and E (PDF)](TCV-ACDE.pdf)** · [A–E with 122 control (PDF)](TCV-ABCDE.pdf) · [Plan](PLAN.md) · [M patch controls](../m-patch/README.md) · [Training and validation](train-valid.png) · [Validation by exposure and compute](progress.png) · [Scores](progress.csv) · [Paired changes](matched.csv) · [Loss × overlap](interaction.csv)
 
 ## 31 December · All four experiments complete
 
@@ -196,7 +196,14 @@ Full validation uses 12,144 reset and 12,096 four-step origins. C beat A on rese
 
 Report separately for cold frames 400–499, cold final 100 and warm final 100. A stopped window or any nonpositive species density among its 100 × 24 samples at the site means missing, never zero. Keep the reason, the usable count and a second mean restricted to the same runs across the reported models at each site and window. The validation MSE column always covers all 16 runs at the replayed checkpoint. These are descriptive statistics, not changes to training, selection or the whole-grid screen.
 
-The [four-page A–E comparison](TCV-ABCDE.pdf) recalculates shared support and model ranks for these five fits only. Cold matched counts are 16, 15 and 7; warm counts are 16, 16 and 14. From E1 with the repository on the Python path and Matplotlib 3.11.2, run `python ../results/E5/m-overlap/abcde.py TCV-ABCDE.pdf` to rebuild from the published CSVs.
+The [A/C/D/E scorecard](TCV-ACDE.pdf) isolates the 2×2 comparison. A vs C and D vs E vary radial overlap. A vs D and C vs E vary the realizability penalty. The four fits share 16, 15 and 14 cold measurements at edge, separatrix and SOL, respectively, and 16, 16 and 15 warm measurements. The [five-fit comparison](TCV-ABCDE.pdf) adds B, reducing shared SOL coverage to 7 cold and 14 warm. Each PDF recomputes shared support and model ranks for its own fits.
+
+From E1 with the repository on the Python path and Matplotlib 3.11.2, rebuild from the published CSVs:
+
+```sh
+python ../results/E5/m-overlap/abcde.py --acde TCV-ACDE.pdf
+python ../results/E5/m-overlap/abcde.py TCV-ABCDE.pdf
+```
 
 Run `compare.py CONTROLS CE DF OUT --physics m222 m122 mo-c mo-e mo-d mo-fcn3` with the verified evidence directories and adjacent per-fit ledgers. Name only completed fits, always including both controls. No extra inference.
 

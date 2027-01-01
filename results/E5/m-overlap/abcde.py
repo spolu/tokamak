@@ -1,4 +1,4 @@
-"""Focused A–E scorecard from public E5 aggregates. No new forecasts or replays."""
+"""A–E or factorial A/C/D/E scorecard from public aggregates. No new forecasts or replays."""
 
 import argparse
 import csv
@@ -25,10 +25,11 @@ def read(name):
         return [r for r in csv.DictReader(stream) if r.get("model", r.get("run")) in MODELS]
 
 
-def collect():
-    fits = read("../scorecard/fits.csv")
-    if sorted(r["model"] for r in fits) != sorted(MODELS):
-        raise ValueError("Expected exactly five terminal fits")
+def collect(*, acde=False):
+    names = [name for name in MODELS if not acde or name != "m122"]
+    fits = [r for r in read("../scorecard/fits.csv") if r["model"] in names]
+    if sorted(r["model"] for r in fits) != sorted(names):
+        raise ValueError("Expected one terminal record per selected fit")
     fits.sort(key=lambda r: list(MODELS).index(r["model"]))
     for r in fits:
         if (r["step"], r["best_step"], r["context"], r["batch"], r["sampling"]) != (
@@ -83,10 +84,15 @@ def chart(fig, rect, title, *, grid="y"):
 
 
 def forecasts(fits):
+    acde = len(fits) == 4
     fig = report.sheet(
         1,
-        "A–E   /   Forecasts from observed histories",
-        "B has the lowest mean error through +8 µs. C is close at similar cost. Their fourth-step wins split 8–8 across the 16 validation simulations.",
+        "A · C · D · E   /   Overlap and realizability"
+        if acde
+        else "A–E   /   Forecasts from observed histories",
+        "C has the lowest error at every forecast lead. At +8 µs, overlap reduces MSE by 9.4% without the penalty (A → C) and 3.8% with it (D → E)."
+        if acde
+        else "B has the lowest mean error through +8 µs. C is close at similar cost. Their fourth-step wins split 8–8 across the 16 validation simulations.",
     )
     metrics = ["train_mse", "validation_mse", "four_step_mse", "lead_8us_mse", "warm_200us_mse"]
     best = [min(float(r[k]) for r in fits) for k in metrics]
@@ -144,14 +150,16 @@ def forecasts(fits):
         *ax.get_legend_handles_labels(),
         loc="center right",
         bbox_to_anchor=(0.969, 0.533),
-        ncol=5,
+        ncol=len(fits),
         frameon=False,
         fontsize=10,
     )
     report.notes(
         fig,
         [
-            "222 and 122 are native patch dimensions. O222 overlaps radial pairs. R adds the moment-realizability penalty during training only. Green marks the column minimum.",
+            "A and D use 2×2×2 patches. C and E overlap radial pairs. R adds a moment-realizability penalty to training only. Green marks the column minimum."
+            if acde
+            else "222 and 122 are native patch dimensions. O222 overlaps radial pairs. R adds the moment-realizability penalty during training only. Green marks the column minimum.",
             "All fits: width 192, four history slots, batch eight, 400k updates, 3.2M targets. Draws: 85% ordinary, 10% first 100 and 5% first 20. GPU·h excludes evaluation and staging.",
             "Train / Valid: 173,963 / 12,144 reset origins. Mean 1–4 and +8 µs: 12,096 origins. +200 µs: last frame of one warm replay per simulation. All use terminal weights.",
         ],
@@ -205,7 +213,9 @@ def sites(fits, matched):
     fig.text(
         0.036,
         0.512,
-        "Only seven cold SOL simulations support all five fits. On these seven, D has the lowest mean SOL error.",
+        "Across the 14 shared cold SOL runs, D and A differ by only 0.0021. A leads at the cold separatrix."
+        if len(fits) == 4
+        else "Only seven cold SOL simulations support all five fits. On these seven, D has the lowest mean SOL error.",
         family=report.SERIF,
         size=14,
     )
@@ -272,8 +282,8 @@ def physics(fits):
                 va="center",
                 family=report.MONO,
             )
-        ax.set_xlim(0, 395)
-        ax.set_yticks(range(5), list("ABCDE"))
+        ax.set_xlim(0, 205 if len(fits) == 4 else 395)
+        ax.set_yticks(range(len(fits)), [r["label"][0] for r in fits])
         ax.invert_yaxis()
         ax.set_xlabel("Nonpositive T∥e cells per frame per run", labelpad=6)
     report.notes(
@@ -291,7 +301,9 @@ def association(fits):
     fig = report.sheet(
         4,
         "Does lower reset MSE predict lower site error?",
-        "Each point is one fit. Spearman ρ compares the five ranks using all available measurements. A positive ρ means that the two errors tend to move together.",
+        "Each point is one fit. Spearman ρ compares the four ranks using all available measurements. A positive ρ means that the two errors tend to move together."
+        if len(fits) == 4
+        else "Each point is one fit. Spearman ρ compares the five ranks using all available measurements. A positive ρ means that the two errors tend to move together.",
     )
     x = np.array([float(r["validation_mse"]) * 1000 for r in fits])
     for j, k in enumerate(KEYS):
@@ -346,15 +358,19 @@ def association(fits):
         fig,
         [
             "Filled points: 16 usable runs. Hollow points: partial coverage. See page 2 for the matched comparison. Axes are shared within each row, not between cold and warm.",
-            "A and D use 222. C and E overlap radial pairs. B uses 122. The penalty raises cold Separatrix Error in both matched comparisons: A → D and C → E.",
-            "Five related fits, one seed each. Ranks are descriptive only. No test cases were used. All results come from the same 400k endpoints.",
+            "On matched runs the penalty raises cold Separatrix Error on 222 (A → D) and overlap (C → E). Warm Separatrix Error falls on 222 but rises on overlap."
+            if len(fits) == 4
+            else "A and D use 222. C and E overlap radial pairs. B uses 122. The penalty raises cold Separatrix Error in both matched comparisons: A → D and C → E.",
+            "Four related fits, one seed each. Ranks are descriptive only. No test cases were used. All results come from the same 400k endpoints."
+            if len(fits) == 4
+            else "Five related fits, one seed each. Ranks are descriptive only. No test cases were used. All results come from the same 400k endpoints.",
         ],
     )
     return fig
 
 
-def pages():
-    fits, matched = collect()
+def pages(*, acde=False):
+    fits, matched = collect(acde=acde)
     report.mpl.rcParams.update(
         {"pdf.fonttype": 42, "font.family": "DejaVu Sans", "text.color": report.INK}
     )
@@ -364,11 +380,10 @@ def pages():
     yield association(fits)
 
 
-def render(dest):
-    with report.PdfPages(
-        dest, metadata={"Title": "TCV · M fits A–E", "CreationDate": None, "ModDate": None}
-    ) as pdf:
-        for fig in pages():
+def render(dest, *, acde=False):
+    title = "TCV · M fits A, C, D and E" if acde else "TCV · M fits A–E"
+    with report.PdfPages(dest, metadata={"Title": title, "CreationDate": None, "ModDate": None}) as pdf:
+        for fig in pages(acde=acde):
             pdf.savefig(fig)
             report.plt.close(fig)
 
@@ -376,4 +391,8 @@ def render(dest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dest", type=Path)
-    render(parser.parse_args().dest)
+    parser.add_argument(
+        "--acde", action="store_true", help="Use only the 2×2 architecture × penalty comparison"
+    )
+    args = parser.parse_args()
+    render(args.dest, acde=args.acde)

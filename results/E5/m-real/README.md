@@ -4,9 +4,22 @@
 
 The unit-weight penalty improved warm physical validity, but cold Separatrix Error increased. Do smaller weights preserve the benefit at lower cost to transport accuracy? Two new fits test λ = 0.1 and 0.3. All four models use fixed 2×2×2 patches, 3,615,240 parameters, C4 B8, seed 17 and the same startup-weighted draws. Only one-step MSE and the weighted realizability term contribute gradients.
 
+## First full validation · 50,000 updates
+
+At 400,000 training targets per fit, λ = 0.1 lowers +8 µs MSE by **5.28% vs A** (14/16 simulations) and **8.44% vs 0.3** (10/16). D has the lowest mean at this checkpoint, 3.13% below 0.1 at +8 µs. This is the first of eight planned scans; no autonomous physics results yet for the two new fits.
+
+| λ | Fit | Reset +2 µs | Mean 1–4 | +8 µs | +8 µs vs A | Optimizer H100·h |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | A · m222 | .010486 | .035801 | .066506 | — | 3.10 |
+| 0.1 | mr-010 | .010426 | .034507 | .062996 | −5.28% | 3.29 |
+| 0.3 | mr-030 | .010505 | .036712 | .068806 | +3.46% | 3.28 |
+| 1 | D · mo-d | .010382 | .033628 | .061025 | −8.24% | 3.17 |
+
+Full scans cover all 16 validation simulations: 12,144 reset and 12,096 four-step origins. A/D curves extend to 400k from earlier fits. New curves end at the last verified monitor. [Training and validation](train-valid.png) · [Validation by compute](progress.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
 ## Preflight · 1 January 2027
 
-Both fits started at 16:03 CET. Both passed exact restart, matched the A/D initial weights and draw stream, and reproduced the same step-zero scores. Verified the first 500 updates per fit. No trained validation score yet. The disposable probe used 8 warmups and 100 timed updates per fit, concurrent on four H100s each. Probe time is not included in optimizer hours.
+Both fits started at 16:03 CET. Both passed exact restart, matched the A/D initial weights and draw stream, and reproduced the same step-zero scores. The disposable probe used 8 warmups and 100 timed updates per fit, concurrent on four H100s each. Probe time is not included in optimizer hours.
 
 | Weight | Training targets/s | Evaluation predictions/s | Peak GiB/GPU | Relative loss discrepancy | Gradient cosine |
 |---|---:|---:|---:|---:|---:|

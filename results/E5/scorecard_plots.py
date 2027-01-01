@@ -74,15 +74,14 @@ def notes(fig, lines):
         fig.text(0.037, 0.129 - 0.027 * i, line, size=10.6, color=SLATE)
 
 
-def table(fig, rows, heads, widths, cells, groups, highlights=None):
+def table(fig, rows, heads, widths, cells, groups, highlights=None, *, top=0.747, height=0.574):
     boundary = 0.036 + 0.928 * np.r_[0, np.cumsum(widths) / np.sum(widths)]
-    top = 0.747
-    h = 0.574 / len(rows)
+    h = height / len(rows)
     texts = []
     for a, b, name in groups:
         fig.text(
             (boundary[a] + boundary[b]) / 2,
-            0.802,
+            top + 0.055,
             name,
             color=TEAL,
             fontsize=11,
@@ -92,7 +91,7 @@ def table(fig, rows, heads, widths, cells, groups, highlights=None):
         fig.add_artist(
             Line2D(
                 [boundary[a] + 0.004, boundary[b] - 0.004],
-                [0.793, 0.793],
+                [top + 0.046, top + 0.046],
                 transform=fig.transFigure,
                 lw=0.95,
                 color=TEAL,
@@ -100,7 +99,7 @@ def table(fig, rows, heads, widths, cells, groups, highlights=None):
         )
     for j, key in enumerate(heads):
         x = (boundary[j] + boundary[j + 1]) / 2
-        t = fig.text(x, 0.77, key, ha="center", va="center", color=SLATE, fontsize=10.7)
+        t = fig.text(x, top + 0.023, key, ha="center", va="center", color=SLATE, fontsize=10.7)
         texts.append((j, t))
     for i, r in enumerate(rows):
         y = top - (i + 0.5) * h

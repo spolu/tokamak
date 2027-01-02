@@ -1,16 +1,20 @@
 # E5 scale · M-D, L-D and XL-D
 
-**First full validation · 50k updates, 400k targets each.** Both larger models beat M-D on reset MSE in all 16 simulations. XL-D beats L-D by 10.2% on reset, but its mean +8 µs error is 3.8% higher despite winning 9/16 cases. XL-D used 34% more optimizer H100-hours than L-D. One early checkpoint; no autonomous physics results yet.
+**Full validation · 150k updates, 1.2M targets each.** XL-D beats both M-D and L-D on all three forecast metrics in **16/16 simulations**. Its +8 µs MSE was 3.8% higher than L-D at 50k, 5.4% lower at 100k and 22.1% lower at 150k. No autonomous physics results yet.
 
 | Fit | Reset MSE | Four-step mean | +8 µs MSE | +8 µs vs M-D | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
-| M-D | 0.010382 | 0.033628 | 0.061025 | — | 3.17 |
-| L-D | 0.008759 | 0.029535 | 0.054806 | −10.2% | 3.52 |
-| XL-D | 0.007869 | 0.029614 | 0.056908 | −6.7% | 4.71 |
+| M-D | 0.007005 | 0.023753 | 0.045096 | — | 9.60 |
+| L-D | 0.005756 | 0.019796 | 0.037940 | −15.9% | 10.66 |
+| XL-D | 0.004820 | 0.015579 | 0.029562 | −34.4% | 14.05 |
+
+**At similar compute**, XL-D at 150k (14.05 H100·h) also beats L-D at 200k (14.23 H100·h): reset −4.4%, four-step mean −18.5%, +8 µs −24.4%. These are measured checkpoints, not interpolated scores. L-D’s reset MSE improved at 200k to 0.005040, but its +8 µs MSE rose to 0.039094, 2.2% above M-D at 200k.
+
+XL-D already beats the **terminal** M-D reset score by 2.3% at 55% of its optimizer compute. It still trails terminal M-D by 4.9% at +8 µs. Neither new fit is complete.
 
 [Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
 
-The plots include the completed M-D reference and interim monitors through 70k for L-D and 50k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
+The plots include the completed M-D reference and interim monitors through 220k for L-D and 160k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
 
 ## GPU scaling
 

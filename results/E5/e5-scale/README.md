@@ -1,32 +1,49 @@
 # E5 scale · M-D, L-D and XL-D
 
-**L-D at 350k beats terminal M-D on all three forecasts in 16/16 simulations**, using 3% fewer optimizer H100-hours. Reset MSE falls 20.6%, four-step mean 20.8% and +8 µs MSE 19.4%. L-D still improved from 300k to 350k: −5.0% on reset and −3.5% at +8 µs. Neither new fit is complete. Autonomous physics results are pending.
+**L-D finished at 400k. Forecast errors fell, but physical stability did not improve.** L-D beat M-D on all three short forecasts in all 16 validation simulations. At +200 µs, warm MSE fell 32.1%. All 32 L-D trajectories finished numerically, but only 4/16 warm runs passed the stability screen and no cold run passed the whole-grid screen. XL-D is still training.
 
-### Full validation · similar optimizer compute
+[Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
+## Full validation
 
 | Fit | Updates | Reset MSE | Four-step mean | +8 µs MSE | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
 | M-D (terminal) | 400k | 0.004931 | 0.015204 | 0.028172 | 25.63 |
-| L-D | 350k | 0.003916 | 0.012040 | 0.022711 | 24.86 |
-| XL-D | 250k | 0.003714 | 0.012017 | 0.023362 | 23.37 |
+| L-D (terminal) | 400k | 0.003782 | 0.011525 | 0.021724 | 28.39 |
+| XL-D (interim) | 300k | 0.003364 | 0.010143 | 0.019198 | 28.04 |
 
-These are measured checkpoints, not interpolated scores. L-D has 2.8% lower mean +8 µs MSE than XL-D here but wins only 7/16 cases and uses 6.4% more compute. XL-D has lower reset MSE in all 16 cases.
+L-D used 10.8% more optimizer compute than M-D at the same 3.2M targets. Its terminal checkpoint also had its best full reset MSE. Relative to M-D, reset MSE fell 23.3%, four-step mean 24.2% and +8 µs MSE 22.9%. Full training reset MSE was 0.003451.
 
-### Full validation · matched exposure
+At similar compute, XL-D at 300k already beats L-D at 400k on reset by 11.0% and at +8 µs by 11.6%. At **matched 300k exposure**, the corresponding reductions are 18.4% and 18.5%. XL-D has no terminal physics results yet. Plots show monitors through 310k for XL-D; lines use fixed origins, dots full validation. MSE excludes the penalty.
 
-At 350k, L-D beats M-D by 23.3% on reset and 37.4% at +8 µs. M-D's +8 µs error fell substantially at 400k, so the comparison above uses that stronger reference.
+## M-D and L-D · terminal physics
 
-The latest shared checkpoint is 250k updates (2M targets each). XL-D beats L-D and L-D beats M-D in all 16 simulations on all three metrics.
+| Diagnostic | M-D | L-D |
+|---|---:|---:|
+| Warm +200 µs MSE | 0.280397 | 0.190443 |
+| Warm stable | 5/16 | 4/16 |
+| Power tests passed | 18/21 | 20/21 |
+| Cold whole-grid passes | 0/16 | 0/16 |
+| Cold / warm separatrix particle flux within 20% | 6 / 13 of 16 | 3 / 11 of 16 |
+| Cold / warm correct ion heat flux sign | 6 / 8 of 16 | 5 / 9 of 16 |
+| Common-age separatrix ion-temperature response, 1 minus 0.1 MW | +1.15 eV | −5.01 eV |
 
-| Fit | Reset MSE | Four-step mean | +8 µs MSE | +8 µs vs M-D | Optimizer H100·h |
-|---|---:|---:|---:|---:|---:|
-| M-D | 0.005767 | 0.020254 | 0.039869 | — | 16.02 |
-| L-D | 0.004518 | 0.014577 | 0.027759 | −30.4% | 17.77 |
-| XL-D | 0.003714 | 0.012017 | 0.023362 | −41.4% | 23.37 |
+Gkeyll's mean heating response was **+59.35 eV** across the same four geometry pairs. L-D gets the sign wrong. In cold run `00048`, L-D predicts weak inward particle transport at the separatrix (−0.87% of the positive reference). M-D had no cold reversals.
 
-[Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+L-D failed only the SOL ion-temperature variance test among the 21 power checks. All 12 unstable warm runs breached whole-grid limits. Nonpositive parallel electron temperature exceeded its limit in 11 warm and all 16 cold runs. Neither model qualifies under the warm physical gate.
 
-**Monitor update · 390k L-D, 290k XL-D.** From 350k to 390k, L-D’s reset MSE fell 3.5% to 0.003929 and +8 µs MSE fell 8.9% to 0.021200 on the same 256 fixed validation origins. At 390k, L-D reduced mean reset MSE by 22.7% and mean +8 µs MSE by 25.2% versus M-D. It won both metrics in all 16 cases. These are not full validation results. Lines show monitors; dots show full scans. MSE excludes the penalty.
+### Six site errors · final 100 frames
+
+| Fit | Cold Edge | Cold Separatrix | Cold SOL | Warm Edge | Warm Separatrix | Warm SOL |
+|---|---:|---:|---:|---:|---:|---:|
+| M-D | 0.4464 | 0.6936 | 0.6006 | 0.1724 | 0.2733 | 0.2822 |
+| L-D | 0.4504 | 0.6236 | 0.5472 | 0.1460 | 0.2354 | 0.2097 |
+
+Available and matched means coincide: 16/16 runs per cell, all 544 radius-windows supported for each fit and start. Each score averages six normalized absolute errors, then averages over simulations. Lower is better. L-D improved five of six means. At the cold separatrix, lower ion heat flux error drove the aggregate improvement, but L-D won only 6/16 cases.
+
+[Site means and counts](site-errors.csv) · [Pairwise contributions](physics/site-pairs.csv) · [Diagnostics](physics/diagnostics.csv) · [Power checks](physics/power.csv)
+
+These two-model results use the terminal checkpoints and verified replay metrics. The L-D fit ledger matched all 958 stored objects by size and version. The joint campaign remains open until XL-D completes and both fits pass the final audit.
 
 ## GPU scaling
 

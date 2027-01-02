@@ -1,5 +1,7 @@
 # E5 · Model size versus training duration
 
+**[XXL-D: 1.6M vs 3.2M targets](e5-xxl-d/README.md)** · [Study plan](e5-xxl-d/PLAN.md) · [Eight-H100 measurements](e5-xxl-d/benchmark.csv)
+
 **[E5 scale: M-D, L-D and XL-D](e5-scale/README.md)** · [Validation vs compute](e5-scale/progress.png) · [Six site errors](e5-scale/site-errors.md) · [Physics](e5-scale/physics/physics.png) · [Two versus four H100s](e5-scale/benchmark.csv) · [Study plan](e5-scale/PLAN.md)
 
 **[M222: A, F, G, H, I and the realizability sweep](m222/README.md)** · [Two-page scorecard](m222/TCV-M222.pdf) · [Eight-fit comparison table](m222/available.csv)

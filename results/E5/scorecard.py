@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 import m_fghi
+import m_kl
 import m_overlap
 import m_patch
 import numpy as np
@@ -22,6 +23,7 @@ SIZES = {
     (736, 12): ("Deep XL", 96_005_032),
     (1024, 12): ("Deep XXL", 191_632_456),
 }
+KL_COEFFICIENT = 2.03321172259754
 NOTES = {
     "xl-1.6m": "Original duration control",
     "xl-3.2m": "Long schedule; deterministic recovery",
@@ -53,6 +55,8 @@ NOTES = {
     "mf-g": "2×2×2; radial weighting",
     "mf-h": "2×2×2; log temperature variance",
     "mf-i": "2×2×2; signed ion heat",
+    "mk-k": f"2×2×2; mixed fit, c = {KL_COEFFICIENT}",
+    "mk-l": f"2×2×2; relative fit, c = {KL_COEFFICIENT}",
 }
 LOSSES = {
     "mse": "MSE",
@@ -63,6 +67,8 @@ LOSSES = {
     "radial-mse": "Radial MSE",
     "mse+temperature-variance": "MSE + TV",
     "mse+ion-heat": "MSE + Qi",
+    "mse+relative+realizability": "½(M+cF) + R",
+    "relative+realizability": "cF + R",
 }
 
 
@@ -199,6 +205,22 @@ def loss_settings(model, identity, probe, panel):
         "Wrong hardware or initialization",
     )
     coefficient = None
+    if model in m_kl.RUNS:
+        path = panel / "kl.json"
+        info = load(path)
+        policy = m_kl.policy(model, info, exports.digest(path))
+        require(
+            objective == m_kl.LOSSES[model]
+            and info["initial_sha256"] == cfg["initial_sha256"]
+            and cfg.get("kl_policy") == probe.get("kl_policy") == policy
+            and policy["coefficient"] == KL_COEFFICIENT
+            and all("overlap_policy" not in p and "fghi_policy" not in p for p in (cfg, probe)),
+            "Wrong K/L loss or calibration",
+        )
+        # As for D, report the weight of R. The frozen relative-L2 scale c is in the note.
+        coefficient = policy["penalty"]["weight"]
+    else:
+        require("kl_policy" not in cfg and "kl_policy" not in probe, "Unexpected K/L policy")
     if model in m_overlap.PARAMETERS:
         policy = m_overlap.policy(model)
         require(
@@ -228,8 +250,10 @@ def loss_settings(model, identity, probe, panel):
         )
         if objective.startswith("mse+"):
             coefficient = policy["loss"]["coefficient"]
-    if model in m_overlap.WEIGHTS or model in m_fghi.RUNS:
-        devices = (m_overlap.Panel(m_overlap.WEIGHT_PAIR).DEVICES | m_fghi.DEVICES)[model]
+    if model in m_overlap.WEIGHTS or model in m_fghi.RUNS or model in m_kl.RUNS:
+        devices = (m_overlap.Panel(m_overlap.WEIGHT_PAIR).DEVICES | m_fghi.DEVICES | m_kl.DEVICES)[
+            model
+        ]
         require(
             identity["model"]["width"] == 192
             and identity["model"]["depth"] == 6
@@ -282,12 +306,14 @@ def collect(model, source, ledger, cases, clocks, common):
         require(common.setdefault(key, value) == value, "Mismatched " + key)
     if arch["width"] == 192:
         family = "M"
-        count = (m_patch.PARAMETERS | m_overlap.PARAMETERS | m_fghi.PARAMETERS)[model]
+        count = (m_patch.PARAMETERS | m_overlap.PARAMETERS | m_fghi.PARAMETERS | m_kl.PARAMETERS)[model]
     else:
         family, count = SIZES[arch["width"], arch["depth"]]
     panel_dir = source / "panel"
     if ledger != "-":
         exports.verify_file(panel_dir / "preflight.json", files["panel/preflight.json"])
+        if model in m_kl.RUNS:
+            exports.verify_file(panel_dir / "kl.json", files["panel/kl.json"])
     probe = load(panel_dir / "preflight.json")["rows"][model]
     loss, coefficient = loss_settings(model, identity, probe, panel_dir)
     selection = checked("selection.json")

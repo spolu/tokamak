@@ -1,5 +1,7 @@
 """Check the public scorecard without access to archives or checkpoints."""
 
+import hashlib
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,15 +11,17 @@ from results.E5 import scorecard
 from results.E5.grid.curves import read
 from scipy.stats import rankdata
 
+from forecast import kl
+
 ROOT = Path(scorecard.__file__).parent / "scorecard"
 
 
 def test_scorecard_run_coverage_and_forecast_support():
     rows = read(ROOT / "fits.csv")
-    assert len(rows) == len(scorecard.NOTES) == 30
+    assert len(rows) == len(scorecard.NOTES) == 32
     assert {r["model"] for r in rows} == set(scorecard.NOTES)
-    assert sum(int(r["targets"]) for r in rows) == 84_200_000
-    assert sum(int(r["step"]) for r in rows) == 12_250_000
+    assert sum(int(r["targets"]) for r in rows) == 90_600_000
+    assert sum(int(r["step"]) for r in rows) == 13_050_000
     for r in rows:
         assert r["note"] == scorecard.NOTES[r["model"]]
         assert int(r["step"]) * int(r["batch"]) == int(r["targets"])
@@ -55,6 +59,8 @@ def test_m222_terminal_settings_and_auxiliary_coefficients():
         "mf-g": (2, "Radial MSE", None),
         "mf-h": (2, "MSE + TV", 1.2965729055765691e-5),
         "mf-i": (2, "MSE + Qi", 2.4190436539957947e-9),
+        "mk-k": (4, "½(M+cF) + R", 1.0),
+        "mk-l": (4, "cF + R", 1.0),
     }
     for model, (ranks, loss, coefficient) in expected.items():
         row = rows[model]
@@ -63,6 +69,8 @@ def test_m222_terminal_settings_and_auxiliary_coefficients():
         assert row["step"] == row["best_step"] == "400000"
         assert int(row["ranks"]) == ranks and row["loss"] == loss
         assert row["auxiliary_coefficient"] == ("" if coefficient is None else str(coefficient))
+        if model in ("mk-k", "mk-l"):
+            assert "c = 2.03321172259754" in row["note"]
 
 
 def test_scorecard_rejects_mismatched_realizability_preflight():
@@ -97,6 +105,54 @@ def test_scorecard_rejects_changed_fghi_coefficient_or_objective(monkeypatch):
     probe.update(objective="mse+ion-heat", fghi_policy=policy)
     with pytest.raises(ValueError, match="Wrong loss"):
         scorecard.loss_settings("mf-h", {"settings": settings}, probe, ROOT)
+
+
+@pytest.mark.parametrize("model", ["mk-k", "mk-l"])
+def test_scorecard_binds_kl_policy_calibration_and_ranks(tmp_path, model):
+    sizes = [823] * 219 + [766]
+    info = {
+        "design": kl._design(),
+        "sizes": sizes,
+        "initial_sha256": "a" * 64,
+        "draw_sha256": hashlib.sha256(kl._draws(sizes).tobytes()).hexdigest(),
+        "mean_gradient_norms": {"mse": 2.03321172259754, "relative": 1.0},
+        "coefficient": 2.03321172259754,
+    }
+    path = tmp_path / "kl.json"
+    path.write_text(json.dumps(info))
+    policy = scorecard.m_kl.policy(model, info, scorecard.exports.digest(path))
+    shared = {
+        "initial_sha256": info["initial_sha256"],
+        "objective": policy["objective"],
+        "kl_policy": policy,
+        "history": 4,
+        "startup_mix": True,
+    }
+    cfg = shared | {
+        "world": 4,
+        "patch": [2, 2, 2],
+        "token_grid": [18, 12, 8],
+        "updates": 400_000,
+        "batch": 8,
+        "startup": {"sampling": "uniform_run_then_85pct_all_10pct_first100_5pct_first20"},
+        "devices": list(scorecard.m_kl.DEVICES[model]),
+    }
+    identity = {"settings": cfg, "model": {"width": 192, "depth": 6}, "history": 4}
+    probe = shared | {"ranks": 4, "local_batch": 2, "run": model, "size": model}
+    assert scorecard.loss_settings(model, identity, probe, tmp_path)[1] == 1.0
+    with pytest.raises(ValueError, match="loss or calibration"):
+        bad = probe | {"kl_policy": policy | {"alpha": 0.25}}
+        scorecard.loss_settings(model, identity, bad, tmp_path)
+    with pytest.raises(ValueError, match="loss or calibration"):
+        bad = cfg | {"kl_policy": policy | {"penalty": {"weight": 0.3}}}
+        scorecard.loss_settings(model, identity | {"settings": bad}, probe, tmp_path)
+    with pytest.raises(ValueError, match="Wrong M222 settings"):
+        bad = cfg | {"world": 2, "devices": cfg["devices"][:2]}
+        probe2 = probe | {"ranks": 2, "local_batch": 4}
+        scorecard.loss_settings(model, identity | {"settings": bad}, probe2, tmp_path)
+    path.write_text(json.dumps(info, indent=2))
+    with pytest.raises(ValueError, match="loss or calibration"):
+        scorecard.loss_settings(model, identity, probe, tmp_path)
 
 
 def test_reconstruct_six_scores_and_association_from_run_table():

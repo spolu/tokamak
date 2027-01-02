@@ -33,6 +33,8 @@ COLORS = {
     "Radial MSE": "#825e00",
     "MSE + TV": "#c9335c",
     "MSE + Qi": "#548114",
+    "½(M+cF) + R": "#de7100",
+    "cF + R": "#009dbb",
 }
 
 
@@ -208,7 +210,7 @@ def forecasts(rows):
         fig,
         [
             "C = history frames. B = global batch. 85/10/5 = ordinary draws / first 100 targets / first 20. GPU·h counts optimizer work on H100s, not the whole job.",
-            "R = realizability. TV = log temperature variance. Qi = signed ion heat. These auxiliary losses apply only during training. See fits.csv for the exact coefficients.",
+            "M = MSE. F = relative L2. K and L use c = 2.03321 (initial gradient ratio) and unit realizability penalty R. TV = log temperature variance. Qi = signed ion heat.",
             "Standardized MSE over nine fields, averaged equally over simulations. Reset: 173,963 training and 12,144 validation origins. Mean 1–4 and +8 µs: 12,096 validation origins.",
             "+200 µs: the last frame of one 100-step warm rollout per simulation, not a full scan. Green marks the column minimum. See fits.csv for full precision and best-reset steps.",
         ],
@@ -339,19 +341,15 @@ def association(rows):
         for name, c in COLORS.items()
         if any(r["loss"] == name for r in rows)
     ]
-    legend.append(
-        Line2D(
-            [], [], marker="o", ms=7, mfc=BG, mec=SLATE, ls="", label="Fewer than 16 usable simulations"
-        )
-    )
+    legend.append(Line2D([], [], marker="o", ms=7, mfc=BG, mec=SLATE, ls="", label="Partial coverage"))
     fig.legend(
         handles=legend,
         frameon=False,
         ncol=len(legend),
         handlelength=1,
-        columnspacing=1.35,
-        loc="upper left",
-        bbox_to_anchor=(0.027, 0.834),
+        columnspacing=1.1,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.834),
         fontsize=11,
     )
     stats = []

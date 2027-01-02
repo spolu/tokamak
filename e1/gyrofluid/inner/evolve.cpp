@@ -42,12 +42,18 @@ void save_density(std::ostream &o, const Grid<2> &f) {
 
 int solve(const char *initial, const char *metric, const char *clock_path, bool vertices, int sub,
           int budget, bool buffered = false, bool probe = false,
-          void (*connect)(DG<2, true> &, char) = nullptr, char arm = 0) {
+          void (*connect)(DG<2, true> &, char) = nullptr, char arm = 0,
+          void (*accepted)(int, double) = nullptr) {
     const auto start = Time::now();
     // Short connection probes record every field. The longer autonomous
     // comparison retains the original full-state handoff and endpoint instead.
     const bool compact = connect && probe;
-    const auto t = times(clock_path, probe, compact);
+    auto t = times(clock_path, probe, compact);
+    if (accepted) {
+        if (probe || !connect || t.size() != 13)
+            throw std::runtime_error("invalid single interval");
+        t.resize(2);
+    }
     Geo g(M);
     Grid<3> packet(2 * nodes);
     read_packet(initial, g, packet);
@@ -153,8 +159,14 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                 if (flag.corners || flag.faces || flag.actual_corners || flag.actual_faces)
                     throw std::runtime_error("initial screen");
                 dump("origin.f64", m.phi);
-                if (!budget)
-                    return finish(0); // inspect-only local preflight
+                if (!budget) {
+                    if (accepted) {
+                        m.phase = 1;
+                        m.rhs(f); // diagnostic at origin, no update
+                        m.phase = 0;
+                    }
+                    return finish(0);
+                }
             }
             if (!compact && j == 1)
                 dump("handoff.f64", f);
@@ -174,6 +186,8 @@ int solve(const char *initial, const char *metric, const char *clock_path, bool 
                     spectrum<2>(spec, it, f, m.phi);
                 }
                 m.advance(f, dt, b);
+                if (accepted)
+                    accepted(it, dt);
             }
         }
         if (!compact) {

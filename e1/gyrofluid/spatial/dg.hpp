@@ -111,6 +111,17 @@ struct Subcell {
     Subcell() : point(M * 8), metric(X * (Z + 1) * 3) {}
 };
 
+// Optional fully-DG face contrast. The default retains the original products and jumps.
+struct FaceRule {
+    bool product = false;
+    double penalty = 1.;
+};
+
+// For two linear fields T(A) T(U) - T(A U) = -near * far * deltaA * deltaU.
+inline double product_delta(double a, double b, double u, double v) {
+    return .5 * (a - b) * (u - v);
+}
+
 template <int D, bool Hybrid = false> struct DG {
     static_assert(D == 2 || D == 3);
     static constexpr int width = ladder::count(D);
@@ -178,6 +189,8 @@ template <int D, bool Hybrid = false> struct DG {
         }
     }
     bool pressure_split = false;
+    FaceRule (*face_rule)(int axis, int left_x) = nullptr;
+    void (*observe)(const DG &, const State &, const Ledger &, const Loss &) = nullptr;
     int step = 0, gram_step = -1, gram_stage = -1, gram_node = -1;
     long long gram_hits = 0;
     void inspect(const State &f) {
@@ -330,10 +343,20 @@ template <int D, bool Hybrid = false> struct DG {
                 }
                 const int a0 = a - bit, c1 = c + bit;
                 double wave = std::max({v[a].wave, v[a0].wave, v[c].wave, v[c1].wave});
+                const FaceRule rule = face_rule ? face_rule(k, e.left / (Y * Z)) : FaceRule{};
+                wave *= rule.penalty;
                 double jump_phi = trace(phi, c, c1) - trace(phi, a, a0);
                 for (int l = 0; l < width; l++) {
                     double fa = near_weight * (v[a].flux[l] + v[c].flux[l]) +
                                 far_weight * (v[a0].flux[l] + v[c1].flux[l]);
+                    // Update the common transfer before either lift and the work debit.
+                    if (rule.product) {
+                        auto delta = [&](int i, int j) {
+                            return product_delta(drift[i].ex[k], drift[j].ex[k], f[offset + i][l],
+                                                 f[offset + j][l]);
+                        };
+                        fa += delta(a, a0) + delta(c, c1);
+                    }
                     double jump = near_weight * (f[offset + c][l] - f[offset + a][l]) +
                                   far_weight * (f[offset + c1][l] - f[offset + a0][l]);
                     double flux = (fa - wave * jump) * (e.fraction * inv);
@@ -487,6 +510,8 @@ template <int D, bool Hybrid = false> struct DG {
             b.field_work += w * phi[i] * charge_rate[i];
             b.asymmetry += .5 * w * (dphi[i] * charge[i] - phi[i] * charge_rate[i]);
         }
+        if (observe)
+            observe(*this, f, b, core[0]);
         return b;
     }
     void advance(State &f, double dt, Ledger &total) {

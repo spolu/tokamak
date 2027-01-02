@@ -1,5 +1,13 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Different drifts sustain k11 growth](drift/README.md).**
+Giving both inner cells the same mean binormal velocity cut NT k11 gain
+from 101× to 0.35×. Keeping only their velocity difference restored
+the inner peak and cut the whole-mode phase error to 0.14°, but
+overshot the amplitude by 51%. No variant beat the unchanged seed’s signed cosine.
+[Growth](drift/growth.png) · [Sensitivity](drift/response.png) ·
+[Charge and slopes](drift/MECHANISM.md).
+
 **[Why k11 peaks in the wrong radial cell](flux/README.md).**
 Changing how the field and plasma are multiplied at the first interface
 increased NT k11 gain from 101× to 1,001× in 2 µs (Gkeyll: 148×).

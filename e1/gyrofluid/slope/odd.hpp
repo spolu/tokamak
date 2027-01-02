@@ -142,7 +142,10 @@ struct LedgerBook {
 
   // Store the constant test and each of the four independent odd y tests.
   // Subtract the first cell before the direct harmonic sum to reject DC.
+  void (*snapshot)(const Block &, int) = nullptr;
   void save(const Block &values, int bin) {
+    if (snapshot)
+      snapshot(values, bin);
     for (int ring = 0; ring < 2 * Z; ++ring) {
       for (int y = 1; y < Y; ++y) {
         double angle = 2 * gf::PI * 11 * y / Y;

@@ -27,7 +27,7 @@ def archive(root, prior, job):
     return checked(job, REV, PIN, run.PANEL, panel.prepare(root, prior))
 
 
-def checked(job, revision, pin, requests, live, *, members=run.outputs):
+def checked(job, revision, pin, requests, live, *, members=run.outputs, layout=None):
     """Common worker contract; each experiment supplies its own immutable pins and inputs."""
     inputs.guard(job, Path(__file__).parent)
     plan, proof, folder = response.checked(job, {revision})
@@ -63,7 +63,7 @@ def checked(job, revision, pin, requests, live, *, members=run.outputs):
             "receipt mismatch",
         )
         require(
-            set(r["outputs"]) == members(r["exit"], n)
+            set(r["outputs"]) == (layout(req) if layout else members)(r["exit"], n)
             and {f.name for f in path.iterdir()} == set(r["outputs"]) | {"receipt.json"},
             "file roster",
         )

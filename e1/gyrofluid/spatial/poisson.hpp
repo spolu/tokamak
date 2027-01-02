@@ -7,10 +7,14 @@ namespace spatial {
 class Poisson {
   public:
     enum class Ends { Cell, Straight, Free, Reverse, Node };
-    void set_ends(Ends rule) { ends = rule; }
+    using LowerTrace = void (*)(int, int, const double *, const double *, double *);
+    void set_ends(Ends rule) { ends = rule; lower = nullptr; }
+    // A projected trace need not have common corner values in adjacent cells.
+    void set_lower(LowerTrace map) { ends = Ends::Cell; lower = map; }
 
   private:
     Ends ends = Ends::Cell;
+    LowerTrace lower = nullptr;
     using C = gf::C;
     static constexpr int X = gf::X, Y = gf::Y, Z = gf::Z, K = gf::K;
     static constexpr int stride = Z + 1, rows = (X - 1) * stride;
@@ -199,7 +203,9 @@ class Poisson {
                         }
                     // The shift commutes with in-cell interpolation, but differs
                     // per x cell. Both corners must use this cell's offset.
-                    if (ends == Ends::Cell && x < gf::LCFS && z == 0) {
+                    if (lower && x < gf::LCFS && z == 0) {
+                        lower(x, y, row(x, Z), row(x + 1, Z), v);
+                    } else if (ends == Ends::Cell && x < gf::LCFS && z == 0) {
                         int a = (y + offset[x]) % Y, b = (a + 1) % Y, c = (b + 1) % Y;
                         double f = fraction[x];
                         for (int bx = 0; bx < 2; bx++) {

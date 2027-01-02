@@ -80,7 +80,7 @@ def faces(k):
     )
 
 
-def reference(g, packet, phi):
+def reference(g, packet, phi, *, project=tests):
     """Direct weak forms using tensor traces, full face collection and y FFT."""
     geo = chart.nodal(g)[:3, :, None]
     jac = geo[..., 0]
@@ -145,7 +145,7 @@ def reference(g, packet, phi):
                 -edge[..., site] * (1 + (1 - 2 * parity) * np.sqrt(3)) / start.STEP[0]
             )
     rates /= jac[..., None]
-    return harmonic(tests(rates[:2]))[..., :58]
+    return harmonic(project(rates[:2]))[..., :58]
 
 
 def symbol(even, odd):

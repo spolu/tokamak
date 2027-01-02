@@ -144,7 +144,7 @@ def execute(out, exe, job, deadline, roster=PANEL, validate=clocks, members=outp
     return code
 
 
-def launch(source, starts, roster, validate, members=outputs):
+def launch(source, starts, roster, validate, members=outputs, *, layout=None):
     deadline = time.monotonic() + LIMIT
     out = Path(os.environ["OUT"]).resolve()
     preflight(out, starts, validate)
@@ -155,7 +155,10 @@ def launch(source, starts, roster, validate, members=outputs):
     print("preflight", digest(exe), flush=True)
     with ThreadPoolExecutor(8) as pool:
         futures = [
-            pool.submit(execute, out, exe, j, deadline, roster, validate, members) for j in roster
+            pool.submit(
+                execute, out, exe, j, deadline, roster, validate, layout(j) if layout else members
+            )
+            for j in roster
         ]
         while wait(futures, timeout=90).not_done:
             for job, future in zip(roster, futures, strict=True):

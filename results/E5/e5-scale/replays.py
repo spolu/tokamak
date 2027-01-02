@@ -18,6 +18,15 @@ def export(dfr, pair, dest, deployment, *, control_only=False, without_stability
     names = (compare.D,) if control_only else tuple(compare.LABELS)
     scores, _, sources = compare.reduce(dfr, pair, deployment, names)
     compare.require(tuple(sources) == names, "Wrong model order")
+    export_verified(scores, sources, dest, without_stability=without_stability)
+
+
+def export_verified(
+    scores, sources, dest, *, labels=compare.LABELS, title_prefix="E5 scale", without_stability=False
+):
+    """Reduce only the completed, forecast-verified D fits selected for this comparison."""
+    names = tuple(sources)
+    compare.require(names == tuple(name for name in labels if name in sources), "Wrong model order")
     replays.export_verified(
         scores, sources, dest, pairs=tuple(combinations(names, 2)), control=compare.D
     )
@@ -37,14 +46,14 @@ def export(dfr, pair, dest, deployment, *, control_only=False, without_stability
     write(dest / "diagnostics.csv", diagnostics)
     write(dest / "power.csv", rows)
     plots = import_module("results.E5.m-overlap.replay_plots")
-    plots.overview(dest, labels=compare.LABELS, title_prefix="E5 scale", penalty=None)
+    plots.overview(dest, labels=labels, title_prefix=title_prefix, penalty=None)
     if without_stability:
         print("Auxiliary four-power time series not requested. Physical gates are unchanged.")
         return
     summary, series = stability.reduce_verified(scores, sources)
     write(dest / "stability.csv", summary)
     write(dest / "stability-series.csv", series)
-    stability.plot(series, dest / "stability.png", models=names, labels=compare.LABELS)
+    stability.plot(series, dest / "stability.png", models=names, labels=labels)
 
 
 if __name__ == "__main__":

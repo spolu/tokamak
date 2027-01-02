@@ -1,20 +1,32 @@
 # E5 scale · M-D, L-D and XL-D
 
-**Full validation · 150k updates, 1.2M targets each.** XL-D beats both M-D and L-D on all three forecast metrics in **16/16 simulations**. Its +8 µs MSE was 3.8% higher than L-D at 50k, 5.4% lower at 100k and 22.1% lower at 150k. No autonomous physics results yet.
+**L-D at 350k beats terminal M-D on all three forecasts in 16/16 simulations**, using 3% fewer optimizer H100-hours. Reset MSE falls 20.6%, four-step mean 20.8% and +8 µs MSE 19.4%. L-D still improved from 300k to 350k: −5.0% on reset and −3.5% at +8 µs. Neither new fit is complete. Autonomous physics results are pending.
+
+### Full validation · similar optimizer compute
+
+| Fit | Updates | Reset MSE | Four-step mean | +8 µs MSE | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| M-D (terminal) | 400k | 0.004931 | 0.015204 | 0.028172 | 25.63 |
+| L-D | 350k | 0.003916 | 0.012040 | 0.022711 | 24.86 |
+| XL-D | 250k | 0.003714 | 0.012017 | 0.023362 | 23.37 |
+
+These are measured checkpoints, not interpolated scores. L-D has 2.8% lower mean +8 µs MSE than XL-D here but wins only 7/16 cases and uses 6.4% more compute. XL-D has lower reset MSE in all 16 cases.
+
+### Full validation · matched exposure
+
+At 350k, L-D beats M-D by 23.3% on reset and 37.4% at +8 µs. M-D's +8 µs error fell substantially at 400k, so the comparison above uses that stronger reference.
+
+The latest shared checkpoint is 250k updates (2M targets each). XL-D beats L-D and L-D beats M-D in all 16 simulations on all three metrics.
 
 | Fit | Reset MSE | Four-step mean | +8 µs MSE | +8 µs vs M-D | Optimizer H100·h |
 |---|---:|---:|---:|---:|---:|
-| M-D | 0.007005 | 0.023753 | 0.045096 | — | 9.60 |
-| L-D | 0.005756 | 0.019796 | 0.037940 | −15.9% | 10.66 |
-| XL-D | 0.004820 | 0.015579 | 0.029562 | −34.4% | 14.05 |
-
-**At similar compute**, XL-D at 150k (14.05 H100·h) also beats L-D at 200k (14.23 H100·h): reset −4.4%, four-step mean −18.5%, +8 µs −24.4%. These are measured checkpoints, not interpolated scores. L-D’s reset MSE improved at 200k to 0.005040, but its +8 µs MSE rose to 0.039094, 2.2% above M-D at 200k.
-
-XL-D already beats the **terminal** M-D reset score by 2.3% at 55% of its optimizer compute. It still trails terminal M-D by 4.9% at +8 µs. Neither new fit is complete.
+| M-D | 0.005767 | 0.020254 | 0.039869 | — | 16.02 |
+| L-D | 0.004518 | 0.014577 | 0.027759 | −30.4% | 17.77 |
+| XL-D | 0.003714 | 0.012017 | 0.023362 | −41.4% | 23.37 |
 
 [Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
 
-The plots include the completed M-D reference and interim monitors through 220k for L-D and 160k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
+The plots include the completed M-D reference and interim monitors through 360k for L-D and 270k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
 
 ## GPU scaling
 

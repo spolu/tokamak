@@ -5,6 +5,7 @@ from importlib import import_module
 from itertools import combinations
 from pathlib import Path
 
+from results.E5 import scorecard, site_errors
 from results.E5.grid.curves import load, write
 
 compare = import_module("results.E5.e5-scale.compare")
@@ -20,15 +21,20 @@ def export(dfr, pair, dest, deployment, *, control_only=False, without_stability
     replays.export_verified(
         scores, sources, dest, pairs=tuple(combinations(names, 2)), control=compare.D
     )
-    rows = []
+    rows, diagnostics, clocks = [], [], {}
+    full = {row["run"]: row for row in scores if row["scope"] == "full"}
+    cases = replays.exports.cohort("validation")
     for model, src in sources.items():
+        panel = site_errors.endpoint(src, model, cases, full[model], clocks)
+        diagnostics.append({"model": model, **scorecard.physics(src, model, cases, panel)})
         limits = load(src / "panel/calibration.json")["power_log_tolerance"]
         outcomes = [
             load(src / model / "physics" / f"{case.sid}.json")["windows"]["warm"].get("pair")
-            for case in replays.exports.cohort("validation")
+            for case in cases
         ]
         rows.extend(power_tests(model, outcomes, limits))
     compare.require(len(rows) == 21 * len(names), "Wrong power panel")
+    write(dest / "diagnostics.csv", diagnostics)
     write(dest / "power.csv", rows)
     plots = import_module("results.E5.m-overlap.replay_plots")
     plots.overview(dest, labels=compare.LABELS, title_prefix="E5 scale", penalty=None)

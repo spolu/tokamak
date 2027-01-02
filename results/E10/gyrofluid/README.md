@@ -1,5 +1,15 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Gkeyll’s radial upwinding feeds the wave too](nativeflux/README.md).**
+On the instrumented NT trajectory, the first radial jump adds 20.26%
+of the increase in k11 electron-density power, versus 16.83% in the
+four-moment model. At entry, the common radial slope differs mainly
+at the first radial face. The opposite mixed slope differs almost
+entirely at the two parallel end faces. Exact replay failed before
+instrumentation: this is trajectory accounting, not an intervention.
+[Entry rates](nativeflux/entry.png) · [Growth](nativeflux/growth.png) ·
+[Controls](nativeflux/CHECKS.md).
+
 **[Removing numerical transfer weakens the wave](mixing/README.md).**
 Eliminating the speed variation acting on the mean density jump cuts
 k11 growth from 100.4× to 24.2×, against Gkeyll’s 147.9×. The phase

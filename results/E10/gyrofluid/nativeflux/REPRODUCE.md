@@ -1,0 +1,29 @@
+# Reproduce the native observation
+
+[Plan](PLAN.md) · [Preflight](START.md) · [Accounting](SCORING.md) · [Replay limitation](REPLAY.md) · [Direction and shape](CHANNELS.md)
+
+## Provenance
+
+- Training pilot `00194` only. Negative triangularity, κ 1.7, δ −0.60, nominal 1 MW **per species**. Original Miller startup, grid 36 × 24 × 16 × 12 × 8, hybrid P1. Data: Antoine C. D. Hoffmann and the Gkeyll dataset team, [TCV Miller scan](https://doi.org/10.5281/zenodo.20146930), [paper](https://doi.org/10.1088/1741-4326/ae4eff). Respect the dataset's scientific non-commercial terms and authorship/approval requirements. No restricted outputs in this repository.
+- Frozen [plan](https://github.com/spolu/tokamak/commit/6a980f4f0f112b7d38097d0b3f66201a66601748). [Execution revision](https://github.com/spolu/tokamak/commit/e317b4ec9dc3d7688385a401e9a27a98774de0bc). Archived SM90 library from the [earlier replay](../autonomous/STARTUP.md), not a newly rebuilt or later Gkeyll version. [Previous fluid result](../mixing/README.md) provides P, the unchanged four-moment projected solver, at 1,000 and 2,000 steps over the archived frame interval.
+- [Generator](../../../../e1/gyrofluid/nativeflux/generate.py) authenticates the deck and patched source fragments. Use `python -m gyrofluid.nativeflux.generate TREE DECK EMPTY_DEST` with upstream `75c25360e3deae1c3209b9c8ba1b8a197560d170` and a new destination. [Build](../../../../e1/gyrofluid/nativeflux/build.sh) takes `TREE GENERATED DEPS LIBRARY OUTPUT`. The last three directories contain the original build dependencies, authenticated Gkeyll library, and an empty output directory, respectively. It compiles the observer and outer driver, not the solver library. See [the original build recipe](../../../../e1/gyrofluid/kinetic/build.sh) and [host checks](../../../../e1/gyrofluid/nativeflux/check.c). The [runner](../../../../e1/gyrofluid/nativeflux/execute.py) requires a lease owner, storage and two free H100s. No integration is needed to reproduce the analysis.
+
+## Existing private inputs only
+
+Use the locked `e1` environment. Run from `e1` on the **report** revision. Supply authorized local mirrors, not URLs or a scratch path on a worker.
+
+```sh
+export PYTHONPATH="$PWD:$PWD/.."
+python -B -m gyrofluid.nativeflux.reduce "$ROOT" "$PAIR" "$INDEX_SHA256" "$MIXING" "$TABLES"
+python -B -m gyrofluid.nativeflux.entry "$ROOT" "$PAIR" "$INDEX_SHA256" "$ENTRY"
+python -B ../results/E10/gyrofluid/nativeflux/plot.py ../results/E10/gyrofluid/nativeflux "$FIGURES"
+```
+
+`ROOT` contains the verified E0 training pilot, earlier startup packets (`gf30g/post/packets`) and the previous fluid archive (`gfpenalty/check/inputs` and `gfpenalty/queue/penalty01/fetched/out`). `PAIR` is the verified private mirror of this observation. `INDEX_SHA256` is the trusted terminal receipt's digest of the result index. `MIXING` is `../results/E10/gyrofluid/mixing`. Use new `TABLES`, `ENTRY` and `FIGURES` paths. Compare the 24 main and three entry tables to their checked-in counterparts. Render the checked-in tables with Matplotlib 3.11.2 or point the plotter at a directory containing both sets. The raw DG packets, velocity traces, private receipts, binaries and time ledgers are not downloadable from Git.
+
+- [Archive](../../../../e1/gyrofluid/nativeflux/archive.py): exact role, launch, file and clock checks. Raw arrays for equality; scaled values for errors. Frame 0, accepted steps 1/10/50/100, then frames 1–5. The early step tags 10001/10010/10050/10100 are not ordinary frames. Do not equate step number and physical time.
+- [Decoder](../../../../e1/gyrofluid/nativeflux/stages.py): little-endian 180,288 bytes per accepted stage. Three stages per update; 32 updates per block except the last. Order: complex128 `[species, x, z, term, mode]` = `[2,2,16,22,8]`, followed **in each stage** by eight real sums of squares, four per species. Modes `1,x,y,z,xy,xz,yz,xyz`. First 16 terms in physical coordinates, then six undivided J-weighted terms. The two origin records retain all 24 y cells; the velocity witnesses retain all 96 velocity cells and 24 quadrature sites at z8 only. They are not restart files.
+- [Budget](../../../../e1/gyrofluid/nativeflux/account.py): test each accepted derivative against the same stage before time integration. Tick 0 in integrated tables means **full interval**; ticks 1–10 are its ordered subdivisions. In `history.csv`, tick 0 is the **initial state**. `onset.csv` and `witness.csv` are first-stage rates per µs, not time integrals. The latter covers z8 only. `continuous.csv` tests a shared radial hat against J-weighted moments before mass inversion. Neither an electron load nor a charge load is a potential.
+- [Directions](../../../../e1/gyrofluid/nativeflux/directions.py): x, y, z and other partition the full RHS. For Gkeyll, `other` here includes the collisionless spatial reconstruction remainder, separately visible in `actions.csv`. Central and jump partition the first face up to a recorded numerical discrepancy; mean speed, background and product partition the jump. Never add nested components twice. `a`, `b` and `joint` actions use the **joint** net power increase. `vector` projections use the final-minus-initial complex increment. The norms are quadratic diagnostics, not thermodynamic energies.
+- [Decision](../../../../e1/gyrofluid/nativeflux/reduce.py): exact replay, trajectory accounting and agreement with historical diagnostics are separate. A failed gate cannot turn into a matched result through time alignment, fitted phases or post hoc thresholds. [Synthetic tests](../../../../e1/tests/test_nativeflux_budget.py) use no real solver data.
+- [Entry analysis](../../../../e1/gyrofluid/nativeflux/entry.py): [post hoc](ENTRY.md) split of parallel surfaces using the complete first-stage witness, not a reconstruction from the endpoint. [Parallel lift tests](../../../../e1/tests/test_nativeflux_entry.py).

@@ -9,7 +9,7 @@ import m_ensemble
 import numpy as np
 from forecast import exports
 
-from results.E5 import site_errors
+from results.E5 import scorecard, site_errors
 from results.E5.grid.curves import load, read, write
 
 compare = import_module("results.E5.e5-kl.compare")
@@ -84,6 +84,57 @@ def benchmark(cases, sources, endpoints, evidence, dest):
     ]
     compare.require(len(pairs) == 9 * len(sources), "FD pairwise support")
     write(dest / "vs-fd.csv", pairs)
+    results = []
+    for row in rows:
+        name = row["model"]
+        if name == FD:
+            folder = evidence / name
+            checks = scores
+        else:
+            folder = sources[name] / name
+            endpoint = endpoints[name]
+            checks = scorecard.physics(sources[name], name, cases, panels[name])
+            checks["four_step_mse"] = endpoint["four"]
+            checks["future_mse_8us"] = endpoint["lead4"]
+        leads = []
+        for case in cases:
+            warm = load(folder / "physics" / f"{case.sid}.json")["windows"]["warm"]
+            if not warm["failure"]:
+                last = warm["horizon"]["leads"][-1]
+                values = np.asarray(last["mse"])
+                compare.require(
+                    last["lead_us"] == 200 and values.shape == (9,) and np.isfinite(values).all(),
+                    "Wrong warm endpoint",
+                )
+                leads.append(float(values.mean()))
+        end = float(np.mean(leads)) if len(leads) == 16 else None
+        if name != FD and end is not None:
+            np.testing.assert_allclose(end, checks["warm_200us_mse"], rtol=1e-12)
+        stats = ensemble.diagnostics(cases, panels[name], checks)
+        results.append(
+            row
+            | {"forwards": 2 if name == FD else 1}
+            | {
+                key: checks[key]
+                for key in (
+                    "four_step_mse",
+                    "future_mse_8us",
+                    "warm_eligible",
+                    "warm_stable",
+                    "warm_power_pass",
+                    "warm_power_resolved",
+                    "cold_grid",
+                    "warm_grid",
+                    "cold_profiles",
+                    "cold_radii",
+                    "warm_profiles",
+                    "warm_radii",
+                )
+            }
+            | {"warm_200us_mse": end, "warm_mse_runs": len(leads)}
+            | stats
+        )
+    write(dest / "summary.csv", results)
 
 
 def export(controls, df, pair, quad, new, evidence, dest, *, controls_only=False, series=False):

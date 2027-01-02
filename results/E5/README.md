@@ -1,6 +1,6 @@
 # E5 · Model size versus training duration
 
-**[K and L: relative L2 with unit realizability](e5-kl/README.md)** · [Training and evaluation plan](e5-kl/PLAN.md)
+**[K and L: relative L2 with unit realizability](e5-kl/README.md)** · [Six predictors](e5-kl/physics/with-fd/summary.csv) · [Site errors](e5-kl/physics/with-fd/site-errors.md) · [Forecasts](e5-kl/progress.png) · [Transport and stability](e5-kl/physics/physics.png)
 
 **[e5-ensemble: weights, stepwise predictions and trajectory statistics](e5-ensemble/README.md)** · [Three-page scorecard](e5-ensemble/TCV-ensemble.pdf) · [Site errors](e5-ensemble/site-errors.md) · [All 13 estimators](e5-ensemble/available.csv)
 

@@ -83,6 +83,7 @@ inline Parts transfer(const Node &a, const Node &b, const Node &c,
 struct Budget {
   char arm = 0;
   int steps = 0, count = 0, phases = 0;
+  double second_drive = 1.;
   Block rhs = Block(cells), pending = Block(cells), saved = Block(11 * cells);
   std::vector<Node> field = std::vector<Node>(3 * Z * Y * 8);
   static void add(Row &r, Group g, const Parts &v, double scale) {
@@ -112,7 +113,10 @@ struct Budget {
           p.speed = penalty(ladder::low(m.z[j]), p.drift, parallel, -g.curv[k],
                             -g.gb[k]);
           p.terms[Drive] = p.da * mean;
-          p.terms[Zonal] = flow * p.n;
+          double mean_drift = k == 1 && j < int(m.binormal_shift.size())
+                                  ? flow + m.binormal_shift[j]
+                                  : flow;
+          p.terms[Zonal] = mean_drift * p.n;
           p.terms[Product] = p.da * p.dn;
           p.terms[Stream] = parallel * u[1];
           p.terms[Magnetic] = -2 * g.curv[k] * (u[2] - u[3]) - g.gb[k] * u[3];
@@ -147,6 +151,8 @@ struct Budget {
             d = c + bit;
         auto v =
             transfer(field[a], field[b], field[c], field[d], rule(arm, k, x));
+        if (group == OuterFace)
+          v[Drive] *= second_drive;
         auto lift = [&](int l, int r) {
           return e.fraction *
                  (near_weight * weight(l) + far_weight * weight(r));

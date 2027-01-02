@@ -190,6 +190,11 @@ template <int D, bool Hybrid = false> struct DG {
     }
     bool pressure_split = false;
     FaceRule (*face_rule)(int axis, int left_x) = nullptr;
+    // Optional stage-local central-flux edits. The unmodified electric velocity
+    // determines the jump speed; work always uses the edited number flux.
+    void (*central)(DG &, int, const State &) = nullptr;
+    Vec binormal_shift;
+    State second_face;
     void (*observe)(const DG &, const State &, const Ledger &, const Loss &) = nullptr;
     int step = 0, gram_step = -1, gram_stage = -1, gram_node = -1;
     long long gram_hits = 0;
@@ -357,6 +362,9 @@ template <int D, bool Hybrid = false> struct DG {
                         };
                         fa += delta(a, a0) + delta(c, c1);
                     }
+                    if (!second_face.empty() && k == 0 && e.left / (Y * Z) == 1)
+                        fa += near_weight * (second_face[a][l] + second_face[c][l]) +
+                              far_weight * (second_face[a0][l] + second_face[c1][l]);
                     double jump = near_weight * (f[offset + c][l] - f[offset + a][l]) +
                                   far_weight * (f[offset + c1][l] - f[offset + a0][l]);
                     double flux = (fa - wave * jump) * (e.fraction * inv);
@@ -416,6 +424,8 @@ template <int D, bool Hybrid = false> struct DG {
     }
     void species(int s, const State &f, Ledger &b, Loss &core, Loss &wall) {
         const double sign = s ? 1. : -1., r = velocity(s);
+        if (central)
+            central(*this, s, f);
         for (int i = 0; i < nodes; i++) {
             const auto &g = point(i);
             const auto &d = drift[i];
@@ -427,7 +437,8 @@ template <int D, bool Hybrid = false> struct DG {
                 auto &u = faces[k][i];
                 double A = d.ex[k], L = k == 2 ? r * g.line : 0., C = sign * g.curv[k],
                        G = sign * g.gb[k];
-                u.flux = transport<D>(a, A, L, C, G);
+                double flow = k == 1 && i < int(binormal_shift.size()) ? A + binormal_shift[i] : A;
+                u.flux = transport<D>(a, flow, L, C, G);
                 u.wave = penalty(v, A, L, C, G);
                 // Paired number transfers replace, not supplement, DG
                 // volume and surface work on the two-volume lines.

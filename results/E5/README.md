@@ -1,5 +1,7 @@
 # E5 · Model size versus training duration
 
+**[E5 scale: M-D, L-D and XL-D](e5-scale/README.md)** · [Two versus four H100s](e5-scale/benchmark.csv) · [Study plan](e5-scale/PLAN.md)
+
 **[M222: A, F, G, H, I and the realizability sweep](m222/README.md)** · [Two-page scorecard](m222/TCV-M222.pdf) · [Eight-fit comparison table](m222/available.csv)
 
 **[All 30 completed train220 fits: forecasts and physics](scorecard/README.md)** · [Four-page PDF](scorecard/TCV-E5.pdf) · [Full data table](scorecard/fits.csv) · [Cold and warm site errors](scorecard/site-errors.md) · [Overlap and realizability results](m-overlap/README.md)

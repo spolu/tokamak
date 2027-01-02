@@ -35,7 +35,7 @@ def power_tests(model, outcomes, limits):
             }
 
 
-def export(controls, new, deployment, dest, *, control_only=False):
+def export(controls, new, deployment, dest, *, control_only=False, without_stability=False):
     names = (compare.A,) if control_only else tuple(compare.LABELS)
     scores, _, sources = compare.reduce(controls, new, deployment, names)
     compare.require(tuple(sources) == names, "Wrong model order")
@@ -52,6 +52,9 @@ def export(controls, new, deployment, dest, *, control_only=False):
     write(dest / "power.csv", rows)
     plots = import_module("results.E5.m-overlap.replay_plots")
     plots.overview(dest, labels=compare.LABELS, title_prefix="M222 objectives", penalty=None)
+    if without_stability:
+        print("Auxiliary four-power time series not requested. Physical gates are unchanged.")
+        return
     summary, series = stability.reduce_verified(scores, sources)
     write(dest / "stability.csv", summary)
     write(dest / "stability-series.csv", series)
@@ -65,5 +68,17 @@ if __name__ == "__main__":
         parser.add_argument(key, type=Path)
     parser.add_argument("--deployment", required=True, help="Full Git SHA of the four-fit deployment")
     parser.add_argument("--control-only", action="store_true", help="Check with historical A only")
+    parser.add_argument(
+        "--without-stability",
+        action="store_true",
+        help="Omit the auxiliary four-power time series, not the physical gate checks",
+    )
     args = parser.parse_args()
-    export(args.controls, args.new, args.deployment, args.dest, control_only=args.control_only)
+    export(
+        args.controls,
+        args.new,
+        args.deployment,
+        args.dest,
+        control_only=args.control_only,
+        without_stability=args.without_stability,
+    )

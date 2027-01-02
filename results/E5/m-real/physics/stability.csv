@@ -1,0 +1,5 @@
+model,first_mse_outer6_share,first_Tpar_e_outer6,first_Tpar_e_total,warm_Tpar_e_odd,warm_Tpar_e_adjacent,warm_odd_higher_runs,warm_ne_group,warm_ne_total,warm_ne_group_last50_per_frame,warm_Tpar_e_last50_per_frame,warm_Tpar_e_group_last50_per_frame,warm_Tpar_e_other_last50_per_frame
+m222,0.0037363831474056656,605,628,16045,9435.5,16,8385,13815,25.15,119.01,165.72,103.44
+mr-010,0.00376481186196637,248,261,11914,9688.5,16,13922,17841,41.535,42.785,103.37,22.59
+mr-030,0.0037772214580604657,539,562,36881,28329.0,14,42303,56134,128.1,101.845,216.125,63.751666666666665
+mo-d,0.00378416473113213,279,290,2647,1384.0,13,3525,5467,9.75,25.39875,20.685,26.97

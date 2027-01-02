@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+import m_fghi
 import m_overlap
 import m_patch
 import numpy as np
@@ -46,6 +47,12 @@ NOTES = {
     "mo-d": "2×2×2 + realizability",
     "mo-e": "Overlapping pairs + realizability",
     "mo-fcn3": "Grouped convolution and interpolation",
+    "mr-010": "2×2×2; realizability λ = 0.1",
+    "mr-030": "2×2×2; realizability λ = 0.3",
+    "mf-f": "2×2×2; per-field relative L2",
+    "mf-g": "2×2×2; radial weighting",
+    "mf-h": "2×2×2; log temperature variance",
+    "mf-i": "2×2×2; signed ion heat",
 }
 LOSSES = {
     "mse": "MSE",
@@ -53,6 +60,9 @@ LOSSES = {
     "rmse": "RMSE",
     "mae": "MAE",
     "mse+realizability": "MSE + R",
+    "radial-mse": "Radial MSE",
+    "mse+temperature-variance": "MSE + TV",
+    "mse+ion-heat": "MSE + Qi",
 }
 
 
@@ -180,6 +190,65 @@ def physics(source, name, cases, panel):
     return result
 
 
+def loss_settings(model, identity, probe, panel):
+    cfg = identity["settings"]
+    objective = cfg.get("objective", model if model in ("rmse", "relative", "mae") else "mse")
+    require(probe.get("objective", "mse") == objective, "Wrong loss")
+    require(
+        probe["initial_sha256"] == cfg["initial_sha256"] and probe["ranks"] == cfg["world"],
+        "Wrong hardware or initialization",
+    )
+    coefficient = None
+    if model in m_overlap.PARAMETERS:
+        policy = m_overlap.policy(model)
+        require(
+            objective == m_overlap.LOSSES[model] and cfg["overlap_policy"] == policy,
+            "Wrong codec or realizability penalty",
+        )
+        if policy["penalty"]:
+            coefficient = policy["penalty"]["weight"]
+        if model in m_overlap.WEIGHTS:
+            require(
+                probe["overlap_policy"] == policy
+                and "fghi_policy" not in cfg
+                and "fghi_policy" not in probe,
+                "Wrong preflight penalty",
+            )
+    elif model in m_fghi.RUNS:
+        path = panel / "fghi.json"
+        info = load(path)
+        policy = m_fghi.policy(model, info, exports.digest(path))
+        require(
+            objective == m_fghi.LOSSES[model]
+            and info["initial_sha256"] == cfg["initial_sha256"]
+            and cfg["fghi_policy"] == probe["fghi_policy"] == policy
+            and "overlap_policy" not in cfg
+            and "overlap_policy" not in probe,
+            "Wrong F–I loss or calibration",
+        )
+        if objective.startswith("mse+"):
+            coefficient = policy["loss"]["coefficient"]
+    if model in m_overlap.WEIGHTS or model in m_fghi.RUNS:
+        devices = (m_overlap.Panel(m_overlap.WEIGHT_PAIR).DEVICES | m_fghi.DEVICES)[model]
+        require(
+            identity["model"]["width"] == 192
+            and identity["model"]["depth"] == 6
+            and cfg["patch"] == [2, 2, 2]
+            and cfg["token_grid"] == [18, 12, 8]
+            and cfg["updates"] == 400_000
+            and cfg["batch"] == 8
+            and cfg["history"] == identity["history"] == probe["history"] == 4
+            and cfg["startup_mix"] is probe["startup_mix"] is True
+            and cfg["startup"]["sampling"] == "uniform_run_then_85pct_all_10pct_first100_5pct_first20"
+            and cfg["devices"] == list(devices)
+            and cfg["world"] == len(devices)
+            and probe["local_batch"] * len(devices) == 8
+            and probe["run"] == probe["size"] == model,
+            "Wrong M222 settings or preflight",
+        )
+    return LOSSES[objective], coefficient
+
+
 def collect(model, source, ledger, cases, clocks, common):
     files = proof(source, model, ledger)
 
@@ -213,16 +282,14 @@ def collect(model, source, ledger, cases, clocks, common):
         require(common.setdefault(key, value) == value, "Mismatched " + key)
     if arch["width"] == 192:
         family = "M"
-        count = (m_patch.PARAMETERS | m_overlap.PARAMETERS)[model]
+        count = (m_patch.PARAMETERS | m_overlap.PARAMETERS | m_fghi.PARAMETERS)[model]
     else:
         family, count = SIZES[arch["width"], arch["depth"]]
-    objective = cfg.get("objective", model if model in ("rmse", "relative", "mae") else "mse")
-    probe = load(source / "panel/preflight.json")["rows"][model]
-    require(probe.get("objective", "mse") == objective, "Wrong loss")
-    require(
-        probe["initial_sha256"] == cfg["initial_sha256"] and probe["ranks"] == cfg["world"],
-        "Wrong hardware or initialization",
-    )
+    panel_dir = source / "panel"
+    if ledger != "-":
+        exports.verify_file(panel_dir / "preflight.json", files["panel/preflight.json"])
+    probe = load(panel_dir / "preflight.json")["rows"][model]
+    loss, coefficient = loss_settings(model, identity, probe, panel_dir)
     selection = checked("selection.json")
     end = selection["terminal"]
     step = end["step"]
@@ -279,7 +346,9 @@ def collect(model, source, ledger, cases, clocks, common):
         "width": arch["width"],
         "context": identity["history"],
         "batch": cfg["batch"],
-        "loss": LOSSES[objective],
+        "ranks": cfg["world"],
+        "loss": loss,
+        "auxiliary_coefficient": coefficient,
         "sampling": sampling,
         "note": NOTES[model],
         "optimizer_gpu_h": end["training_s"] * cfg["world"] / 3600,

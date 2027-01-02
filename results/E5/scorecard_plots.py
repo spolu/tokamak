@@ -30,6 +30,9 @@ COLORS = {
     "RMSE": "#a54b1e",
     "MAE": "#8c4a91",
     "MSE + R": "#6156ae",
+    "Radial MSE": "#825e00",
+    "MSE + TV": "#c9335c",
+    "MSE + Qi": "#548114",
 }
 
 
@@ -71,7 +74,7 @@ def sheet(page, title, subtitle):
 
 def notes(fig, lines):
     for i, line in enumerate(lines):
-        fig.text(0.037, 0.129 - 0.027 * i, line, size=10.6, color=SLATE)
+        fig.text(0.037, 0.129 - 0.022 * i, line, size=10.6, color=SLATE)
 
 
 def table(fig, rows, heads, widths, cells, groups, highlights=None, *, top=0.747, height=0.574):
@@ -144,6 +147,8 @@ def table(fig, rows, heads, widths, cells, groups, highlights=None, *, top=0.747
         bb = t.get_window_extent(renderer).transformed(fig.transFigure.inverted())
         if bb.x0 < boundary[j] or bb.x1 > boundary[j + 1]:
             raise ValueError((j, t.get_text(), "column overflow"))
+        if bb.height >= h:
+            raise ValueError((t.get_text(), "row overflow"))
 
 
 def forecasts(rows):
@@ -159,7 +164,8 @@ def forecasts(rows):
             r["name"],
             f"{int(r['parameters']) / 1e6:.2f}",
             f"C{r['context']} B{r['batch']}",
-            r["loss"],
+            r["ranks"],
+            f"MSE + {float(r['auxiliary_coefficient']):g}R" if r["loss"] == "MSE + R" else r["loss"],
             r["sampling"],
             f"{int(r['step']) // 1000}k",
             number(r["optimizer_gpu_h"], 1),
@@ -168,10 +174,10 @@ def forecasts(rows):
         ]
 
     metrics = ["train_mse", "validation_mse", "four_step_mse", "lead_8us_mse", "warm_200us_mse"]
-    best = {j: min(float(r[k]) for r in rows if r[k]) for j, k in enumerate(metrics, 8)}
+    best = {j: min(float(r[k]) for r in rows if r[k]) for j, k in enumerate(metrics, 9)}
 
     def flag(r, j):
-        if j >= 8 and r[metrics[j - 8]] and float(r[metrics[j - 8]]) == best[j]:
+        if j >= 9 and r[metrics[j - 9]] and float(r[metrics[j - 9]]) == best[j]:
             return "best"
 
     table(
@@ -182,6 +188,7 @@ def forecasts(rows):
             "Model",
             "M params",
             "C / B",
+            "Ranks",
             "Loss",
             "Draws",
             "Steps",
@@ -192,15 +199,16 @@ def forecasts(rows):
             "+8 µs",
             "+200 µs",
         ],
-        [20, 10, 9, 8, 13, 9, 7, 8, 10, 10, 10, 10, 9],
+        [20, 10, 9, 8, 6, 12, 9, 7, 8, 10, 10, 10, 10, 9],
         cells,
-        [(0, 3, "ARCHITECTURE"), (3, 8, "TRAINING"), (8, 10, "RESET MSE"), (10, 13, "FUTURE MSE")],
+        [(0, 3, "ARCHITECTURE"), (3, 9, "TRAINING"), (9, 11, "RESET MSE"), (11, 14, "FUTURE MSE")],
         flag,
     )
     notes(
         fig,
         [
             "C = history frames. B = global batch. 85/10/5 = ordinary draws / first 100 targets / first 20. GPU·h counts optimizer work on H100s, not the whole job.",
+            "R = realizability. TV = log temperature variance. Qi = signed ion heat. These auxiliary losses apply only during training. See fits.csv for the exact coefficients.",
             "Standardized MSE over nine fields, averaged equally over simulations. Reset: 173,963 training and 12,144 validation origins. Mean 1–4 and +8 µs: 12,096 validation origins.",
             "+200 µs: the last frame of one 100-step warm rollout per simulation, not a full scan. Green marks the column minimum. See fits.csv for full precision and best-reset steps.",
         ],
@@ -340,6 +348,8 @@ def association(rows):
         handles=legend,
         frameon=False,
         ncol=len(legend),
+        handlelength=1,
+        columnspacing=1.35,
         loc="upper left",
         bbox_to_anchor=(0.027, 0.834),
         fontsize=11,
@@ -419,9 +429,11 @@ def association(rows):
                 ax.set_ylabel("Site error · log scale", color=INK, fontsize=11)
             if i:
                 ax.set_xlabel("Validation MSE (×10⁻³)", color=INK, labelpad=9, fontsize=11)
+            xmin, xmax = 2.1, 13
             lo, hi = (0.18, 13) if not i else (0.05, 1.3)
-            if not all(lo < y < hi for _, y, _, _ in points):
+            if not all(xmin < x < xmax and lo < y < hi for x, y, _, _ in points):
                 raise ValueError("Update shared plot limits before displaying new endpoints")
+            ax.set_xlim(xmin, xmax)
             ax.set_ylim(lo, hi)
     notes(
         fig,

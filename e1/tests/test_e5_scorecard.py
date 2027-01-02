@@ -14,9 +14,12 @@ ROOT = Path(scorecard.__file__).parent / "scorecard"
 
 def test_scorecard_run_coverage_and_forecast_support():
     rows = read(ROOT / "fits.csv")
-    assert len({r["model"] for r in rows}) == len(rows)
-    assert {r["model"] for r in rows} >= set(scorecard.NOTES) - set(scorecard.m_overlap.RUNS)
+    assert len(rows) == len(scorecard.NOTES) == 30
+    assert {r["model"] for r in rows} == set(scorecard.NOTES)
+    assert sum(int(r["targets"]) for r in rows) == 84_200_000
+    assert sum(int(r["step"]) for r in rows) == 12_250_000
     for r in rows:
+        assert r["note"] == scorecard.NOTES[r["model"]]
         assert int(r["step"]) * int(r["batch"]) == int(r["targets"])
         assert int(r["batch"]) in (4, 8) and int(r["context"]) in (4, 8)
         assert float(r["best_validation_mse"]) <= float(r["validation_mse"])
@@ -41,11 +44,74 @@ def test_scorecard_run_coverage_and_forecast_support():
             assert not r["warm_power_pass"]
 
 
+def test_m222_terminal_settings_and_auxiliary_coefficients():
+    rows = {r["model"]: r for r in read(ROOT / "fits.csv")}
+    expected = {
+        "m222": (4, "MSE", None),
+        "mo-d": (4, "MSE + R", 1.0),
+        "mr-010": (4, "MSE + R", 0.1),
+        "mr-030": (4, "MSE + R", 0.3),
+        "mf-f": (2, "Relative L2", None),
+        "mf-g": (2, "Radial MSE", None),
+        "mf-h": (2, "MSE + TV", 1.2965729055765691e-5),
+        "mf-i": (2, "MSE + Qi", 2.4190436539957947e-9),
+    }
+    for model, (ranks, loss, coefficient) in expected.items():
+        row = rows[model]
+        assert (row["width"], row["depth"], row["parameters"]) == ("192", "6", "3615240")
+        assert (row["context"], row["batch"], row["sampling"]) == ("4", "8", "85/10/5")
+        assert row["step"] == row["best_step"] == "400000"
+        assert int(row["ranks"]) == ranks and row["loss"] == loss
+        assert row["auxiliary_coefficient"] == ("" if coefficient is None else str(coefficient))
+
+
+def test_scorecard_rejects_mismatched_realizability_preflight():
+    model = "mr-010"
+    settings = {
+        "initial_sha256": "a" * 64,
+        "world": 4,
+        "objective": "mse+realizability",
+        "overlap_policy": scorecard.m_overlap.policy(model),
+    }
+    probe = settings | {"ranks": 4, "overlap_policy": scorecard.m_overlap.policy("mr-030")}
+    with pytest.raises(ValueError, match="preflight penalty"):
+        scorecard.loss_settings(model, {"settings": settings}, probe, ROOT)
+    with pytest.raises(ValueError, match="codec or realizability"):
+        scorecard.loss_settings(model, {"settings": probe}, probe, ROOT)
+
+
+def test_scorecard_rejects_changed_fghi_coefficient_or_objective(monkeypatch):
+    policy = {"loss": {"coefficient": 0.05}}
+    monkeypatch.setattr(scorecard, "load", lambda _: {"initial_sha256": "a" * 64})
+    monkeypatch.setattr(scorecard.exports, "digest", lambda _: "b" * 64)
+    monkeypatch.setattr(scorecard.m_fghi, "policy", lambda *_: policy)
+    settings = {
+        "initial_sha256": "a" * 64,
+        "world": 2,
+        "objective": "mse+temperature-variance",
+        "fghi_policy": policy,
+    }
+    probe = settings | {"ranks": 2, "fghi_policy": {"loss": {"coefficient": 0.025}}}
+    with pytest.raises(ValueError, match="loss or calibration"):
+        scorecard.loss_settings("mf-h", {"settings": settings}, probe, ROOT)
+    probe.update(objective="mse+ion-heat", fghi_policy=policy)
+    with pytest.raises(ValueError, match="Wrong loss"):
+        scorecard.loss_settings("mf-h", {"settings": settings}, probe, ROOT)
+
+
 def test_reconstruct_six_scores_and_association_from_run_table():
     rows = read(ROOT / "fits.csv")
     by_run = read(ROOT / "site-errors-by-run.csv")
     assert len(by_run) == len(rows) * 16 * 3 * 3
-    for a in read(ROOT / "correlations.csv"):
+    correlations = read(ROOT / "correlations.csv")
+    assert len(correlations) == 12
+    assert {(a["start"], a["site"], a["support"]) for a in correlations} == {
+        (start, site, support)
+        for start in ("cold", "warm")
+        for site in ("edge", "separatrix", "sol")
+        for support in ("available", "complete")
+    }
+    for a in correlations:
         y = []
         x = []
         start, site = a["start"], a["site"]

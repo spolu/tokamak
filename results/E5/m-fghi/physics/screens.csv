@@ -1,0 +1,6 @@
+model,cold_steps,warm_steps,cold_grid_pass,warm_grid_pass,warm_power_resolved,warm_power_pass,warm_eligible,gkeyll_heating_eV,cold_heating_pairs,cold_heating_eV
+m222,12640,1600,0,0,21,15,False,59.34934365367381,4,2.724860422342779
+mf-f,12640,1600,0,0,21,15,False,59.34934365367381,4,34.19869563228584
+mf-g,12640,1600,0,0,21,17,False,59.34934365367381,4,-2.2528296585928516
+mf-h,12640,1600,0,0,0,,False,59.34934365367381,2,
+mf-i,12640,1600,0,0,21,16,False,59.34934365367381,4,-1.080019820207177

@@ -261,6 +261,113 @@ def publish(dest, cases, panels, scores):
         if support == "available":
             (dest / "summary.md").write_text(markdown(joined))
     write(dest / "pairs.csv", contrasts)
+    site_doc = dest / "site-errors.md"
+    site_doc.write_text(
+        site_doc.read_text().replace(
+            "Validation MSE always covers all 16.",
+            "Forecast MSE requires all 16. Trajectory means have no forecast MSE. "
+            "Matched means use the same simulations across all 13 estimators, separately for "
+            "each site and window. [Two-estimator comparisons](pairs.csv) use their own support.",
+        )
+    )
+
+
+def forecast_cases(model, folder, cases):
+    """Use each simulation once, with full coverage required for a panel mean."""
+    if model in CONTROLS:
+        full = load(folder / "scores/400000.json")
+        by_key = {k: full[k]["by_run"] for k in ("validation", "four")}
+        require(
+            all([v["sid"] for v in rows] == [c.sid for c in cases] for rows in by_key.values()),
+            "Unmatched validation order",
+        )
+        data = [{k: rows[i] for k, rows in by_key.items()} for i in range(len(cases))]
+    else:
+        data = [load(folder / "scores" / f"{c.sid}.json") for c in cases]
+    for case, record in zip(cases, data, strict=True):
+        reset, four = record["validation"], record["four"]
+        yield {
+            "model": model,
+            "run": case.sid,
+            "reset_origins": reset["origins"] if reset else None,
+            "four_origins": four["origins"] if four else None,
+            "validation_mse": float(np.mean(reset["errors"])) if reset else None,
+            "four_step_mse": float(np.mean(four["errors"])) if four else None,
+            "future_mse_8us": float(np.mean(four["errors"][-1])) if four else None,
+        }
+
+
+def failures(warm, limits):
+    """Report each exceeded limit once per simulation. Do not score a stopped run."""
+    result = {}
+    for location, key, threshold in (
+        ("grid", "fraction", "grid_fraction_limit"),
+        ("midplane", "plane_counts", "plane_count_limit"),
+    ):
+        bad = None
+        if not warm["failure"]:
+            values = np.asarray(warm["validity"][key])
+            bounds = np.asarray(limits[threshold])
+            require(
+                values.shape == bounds.shape == (6,) and np.isfinite(values).all(),
+                "Wrong validity checks",
+            )
+            bad = values > bounds
+        for i, name in enumerate(replays.POSITIVE):
+            result[f"warm_{location}_{name}_fail"] = int(bad[i]) if bad is not None else None
+    result["warm_pair_defined"] = int(bool(warm.get("pair"))) if not warm["failure"] else None
+    return result
+
+
+def details(roots, cases, limits, scores, dest):
+    """Keep the power tests and first/late errors separate from the final-window estimators."""
+    detail = {k: [] for k in ("power", "validity", "amplitude", "completion", "forecasts")}
+    for model, root in roots.items():
+        guard(root, dest)
+        forecasts_by_case = list(forecast_cases(model, root / model, cases))
+        for metric in ("validation_mse", "four_step_mse", "future_mse_8us"):
+            vals = [r[metric] for r in forecasts_by_case]
+            score = scores[model][metric]
+            if None in vals:
+                require(score is None, "Missing validation case")
+            else:
+                np.testing.assert_allclose(np.mean(vals), score, rtol=1e-12, atol=0)
+        detail["forecasts"].extend(forecasts_by_case)
+        outcomes = []
+        for case in cases:
+            record = load(root / model / "physics" / f"{case.sid}.json")
+            warm = record["windows"]["warm"]
+            cold = record["cold"]
+            require(record["sid"] == case.sid, "Wrong diagnostics case")
+            require(
+                all(r["failure"] in ("", "nonfinite", "runaway") for r in (cold, warm)),
+                "Unknown stop code",
+            )
+            outcomes.append(warm.get("pair"))
+            for table, row in replays.warm_rows(model, record):
+                detail[table].append(row)
+            detail["completion"].append(
+                {
+                    "model": model,
+                    "run": case.sid,
+                    "cold_steps": cold["steps"],
+                    "cold_failure": cold["failure"],
+                    "warm_steps": warm["steps"],
+                    "warm_failure": warm["failure"],
+                    **failures(warm, limits),
+                }
+            )
+        checks = list(power_tests(model, outcomes, limits["power_log_tolerance"]))
+        resolved = [r["pass"] for r in checks if r["pass"] is not None]
+        require(
+            len(checks) == 21
+            and len(resolved) == scores[model]["warm_power_resolved"]
+            and (sum(resolved) if resolved else None) == scores[model]["warm_power_pass"],
+            "Wrong power count",
+        )
+        detail["power"].extend(checks)
+    for name, rows in detail.items():
+        write(dest / f"{name}.csv", rows)
 
 
 def collect(controls, df, pair, quad, evidence, dest):
@@ -291,6 +398,8 @@ def collect(controls, df, pair, quad, evidence, dest):
         )
     guard(Path.cwd(), Path(__file__), controls, df, pair, quad, evidence, dest)
     publish(dest, cases, panels, scores)
+    roots = {"m222": controls, "mo-d": df, "mf-f": quad, "mf-i": quad}
+    details(roots | dict.fromkeys(AUTONOMOUS, evidence), cases, limits, scores, dest)
 
 
 if __name__ == "__main__":

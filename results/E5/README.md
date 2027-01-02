@@ -1,5 +1,7 @@
 # E5 · Model size versus training duration
 
+**[e5-ensemble: weights, stepwise predictions and trajectory statistics](e5-ensemble/README.md)** · [Three-page scorecard](e5-ensemble/TCV-ensemble.pdf) · [Site errors](e5-ensemble/site-errors.md) · [All 13 estimators](e5-ensemble/available.csv)
+
 **[M222: A, F, G, H, I and the realizability sweep](m222/README.md)** · [Two-page scorecard](m222/TCV-M222.pdf) · [Eight-fit comparison table](m222/available.csv)
 
 **[All 30 completed train220 fits: forecasts and physics](scorecard/README.md)** · [Four-page PDF](scorecard/TCV-E5.pdf) · [Full data table](scorecard/fits.csv) · [Cold and warm site errors](scorecard/site-errors.md) · [Overlap and realizability results](m-overlap/README.md)

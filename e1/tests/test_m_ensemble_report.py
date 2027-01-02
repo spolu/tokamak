@@ -102,6 +102,7 @@ def test_publish_preserves_gaps_and_pair_support(monkeypatch):
 
     monkeypatch.setattr(Path, "open", capture)
     monkeypatch.setattr(Path, "write_text", lambda p, text: output.update({p.name: text}))
+    monkeypatch.setattr(Path, "read_text", lambda p: output[p.name])
     monkeypatch.setattr(Path, "mkdir", lambda *a, **kw: None)
     report.publish(Path("unused"), cases, panels, scores)
     rows = {r["model"]: r for r in output["available.csv"]}
@@ -133,6 +134,44 @@ def test_publish_preserves_gaps_and_pair_support(monkeypatch):
     assert subset["weights-AD"]["runs"] == "0" and not subset["weights-AD"]["change"]
     assert "trajectory-AFID | — | —" in output["summary.md"]
     assert "— (0/16)" in output["site-errors.md"]
+    assert "Trajectory means have no forecast MSE" in output["site-errors.md"]
+
+
+def test_case_forecasts_have_identical_meaning_for_controls_and_ensembles(monkeypatch):
+    cases = exports.cohort("validation")[:2]
+    reset = [{"sid": c.sid, "origins": 100, "errors": [[i] * 9]} for i, c in enumerate(cases)]
+    four = [{"sid": c.sid, "origins": 97, "errors": [[i] * 9 for i in range(1, 5)]} for c in cases]
+    archive = {"validation": {"by_run": reset}, "four": {"by_run": four}}
+    individual = {c.sid: {"validation": reset[i], "four": four[i]} for i, c in enumerate(cases)}
+    folder = Path("model")
+    monkeypatch.setattr(
+        report, "load", lambda path: archive if path.stem == "400000" else individual[path.stem]
+    )
+    base = list(report.forecast_cases("m222", folder, cases))
+    observed = list(report.forecast_cases("weights-AD", folder, cases))
+    assert observed == [r | {"model": "weights-AD"} for r in base]
+    assert base[0]["validation_mse"] == 0
+    assert base[1]["four_step_mse"] == 2.5 and base[1]["future_mse_8us"] == 4
+    individual[cases[0].sid]["four"] = None
+    missing = next(report.forecast_cases("stepwise-FD", folder, cases))
+    assert missing["validation_mse"] == 0
+    assert missing["four_step_mse"] is missing["four_origins"] is missing["future_mse_8us"] is None
+    reset.reverse()
+    with pytest.raises(ValueError, match="order"):
+        list(report.forecast_cases("m222", folder, cases))
+
+
+def test_count_exceeded_limits_only_on_complete_runs():
+    limits = {"grid_fraction_limit": [0.1] * 6, "plane_count_limit": [1] * 6}
+    warm = {
+        "failure": "",
+        "validity": {"fraction": [0.1] * 2 + [0.2] * 4, "plane_counts": [0] * 5 + [2]},
+    }
+    row = report.failures(warm, limits)
+    assert row["warm_grid_ni_fail"] == row["warm_pair_defined"] == 0
+    assert row["warm_grid_Tpar_e_fail"] == row["warm_midplane_Tperp_i_fail"] == 1
+    assert sum(row.values()) == 5
+    assert set(report.failures({"failure": "runaway"}, limits).values()) == {None}
 
 
 @pytest.mark.parametrize("flag", ["HOLD", "STOP"])

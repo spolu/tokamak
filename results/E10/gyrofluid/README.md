@@ -1,5 +1,14 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Why k11 peaks in the wrong radial cell](flux/README.md).**
+Changing how the field and plasma are multiplied at the first interface
+increased NT k11 gain from 101× to 1,001× in 2 µs (Gkeyll: 148×).
+The smaller common component carries 2.25% of kinetic power in the pair.
+Replacing just that component in the saved endpoint restores the right
+peak in 16/16 comparisons. No autonomous variant did.
+[Face tests](flux/contrast.png) · [Two-cell split](flux/pair.png) ·
+[Budget](flux/BUDGET.md).
+
 **[Shared nodes pass short survival, not kinetic recovery](node/README.md).**
 Six of eight shared-node trajectories reached 32 µs with clean screens,
 including all four cold starts. No original control reached that clock.

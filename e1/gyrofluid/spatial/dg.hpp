@@ -195,6 +195,9 @@ template <int D, bool Hybrid = false> struct DG {
     void (*central)(DG &, int, const State &) = nullptr;
     Vec binormal_shift;
     State second_face;
+    // Optional conservative intra-cell transfer, after all rates but before
+    // charge-rate inversion. It must update charge_rate and work as well.
+    void (*transfer_rate)(DG &, const State &, Ledger &, const Loss &) = nullptr;
     void (*observe)(const DG &, const State &, const Ledger &, const Loss &) = nullptr;
     int step = 0, gram_step = -1, gram_stage = -1, gram_node = -1;
     long long gram_hits = 0;
@@ -513,6 +516,8 @@ template <int D, bool Hybrid = false> struct DG {
             }
             charge_rate[i] = rate[i + nodes][0] - rate[i][0];
         }
+        if (transfer_rate)
+            transfer_rate(*this, f, b, core[0]);
         // Unlike a symmetric Poisson inverse the post-solve twist need not be
         // reciprocal. Measure that defect explicitly, without feeding it back.
         potential.solve(charge_rate, dphi);

@@ -361,6 +361,8 @@ def run(cache, out, run_id, *, concurrent, guard, wait, publish):
         stats["overlap_policy"] = e5.OVERLAP_POLICY
     if hasattr(e5, "FGHI_POLICY"):
         stats["fghi_policy"] = e5.FGHI_POLICY
+    if hasattr(e5, "KL_POLICY"):
+        stats["kl_policy"] = e5.KL_POLICY
     if concurrent:
         if rank == 0:
             wait("score")

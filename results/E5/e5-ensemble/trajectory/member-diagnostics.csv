@@ -1,0 +1,8 @@
+model,members,cold_complete,cold_grid,warm_complete,warm_grid,warm_stable
+m222,m222,16,0,16,0,0
+mf-f,mf-f,16,0,16,0,0
+mf-i,mf-i,16,0,16,0,0
+mo-d,mo-d,16,0,16,5,5
+trajectory-AD,m222;mo-d,16,0,16,0,0
+trajectory-FD,mf-f;mo-d,16,0,16,0,0
+trajectory-AFID,m222;mf-f;mf-i;mo-d,16,0,16,0,0

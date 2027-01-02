@@ -1,5 +1,14 @@
 # E10 · Can nine fields replace the distribution?
 
+**[The fluid loses a slope concentrated at the first radial interface](slope/README.md).**
+At 10 µs the two facing traces carry 96.7% of the four squared k11
+slope norms in Gkeyll, 50.4% in the fluid. None of eight conservative
+changes recovers the wave. A separate static check reproduces the
+kinetic lower potential trace by projecting, rather than interpolating,
+the shifted upper field.
+[Radial traces](slope/radial.png) · [Slope rates](slope/rates.png) ·
+[Field connection](slope/MECHANISM.md).
+
 **[Different drifts sustain k11 growth](drift/README.md).**
 Giving both inner cells the same mean binormal velocity cut NT k11 gain
 from 101× to 0.35×. Keeping only their velocity difference restored

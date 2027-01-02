@@ -4,19 +4,19 @@
 
 **Can one trained model recover the gains from averaging F and D predictions?** Compare two new four-GPU fits on the same M222 backbone. K balances MSE and relative L2, L uses relative L2 without MSE. Both add D’s unit-weight realizability penalty. The [stepwise ensemble](../e5-ensemble/README.md) is a two-forward reference, not a third new fit.
 
-## Interim · 130k of 400k updates · 2 January 2027
+## Interim · 350k of 400k updates · 2 January 2027
 
-**L leads at +8 µs on the 100k full scan. K has the lowest reset MSE.** Both beat D at +8 µs on all 16 simulations. L improves on F by 6.9% (11/16 wins) and on K by 6.6% (7/16 wins). Four 5 MW cases account for 86% of L’s mean gain over K. On the other 12, L’s mean is 1.8% lower.
+**L leads at +8 µs and on the four-step mean. K has the lowest reset MSE.** At +8 µs, L beat F by 4.2% and K beat F by 2.6%, each on 10/16 simulations. L beat K by 1.7% (12/16 wins). Both beat D on all 16. This compares equal updates, not equal compute: F used two GPUs instead of four.
 
-| Fit | +8 µs at 50k | Reset at 100k | Four-step at 100k | +8 µs at 100k | H100·h at 100k |
+| Fit | +8 µs at 300k | Reset at 350k | Four-step at 350k | +8 µs at 350k | H100·h at 350k |
 |---|---:|---:|---:|---:|---:|
-| A | .066506 | .008101 | .032358 | .065790 | 6.27 |
-| F | **.051771** | .007511 | .023821 | .044468 | 3.83 |
-| D | .061025 | .008025 | .030497 | .061061 | 6.39 |
-| K | .061390 | **.007453** | .023686 | .044318 | 6.41 |
-| L | .053583 | .007484 | **.022642** | **.041381** | 6.38 |
+| A | .030711 | .005105 | .018105 | .035750 | 21.94 |
+| F | .031331 | .004914 | .014623 | .027447 | 13.39 |
+| D | .030211 | .005107 | .018310 | .036299 | 22.43 |
+| K | **.029183** | **.004856** | .014423 | .026746 | 22.58 |
+| L | .029941 | .004900 | **.014260** | **.026299** | 22.43 |
 
-The ranking changed between full scans. On the smaller 130k monitor, F leads again at +8 µs: L trails by 2.7%, K by 6.4%. No K/L stability, power or transport measurements until terminal replay. The 400k ensemble results below are not matched to these checkpoints.
+K led all three forecast metrics at 250k and 300k. K has led reset MSE since 100k, but the +8 µs leader changed across the seven full scans: F, L, K, D, K, K, L. D’s +8 µs MSE rose from .030211 to .036299 at 350k before recovering to .028172 at 400k. No K/L stability, power or transport measurements until terminal replay. The 400k ensemble results below are not matched to these checkpoints.
 
 [Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Progress plot](progress.png)
 

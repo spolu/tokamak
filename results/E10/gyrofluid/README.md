@@ -1,5 +1,15 @@
 # E10 · Can nine fields replace the distribution?
 
+**[A numerical penalty feeds k11 while damping total squared density](projected/README.md).**
+Projecting the shifted field avoids the earlier k4 surge but barely
+changes the radial wave. In the first 0.2 µs the common radial slope
+falls to 47% of its initial amplitude. By 10 µs the two radial coefficients
+exchange power in the opposite direction to the same stencil on Gkeyll
+fields. A varying numerical speed acting on the large mean density jump
+adds k11 power at that snapshot. Its effect on recovery is untested.
+[Trace dynamics](projected/radial.png) · [Slope exchange](projected/MECHANISM.md) ·
+[First-face penalty](projected/NUMERICS.md).
+
 **[The fluid loses a slope concentrated at the first radial interface](slope/README.md).**
 At 10 µs the two facing traces carry 96.7% of the four squared k11
 slope norms in Gkeyll, 50.4% in the fluid. None of eight conservative

@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>TCV · Radial profiles against Gkeyll</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #142f40;
+        background: #f4f6f7;
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1512px;
+        margin: auto;
+        padding: 21px 3% 28px;
+      }
+      h1 {
+        font-size: clamp(23px, 2.4vw, 32px);
+        line-height: 1.2;
+        letter-spacing: -0.7px;
+        margin: 3px 0 6px;
+      }
+      header,
+      .row,
+      .toolbar,
+      .legend,
+      button,
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      small,
+      .dim,
+      footer {
+        color: #4a6270;
+      }
+      .tag {
+        color: #006458;
+        letter-spacing: 1.5px;
+        font-weight: 750;
+        font-size: 11px;
+        text-transform: uppercase;
+      }
+      select,
+      button {
+        background: white;
+        color: inherit;
+        font: inherit;
+        border: 1px solid #c5d2d7;
+        border-radius: 6px;
+        padding: 7px 10px;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      select {
+        font-weight: 550;
+        min-height: 37px;
+      }
+      .toolbar {
+        margin: 12px 0 8px;
+      }
+      #case {
+        min-width: 236px;
+      }
+      #frame {
+        min-width: 98px;
+      }
+      button:hover,
+      select:hover {
+        border-color: #50768a;
+      }
+      button[aria-pressed="false"] {
+        opacity: 0.64;
+        color: #44565e;
+        background: transparent;
+        border-style: dashed;
+      }
+      button[aria-pressed="false"] svg {
+        opacity: 0.42;
+      }
+      .legend {
+        margin: 11px 0 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .legend button {
+        padding: 5px 8px;
+      }
+      .series {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-right: 5px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 11px;
+      }
+      .card {
+        background: white;
+        border: 1px solid #dfe6e9;
+        border-radius: 9px;
+        padding: 10px 11px 8px;
+        min-width: 0;
+        break-inside: avoid;
+      }
+      h2 {
+        font-size: 15px;
+        letter-spacing: -0.2px;
+        margin: 0;
+      }
+      small {
+        font-size: 12px;
+      }
+      .plot {
+        display: block;
+        width: 100%;
+        font-size: 11.5px;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .plot text {
+        fill: #4a6270;
+      }
+      #note {
+        margin: 3px 0 0;
+        max-width: 1120px;
+      }
+      .read {
+        display: flex;
+        gap: 4px 12px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        font-weight: 650;
+        min-height: 18px;
+        padding-left: 4px;
+      }
+      .read b {
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      b i {
+        font-weight: 500;
+        font-style: normal;
+      }
+      .under {
+        font-size: 13px;
+        margin: 9px 0 13px;
+      }
+      .tablewrap {
+        overflow-x: auto;
+        border-radius: 8px;
+        border: 1px solid #dfe6e9;
+        background: white;
+      }
+      table {
+        border-collapse: collapse;
+        min-width: 620px;
+        width: 100%;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        padding: 6px 12px;
+        white-space: nowrap;
+      }
+      th {
+        color: #526a77;
+        font-weight: 550;
+      }
+      td {
+        border-top: 1px solid #e8edef;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        font-weight: 650;
+        width: 23%;
+      }
+      footer {
+        font-size: 12px;
+        margin: 10px 1px;
+      }
+      #cursor {
+        min-width: 156px;
+        text-align: right;
+        font-size: 13px;
+        color: #234957;
+      }
+      input {
+        accent-color: #036c63;
+      }
+      input[type="range"] {
+        width: 122px;
+      }
+      #view {
+        margin-left: auto;
+      }
+      #stamp {
+        font-size: 13px;
+        font-weight: 600;
+        background: #e6eeef;
+        padding: 5px 10px;
+        border-radius: 6px;
+      }
+      #time {
+        font-size: 14px;
+        font-weight: 550;
+      }
+      .note {
+        font-size: 13px;
+      }
+      #message {
+        font-weight: 620;
+      }
+      .sub {
+        color: #57727f;
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1100px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #view {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 15px 11px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .toolbar select:not(#frame) {
+          width: 100%;
+        }
+        .toolbar #case {
+          min-width: 0;
+        }
+        #cursor {
+          text-align: left;
+        }
+        .under {
+          justify-content: flex-start;
+        }
+        .card {
+          padding: 9px;
+        }
+        .legend {
+          gap: 6px;
+        }
+        .row .dim {
+          max-width: 100%;
+        }
+        #stamp {
+          background: none;
+          padding: 0;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        main {
+          max-width: none;
+          padding: 0;
+        }
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .toolbar,
+        .legend button[aria-pressed="false"],
+        input,
+        .noPrint {
+          display: none !important;
+        }
+        .card,
+        button {
+          border: none;
+        }
+        .grid {
+          gap: 0;
+        }
+        main {
+          zoom: 0.84;
+        }
+        tr {
+          break-inside: avoid;
+        }
+        @page {
+          size: A4 landscape;
+          margin: 8mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="tag">TCV &nbsp; / &nbsp; Outboard midplane</div>
+          <h1>Radial profiles vs Gkeyll</h1>
+        </div>
+        <div id="stamp"></div>
+      </header>
+      <div class="toolbar">
+        <select id="mode" aria-label="Experiment">
+          <option value="node">Gyrofluid · cold start</option>
+          <option value="projected">Gyrofluid · measured start</option>
+          <option value="pilot">Deep XL · same pilot shapes</option>
+          <option value="tail">Neural validation · cold, final</option>
+          <option value="warm">Neural validation · warm, final</option>
+          <option value="age">Neural validation · cold, common age</option></select
+        ><select id="case" aria-label="Case"></select
+        ><select id="frame" aria-label="Snapshot time"></select
+        ><select id="view" aria-label="Display">
+          <option value="raw">Profiles</option>
+          <option value="delta">Model − Gkeyll</option>
+        </select>
+      </div>
+      <div class="row"><span id="time"></span><span id="message" class="tag"></span></div>
+      <p class="dim note" id="note"></p>
+      <div id="legend" class="legend"></div>
+      <div class="grid" id="plots"></div>
+      <div class="row under">
+        <span class="dim"
+          >Radius relative to the separatrix (cm) · dashed vertical line at 0 · shaded region
+          outside</span
+        ><label
+          ><span id="cursor"></span
+          ><input id="radius" aria-label="Radial cell" type="range" min="1" max="34" value="12"
+        /></label>
+      </div>
+      <h2>Radial error vs Gkeyll</h2>
+      <div class="sub">
+        Sum of absolute differences ÷ sum of absolute Gkeyll values. All 34 radii required. Large
+        percentages can reflect very small startup fluxes.
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>nₑ</th>
+              <th>Tₑ</th>
+              <th>Tᵢ</th>
+              <th>Γ</th>
+              <th>Qₑ</th>
+              <th>Qᵢ</th>
+              <th>Radii</th>
+            </tr>
+          </thead>
+          <tbody id="stats"></tbody>
+        </table>
+      </div>
+      <footer>
+        Each curve uses its own potential. Γ = turbulent electron particle flux; Q = signed conductive
+        heat flux. Positive is outward. Gaps mark nonpositive species density; no clipping or filling.
+        Colors repeat across experiments; use the legend above. A complete profile does not imply a
+        physical full grid. Compare models within one window only.<br />Reference: Antoine C. D.
+        Hoffmann and the Gkeyll team · TCV Miller scan · 10.5281/zenodo.20146930 ·
+        10.1088/1741-4326/ae4eff · Private research view.
+      </footer>
+    </main>
+    <script type="application/json" id="profiles">
+      __DATA__
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        { x, metrics, items } = JSON.parse($("profiles").textContent);
+      const g = "Gkeyll",
+        hold = "Initial Gkeyll profile",
+        style = {
+          [g]: ["#142f40", ""],
+          [hold]: ["#606977", "2 4"],
+          "Shared nodes N": ["#b9441c", "8 3"],
+          "Projected P": ["#1469b6", "6 2"],
+          "XXL MSE": ["#b9441c", "8 3"],
+          "XXL relative L2": ["#006f59", "3 3"],
+          "Deep XXL relative L2": ["#1469b6", "9 3 2 3"],
+          "Deep XL MSE": ["#87499a", "6 2"],
+        };
+      const hints = {
+        node: "Shared-node field mapping from frame zero. Optional baseline: keep the original Gkeyll profile unchanged. No projected run extends to this horizon.",
+        projected:
+          "Same measured density slopes at 8.001 µs, one 2 µs forecast. Projected P and shared nodes N nearly overlap. Compare their errors below.",
+        pilot:
+          "Same geometry as the gyrofluid pilots, much later time. Deep XL MSE started at frame zero. No gyrofluid trajectory reaches this window.",
+        tail: "Frame-zero neural starts. Each model and Gkeyll use the same last 100 frames. This is a different geometry from the gyrofluid pilots.",
+        warm: "Neural forecasts after four observed frames (eight for Deep XL). Same final 100 targets as cold validation. No reset in this window.",
+        age: "Frame-zero neural starts. All use frames 400–499. This window can overlap the final comparison.",
+      };
+      const opts = new URLSearchParams(location.search),
+        hidden = new Set([hold]);
+      let current,
+        lines = [],
+        mark = [],
+        lastMode = "";
+      const picks = ($s, values, value) => {
+        $s.replaceChildren(...values.map(([k, t]) => new Option(t, k)));
+        if (values.some(([k]) => k === value)) $s.value = value;
+      };
+      const fmt = (v) =>
+        v == null
+          ? "gap"
+          : v === 0
+            ? "0"
+            : Math.abs(v) < 0.001 || Math.abs(v) > 1e4
+              ? v.toExponential(2)
+              : String(+v.toPrecision(4));
+      const percent = (e) =>
+        e === null
+          ? "—"
+          : e > 1000
+            ? (100 * e).toExponential(1) + "%"
+            : (100 * e).toFixed(e < 0.01 ? 3 : e < 0.1 ? 2 : 1) + "%";
+      const signed = (n) => (n > 0 ? "+" : "") + n.toFixed(2).replace("-", "−");
+      const sample = (k) =>
+        `<svg width="25" height="10" aria-hidden="true"><line x1="0" x2="25" y1="5" y2="5" stroke="${style[k][0]}" stroke-width="2.6" stroke-dasharray="${style[k][1]}"/></svg>`;
+      function chooseMode() {
+        const m = $("mode").value,
+          prior = $("case").value || opts.get("run");
+        const all = items.filter((r) => r.mode === m),
+          val = ["age", "warm", "tail"].includes(m);
+        const ids = new Map(
+          all.map((r) => [r.id, `${r.id} · κ ${r.k} · δ ${signed(r.delta)} · ${r.mw} MW`]),
+        );
+        let id = ids.has(prior)
+          ? prior
+          : val
+            ? prior === "00222"
+              ? "00254"
+              : "00226"
+            : prior === "00254"
+              ? "00222"
+              : "00194";
+        picks($("case"), [...ids], id);
+        if (lastMode !== m) {
+          $("frame").replaceChildren();
+          hidden.clear();
+          hidden.add(hold);
+          if (val) {
+            hidden.add("Deep XL MSE");
+            hidden.add(m === "warm" ? "XXL MSE" : "XXL relative L2");
+          }
+        }
+        lastMode = m;
+        chooseCase();
+      }
+      function chooseCase() {
+        const rows = items.filter((r) => r.mode === $("mode").value && r.id === $("case").value);
+        const old = Number($("frame").value || opts.get("us") || 32);
+        picks(
+          $("frame"),
+          rows.map((r) => [String(Math.round(r.end)), `${Math.round(r.end)} µs`]),
+          String(old),
+        );
+        if (rows.length > 1 && !rows.some((r) => Math.round(r.end) === old))
+          $("frame").selectedIndex = rows.length - 1;
+        $("frame").hidden = rows.length === 1;
+        draw();
+      }
+      function draw() {
+        const m = $("mode").value;
+        current = items.find(
+          (r) =>
+            r.mode === m && r.id === $("case").value && Math.round(r.end) === Number($("frame").value),
+        );
+        const r = current,
+          snap = r.start === r.end,
+          delta = $("view").value === "delta";
+        $("stamp").textContent =
+          `${r.id}  ·  κ ${r.k}   δ ${signed(r.delta)}  ·  ${r.mw} MW per species`;
+        $("time").textContent =
+          `${$("mode").selectedOptions[0].text}  /  ${snap ? r.end.toFixed(4) : r.start.toFixed(2) + "–" + r.end.toFixed(2)} µs`;
+        $("message").textContent =
+          (["projected", "node", "pilot"].includes(m) ? "Training pilot" : "Validation") +
+          "  ·  " +
+          (snap ? "Snapshot" : "100 frames");
+        $("note").textContent =
+          hints[m] + (snap ? " Fluxes are single-frame covariances, not time averages." : "");
+        const models = Object.keys(r.models);
+        $("legend").innerHTML =
+          `<span class="series">${sample(g)}${delta ? "Gkeyll = 0" : g}</span>` +
+          models
+            .map((k) => `<button aria-pressed="${!hidden.has(k)}">${sample(k)}${k}</button>`)
+            .join("");
+        $("legend")
+          .querySelectorAll("button")
+          .forEach(
+            (b, i) =>
+              (b.onclick = () => {
+                const k = models[i];
+                if (hidden.has(k)) hidden.delete(k);
+                else if (models.some((j) => j !== k && !hidden.has(j))) hidden.add(k);
+                draw();
+              }),
+          );
+        lines = [g, ...models.filter((k) => !hidden.has(k))].map((k) => [
+          k,
+          (k === g ? r.truth : r.models[k]).map((a, i) =>
+            a.map((v, j) => (v === null ? null : v - (delta ? r.truth[i][j] : 0))),
+          ),
+        ]);
+        $("stats").innerHTML = models
+          .map(
+            (k) =>
+              `<tr><td style="color:${style[k][0]}">${k}</td>${r.errors[k].map((v) => `<td>${percent(v)}</td>`).join("")}<td>${r.models[k][0].filter(Number.isFinite).length}/34</td></tr>`,
+          )
+          .join("");
+        $("plots").innerHTML = metrics
+          .map(
+            (metric, i) =>
+              `<section class="card"><div class="row"><h2>${delta ? "Δ " : ""}${metric.label}</h2><small>${metric.unit}</small></div><svg id="plot${i}" class="plot" viewBox="0 0 396 171" aria-label="${metric.label} by radius"></svg><div class="read" id="read${i}"></div></section>`,
+          )
+          .join("");
+        mark = metrics.map((_, i) => plot(i));
+        move(Number($("radius").value) - 1);
+      }
+      const X = (v) => 49 + ((v + 3.5) * 330) / 11;
+      function plot(i) {
+        const svg = $("plot" + i),
+          values = lines.flatMap(([, a]) => a[i].filter(Number.isFinite));
+        let lo = Math.min(...values),
+          hi = Math.max(...values);
+        if (i >= 3 || $("view").value === "delta") {
+          lo = Math.min(lo, 0);
+          hi = Math.max(hi, 0);
+        }
+        const size = hi - lo || 1,
+          e = Math.floor(Math.log10(Math.max(Math.abs(hi), Math.abs(lo)) || 1)),
+          power = e <= -2 || e >= 4 ? e : 0;
+        const step = 10 ** Math.floor(Math.log10(size / 3)),
+          tick = [1, 2, 2.5, 5, 10].find((v) => v * step >= size / 4.2) * step;
+        lo -= size * 0.055;
+        hi += size * 0.065;
+        const Y = (u) => 143 - ((u - lo) / (hi - lo)) * 126;
+        let content = `<rect x="${X(0)}" y="11" height="133" width="${X(7.5) - X(0)}" fill="#eff5f6"/>`;
+        if (power)
+          content += `<text x="3" y="11" font-size="10">×10<tspan dy="-3" font-size="9">${power}</tspan></text>`;
+        for (let t = Math.ceil(lo / tick); t <= Math.floor(hi / tick); t++) {
+          const y = Y(t * tick);
+          if (y < 16 || y > 145) continue;
+          content += `<line x1="49" x2="379" y1="${y}" y2="${y}" stroke="${t ? "#dce4e8" : "#9dabb2"}"/><text x="43" y="${y + 4}" text-anchor="end">${+((t * tick) / 10 ** power).toPrecision(4)}</text>`;
+        }
+        for (const a of [-3, 0, 3, 6])
+          content += `<text x="${X(a)}" y="161" text-anchor="middle">${a}</text>`;
+        content += `<line x1="${X(0)}" x2="${X(0)}" y1="11" y2="144" stroke="#83969f" stroke-dasharray="3 3"/>`;
+        for (const [k, series] of lines) {
+          const a = series[i],
+            [c, d] = style[k];
+          let path = "";
+          a.forEach((v, j) => {
+            if (v === null) return;
+            path += (Number.isFinite(a[j - 1]) ? "L" : "M") + X(x[j]) + "," + Y(v) + " ";
+            if (!Number.isFinite(a[j - 1]) && !Number.isFinite(a[j + 1]))
+              content += `<circle cx="${X(x[j])}" cy="${Y(v)}" r="2" fill="${c}"/>`;
+          });
+          content += `<path d="${path}" fill="none" stroke="${c}" stroke-width="${k === g ? 2.45 : 2.1}" stroke-linejoin="round" stroke-dasharray="${d}"/>`;
+        }
+        svg.innerHTML = content + '<g class="mark"></g>';
+        svg.onpointermove = svg.onpointerdown = (event) => {
+          const box = svg.getBoundingClientRect();
+          move(
+            Math.min(
+              33,
+              Math.max(0, Math.round((((event.clientX - box.left) * 396) / box.width - 49) / 10)),
+            ),
+          );
+        };
+        return (j) => {
+          const cx = X(x[j]);
+          let data = `<line x1="${cx}" x2="${cx}" y1="11" y2="144" stroke="#426279" opacity=".45"/>`;
+          $("read" + i).innerHTML = lines
+            .map(([k, a]) => {
+              const v = a[i][j];
+              if (v !== null)
+                data += `<circle cx="${cx}" cy="${Y(v)}" r="3.5" fill="${style[k][0]}" stroke="white"/>`;
+              return `<b title="${k}" style="color:${style[k][0]}">${sample(k)} ${fmt(v)}</b>`;
+            })
+            .join("");
+          svg.querySelector(".mark").innerHTML = data;
+        };
+      }
+      function move(j) {
+        $("radius").value = j + 1;
+        $("cursor").textContent = `Cell ${j + 1}  ·  ${signed(x[j])} cm`;
+        for (const cb of mark) cb(j);
+      }
+      $("mode").onchange = chooseMode;
+      $("case").onchange = chooseCase;
+      $("frame").onchange = $("view").onchange = draw;
+      $("radius").oninput = (e) => move(Number(e.target.value) - 1);
+      if (items.some((r) => r.mode === opts.get("mode"))) $("mode").value = opts.get("mode");
+      chooseMode();
+    </script>
+  </body>
+</html>

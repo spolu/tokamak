@@ -1,5 +1,11 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Radial profiles: gyrofluid and the neural benchmarks vs Gkeyll](comparison/README.md).**
+After 32 µs, only negative-triangularity density and ion temperature
+beat the initial profiles at both timesteps. No flux does. The neural
+benchmarks cover later 100-frame windows that the fluid never reaches.
+[Cold-start errors](comparison/history.png) · [Neural medians](comparison/validation.csv).
+
 **[A numerical penalty feeds k11 while damping total squared density](projected/README.md).**
 Projecting the shifted field avoids the earlier k4 surge but barely
 changes the radial wave. In the first 0.2 µs the common radial slope

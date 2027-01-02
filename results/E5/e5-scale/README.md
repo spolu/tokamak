@@ -26,7 +26,7 @@ The latest shared checkpoint is 250k updates (2M targets each). XL-D beats L-D a
 
 [Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
 
-The plots include the completed M-D reference and interim monitors through 360k for L-D and 270k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
+**Monitor update · 390k L-D, 290k XL-D.** From 350k to 390k, L-D’s reset MSE fell 3.5% to 0.003929 and +8 µs MSE fell 8.9% to 0.021200 on the same 256 fixed validation origins. At 390k, L-D reduced mean reset MSE by 22.7% and mean +8 µs MSE by 25.2% versus M-D. It won both metrics in all 16 cases. These are not full validation results. Lines show monitors; dots show full scans. MSE excludes the penalty.
 
 ## GPU scaling
 

@@ -4,9 +4,27 @@
 
 **Can one trained model recover the gains from averaging F and D predictions?** Compare two new four-GPU fits on the same M222 backbone. K balances MSE and relative L2, L uses relative L2 without MSE. Both add D’s unit-weight realizability penalty. The [stepwise ensemble](../e5-ensemble/README.md) is a two-forward reference, not a third new fit.
 
+## Interim · 130k of 400k updates · 2 January 2027
+
+**L leads at +8 µs on the 100k full scan. K has the lowest reset MSE.** Both beat D at +8 µs on all 16 simulations. L improves on F by 6.9% (11/16 wins) and on K by 6.6% (7/16 wins). Four 5 MW cases account for 86% of L’s mean gain over K. On the other 12, L’s mean is 1.8% lower.
+
+| Fit | +8 µs at 50k | Reset at 100k | Four-step at 100k | +8 µs at 100k | H100·h at 100k |
+|---|---:|---:|---:|---:|---:|
+| A | .066506 | .008101 | .032358 | .065790 | 6.27 |
+| F | **.051771** | .007511 | .023821 | .044468 | 3.83 |
+| D | .061025 | .008025 | .030497 | .061061 | 6.39 |
+| K | .061390 | **.007453** | .023686 | .044318 | 6.41 |
+| L | .053583 | .007484 | **.022642** | **.041381** | 6.38 |
+
+The ranking changed between full scans. On the smaller 130k monitor, F leads again at +8 µs: L trails by 2.7%, K by 6.4%. No K/L stability, power or transport measurements until terminal replay. The 400k ensemble results below are not matched to these checkpoints.
+
+[Scores](progress.csv) · [Paired changes and wins](matched.csv) · [Progress plot](progress.png)
+
+![Validation MSE by update and optimizer H100-hours](progress.png)
+
 ## Launch · 2 January 2027
 
-Both fits started concurrently on one 8×H100 node. [Frozen deployment](https://github.com/spolu/tokamak/commit/ef67e8969d5ebb06e7d120aee1bad0cd5fe415c4). No K/L validation results yet.
+Both fits started concurrently on one 8×H100 node. [Frozen deployment](https://github.com/spolu/tokamak/commit/ef67e8969d5ebb06e7d120aee1bad0cd5fe415c4).
 
 **Frozen scale: $c=2.03321172259754$.** On the first 64 training examples, mean output-gradient norms were .006531917 for MSE and .003212610 for relative L2. The initialization and ordered draws matched A, F and D. With $M$ = MSE, $F$ = relative L2 and $R$ = realizability, K uses $0.5 M + 1.016606 F + R$ and L uses $2.033212 F + R$ (rounded). The equal weighting applies at initialization only.
 

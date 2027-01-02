@@ -1,12 +1,22 @@
 # E10 · Can nine fields replace the distribution?
 
+**[Removing numerical transfer weakens the wave](mixing/README.md).**
+Eliminating the speed variation acting on the mean density jump cuts
+k11 growth from 100.4× to 24.2×, against Gkeyll’s 147.9×. The phase
+improves, but the radial peak remains wrong. The first face cancels
+in the field solve; differential drift converts that density pattern
+into a nonzero electron source. Neither intervention recovers the wave.
+[Comparison](mixing/response.png) · [Radial dynamics](mixing/timing.png) ·
+[Mechanism](mixing/MECHANISM.md).
+
 **[A numerical penalty feeds k11 while damping total squared density](projected/README.md).**
 Projecting the shifted field avoids the earlier k4 surge but barely
 changes the radial wave. In the first 0.2 µs the common radial slope
 falls to 47% of its initial amplitude. By 10 µs the two radial coefficients
 exchange power in the opposite direction to the same stencil on Gkeyll
 fields. A varying numerical speed acting on the large mean density jump
-adds k11 power at that snapshot. Its effect on recovery is untested.
+adds k11 power at that snapshot. The [dynamic test](mixing/README.md)
+above follows up on that observation.
 [Trace dynamics](projected/radial.png) · [Slope exchange](projected/MECHANISM.md) ·
 [First-face penalty](projected/NUMERICS.md).
 

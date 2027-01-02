@@ -269,6 +269,8 @@ def diagnostics(rows):
         "Grid and full-profile counts are out of 16. Flux and heat columns count matches or reversals over measurable separatrix windows.",
     )
 
+    grid_passes = sum(int(r["cold_grid"]) for r in rows)
+
     def ratio(r, start, key):
         n = r[start + "_flux_n"]
         return r[start + "_" + key] + "/" + n if int(n) else "—"
@@ -320,7 +322,7 @@ def diagnostics(rows):
         [
             "Grid: whole-trajectory admissibility. Profiles: all 34 final midplane radii usable. Γ: turbulent electron particle flux. Qᵢ: conductive ion heat flux. Signs include small values.",
             "Cold ΔTᵢ: 1 minus 0.1 MW, averaged over four shapes at 800–998 µs. Gkeyll +59.35 eV. Missing pairs give a dash; no replacement. These are diagnostic, not significance tests.",
-            "Stable adds midplane and density-ratio checks. Power: 21 panel tests; dash if unresolved. The warm gate also requires reset below persistence and all 16 stable. No cold fit passes.",
+            f"Stable adds midplane and density-ratio checks. Warm gate: all 16 stable, reset below persistence, 21/21 power checks (dash if unresolved). Cold grid passes: {grid_passes}/{16 * len(rows)}.",
         ],
     )
     return fig

@@ -1,8 +1,10 @@
 """Combine authenticated E5 terminal forecasts and autonomous validation. Local files only."""
 
 import argparse
+from importlib import import_module
 from pathlib import Path
 
+import e5_scale
 import m_fghi
 import m_overlap
 import m_patch
@@ -15,8 +17,12 @@ from results.E5.grid.curves import load, write
 from results.E5.progress import reduce_record
 from results.E5.train_valid import training
 
+scale = import_module("results.E5.e5-scale.compare")
+SCALE_DEPLOYMENT = "c0118c96cd7da67ca27594c49afa8838d37ca2f9"
+
 # Width, depth -> name and exact trainable parameters. History does not change parameter count.
 SIZES = {
+    (320, 6): ("L", e5_scale.PARAMETERS["scale-l"]),
     (544, 6): ("XL", e5.PARAMETERS["xl"]),
     (1024, 6): ("XXL", e5.PARAMETERS["xxl"]),
     (736, 12): ("Deep XL", 96_005_032),
@@ -53,6 +59,8 @@ NOTES = {
     "mf-g": "2×2×2; radial weighting",
     "mf-h": "2×2×2; log temperature variance",
     "mf-i": "2×2×2; signed ion heat",
+    "scale-l": "L-D; same draws and loss as mo-d",
+    "scale-xl": "XL-D; same draws and loss as mo-d",
 }
 LOSSES = {
     "mse": "MSE",
@@ -80,6 +88,7 @@ def proof(source, model, ledger):
     require(
         exports.digest(path) == marker["result_sha256"]
         and report["revision"] == marker["revision"]
+        and (model not in e5_scale.RUNS or report["revision"] == SCALE_DEPLOYMENT)
         and report["status"] == marker["status"] == "complete"
         and report["error"] is None,
         "Incomplete terminal receipt",
@@ -190,6 +199,24 @@ def physics(source, name, cases, panel):
     return result
 
 
+def verify_scale(sources):
+    """Match both probe layouts, model identities and ordered draws to the historical M-D fit."""
+    control = m_overlap.D
+    panels = {sources[run] for run in e5_scale.RUNS if run in sources}
+    if not panels:
+        return
+    require(control in sources and len(panels) == 1, "Expected one scale panel and mo-d control")
+    dfr = sources[control]
+    ids = [c.sid for c in e5_panel.training()]
+    _, stream, probe_draw = scale.overlap.verify(dfr, control, ids)
+    reference = load(dfr / control / "identity.json")
+    scale.verify_panel(panels.pop(), SCALE_DEPLOYMENT, reference, stream, probe_draw)
+    for run in (control, *e5_scale.RUNS):
+        if run in sources:
+            selection = load(sources[run] / run / "selection.json")
+            require(selection["draws"] == stream["400000"], f"Changed terminal draws: {run}")
+
+
 def loss_settings(model, identity, probe, panel):
     cfg = identity["settings"]
     objective = cfg.get("objective", model if model in ("rmse", "relative", "mae") else "mse")
@@ -199,15 +226,16 @@ def loss_settings(model, identity, probe, panel):
         "Wrong hardware or initialization",
     )
     coefficient = None
-    if model in m_overlap.PARAMETERS:
-        policy = m_overlap.policy(model)
+    objective_run = m_overlap.D if model in e5_scale.RUNS else model
+    if objective_run in m_overlap.PARAMETERS:
+        policy = m_overlap.policy(objective_run)
         require(
-            objective == m_overlap.LOSSES[model] and cfg["overlap_policy"] == policy,
+            objective == m_overlap.LOSSES[objective_run] and cfg["overlap_policy"] == policy,
             "Wrong codec or realizability penalty",
         )
         if policy["penalty"]:
             coefficient = policy["penalty"]["weight"]
-        if model in m_overlap.WEIGHTS:
+        if model in m_overlap.WEIGHTS or model in e5_scale.RUNS:
             require(
                 probe["overlap_policy"] == policy
                 and "fghi_policy" not in cfg
@@ -366,6 +394,8 @@ def collect(model, source, ledger, cases, clocks, common):
 
 
 def export(inputs, dest):
+    inputs = list(inputs)
+    verify_scale({model: Path(source) for model, source, _ in inputs})
     cases = exports.cohort("validation")
     rows, panels, terminals, clocks, common = {}, {}, {}, {}, {}
     for model, source, ledger in inputs:

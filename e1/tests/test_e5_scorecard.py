@@ -8,16 +8,18 @@ import pytest
 from results.E5 import scorecard
 from results.E5.grid.curves import read
 from scipy.stats import rankdata
+from test_e5_scale_compare import STREAM, dump
+from test_e5_scale_compare import panel as scale_panel
 
 ROOT = Path(scorecard.__file__).parent / "scorecard"
 
 
 def test_scorecard_run_coverage_and_forecast_support():
     rows = read(ROOT / "fits.csv")
-    assert len(rows) == len(scorecard.NOTES) == 30
+    assert len(rows) == len(scorecard.NOTES) == 32
     assert {r["model"] for r in rows} == set(scorecard.NOTES)
-    assert sum(int(r["targets"]) for r in rows) == 84_200_000
-    assert sum(int(r["step"]) for r in rows) == 12_250_000
+    assert sum(int(r["targets"]) for r in rows) == 90_600_000
+    assert sum(int(r["step"]) for r in rows) == 13_050_000
     for r in rows:
         assert r["note"] == scorecard.NOTES[r["model"]]
         assert int(r["step"]) * int(r["batch"]) == int(r["targets"])
@@ -63,6 +65,71 @@ def test_m222_terminal_settings_and_auxiliary_coefficients():
         assert row["step"] == row["best_step"] == "400000"
         assert int(row["ranks"]) == ranks and row["loss"] == loss
         assert row["auxiliary_coefficient"] == ("" if coefficient is None else str(coefficient))
+
+
+def test_scale_terminal_fits_match_mo_d():
+    rows = {r["model"]: r for r in read(ROOT / "fits.csv")}
+    for run, size, width, count in (
+        ("scale-l", "L", 320, 9_711_752),
+        ("scale-xl", "XL", 544, 28_049_704),
+    ):
+        row = rows[run]
+        assert scorecard.SIZES[width, 6] == (size, count)
+        assert (row["name"], row["width"], row["parameters"]) == (size, str(width), str(count))
+        for key in (
+            "depth",
+            "context",
+            "batch",
+            "ranks",
+            "loss",
+            "auxiliary_coefficient",
+            "sampling",
+            "step",
+            "targets",
+        ):
+            assert row[key] == rows["mo-d"][key]
+        assert row["best_step"] == row["step"]
+        assert row["cold_profiles"] == row["warm_profiles"] == "16"
+    assert (
+        sum(int(row["cold_grid"]) for row in rows.values())
+        == int(rows["scale-xl"]["cold_grid"])
+        == 1
+    )
+
+
+@pytest.mark.parametrize(
+    "path,keys,value,error",
+    [
+        ("panel/preflight.json", ("two", "scale-xl", "ranks"), 4, "preflight"),
+        ("panel/preflight.json", ("two", "scale-l", "draw_sha256"), "1" * 64, "preflight"),
+        ("panel/preflight.json", ("rows", "scale-xl", "local_batch"), 4, "preflight"),
+        ("panel/preflight.json", ("rows", "scale-l", "objective"), "mse", "preflight"),
+        ("scale-l/identity.json", ("settings", "devices"), [4, 5, 6, 7], "fit contract"),
+        ("scale-xl/identity.json", ("model", "width"), 320, "fit contract"),
+        (
+            "scale-l/identity.json",
+            ("settings", "overlap_policy", "penalty", "weight"),
+            0.3,
+            "fit contract",
+        ),
+        ("panel/draws.json", ("scale-l", "20000"), {}, "startup draws"),
+        ("scale-l/selection.json", ("draws",), {}, "terminal draws"),
+    ],
+)
+def test_scorecard_rejects_changed_scale_proof(tmp_path, path, keys, value, error):
+    dfr = scale_panel(tmp_path / "control", ("mo-d",), scorecard.scale.overlap.DEPLOYMENT)
+    pair = scale_panel(tmp_path / "pair", scorecard.e5_scale.RUNS, scorecard.SCALE_DEPLOYMENT)
+    sources = {"mo-d": dfr, "scale-l": pair, "scale-xl": pair}
+    for run, source in sources.items():
+        dump(source / run / "selection.json", {"draws": STREAM["400000"]})
+    scorecard.verify_scale(sources)
+    record = target = scorecard.load(pair / path)
+    for key in keys[:-1]:
+        target = target[key]
+    target[keys[-1]] = value
+    dump(pair / path, record)
+    with pytest.raises(ValueError, match=error):
+        scorecard.export([(run, source, "-") for run, source in sources.items()], tmp_path / "out")
 
 
 def test_scorecard_rejects_mismatched_realizability_preflight():
@@ -139,6 +206,29 @@ def test_reconstruct_six_scores_and_association_from_run_table():
                 y.append(float(r[key + "_site_error"]))
         assert len(y) == int(a["models"])
         assert np.corrcoef(rankdata(x), rankdata(y))[0, 1] == pytest.approx(float(a["spearman"]))
+
+
+def test_matched_scores_use_all_fit_intersections_and_leave_gaps_blank():
+    by_run = read(ROOT / "site-errors-by-run.csv")
+    windows = read(ROOT / "site-errors.csv")
+    for window in ("age", "tail", "warm"):
+        for site in ("edge", "separatrix", "sol"):
+            rows = [r for r in by_run if r["window"] == window and r["site"] == site]
+            excluded = {r["run"] for r in rows if r["gap"]}
+            assert all((r["matched"] == "1") == (r["run"] not in excluded) for r in rows)
+            for w in windows:
+                if w["window"] != window or w["support"] != "matched":
+                    continue
+                values = [
+                    float(r["site_error"])
+                    for r in rows
+                    if r["model"] == w["model"] and r["matched"] == "1"
+                ]
+                assert len(values) == int(w[site + "_runs"]) == 16 - len(excluded)
+                if values:
+                    assert float(w[site + "_site_error"]) == pytest.approx(np.mean(values))
+                else:
+                    assert w[site + "_site_error"] == ""
 
 
 def test_heating_never_averages_a_partial_shape_panel():

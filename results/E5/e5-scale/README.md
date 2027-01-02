@@ -1,5 +1,19 @@
 # E5 scale · M-D, L-D and XL-D
 
+**First full validation · 50k updates, 400k targets each.** Both larger models beat M-D on reset MSE in all 16 simulations. XL-D beats L-D by 10.2% on reset, but its mean +8 µs error is 3.8% higher despite winning 9/16 cases. XL-D used 34% more optimizer H100-hours than L-D. One early checkpoint; no autonomous physics results yet.
+
+| Fit | Reset MSE | Four-step mean | +8 µs MSE | +8 µs vs M-D | Optimizer H100·h |
+|---|---:|---:|---:|---:|---:|
+| M-D | 0.010382 | 0.033628 | 0.061025 | — | 3.17 |
+| L-D | 0.008759 | 0.029535 | 0.054806 | −10.2% | 3.52 |
+| XL-D | 0.007869 | 0.029614 | 0.056908 | −6.7% | 4.71 |
+
+[Validation by exposure and compute](progress.png) · [Training vs validation](train-valid.png) · [Scores](progress.csv) · [Matched comparisons](matched.csv)
+
+The plots include the completed M-D reference and interim monitors through 70k for L-D and 50k for XL-D. Lines use 256 fixed validation origins; dots use the full validation set. Compare like scopes at the same step. MSE excludes the penalty.
+
+## GPU scaling
+
 **Four H100s speed up XL-D more than L-D.** Doubling from two to four GPUs cut the projected optimizer time by 7.45 hours for XL-D and 3.50 hours for L-D. At four GPUs, L-D needs 32% more H100-hours than at two; XL-D needs 10% more. Neither fit used eight ranks. These probes cannot establish the speed of an eight-rank L-D fit.
 
 [Study plan](PLAN.md) · [Benchmark data](benchmark.csv) · [Historical M-D](../m-real/README.md) · [Model code](../../../e1/e5_scale.py)

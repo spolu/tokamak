@@ -84,7 +84,7 @@ def check(poly, mat, old):
     return abs(actual - expected).max()
 
 
-def load(folder, sub, it, pending, g, packet, phi):
+def load(folder, sub, it, pending, g, packet, phi, *, first_jump=None):
     inputs.guard(folder)
     old, stats = ledger.load(folder, "N", sub, it, pending)
     (calls,) = re.findall(r"^COUPLING (\d+)$", (folder / "run.log").read_text(), re.MULTILINE)
@@ -95,6 +95,9 @@ def load(folder, sub, it, pending, g, packet, phi):
     require(not poly[1 + last :].any() and not mat[1 + last :].any(), "future increments")
     stats["matrix_sum"] = check(poly, mat, old)
     direct = ledger.reference(g, packet, phi, project=project)
+    if first_jump is not None:
+        require(first_jump.shape == direct[..., 13].shape, "wrong first face")
+        direct[..., 13] = first_jump
     split = transport(chart.nodal(g)[:2], packet[0, :2, ..., 0], phi[:2])
     stats["initial_ledger"] = abs(poly[0, ..., :58] - direct).max()
     stats["initial_matrix"] = abs(mat[0] - split).max()

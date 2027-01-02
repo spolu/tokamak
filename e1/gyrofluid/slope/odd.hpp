@@ -130,6 +130,8 @@ struct LedgerBook {
         int a = line(e.left, k, t) + bit, c = line(e.right, k, t);
         auto q = flux::transfer(points[a], points[a - bit], points[c],
                                 points[c + bit], {});
+        if (m.jump_width && k == 0 && e.left < Z * Y)
+          q[flux::Jump] = m.electron_jump[a][0];
         add(a, slot, q, -e.fraction * near_weight);
         add(a - bit, slot, q, -e.fraction * far_weight);
         if (e.right < flux::cells) {

@@ -195,6 +195,11 @@ template <int D, bool Hybrid = false> struct DG {
     void (*central)(DG &, int, const State &) = nullptr;
     Vec binormal_shift;
     State second_face;
+    // Optional electron x0/x1 jump fluxes. Prepare only after the stage-local
+    // site speeds exist. Keep the two lifts and the number-work path shared.
+    void (*prepare_jump)(DG &, const State &) = nullptr;
+    State electron_jump;
+    int jump_width = 0;
     // Optional conservative intra-cell transfer, after all rates but before
     // charge-rate inversion. It must update charge_rate and work as well.
     void (*transfer_rate)(DG &, const State &, Ledger &, const Loss &) = nullptr;
@@ -371,6 +376,8 @@ template <int D, bool Hybrid = false> struct DG {
                     double jump = near_weight * (f[offset + c][l] - f[offset + a][l]) +
                                   far_weight * (f[offset + c1][l] - f[offset + a0][l]);
                     double flux = (fa - wave * jump) * (e.fraction * inv);
+                    if (l < jump_width && s == 0 && k == 0 && e.left < Y * Z)
+                        flux = (fa + electron_jump[a][l]) * (e.fraction * inv);
                     out[a][l] -= near_weight * flux;
                     out[a0][l] -= far_weight * flux;
                     out[c][l] += near_weight * flux;
@@ -462,6 +469,8 @@ template <int D, bool Hybrid = false> struct DG {
             source(std::integral_constant<int, 1>{});
             ladder::each<3, width>(source);
         }
+        if (s == 0 && prepare_jump)
+            prepare_jump(*this, f);
         for (int k = 0; k < 3; k++)
             interior(s, k, f, b);
         for (int y = 0; y < Y; y++) {

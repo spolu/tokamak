@@ -13,7 +13,7 @@ from gyrofluid.spatial.score import norm, ratio, require
 from gyrofluid.twist import compare, fields
 
 
-def verify(lane, g):
+def verify(lane, g, *, field_map=None):
     """The common audit verifies frame zero. Reconstruct every later compact field."""
     (work,) = re.findall(r"^PROBE_WORK (\S+)$", (lane.path / "run.log").read_text(), re.MULTILINE)
     require(0 <= float(work) < 1e-9, "probe work mismatch")
@@ -23,7 +23,8 @@ def verify(lane, g):
     err = 0.0
     for i, (rho, phi) in enumerate(fields.recorded(lane), 1):
         raw = plane.real_corners(jac, metric, rho, free_ends=True)
-        expected = reference.corners(raw, lane.req[3]) @ plane.HATS
+        scheme = lane.req[3] if field_map is None else field_map
+        expected = reference.corners(raw, scheme) @ plane.HATS
         np.testing.assert_allclose(phi, expected, rtol=5.0e-11, atol=3.0e-11)
         np.testing.assert_array_equal(phi[0], lane.phi[i])
         edge = lane.edge[i]
